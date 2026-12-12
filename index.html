@@ -1299,6 +1299,10 @@ a { text-underline-offset: 3px; }
 .cp-tag.fin { background: var(--marino); color: #fff; }
 .cp-tag.can { background: #e9e9ec; color: var(--mut); }
 .cp-est { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+.cp-quien { border-top: 1px solid var(--line); padding: 12px 0; }
+.cp-quien small { display: block; color: var(--mut); font-size: 13px; }
+.cp-quien b { display: block; color: var(--marino); font-size: 17px; line-height: 1.3; }
+.cp-quien + .cp-est { padding-top: 12px; }
 .cp-est small { display: block; color: var(--mut); font-size: 13px; }
 .cp-est b { display: block; color: var(--marino); font-size: 19px; line-height: 1.3; }
 .cp-prox { display: flex; align-items: center; gap: 14px; background: var(--cantera, #F2E6DE); border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; }
@@ -2991,9 +2995,22 @@ function cliPasos(o) {
   for (i = 0; i < pasos.length; i++) { html += '<div class="' + (i < at ? "ok2" : (i === at ? (i === pasos.length - 1 ? "ok2 now" : "now") : "")) + '">' + esc(pasos[i].t) + "</div>"; }
   return '<div class="cli-steps">' + html + "</div>";
 }
+function cliCompradores(o) {
+  /* titular ("Nombre del cliente") y los de la columna "Comprador adicional" */
+  var out = [], i, v;
+  if (o.nombre) { out.push(o.nombre); }
+  for (i = 0; i < (o.campos || []).length; i++) {
+    if (!/^(co-?)?comprador|^arrendatario/.test(norm(o.campos[i][0]))) { continue; }
+    v = String(o.campos[i][1] || "").split(/\s*[,;\n]\s*|\s+y\s+/);
+    for (var k = 0; k < v.length; k++) { if (v[k] && out.indexOf(v[k]) < 0) { out.push(v[k]); } }
+  }
+  return out;
+}
+function cliY(a) { return a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1]; }
 function cliDatosHtml(o, sinEstatus) {
   var i, html = "";
   for (i = 0; i < (o.campos || []).length; i++) {
+    if (/^(co-?)?comprador|^arrendatario/.test(norm(o.campos[i][0]))) { continue; }
     if (sinEstatus && /^estatus/i.test(norm(o.campos[i][0]))) { continue; }
     html += "<div><small>" + esc(o.campos[i][0]) + "</small><span>" + esc(o.campos[i][1]) + "</span></div>";
   }
@@ -3004,11 +3021,12 @@ function cliTags(o, st) {
   return '<span class="cp-tag">' + (o.operacion === "Renta" ? "Renta" : "Compra") + '</span><span class="cp-tag ' + st + '">' + (st === "on" ? "En proceso" : (st === "can" ? "Cancelada" : "Terminada")) + "</span>";
 }
 function cliOpHtml(o) {
-  var k = cliCasaDe(o), p = cliProxima(o), st = cliEstado(o), html = "";
+  var k = cliCasaDe(o), p = cliProxima(o), st = cliEstado(o), html = "", cp = cliCompradores(o);
   html += '<section class="cp-op"><div class="cli-casa">' + (k.f ? '<div class="cf" style="' + bg(k.f) + '"></div>' : "") +
     '<div class="ct"><div class="cp-tags">' + cliTags(o, st) + "</div><b>" + esc(k.nm) + "</b>" +
     (o.casa ? '<small style="text-transform:none;letter-spacing:0;font-weight:600">' + esc(o.casa) + "</small> " : "") +
     (k.h ? '<a onclick="openDetail(\'' + k.h.code + '\')">Ver fotos de la casa</a>' : "") + "</div></div>";
+  if (cp.length > 1) { html += '<div class="cp-quien"><small>' + (o.operacion === "Renta" ? "Arrendatarios" : "Compradores") + "</small><b>" + esc(cliY(cp)) + "</b></div>"; }
   if (o.estatus) { html += '<div class="cp-est"><small>Estatus de tu trámite</small><b>' + esc(o.estatus) + "</b></div>"; }
   html += cliPasos(o);
   if (p) { html += '<div class="cp-prox"><span class="cp-dia"><b>' + p.d.getDate() + "</b>" + CLI_MES[p.d.getMonth()] + "</span><div><small>Próxima fecha</small><strong>" + esc(p.t) + "</strong><span>" + esc(p.larga) + " · <em>" + esc(p.falta) + "</em></span></div></div>"; }
@@ -3028,8 +3046,10 @@ function cliPintar(r) {
   for (i = 0; i < ops.length; i++) {
     if (cliEstado(ops[i]) === "on") { act.push(ops[i]); p = cliProxima(ops[i]); if (p && (!prox || p.d < prox.d)) { prox = p; } } else { fin.push(ops[i]); }
   }
-  nm = String(r.nombre || (ops[0] && ops[0].nombre) || "").split(/\s+/)[0];
-  $("cliHola").innerHTML = nm ? "Hola, " + esc(nm) + "." : "Hola.";
+  nm = cliCompradores(act[0] || ops[0] || {});
+  if (!nm.length && r.nombre) { nm = [r.nombre]; }
+  for (i = 0; i < nm.length; i++) { nm[i] = String(nm[i]).split(/\s+/)[0]; }
+  $("cliHola").innerHTML = nm.length ? "Hola, " + esc(cliY(nm)) + "." : "Hola.";
   $("cliRes").innerHTML = "<div><small>En proceso</small><b>" + act.length + "</b></div><div><small>Terminadas</small><b>" + fin.length + "</b></div>" +
     "<div><small>Próxima fecha</small><b class=\"cp-sm\">" + (prox ? prox.d.getDate() + " " + CLI_MES[prox.d.getMonth()] + "<br>" + esc(prox.falta) : "Sin fechas pendientes") + "</b></div>";
   html = '<div class="cp-sec"><h3>' + (act.length === 1 ? "Tu trámite en curso" : "Tus trámites en curso") + "</h3></div>";

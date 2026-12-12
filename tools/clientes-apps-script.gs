@@ -36,7 +36,7 @@ var MAX_OPERACIONES = 30;
 var ESTATUS = ["Apartado", "En espera de pago de firma de contrato", "Integrando expediente", "Crédito en trámite", "Crédito aprobado", "Firma de escrituras", "Entregada"];
 
 var ENCABEZADOS = [
-  "Usuario (correo o teléfono)", "Código de acceso", "Activo", "Operación", "Nombre del cliente",
+  "Usuario (correo o teléfono)", "Código de acceso", "Activo", "Operación", "Nombre del cliente", "Comprador adicional",
   "Casa (código GR)", "Casa", "Dirección", "Precio de compra", "Fecha de compra",
   "Fecha de apartado", "Fecha de pago del contrato",
   "Forma de pago", "Institución de crédito", "Monto del crédito", "Enganche",
