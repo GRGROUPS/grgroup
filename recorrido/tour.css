@@ -149,3 +149,13 @@ dialog button#dnext{background:var(--or);color:var(--navy)}
   .stops button{padding:7px 12px}
   .wa{padding:11px 14px}
 }
+
+/* Ajustes de accesibilidad (dic 2026): zonas táctiles de 44 px y verde de WhatsApp con mejor contraste */
+:root{--wa:#0B7F40}
+.wa{background:var(--wa)}.wa:hover{background:#086A35}
+.id .cr{color:var(--wa)}
+.stops button,.auto,.ficha{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.vel button{width:44px;height:44px}
+.foto .th button{min-height:44px}
+dialog button,dialog form button{min-height:44px}
+.wa{min-height:44px;display:inline-flex;align-items:center}
