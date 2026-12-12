@@ -1278,6 +1278,14 @@ a { text-underline-offset: 3px; }
 .cli-datos small { display: block; color: var(--mut); font-size: 13px; }
 .cli-datos span { display: block; color: var(--ink); font-size: 17px; font-weight: 600; word-break: break-word; }
 .cli-acc { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 40px; }
+.cli-a2hs { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--naranja, #FD6617); border-radius: 12px; padding: 12px 10px 12px 12px; margin: 18px 0 0; box-shadow: 0 4px 16px rgba(24,27,46,.08); }
+.cli-a2hs img { width: 46px; height: 46px; border-radius: 11px; border: 1px solid var(--line); flex: none; }
+.cli-a2hs .tx { flex: 1; min-width: 0; }
+.cli-a2hs .tx b { display: block; color: var(--marino); font-size: 16px; line-height: 1.25; }
+.cli-a2hs .tx span { display: block; color: var(--mut); font-size: 14px; line-height: 1.35; margin-top: 2px; }
+.cli-a2hs .tx svg { width: 15px; height: 15px; vertical-align: -2px; margin: 0 1px; }
+.cli-a2hs .pill { margin: 0; padding: 10px 16px; font-size: 15px; flex: none; }
+.cli-a2hs .x { flex: none; border: 0; background: none; color: var(--mut); font-size: 26px; line-height: 1; width: 34px; height: 34px; cursor: pointer; padding: 0; }
 .cli-acc .pill { margin: 0; }
 @media (max-width: 599px) {
   .cli-casa { flex-direction: column; align-items: stretch; } .cli-casa .cf { width: 100%; height: 180px; }
@@ -1564,6 +1572,12 @@ a { text-underline-offset: 3px; }
 
 <!-- ================= YA SOY CLIENTE ================= -->
 <div id="v-cliente" style="display:none"><div class="wrap" style="max-width:820px">
+  <div class="cli-a2hs" id="cliA2hs" style="display:none" role="note">
+    <img src="icons/cliente-180.png" alt="" width="46" height="46">
+    <div class="tx"><b>Añade el portal a tu página de inicio</b><span id="cliA2hsTx"></span></div>
+    <button class="pill" id="cliA2hsBtn" type="button" style="display:none">Añadir</button>
+    <button class="x" id="cliA2hsX" type="button" aria-label="Cerrar aviso">&times;</button>
+  </div>
   <div id="cliIn">
     <div class="ph"><h2>Ya soy cliente.</h2><p>Entra con el usuario y el código que te dio tu asesor para ver tu casa y cómo va tu compra.</p></div>
     <form class="form cli-form" id="cliForm" autocomplete="on" onsubmit="cliEntrar(); return false;">
@@ -1782,7 +1796,7 @@ function show(v, noHash) {
   if (v === "comparar") { renderCmp(); }
   if (v === "calc") { initCalc(); calc(); }
   if (v === "registro") { updateFavNote(); }
-  if (v === "cliente") { cliAbrir(); }
+  if (v === "cliente") { cliAbrir(); a2hsAbrir(); }
   window.scrollTo(0, 0);
 }
 function fromHash() {
@@ -2909,6 +2923,51 @@ function cliPintar(c) {
   $("cliWa2").href = waUrl("Hola, soy " + (c.nombre || "cliente de GR GROUP") + ". Tengo una duda sobre mi compra" + (c.casa ? " (" + c.casa + ")" : "") + ".");
 }
 
+/* aviso "Añade el portal a tu página de inicio" */
+var A2HS = { ev: null, k: "grg_a2hs" };
+function a2hsApp() { try { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)); } catch (e) { return false; } }
+function a2hsIOS() { var u = navigator.userAgent || ""; return /iPhone|iPad|iPod/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+function a2hsAndroid() { return /Android/i.test(navigator.userAgent || ""); }
+function a2hsCerrado() { try { return localStorage.getItem(A2HS.k) === "1"; } catch (e) { return false; } }
+function a2hsCerrar() { try { localStorage.setItem(A2HS.k, "1"); } catch (e) {} $("cliA2hs").style.display = "none"; }
+function a2hsPortal() {
+  /* el portal se instala como app propia: manifest e ícono solo en esta sección */
+  var hd = document.head, l = document.getElementById("a2hsMan"), m, t;
+  if (!l) { l = document.createElement("link"); l.id = "a2hsMan"; l.rel = "manifest"; l.href = "manifest-clientes.webmanifest"; hd.appendChild(l); }
+  if (!document.getElementById("a2hsTheme")) { m = document.createElement("meta"); m.id = "a2hsTheme"; m.name = "theme-color"; m.content = "#181B2E"; hd.appendChild(m); }
+  if (!document.getElementById("a2hsTit")) { t = document.createElement("meta"); t.id = "a2hsTit"; t.name = "apple-mobile-web-app-title"; t.content = "GR Clientes"; hd.appendChild(t); }
+  l = document.querySelector('link[rel="apple-touch-icon"]');
+  if (l) { l.href = "icons/cliente-180.png"; }
+}
+function a2hsPintar() {
+  var b = $("cliA2hs"), tx = $("cliA2hsTx"), btn = $("cliA2hsBtn"), sh;
+  if (!b) { return; }
+  if (a2hsApp() || a2hsCerrado() || !(a2hsIOS() || a2hsAndroid() || A2HS.ev)) { b.style.display = "none"; return; }
+  if (A2HS.ev) {
+    tx.innerHTML = "Entra a tu cuenta con un toque, como una app.";
+    btn.style.display = "";
+  } else if (a2hsIOS()) {
+    sh = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Compartir"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>';
+    tx.innerHTML = "Toca Compartir " + sh + " y luego <b style=\"display:inline;font-size:inherit;color:inherit\">Agregar a inicio</b>.";
+    btn.style.display = "none";
+  } else {
+    tx.innerHTML = "Abre el menú &#8942; de tu navegador y toca <b style=\"display:inline;font-size:inherit;color:inherit\">Agregar a pantalla de inicio</b>.";
+    btn.style.display = "none";
+  }
+  b.style.display = "flex";
+}
+function a2hsAbrir() { a2hsPortal(); a2hsPintar(); }
+function a2hsAgregar() {
+  var e = A2HS.ev; if (!e) { return; }
+  A2HS.ev = null;
+  try {
+    e.prompt();
+    if (e.userChoice && e.userChoice.then) { e.userChoice.then(function (r) { if (r && r.outcome === "accepted") { a2hsCerrar(); } else { a2hsPintar(); } }, function () { a2hsPintar(); }); }
+  } catch (x) { a2hsPintar(); }
+}
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); A2HS.ev = e; if ($("v-cliente") && $("v-cliente").style.display !== "none") { a2hsPintar(); } });
+window.addEventListener("appinstalled", function () { A2HS.ev = null; a2hsCerrar(); });
+
 /* ---------- arranque ---------- */
 function init() {
   var i, rs, rc;
@@ -2993,6 +3052,7 @@ function init() {
   $("ov").onclick = function (e) { if (e.target === this) { closeDetail(); } };
   $("foot").innerHTML = "Copyright © 2026 GR GROUP · Tu hogar ahora. Todos los derechos reservados. Información actualizada el " + BUILD + ".";
   syncUI(); updateReg();
+  $("cliA2hsBtn").onclick = a2hsAgregar; $("cliA2hsX").onclick = a2hsCerrar;
   window.onhashchange = fromHash;
   fromHash();
 }
