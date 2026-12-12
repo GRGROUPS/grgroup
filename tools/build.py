@@ -215,7 +215,7 @@ def page(h, todas, wa):
 <div class="gal">{imgs}</div>
 {f'<p class="hint">Desliza para ver las {len(fotos)} fotos.</p>' if len(fotos) > 1 else ''}
 {spec_html}
-{f'<a class="btn t3" href="../../recorrido/{code}/">Recorrer la casa en 3D</a>' if tiene_recorrido(code) else ''}
+{f'<a class="btn t3" href="../../recorrido/{code}/">Recorrer {"la oficina" if h.get("tipo") == "Oficina" else "la casa"} en 3D</a>' if tiene_recorrido(code) else ''}
 <ul class="facts">{facts_html}</ul>
 {f'<h2>Lo más destacado</h2><ul class="dst">{dst}</ul>' if dst else ''}
 <div class="cta">
@@ -242,13 +242,14 @@ def recorrido_page(h, wa):
     corto = h.get("corto") or name
     url = BASE + "recorrido/" + code + "/"
     precio = price_txt(h)
-    bits = [f"{h['rec']} recámaras"]
+    la = "la oficina" if h.get("tipo") == "Oficina" else "la casa"
+    bits = [f"{h['rec']} recámaras"] if h.get("rec") else [h.get("tipo") or "Inmueble"]
     if h.get("banos") is not None:
         bits.append(f"{num(h['banos'])} baños")
     if h.get("constr"):
         bits.append(f"{num(h['constr'])} m²")
     desc = f"Recorre en 3D desde tu celular: {name}, {h['zona']}. " + ", ".join(bits) + ". Representación ilustrativa."
-    wa_link = wa_url(wa, f"Hola, vi el recorrido 3D de la casa {code} – {name} ({money(h['precio'])}). ¿Cuándo la puedo visitar?")
+    wa_link = wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code} – {name} ({money(h['precio'])}). ¿Cuándo la puedo visitar?")
     meta = {"code": code, "name": name, "precio": precio, "url": url, "fotos": f"../../fotos/{code}/"}
     cr = set(h.get("creditos") or []); ctx = (h.get("credito") or "").lower()
     if {"infonavit", "fovissste"} <= cr: cred = "Infonavit y Fovissste"
@@ -275,7 +276,7 @@ def recorrido_page(h, wa):
 <link rel="stylesheet" href="../tour.css?v={VER}">
 </head>
 <body>
-<canvas id="c" aria-label="Maqueta 3D de la casa. Arrastra para girar."></canvas>
+<canvas id="c" aria-label="Maqueta 3D de {la}. Arrastra para girar."></canvas>
 
 <div class="top">
   <div class="id">
@@ -298,7 +299,7 @@ def recorrido_page(h, wa):
   <button class="zm" id="zout" type="button" aria-label="Alejar">−</button>
 </div>
 
-<div class="hint" id="hint">Arrastra para girar la casa</div>
+<div class="hint" id="hint">Arrastra para girar {la}</div>
 
 <div class="bottom">
   <div class="row">
@@ -308,7 +309,7 @@ def recorrido_page(h, wa):
   </div>
   <div class="dock">
     <div class="cap"><div aria-live="polite"><strong id="capT"></strong><em class="badge" id="capB" hidden></em><span id="capD"></span></div><div class="vel" id="vel" role="group" aria-label="Velocidad del recorrido"><button type="button" id="vmenos" aria-label="Más lento">−</button><span id="vtxt" aria-live="polite">1×</span><button type="button" id="vmas" aria-label="Más rápido">+</button></div><button class="auto" id="auto" type="button" aria-pressed="false"><svg class="ic icf" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg> Empezar recorrido</button></div>
-    <div class="stops" id="stops" role="group" aria-label="Espacios de la casa"></div>
+    <div class="stops" id="stops" role="group" aria-label="Espacios de {la}"></div>
     <p class="nota"><span class="lg">Representación ilustrativa hecha a partir de las fotos y planos. La distribución, las medidas y los muebles son aproximados.</span><span class="sm">Recorrido ilustrativo: medidas y muebles aproximados.</span></p>
   </div>
 </div>
@@ -317,7 +318,7 @@ def recorrido_page(h, wa):
 
 <dialog id="dlg"><img id="dimg" alt=""><form method="dialog"><span id="dcap"></span><span class="db"><button type="button" id="dnext" hidden>Siguiente ›</button><button>Cerrar</button></span></form></dialog>
 
-<div class="fail" id="fail" hidden><p>Tu navegador no pudo mostrar el recorrido 3D.<br><a href="../../casa/{code}/">Ver las fotos de la casa</a></p></div>
+<div class="fail" id="fail" hidden><p>Tu navegador no pudo mostrar el recorrido 3D.<br><a href="../../casa/{code}/">Ver las fotos de {la}</a></p></div>
 
 <script>window.TOUR_META={json.dumps(meta, ensure_ascii=False)};</script>
 <script src="../visor.js?v={VER}"></script>
