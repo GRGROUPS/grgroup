@@ -334,7 +334,7 @@ textarea.exp { width: 100%; height: 160px; font-size: 14px; border: 1px solid #c
   .lnk:hover { opacity: .75; }
 }
 @media (max-width: 999px) { .gnav.open .gl { animation: glIn .5s ease-out; } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .js-rv .rv:not(.in) { opacity: 1; } }
+.js-rv .rv:not(.in) { opacity: 1; }
 
 .vhint { color: var(--mut); font-size: 15px; margin: -2px 0 12px; text-align: left; }
 .req { font-size: 13px; color: var(--or); font-weight: 700; margin-left: 4px; }
@@ -945,6 +945,312 @@ body.home #v-home { padding-top: 0 !important; }
 
 .hfm .mxn, .hfa .mxn { color: #cfc9d3; }
 @media (max-width: 899px) { .hfa { position: static; margin: 0 16px 16px; max-width: none; } .hf { flex-direction: column; align-items: stretch; justify-content: flex-end; } .hfi { padding-bottom: 20px; } }
+
+/* =====================================================================
+   REDISEÑO dic 2026
+   Dirección: portal inmobiliario sobrio y confiable, pensado primero para celular.
+   - Colores: azul marino de la marca (#181B2E), naranja de la marca solo como acento,
+     verde únicamente para WhatsApp (todo lo que sea contactar). Neutros fríos, sin beige.
+   - Forma: un solo radio (10px) en botones, campos, tarjetas y chips; 6px en etiquetas pequeñas.
+   - Tipografía: Archivo (ya cargada). Títulos 700 y números tabulares.
+   ===================================================================== */
+:root {
+  --ink: #14172B; --mut: #545A6D; --bg: #F3F4F8; --line: #DADDE6; --line2: #C3C8D4;
+  --marino: #181B2E; --marino2: #232740; --naranja: #FD6617; --nar-tx: #AD3E05; --nar-cl: #FF9A5E;
+  --cantera: #EEF0F6; --cantera2: #E1E4EE; --piedra: #8A90A3; --wa: #0B7F40; --wa2: #086A35; --r: 10px; --rs: 6px;
+  --sombra: 0 1px 2px rgba(24,27,46,.06), 0 10px 24px -14px rgba(24,27,46,.28);
+  --out: cubic-bezier(.23, 1, .32, 1);
+}
+body { font-size: 16px; line-height: 1.5; color: var(--ink); background: #fff; }
+h1, h2, h3, h4 { font-family: inherit; font-stretch: 100%; color: var(--marino); letter-spacing: -.015em; }
+a { text-underline-offset: 3px; }
+.wrap { max-width: 1200px; padding: 0 16px; }
+
+/* ---------- barra superior ---------- */
+.gnav, body.home .gnav { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
+.gin { height: 64px; padding: 0 16px; }
+.gin .logo { height: 40px; }
+.gl button { min-height: 44px; }
+.gwa { min-height: 44px; display: inline-flex; align-items: center; background: var(--wa); }
+.gwa:hover { background: var(--wa2); }
+
+/* ---------- botones ---------- */
+.pill { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r); margin: 6px 8px 6px 0; }
+.pill.sm { min-height: 44px; }
+.pill.wag, .pill.wa2 { background: var(--wa); color: #fff; }
+.pill.wag:hover, .pill.wa2:hover { background: var(--wa2); }
+.lnk { min-height: 44px; }
+
+/* ---------- inicio: encabezado con buscador ---------- */
+.hx2 { background: var(--marino); color: #fff; border-bottom: 4px solid var(--naranja); }
+.hx2in { max-width: 1200px; margin: 0 auto; padding: 24px 16px 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.hx2t h1 { font-size: 32px; line-height: 1.1; margin: 0 0 8px; color: #fff; letter-spacing: -.02em; }
+.hx2t .hs { margin: 0; font-size: 17px; line-height: 1.45; color: #D9DCEA; max-width: 34em; }
+.hx2 .sbar { margin: 0; background: #fff; color: var(--ink); border-radius: var(--r); padding: 14px; text-align: left; }
+.hx2 .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--cantera); border-radius: var(--r); padding: 3px; margin: 0 0 12px; }
+.hx2 .tabs button { min-height: 44px; border-radius: 8px; font-size: 16px; font-weight: 700; color: var(--mut); padding: 0 12px; }
+.hx2 .tabs button.on { background: var(--marino); color: #fff; box-shadow: none; }
+.hx2 .sbar .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.hx2 .sbar .field { margin: 0; min-width: 0; flex: none; }
+.hx2 .sbar .field.w2 { grid-column: 1 / -1; }
+.hx2 .sbar .go { grid-column: 1 / -1; margin: 2px 0 0; }
+.hx2 .sbar .go .pill { width: 100%; height: 52px; margin: 0; background: var(--naranja); color: var(--marino); font-size: 17px; }
+.hx2 .sbar .go .pill:hover { background: #FF7A33; }
+.hx2q { display: flex; flex-wrap: wrap; gap: 8px; }
+.hx2q button { font: inherit; font-size: 15px; font-weight: 600; color: #fff; background: transparent; border: 1.5px solid rgba(255,255,255,.55); border-radius: var(--r); min-height: 44px; padding: 0 14px; cursor: pointer; }
+.hx2q button:hover { background: rgba(255,255,255,.12); border-color: #fff; }
+.hx2c { margin: 0; font-size: 15px; color: #D9DCEA; }
+.hx2c a { color: #fff; font-weight: 700; display: inline-block; padding: 12px 4px; margin: -12px 0; }
+.hx2f { display: none; }
+@media (min-width: 900px) {
+  .hx2in { padding: 48px 20px 52px; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); column-gap: 48px; row-gap: 18px; align-items: start; grid-auto-flow: row; }
+  .hx2t, .hx2 .sbar, .hx2q, .hx2c { grid-column: 1; }
+  .hx2t h1 { font-size: 46px; }
+  .hx2t .hs { font-size: 19px; }
+  .hx2 .sbar { padding: 18px; }
+  .hx2 .sbar .row { grid-template-columns: 1.3fr 1fr 1fr; }
+  .hx2 .sbar .field.w2 { grid-column: auto; }
+  .hx2f { display: block !important; grid-column: 2; grid-row: 1 / span 4; position: relative; border-radius: var(--r); overflow: hidden; align-self: stretch; min-height: 440px; background: var(--marino2); text-decoration: none; color: #fff; }
+  .hx2f img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hx2fc { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 12px 14px; background: rgba(24,27,46,.9); border-radius: var(--r); display: flex; flex-direction: column; gap: 1px; }
+  .hx2fc b { font-size: 17px; } .hx2fc > span { font-size: 14px; color: #D9DCEA; } .hx2fc .hx2fp { font-size: 19px; font-weight: 700; color: #fff; margin-top: 2px; }
+  .hx2fc .mxn { color: #D9DCEA; }
+}
+
+/* campos */
+.field label { font-size: 13px; font-weight: 600; color: var(--mut); }
+.field input[type=search], .field input[type=text], .field input[type=tel], .field input[type=email], .field select, .field textarea, .field input[type=date] { border: 1.5px solid var(--line2); border-radius: var(--r); font-size: 16px; color: var(--ink); }
+.field input, .field select { height: 48px; }
+.field input::placeholder, .field textarea::placeholder { color: #6B7082; opacity: 1; }
+.field select { background-image: linear-gradient(45deg, transparent 50%, var(--marino) 50%), linear-gradient(135deg, var(--marino) 50%, transparent 50%); background-position: calc(100% - 20px) 21px, calc(100% - 14px) 21px; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: 3px solid var(--naranja); outline-offset: 0; border-color: var(--marino); }
+
+/* ---------- secciones del inicio ---------- */
+.sec { padding: 40px 0 8px; }
+.sec h2, .zsec2 h2 { font-size: 26px; line-height: 1.15; margin: 0; color: var(--marino); }
+.sech { max-width: 1200px; padding: 0 16px; align-items: center; gap: 4px 16px; }
+.cgrid { max-width: 1200px; margin: 0 auto; padding: 16px 16px 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.more { max-width: 1200px; margin: 0 auto; padding: 8px 16px 0; }
+.more .pill { margin: 6px 8px 6px 0; }
+.zsec2 { padding-top: 44px; }
+.zs { text-align: left; max-width: 1200px; margin: 0 auto; padding: 12px 16px 4px; display: flex; flex-wrap: wrap; gap: 8px; }
+.chip2 { margin: 0; min-height: 44px; background: #fff; border: 1.5px solid var(--line2); border-radius: var(--r); padding: 0 14px; font-size: 16px; color: var(--marino); }
+.chip2 b { color: var(--nar-tx); margin-left: 6px; }
+.chip2:hover { border-color: var(--marino); }
+@media (min-width: 640px) { .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; } .sec h2, .zsec2 h2 { font-size: 32px; } .sec { padding-top: 56px; } }
+
+/* ---------- tarjeta de casa ---------- */
+.pcard { background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: none; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+.pcard .pimg { display: block; position: relative; height: auto; aspect-ratio: 4 / 3; background: var(--cantera2); overflow: hidden; cursor: pointer; }
+.pcard .pimg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pcard .tags { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; z-index: 1; }
+.tag { font-size: 13px; line-height: 1; font-weight: 700; padding: 7px 9px; border-radius: var(--rs); background: var(--marino); color: #fff; }
+.tag.renta { background: var(--naranja); color: var(--marino); }
+.tag.nueva { background: #fff; color: var(--marino); }
+.pcard .pimg .nf { right: 10px; bottom: 10px; left: auto; background: rgba(24,27,46,.82); border-radius: var(--rs); font-size: 13px; padding: 5px 8px; display: flex; align-items: center; gap: 5px; }
+.pcard .pimg .r3b { left: 10px; bottom: 10px; background: #fff; color: var(--marino); border: 0; border-radius: var(--rs); font-size: 13px; font-weight: 700; padding: 5px 8px; }
+.pcard .pimg .st { left: 10px; top: 44px; border-radius: var(--rs); }
+.heart { right: 10px; top: 10px; width: 44px; height: 44px; border-radius: var(--r); background: #fff; color: var(--marino); box-shadow: 0 1px 4px rgba(24,27,46,.25); display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; }
+.heart .ic { width: 22px; height: 22px; }
+.heart.on { color: #D6194F; }
+.pcard .pb { padding: 14px 16px 16px; display: flex; flex-direction: column; flex: 1; }
+.pcard .pp { font-size: 25px; line-height: 1.15; font-weight: 800; color: var(--marino); margin: 0; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pcard .pp .mxn { font-size: .5em; font-weight: 700; color: var(--mut); letter-spacing: 0; }
+.pcard .pp sup { font-size: 11px; color: var(--mut); }
+.pcard .pmens { font-size: 14px; color: var(--mut); margin: 2px 0 0; }
+.pcard .pn { font-size: 18px; line-height: 1.25; font-weight: 700; margin: 8px 0 2px; color: var(--ink); letter-spacing: -.01em; }
+.pcard .pz { font-size: 14px; line-height: 1.35; color: var(--mut); margin: 0; display: flex; gap: 5px; align-items: flex-start; }
+.pcard .pz .ic { margin-top: 2px; }
+.spec { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; color: var(--ink); }
+.spec li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.spec .ic { width: 18px; height: 18px; color: var(--mut); }
+.spec b { font-weight: 700; }
+.pcard .pcr { font-size: 14px; color: #0B6B37; font-weight: 600; margin-top: 10px; display: flex; gap: 6px; align-items: center; }
+.pcard .pa { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; margin-top: auto; padding-top: 14px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: var(--r); font-size: 16px; font-weight: 700; text-decoration: none; text-align: center; cursor: pointer; line-height: 1.1; border: 1.5px solid transparent; font-family: inherit; }
+.btn.wa { background: var(--wa); color: #fff; }
+.btn.ver { background: #fff; color: var(--marino); border-color: var(--marino); }
+.btn .ic { width: 20px; height: 20px; }
+.pcard.off { opacity: .6; }
+.pcard.r3c { text-decoration: none; color: inherit; }
+.pcard .pimg { transition: none; }
+.scroll .pcard { width: 290px; }
+.scroll.gridd { padding-left: 16px; }
+@media (min-width: 900px) { .scroll.gridd { max-width: 1200px; gap: 24px 20px; } }
+
+/* ---------- catálogo ---------- */
+.ph { padding: 24px 0 0; }
+.ph h1 { font-size: 30px; line-height: 1.1; margin: 0; }
+.panel.fx { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin: 14px 0 12px; }
+.fx .seg { background: var(--cantera); border-radius: var(--r); height: 50px; padding: 3px; }
+.fx .seg button { border-radius: 8px; font-size: 16px; color: var(--mut); min-height: 44px; }
+.fx .seg button.on { background: var(--marino); color: #fff; box-shadow: none; }
+.fx #opRF { margin: 0 0 10px; }
+.fx .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.fx .field { margin: 0; min-width: 0; flex: none; }
+.fx .field.w2 { grid-column: 1 / -1; }
+.ftog { display: block !important; width: 100%; min-height: 44px; margin: 10px 0 0; background: #fff; border: 1.5px solid var(--line2); border-radius: var(--r); color: var(--marino); font-size: 15px; font-weight: 700; cursor: pointer; }
+#fbody { display: none !important; }
+#fbody.open { display: block !important; }
+#fbody { margin-top: 10px; }
+.chks { margin-top: 2px; }
+.chk { margin: 0 14px 0 0; display: inline-block; }
+.chk label { display: inline-flex; align-items: center; min-height: 44px; }
+.count { font-size: 15px; color: var(--mut); font-weight: 600; margin: 4px 0 10px; }
+.grid3 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0; }
+.grid3 .pcard { width: auto; margin: 0; }
+@media (min-width: 640px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) {
+  .grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; }
+  .ph h1 { font-size: 40px; }
+  .fx .row { grid-template-columns: 1.3fr 1fr 1fr; }
+  .fx .field.w2 { grid-column: auto; }
+  #fbody .row { grid-template-columns: 1.3fr 1fr 1fr; }
+}
+
+/* ---------- bloques de color ---------- */
+.tile { border-radius: var(--r); margin: 0 16px 16px; text-align: left; }
+.tile.dark { background: var(--marino); }
+.tile .tx { padding: 32px 20px 24px; }
+.tile h2 { font-size: 28px; line-height: 1.12; letter-spacing: -.02em; margin: 0 0 8px; font-weight: 800; }
+.tile.dark h2 { color: #fff; }
+.tile .tg { font-size: 17px; line-height: 1.45; font-weight: 400; font-style: normal; margin: 0 0 8px; max-width: 40em; letter-spacing: 0; font-family: inherit; }
+.tile.dark .tg, .tile.dark .ln { color: #D9DCEA; }
+.pay .tx { max-width: 1168px; margin: 0 auto; }
+.pay .opts span { border: 1.5px solid rgba(255,255,255,.4); border-radius: var(--r); font-size: 15px; padding: 8px 14px; color: #fff; }
+.pay .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 18px; }
+.pay .ctas .pill { margin: 0; }
+.pay .ctas .lnk { color: #fff; text-decoration-color: rgba(255,255,255,.6); margin: 0; }
+.tiles2 { max-width: 1200px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.tiles2 .tile { width: auto; margin: 0 !important; }
+.tiles2 .tile h2 { font-size: 26px; }
+.tiles2 .tile:not(.dark) { background: var(--cantera); }
+.tiles2 .tile .pill { background: var(--marino); color: #fff; margin: 12px 0 0; }
+.tiles2 .tile.dark .pill.ol { background: transparent; color: #fff; border: 1.5px solid #fff; }
+@media (min-width: 760px) { .tiles2 { grid-template-columns: 1fr 1fr; } .tile { margin-left: auto; margin-right: auto; max-width: 1168px; } .tile .tx { padding: 44px 40px 36px; } .tile h2 { font-size: 34px; } }
+.rnt { background: var(--cantera); padding: 44px 16px; margin: 40px 0; }
+.rnt h2 { font-size: 28px; line-height: 1.12; letter-spacing: -.02em; }
+.rntc { border-radius: var(--r); border: 1px solid var(--line); }
+.rntk { background: var(--cantera); border-left-color: var(--naranja); }
+.r3tile { margin-top: 40px; }
+.r3how li { border-top-color: var(--naranja); color: #D9DCEA; }
+.r3how li b { color: #fff; }
+#r3dSec .pcard { background: var(--marino2); border-color: rgba(255,255,255,.14); }
+#r3dSec .pcard .pp .mxn, #r3dSec .pcard .pp sup { color: #D9DCEA; }
+#r3dSec .pcard .pz { color: #D9DCEA; }
+#r3dSec .pcard .btn.ver { background: #fff; color: var(--marino); border-color: #fff; }
+#r3dSec .scroll.gridd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; white-space: normal; overflow: visible; }
+#r3dSec .scroll.gridd .pcard { width: auto; margin: 0; display: flex; }
+@media (min-width: 640px) { #r3dSec .scroll.gridd { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) { #r3dSec .scroll.gridd { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; } }
+.r3n { color: #D9DCEA; }
+.ccard { border-radius: var(--r); background: #fff; border: 1px solid var(--line); }
+
+/* ---------- ficha de casa ---------- */
+.sheet { border-radius: var(--r); }
+.sheet .x { width: 44px; height: 44px; border-radius: var(--r); background: var(--cantera); color: var(--marino); display: flex; align-items: center; justify-content: center; font-size: 26px; line-height: 1; }
+.sheet .bd { padding: 18px 16px 24px; }
+.sheet .eb { font-size: 14px; font-weight: 700; color: var(--nar-tx); letter-spacing: 0; text-transform: none; }
+.sheet h2 { font-size: 26px; line-height: 1.12; margin: 2px 52px 6px 0; letter-spacing: -.02em; }
+.sheet .big { font-size: 28px; font-weight: 800; color: var(--marino); font-variant-numeric: tabular-nums; }
+.sheet .zonaL { color: var(--mut); margin: 4px 0 12px; display: flex; gap: 6px; align-items: flex-start; }
+.sheet .spec { margin: 14px 0 4px; padding: 14px 0 0; font-size: 17px; gap: 8px 20px; }
+.sheet .cell { border-radius: var(--r); background: var(--bg); }
+.gmain { height: 58vw; max-height: 400px; border-radius: var(--r); }
+.gn { width: 48px; height: 48px; border-radius: var(--r); }
+.thumbs img { border-radius: var(--rs); }
+.cta2 { margin-top: 16px; }
+.cta2 .pill { margin: 0 8px 8px 0; }
+.fbar { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); gap: 8px; }
+.fbar a, .fbar button { min-height: 50px; margin: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.fbar .fwa { background: var(--wa); border-color: var(--wa); }
+@media (max-width: 640px) {
+  .sheet { left: 0; top: 0; bottom: 0; width: 100%; max-width: none; margin-left: 0; border-radius: 0; }
+}
+
+/* ---------- barra inferior (celular) ---------- */
+@media (max-width: 899px) {
+  .bbar a, .bbar button { min-height: 50px; display: flex; align-items: center; justify-content: center; margin: 0 4px; }
+  .bbar a { background: var(--wa); }
+}
+
+/* ---------- pie ---------- */
+.foot { padding-top: 40px; }
+.foot .col a { min-height: 32px; display: flex; align-items: center; }
+
+/* ---------- movimiento sin lentitud ---------- */
+.pcard .pimg img { transition: transform .5s var(--out); }
+@media (hover: hover) { .pcard:hover { transform: none; box-shadow: var(--sombra); } .pcard:hover .pimg img { transform: scale(1.035); } }
+.btn, .pill, .hx2q button, .chip2, .heart { transition: transform .16s var(--out), background-color .2s ease, border-color .2s ease, color .2s ease; }
+.btn:active, .pill:active, .hx2q button:active, .chip2:active, .heart:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .pcard .pimg img { transition: none; } }
+
+/* inicio en celular: buscador compacto */
+@media (max-width: 899px) {
+  .hx2in { padding-top: 18px; gap: 14px; }
+  .hx2t h1 { font-size: 28px; }
+  .hx2t .hs { font-size: 16px; }
+  .hx2 .sbar .field.w2 { grid-column: 1; }
+  .hx2 .sbar .go { grid-column: 2; margin: 0; align-self: end; }
+  .hx2 .sbar .go .pill { height: 48px; }
+  .hx2 .tabs { display: grid !important; width: 100%; }
+}
+
+.hx2q { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.hx2q::-webkit-scrollbar { display: none; }
+.hx2q button { flex: none; white-space: nowrap; }
+@media (min-width: 900px) { .hx2q { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; } }
+
+.hx2 .tabs, .fx .seg { border: 0; margin-left: 0; width: 100%; }
+.sbar .tabs { width: 100%; margin-left: 0; }
+
+@media (max-width: 639px) { .pcard .pimg { aspect-ratio: 3 / 2; } }
+
+@media (min-width: 640px) { .fx .seg { max-width: 360px; } }
+
+/* =====================================================================
+   PULIDO DE MOVIMIENTO (emil-design-eng)
+   Regla: lo que se usa muchas veces al día es rápido o no se anima;
+   solo transform y opacity; salida más rápida que la entrada; nada de ease-in.
+   ===================================================================== */
+/* cambio de vista y ficha: cortos y con salida suave */
+[id^="v-"] { animation: viewIn .18s var(--out); }
+.ov { animation: fadeIn .2s var(--out); }
+.sheet { animation: shIn .3s var(--out); }
+@keyframes shIn { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (max-width: 999px) { .gnav.open .gl { animation: glIn .2s var(--out); } }
+@keyframes glIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* corazón: confirma el toque sin rebotar de más */
+.heart.on { animation: pop .3s var(--out); }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.heart:active { transform: scale(.92); }
+/* más filtros: aparece con un fade corto */
+#fbody.open { animation: fadeIn .18s var(--out); }
+/* tarjetas: la foto responde al tocar y al pasar el cursor (solo con mouse) */
+.pcard .pimg:active img { transform: scale(1.015); transition-duration: .12s; }
+@media (hover: hover) and (pointer: fine) {
+  .pcard:hover { box-shadow: var(--sombra); }
+  .pcard:hover .pimg img { transform: scale(1.035); }
+  .btn.wa:hover { background: var(--wa2); }
+  .btn.ver:hover { background: var(--marino); color: #fff; }
+  #r3dSec .btn.ver:hover { background: var(--naranja); border-color: var(--naranja); color: var(--marino); }
+  .chip2:hover, .hx2q button:hover { transform: translateY(-1px); }
+}
+@media (hover: none) { .pcard:hover .pimg img { transform: none; } }
+/* campos: el foco se nota sin animar el layout */
+.field input, .field select, .field textarea { transition: border-color .15s ease, box-shadow .15s ease; }
+.field input:focus, .field select:focus, .field textarea:focus { box-shadow: 0 0 0 3px rgba(253,102,23,.25); outline: 2px solid var(--naranja); outline-offset: 0; }
+.tabs button, .seg button { transition: background-color .18s ease, color .18s ease, transform .16s var(--out); }
+.tabs button:active, .seg button:active { transform: scale(.97); }
+.fbar a, .fbar button, .bbar a, .bbar button, .gwa, .ftog, .ztabs button { transition: transform .16s var(--out), background-color .2s ease, color .2s ease; }
+.ftog:active, .fbar a:active, .fbar button:active { transform: scale(.97); }
+/* movimiento reducido: sin desplazamientos ni escalas, pero se conservan los fundidos que ayudan a entender */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  [id^="v-"], .ov, .sheet, #fbody.open { animation: fadeIn .15s ease !important; }
+  .pcard:hover .pimg img, .pcard .pimg:active img, .btn:active, .pill:active, .heart:active { transform: none !important; }
+}
 </style>
 </head>
 <body class="home">
@@ -970,23 +1276,33 @@ body.home #v-home { padding-top: 0 !important; }
 
 <!-- ================= INICIO ================= -->
 <div id="v-home" style="padding-top:12px">
-  <div id="hero"></div>
-
-  <div class="sbar">
-    <h2>Encuentra la tuya.</h2>
-    <p class="lead">Busca por zona, precio y forma de pago.</p>
-    <div class="tabs" id="hTabs"><button id="hV" class="on" type="button">Comprar</button><button id="hR" type="button">Rentar</button></div>
-    <div class="row">
-      <div class="field w2"><label for="hq">¿Dónde la buscas?</label><input id="hq" type="search" placeholder="Zona (Juriquilla, Corregidora…)" autocomplete="off" autocorrect="off" autocapitalize="off"></div>
-      <div class="field"><label for="hmax" id="hmaxL">Precio máximo</label><input id="hmax" type="range" min="1000000" max="7500000" step="100000" value="7500000"><div class="rng" id="hmaxR"></div></div>
-      <div class="field"><label for="hrec">Recámaras</label><select id="hrec"><option value="0">Cualquiera</option><option value="2">2 o más</option><option value="3">3 o más</option><option value="4">4 o más</option></select></div>
-      <div class="field" id="hcredF"><label for="hcred">Crédito</label><select id="hcred"><option value="">Cualquiera</option><option value="infonavit">Infonavit</option><option value="fovissste">Fovissste</option><option value="banco">Crédito bancario</option></select></div>
-      <div class="go"><button id="hgo" class="pill" type="button">Buscar</button></div>
+  <section class="hx2" aria-label="Buscar casa">
+  <div class="hx2in">
+    <div class="hx2t" id="hero"></div>
+    <div class="sbar" role="search">
+      <div class="tabs" id="hTabs" role="group" aria-label="Operación"><button id="hV" class="on" type="button">Comprar</button><button id="hR" type="button">Rentar</button></div>
+      <div class="row">
+        <div class="field w2"><label for="hq">Zona</label><select id="hq"></select></div>
+        <div class="field"><label for="hmax" id="hmaxL">Precio máximo</label><select id="hmax"></select></div>
+        <div class="field"><label for="hrec">Recámaras</label><select id="hrec"><option value="0">Cualquiera</option><option value="2">2 o más</option><option value="3">3 o más</option><option value="4">4 o más</option></select></div>
+        <div class="go"><button id="hgo" class="pill" type="button">Ver casas</button></div>
+      </div>
     </div>
+    <div class="hx2q" id="heroQ"></div>
+    <p class="hx2c">Con oficinas en Central Park, Querétaro. <a href="tel:+524921121116">492 112 1116</a></p>
+    <a class="hx2f" id="heroF" href="#" style="display:none"></a>
+  </div>
+</section>
+
+  <div class="sec" style="padding-bottom:0">
+    <div class="sech"><div><h2>Casas recién agregadas</h2></div>
+      <button class="lnk" id="goCmp" type="button" style="display:none">Compara todas</button></div>
+    <div class="cgrid" id="fam"></div>
+    <div class="more" id="famMore"></div>
   </div>
 
-  <div class="wrap zsec2"><h2>Explora por zona.</h2>
-    <div class="stat3" id="stats"></div></div>
+
+  <div class="wrap zsec2"><h2>Busca por zona</h2></div>
   <div class="zs" id="zonas"></div>
   <div class="zmapsec" style="display:none"><button class="pill ol" id="zmapBtn" type="button">Ver mapa de zonas</button>
     <div id="zmapBox" style="display:none"><div class="zm" id="zm"><div class="zmt" id="zmt"></div><div class="zmk" id="zmk"></div>
@@ -994,14 +1310,9 @@ body.home #v-home { padding-top: 0 !important; }
       <div class="zma">© colaboradores de OpenStreetMap · Zonas aproximadas; la ubicación exacta se da al agendar.</div></div>
       <p class="zmmsg" id="zmmsg"></p></div></div>
 
-  <div class="prem" id="premSec" style="display:none"><div class="pin">
-    <div class="eyebrow">Para empezar</div><h2>Las más accesibles.</h2>
-    <div class="pmrow" id="premList"></div>
-  </div></div>
-
   <section class="rnt" id="rentaSec"><div class="rntin">
     <div class="rntt">
-      <h2>Si ya pagas renta, ya puedes pagar algo tuyo.</h2>
+      <h2>Si ya pagas renta, puedes pagar una casa tuya</h2>
       <p class="rnts">Con una mensualidad parecida a tu renta empiezas a construir tu patrimonio: cada pago es para tu casa, no para el dueño de donde vives.</p>
     </div>
     <div class="rntc">
@@ -1011,20 +1322,11 @@ body.home #v-home { padding-top: 0 !important; }
     </div>
   </div></section>
 
-  <div id="story1"></div>
-  <div class="tiles2" id="story2"></div>
-
-  <div class="sec" style="padding-bottom:0">
-    <div class="sech"><div><h2>Las más nuevas.</h2><p class="sub">Las últimas casas que entraron al catálogo.</p></div>
-      <button class="lnk" id="goCmp" type="button" style="display:none">Compara todas</button></div>
-    <div class="scroll gridd" id="fam"></div>
-    <div class="more" id="famMore"></div>
-  </div>
-
+  
   <div id="r3dSec" style="display:none">
     <div class="tile dark r3tile"><div class="tx">
-      <div class="eyebrow">Recorridos 3D</div>
-      <h2>Mira cómo se distribuye antes de ir.</h2>
+      
+      <h2>Mira cómo se distribuye antes de ir</h2>
       <div class="tg">Arma tu visita desde el celular: entra a cada cuarto, mira cómo se conectan y compáralo con las fotos reales.</div>
       <ul class="r3how"><li><b>Gira la maqueta</b>Ve la planta completa desde arriba y cada nivel por separado.</li><li><b>Entra a cada espacio</b>Toca la sala, la cocina o una recámara y la cámara te lleva adentro.</li><li><b>Compara con la foto</b>En cada parada aparece la foto real de ese espacio.</li></ul>
       <p class="r3n" id="r3dN"></p>
@@ -1033,13 +1335,13 @@ body.home #v-home { padding-top: 0 !important; }
   </div>
 
   <div class="sec" id="cerSec" style="display:none;padding-bottom:0">
-    <div class="sech"><div><h2>Ya tienen dueño.</h2><p class="sub" id="cerSub">Casas que ya se vendieron, apartaron o rentaron. Cuéntanos qué buscas y te avisamos de las nuevas.</p></div>
+    <div class="sech"><div><h2>Ya tienen dueño</h2><p class="sub" id="cerSub">Casas que ya se vendieron, apartaron o rentaron. Cuéntanos qué buscas y te avisamos de las nuevas.</p></div>
       <button class="lnk" id="cerReg" type="button">Quiero algo parecido</button></div>
     <div class="scroll cscroll" id="cerList"></div>
   </div>
 
   <div class="tile dark pay"><div class="tx">
-    <div class="eyebrow">Tu forma de pago</div>
+    
     <h2>¿Cuánto te presta tu crédito?</h2>
     <div class="tg">Te lo calculamos gratis por WhatsApp. Dinos si tienes Infonavit, Fovissste o crédito bancario y tu salario aproximado, y te decimos qué casas te alcanzan.</div>
     <div class="opts"><span>Infonavit</span><span>Fovissste</span><span>Crédito bancario</span><span>Recurso propio</span></div>
@@ -1047,28 +1349,31 @@ body.home #v-home { padding-top: 0 !important; }
   </div></div>
 
   <div class="tiles2" >
-    <div class="tile"><div class="tx"><div class="eyebrow">Paso a paso</div><h2>Agenda tu visita.</h2><div class="tg">Elige tu casa, dinos qué días puedes y te confirmamos por WhatsApp.</div>
+    <div class="tile"><div class="tx"><h2>Agenda tu visita</h2><div class="tg">Elige tu casa, dinos qué días puedes y te confirmamos por WhatsApp.</div>
       <div class="ctas"><button class="pill" id="ctaReg" type="button">Agendar visita</button></div></div></div>
-    <div class="tile dark"><div class="tx"><div class="eyebrow">¿Tienes una casa?</div><h2>Véndela o réntala con nosotros.</h2><div class="tg">Cuéntanos de tu propiedad y te contactamos.</div>
+    <div class="tile dark"><div class="tx"><h2>Véndela o réntala con nosotros</h2><div class="tg">Cuéntanos de tu propiedad y te contactamos.</div>
       <div class="ctas"><button class="pill ol" id="ctaVender" type="button">Cuéntanos de tu casa</button></div></div></div>
   </div>
 </div>
 
 <!-- ================= CASAS ================= -->
 <div id="v-casas" style="display:none"><div class="wrap">
-  <div class="ph"><h2>Casas.</h2><p>Encuentra la que va contigo.</p></div>
-  <div class="panel">
-    <div class="row"><div class="field" style="-webkit-flex-basis:100%;flex-basis:100%"><label for="q">Buscar (zona, nombre, característica)</label><input id="q" type="search" placeholder="Ej. Juriquilla, alberca, 3 recámaras" autocomplete="off" autocorrect="off" autocapitalize="off"></div></div>
-    <button class="ftog" id="ftog" type="button">Filtros</button>
+  <div class="ph"><h1>Casas en venta y renta</h1></div>
+  <div class="panel fx">
+    <div class="field" id="opRF"><label id="opL">Operación</label><div class="seg" role="group" aria-labelledby="opL"><button id="opV" class="on" type="button">Venta</button><button id="opR" type="button">Renta</button></div></div>
+    <div class="row">
+      <div class="field w2"><label for="zsel">Zona</label><select id="zsel"></select></div>
+      <div class="field"><label for="max" id="maxL">Precio máximo</label><select id="max"></select></div>
+      <div class="field"><label for="rec">Recámaras</label><select id="rec"><option value="0">Cualquiera</option><option value="2">2 o más</option><option value="3">3 o más</option><option value="4">4 o más</option></select></div>
+    </div>
+    <button class="ftog" id="ftog" type="button" aria-expanded="false" aria-controls="fbody">Más filtros</button>
     <div id="fbody">
     <div class="row">
-      <div class="field" id="opRF"><label>Operación</label><div class="seg"><button id="opV" class="on" type="button">Venta</button><button id="opR" type="button">Renta</button></div></div>
-      <div class="field"><label for="rec">Recámaras</label><select id="rec"><option value="0">Cualquiera</option><option value="2">2 o más</option><option value="3">3 o más</option><option value="4">4 o más</option></select></div>
-      <div class="field"><label for="max" id="maxL">Precio máximo</label><input id="max" type="range" min="1000000" max="7500000" step="100000" value="7500000"><div class="rng" id="maxR"></div></div>
+      <div class="field w2"><label for="q">Buscar por nombre o característica</label><input id="q" type="search" placeholder="Ej. alberca, privada, Juriquilla" autocomplete="off" autocorrect="off" autocapitalize="off"></div>
       <div class="field" id="credF"><label for="cred">Crédito aceptado</label><select id="cred"><option value="">Cualquiera</option><option value="infonavit">Infonavit</option><option value="fovissste">Fovissste</option><option value="banco">Crédito bancario</option></select></div>
       <div class="field"><label for="sort">Ordenar por</label><select id="sort"><option value="asc">Precio: menor a mayor</option><option value="desc">Precio: mayor a menor</option><option value="nuevas">Más recientes</option></select></div>
     </div>
-    <div><span class="chk"><label><input id="soloNuevas" type="checkbox">Solo casas nuevas</label></span><span class="chk"><label><input id="solo3d" type="checkbox">Con recorrido 3D</label></span><span class="chk" id="verTodasW" style="display:none"><label><input id="verTodasC" type="checkbox">Mostrar apartadas y vendidas</label></span></div>
+    <div class="chks"><span class="chk"><label><input id="soloNuevas" type="checkbox">Solo casas nuevas</label></span><span class="chk"><label><input id="solo3d" type="checkbox">Con recorrido 3D</label></span><span class="chk" id="verTodasW" style="display:none"><label><input id="verTodasC" type="checkbox">Mostrar apartadas y vendidas</label></span></div>
     </div>
   </div>
   <div id="count" class="count"></div><div id="selShare" class="selshare"></div>
@@ -1242,7 +1547,7 @@ body.home #v-home { padding-top: 0 !important; }
   <div class="cols">
     <div class="col"><img src="logo.png" alt="GR GROUP"></div>
     <div class="col"><b>Casas</b><a id="f-venta">En venta</a><a id="f-renta">En renta</a><a id="f-inf">Aceptan Infonavit</a><a id="f-cmp">Comparar</a><a id="f-calc">Calculadora</a></div>
-    <div class="col"><b>Contacto</b><a href="tel:+524921121116">492 112 1116</a><a id="waFoot" target="_blank">WhatsApp</a><a id="f-reg">Agendar visita</a><a id="f-vender">Vende o renta tu casa</a><a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Central+Park+Quer%C3%A9taro" target="_blank" rel="noopener">Oficinas en Central Park, Querétaro</a></div>
+    <div class="col"><b>Contacto</b><a href="tel:+524921121116">492 112 1116</a><a id="waFoot" target="_blank">WhatsApp</a><a id="f-reg">Agendar visita</a><a id="f-vender">Vende o renta tu casa</a><a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Central+Park+Quer%C3%A9taro" target="_blank" rel="noopener">Con oficinas en Central Park, Querétaro</a></div>
     <div class="col"><b>GR GROUP</b><a id="verPriv2">Aviso de privacidad</a></div>
   </div>
   <div id="foot"></div>
@@ -1269,28 +1574,20 @@ var HERO_FOTO = "fotos/GR-023/1.jpg";
 var R3D = ["GR-001", "GR-002", "GR-004", "GR-007", "GR-009", "GR-010", "GR-013", "GR-015", "GR-016", "GR-017", "GR-018", "GR-019", "GR-020", "GR-021", "GR-022", "GR-023", "GR-025", "GR-026", "GR-027", "GR-028", "GR-029", "GR-030", "GR-031", "GR-032", "GR-033", "GR-034", "GR-035", "GR-036", "GR-038", "GR-039"]; /* casas con recorrido 3D: lo llena tools/build.py */
 function tiene3D(code) { return inArr(R3D, code); }
 function r3dUrl(code) { return "recorrido/" + code + "/"; }
-var STORY = [
-  { code: "GR-018", title: "Hacienda Carlota", eyebrow: "La más exclusiva", tag: "Vive en grande.", line: "4 recámaras, cada una con baño completo y vestidor. Roof garden y 395 m² de construcción, en residencial con vigilancia.", foto: 1, kind: "wide", theme: "light" },
-  { code: "GR-022", title: "Mykonos II", eyebrow: "Nueva · Entrega inmediata", tag: "Estrénala ya.", line: "3 recámaras, 2.5 baños, alberca y gimnasio en San Isidro Juriquilla.", foto: 2, kind: "half", theme: "light" },
-  { code: "GR-023", title: "Cardenal", eyebrow: "Nuevo en el catálogo", tag: "Alberca, gimnasio y pet park.", line: "Modelo Cardenal en Puertas de San Miguel. Acepta cualquier crédito.", foto: 2, kind: "half", theme: "dark" },
-  { code: "GR-027", title: "Ciprés", eyebrow: "Nuevo en el catálogo", tag: "Terraza, jardín privado y 3.5 baños.", line: "Casa de 2 niveles en Condominio Ciprés, San Isidro Juriquilla. Acepta cualquier crédito.", foto: 1, kind: "half", theme: "dark" }
-];
-
 var SLIDER = {
   Venta: { min: 1000000, max: 7500000, step: 100000, lo: "$1 M", hi: "$7.5 M", lab: "Precio máximo" },
   Renta: { min: 10000, max: 30000, step: 1000, lo: "$10,000", hi: "$30,000", lab: "Renta máxima al mes" }
 };
 function sliderCfg(op) { return op === "Renta" ? SLIDER.Renta : SLIDER.Venta; }
-/* la barra va de mínimo a máximo; el tope de la barra equivale a "sin límite" (valor 0 en el filtro) */
-function sliderPaint(id, op) {
-  var c = sliderCfg(op), el = $(id), v = parseInt(el.value, 10), p = (v - c.min) * 100 / (c.max - c.min);
-  el.style.setProperty("--p", p + "%");
-  $(id + "L").innerHTML = c.lab;
-  $(id + "R").innerHTML = "<span>" + c.lo + "</span><b>Hasta " + money(v) + (v >= c.max ? " o más" : "") + "</b><span>" + c.hi + "</span>";
-  el.setAttribute("aria-valuetext", "Hasta " + money(v) + (v >= c.max ? " o más" : ""));
+/* el precio máximo ahora es una lista; el valor 0 equivale a "sin límite" */
+var PASOS = { Venta: [1000000, 1300000, 1500000, 2000000, 2500000, 3000000, 4000000, 5000000], Renta: [12000, 15000, 20000, 25000] };
+function sliderPaint(id, op) { var l = $(id + "L"); if (l) { l.innerHTML = sliderCfg(op).lab; } }
+function sliderGet(id, op) { return parseInt($(id).value, 10) || 0; }
+function sliderSet(id, op, v) {
+  var el = $(id), p = PASOS[op === "Renta" ? "Renta" : "Venta"], k, best = 0;
+  if (v) { for (k = 0; k < p.length; k++) { if (p[k] >= v) { best = p[k]; break; } } }
+  el.value = String(best); sliderPaint(id, op);
 }
-function sliderGet(id, op) { var v = parseInt($(id).value, 10); return v >= sliderCfg(op).max ? 0 : v; }
-function sliderSet(id, op, v) { $(id).value = v ? v : sliderCfg(op).max; sliderPaint(id, op); }
 var st = { op: "Venta", rec: 0, max: 0, cred: "", sort: "asc", q: "", soloNuevas: false, verTodas: false, favs: false };
 
 var ICP = {
@@ -1439,9 +1736,21 @@ function fromHash() {
 
 /* ---------- filtros ---------- */
 function fillMax(selId, labId, op) {
-  var c = sliderCfg(op), el = $(selId);
-  el.min = c.min; el.max = c.max; el.step = c.step; el.value = c.max;
+  var p = PASOS[op === "Renta" ? "Renta" : "Venta"], el = $(selId), k, h = '<option value="0">Sin límite</option>', cur = el.value;
+  for (k = 0; k < p.length; k++) { h += '<option value="' + p[k] + '">' + money(p[k]) + "</option>"; }
+  el.innerHTML = h; el.value = "0";
   sliderPaint(selId, op);
+}
+/* zonas con casas, para las listas de zona */
+function fillZonas(selId, op) {
+  var el = $(selId), cur = el.value, k, i, c, q, h = '<option value="">Todas las zonas</option>', n = 0;
+  for (k = 0; k < ZONAS.length; k++) {
+    c = 0; q = norm(ZONAS[k]);
+    for (i = 0; i < DATA.length; i++) { if (DATA[i].status === "Disponible" && DATA[i].op === op && haystack(DATA[i]).indexOf(q) !== -1) { c++; } }
+    if (c) { h += '<option value="' + ZONAS[k] + '">' + ZONAS[k] + " (" + c + ")</option>"; }
+  }
+  el.innerHTML = h; el.value = cur;
+  if (el.value !== cur) { el.value = ""; }
 }
 function norm(s) {
   return String(s).toLowerCase().replace(/[áàä]/g, "a").replace(/[éèë]/g, "e").replace(/[íìï]/g, "i").replace(/[óòö]/g, "o").replace(/[úùü]/g, "u").replace(/ñ/g, "n");
@@ -1553,7 +1862,8 @@ function syncUI() {
   $("opV").className = st.op === "Venta" ? "on" : "";
   $("opR").className = st.op === "Renta" ? "on" : "";
   fillMax("max", "maxL", st.op);
-  sliderSet("max", st.op, st.max); $("rec").value = String(st.rec); $("cred").value = st.cred; $("sort").value = st.sort; $("q").value = st.q;
+  fillZonas("zsel", st.op); sliderSet("max", st.op, st.max); $("rec").value = String(st.rec); $("cred").value = st.cred; $("sort").value = st.sort; $("q").value = st.q;
+  $("zsel").value = st.q; if ($("zsel").value !== st.q) { $("zsel").value = ""; }
   $("soloNuevas").checked = st.soloNuevas; $("solo3d").checked = !!st.solo3d; $("verTodasC").checked = st.verTodas;
   $("credF").style.display = st.op === "Renta" ? "none" : "";
 }
@@ -1566,35 +1876,47 @@ function goCasas(p) {
 }
 
 /* ---------- tarjeta de casa ---------- */
-function chipsTxt(h) {
-  var c = "";
-  if (h.rec) { c += "<span>" + ic("bed") + " " + esc(h.rec.split(" ")[0]) + "</span>"; }
-  if (h.banos !== null && h.banos !== undefined) { c += "<span>" + ic("bath") + " " + num(h.banos) + "</span>"; }
-  if (h.constr) { c += "<span>" + ic("area") + " " + num(h.constr) + " m²</span>"; }
-  return c;
+var CRED_TXT = { infonavit: "Infonavit", fovissste: "Fovissste", banco: "Crédito bancario" };
+function credTxt(h) {
+  var k, o = [];
+  if (h.op !== "Venta" || !h.creditos) { return ""; }
+  for (k = 0; k < h.creditos.length; k++) { if (CRED_TXT[h.creditos[k]]) { o.push(CRED_TXT[h.creditos[k]]); } }
+  return o.length ? "Acepta " + o.join(", ") : "";
 }
-function pcard(h) {
-  var off = "", stt = "", nf = "", e = etiqueta(h), fv = isFav(h.code);
+function specsTxt(h) {
+  var c = "", r = h.rec ? h.rec.split(" ")[0] : "";
+  if (r) { c += "<li>" + ic("bed") + "<b>" + esc(r) + "</b> " + (r === "1" ? "recámara" : "recámaras") + "</li>"; }
+  if (h.banos !== null && h.banos !== undefined) { c += "<li>" + ic("bath") + "<b>" + num(h.banos) + "</b> " + (h.banos === 1 ? "baño" : "baños") + "</li>"; }
+  if (h.constr) { c += "<li>" + ic("area") + "<b>" + num(h.constr) + "</b> m²</li>"; }
+  return c ? '<ul class="spec">' + c + "</ul>" : "";
+}
+function pcard(h, eager) {
+  var off = "", stt = "", nf = "", tags, fv = isFav(h.code), cr = credTxt(h), wa;
   if (h.status === "Apartada") { off = " off"; stt = '<div class="st ap">Apartada</div>'; }
   else if (h.status === "Vendida") { off = " off"; stt = '<div class="st">Vendida</div>'; }
-  if (h.fotos && h.fotos.length > 1) { nf = '<div class="nf">' + ic("camera") + " " + h.fotos.length + "</div>"; }
+  tags = '<span class="tag' + (h.op === "Renta" ? " renta" : "") + '">' + (h.op === "Renta" ? "En renta" : "En venta") + "</span>" + (esNueva(h) ? '<span class="tag nueva">Nueva</span>' : "");
   if (tiene3D(h.code)) { nf += '<div class="r3b">Recorrido 3D</div>'; }
-  return '<div class="pcard' + off + '"><a class="pimg" href="casa/' + h.code + '/" style="display:block;' + bg(cover(h)) + '" onclick="openDetail(\'' + h.code + '\');return false" aria-label="' + esc(h.name) + '">' + stt + nf + "</a>" +
-    '<button class="heart' + (fv ? " on" : "") + '" type="button" data-c="' + h.code + '" onclick="toggleFav(\'' + h.code + '\')" aria-label="Guardar">' + heartIc(fv) + "</button>" +
-    '<div class="pb"><div class="pbad">' + e + '</div><div class="pn">' + esc(h.corto || h.name) + '</div><div class="pz">' + ic("pin") + ' ' + esc(h.zona) + "</div>" +
-    '<div class="pchips">' + chipsTxt(h) + '</div><div class="pp">' + priceLine(h) + (notaP(h) ? ' <small style="font-size:13px;color:#6e6e73;font-weight:500">· ' + esc(notaP(h).toLowerCase()) + "</small>" : "") + "</div>" + (mensEj(h) ? '<div class="pmens">' + mensLine(h) + "*</div>" : "") +
-    '<div class="pa"><a class="lnk sm" href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false" style="display:inline-block;text-decoration:none">Míralo en detalle</a>' +
-    '<button class="pill sm" type="button" onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button></div></div></div>';
+  if (h.fotos && h.fotos.length > 1) { nf += '<div class="nf">' + ic("camera") + " " + h.fotos.length + "</div>"; }
+  wa = waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?");
+  return '<article class="pcard' + off + '"><a class="pimg" href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false" aria-label="Ver ' + esc(h.name) + '">' +
+    (cover(h) ? '<img src="' + cover(h) + '" alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600"' + (eager ? "" : ' loading="lazy"') + ' decoding="async">' : "") +
+    '<div class="tags">' + tags + "</div>" + stt + nf + "</a>" +
+    '<button class="heart' + (fv ? " on" : "") + '" type="button" data-c="' + h.code + '" onclick="toggleFav(\'' + h.code + '\')" aria-label="Guardar ' + esc(h.corto || h.name) + '">' + heartIc(fv) + "</button>" +
+    '<div class="pb"><div class="pp">' + priceLine(h) + "</div>" + (mensEj(h) ? '<div class="pmens">' + mensLine(h) + "*</div>" : "") +
+    '<h3 class="pn">' + esc(h.corto || h.name) + "</h3>" + '<div class="pz">' + ic("pin") + " <span>" + esc(h.zona) + "</span></div>" +
+    specsTxt(h) + (cr ? '<div class="pcr">' + ic("check") + " " + cr + "</div>" : "") +
+    '<div class="pa"><a class="btn wa" target="_blank" rel="noopener" href="' + wa + '">' + ic("chat") + ' WhatsApp</a>' +
+    '<a class="btn ver" href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false">Ver casa</a></div></div></article>';
 }
 function render() {
   var shown = filtered(), html = "", i, n = 0;
-  for (i = 0; i < shown.length; i++) { html += pcard(shown[i]); }
+  for (i = 0; i < shown.length; i++) { html += pcard(shown[i], i < 2); }
   if (!shown.length) { html = '<div class="vacio">' + (st.favs ? "Aún no guardas casas.<br>Toca el corazón en las que te gusten." : "No hay casas con esos filtros.<br>Prueba quitando alguno.") + "</div>"; }
   $("list").innerHTML = html;
   $("count").innerHTML = shown.length + (shown.length === 1 ? " casa" : " casas") + " · " + (st.sel ? "selección para ti" : (st.favs ? "guardadas" : (st.op === "Renta" ? "en renta" : "en venta")));
   $("selShare").innerHTML = (st.favs && !st.sel && shown.length) ? '<button class="pill" type="button" onclick="enviarSeleccion()">Enviar mi selección por WhatsApp</button><span class="selh">Se manda un enlace con solo estas casas.</span>' : "";
-  if (st.rec) { n++; } if (st.max) { n++; } if (st.cred) { n++; } if (st.soloNuevas) { n++; } if (st.solo3d) { n++; } if (st.verTodas) { n++; } if (st.op === "Renta" && !st.favs) { n++; }
-  $("ftog").innerHTML = "Filtros" + (n ? " (" + n + ")" : "") + ($("fbody").className === "open" ? " ▴" : " ▾");
+  if (st.cred) { n++; } if (st.q && $("zsel").value !== st.q) { n++; } if (st.sort !== "asc") { n++; } if (st.soloNuevas) { n++; } if (st.solo3d) { n++; } if (st.verTodas) { n++; } if (st.op === "Renta" && !st.favs) { n++; }
+  $("ftog").innerHTML = "Más filtros" + (n ? " (" + n + ")" : "") + ($("fbody").className === "open" ? " ▴" : " ▾"); $("ftog").setAttribute("aria-expanded", $("fbody").className === "open" ? "true" : "false");
 }
 
 /* ---------- ficha ---------- */
@@ -1634,8 +1956,8 @@ function gShow(i, noAnim) {
   $("gst").style.display = "block";
   gPend = gl[gi];
   void cube.offsetWidth;
-  cube.style.cssText = "-webkit-transition:-webkit-transform .95s cubic-bezier(.65,0,.35,1);transition:transform .95s cubic-bezier(.65,0,.35,1);-webkit-transform:translateZ(" + (-w / 2) + "px) rotateY(" + (-dir * 90) + "deg);transform:translateZ(" + (-w / 2) + "px) rotateY(" + (-dir * 90) + "deg)";
-  gTimer = setTimeout(gFinish, 1000);
+  cube.style.cssText = "-webkit-transition:-webkit-transform .34s cubic-bezier(.77,0,.175,1);transition:transform .34s cubic-bezier(.77,0,.175,1);-webkit-transform:translateZ(" + (-w / 2) + "px) rotateY(" + (-dir * 90) + "deg);transform:translateZ(" + (-w / 2) + "px) rotateY(" + (-dir * 90) + "deg)";
+  gTimer = setTimeout(gFinish, 360);
 }
 function initGallery(h) {
   gl = h.fotos || []; gi = 0;
@@ -1661,9 +1983,9 @@ function r3dHtml(h) {
     '<small>Entra a cada cuarto desde tu celular y compáralo con las fotos reales.</small></span><span class="r3go">Entrar</span></a>';
 }
 function r3card(h) {
-  return '<a class="pcard r3c" href="' + r3dUrl(h.code) + '"><div class="pimg" style="' + bg(cover(h)) + '"><div class="r3b">Recorrido 3D</div></div>' +
-    '<div class="pb"><div class="pbad">' + esc(h.op === "Renta" ? "Renta" : "Venta") + '</div><div class="pn">' + esc(h.corto || h.name) + '</div><div class="pz">' + ic("pin") + ' ' + esc(h.zona) + "</div>" +
-    '<div class="pp">' + priceLine(h) + '</div><div class="pa"><span class="pill sm">Recorrer en 3D</span></div></div></a>';
+  return '<a class="pcard r3c" href="' + r3dUrl(h.code) + '"><div class="pimg">' + (cover(h) ? '<img src="' + cover(h) + '" alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600" loading="lazy" decoding="async">' : "") + '<div class="r3b">Recorrido 3D</div></div>' +
+    '<div class="pb"><div class="pp">' + priceLine(h) + '</div><h3 class="pn">' + esc(h.corto || h.name) + '</h3><div class="pz">' + ic("pin") + " <span>" + esc(h.zona) + "</span></div>" +
+    '<div class="pa"><span class="btn ver">Recorrer en 3D</span></div></div></a>';
 }
 function openDetail(code) {
   var h = byCode(code), g = "", li = "", j, eb, html;
@@ -1677,14 +1999,13 @@ function openDetail(code) {
   for (j = 0; j < h.destacados.length; j++) { li += "<span>" + esc(h.destacados[j]) + "</span>"; }
   eb = h.status !== "Disponible" ? esc(h.estatus) : etiqueta(h);
   html = '<button class="x" type="button" onclick="closeDetail()">×</button><div class="bd">' +
-    '<div class="eb">' + (eb ? eb + " · " : "") + esc(h.code) + "</div><h2>" + esc(h.name) + "</h2>" +
+    '<div class="eb">' + (h.op === "Renta" ? "En renta" : "En venta") + (eb && eb !== "En renta" ? " · " + eb : "") + " · " + esc(h.code) + "</div><h2>" + esc(h.name) + "</h2>" +
     '<div class="big">' + priceLine(h) + (notaP(h) ? "<small>" + esc(notaP(h)) + "</small>" : "") + "</div>" +
     (mensEj(h) ? '<div class="mens"><b>' + mensLine(h) + '</b><span>Ejemplo con ' + Math.round(MENS.eng * 100) + '% de enganche, ' + MENS.anios + ' años y tasa de ' + MENS.tasa + '%. <a onclick="openCalc(\'' + h.code + '\')">Calcula la tuya ›</a></span></div>' : "") +
-    '<p class="zonaL">' + ic("pin") + " " + esc(h.zona) + "</p>" + galleryHtml(h) + r3dHtml(h) + videoHtml(h) + '<div class="grid">' + g + "</div>" +
+    '<p class="zonaL">' + ic("pin") + " " + esc(h.zona) + "</p>" + galleryHtml(h) + specsTxt(h) + r3dHtml(h) + videoHtml(h) + '<div class="grid">' + g + "</div>" +
     (li ? '<h4>Lo más destacado</h4><div class="chips">' + li + "</div>" : "");
   /*A2*/
-  html += '<div class="cta2"><button class="pill" type="button" onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button>' +
-    '<a class="pill ol" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + ". ¿Me pueden dar más información?") + '">Preguntar por WhatsApp</a>' +
+  html += '<div class="cta2">' +
     (mensEj(h) ? '<button class="pill ol" type="button" onclick="openCalc(\'' + h.code + '\')">Calcular mensualidad</button>' : "") +
     '<button class="pill ol favbtn" type="button" data-c="' + h.code + '" onclick="toggleFav(\'' + h.code + '\')">' + (isFav(h.code) ? heartIc(1) + " Guardada" : heartIc() + " Guardar") + "</button>" +
     '<a class="pill ol" target="_blank" href="' + shareUrl(h) + '">Compartir</a>' +
@@ -1952,26 +2273,10 @@ function zmInit() {
 
 /* ---------- inicio ---------- */
 var hs = { op: "Venta" };
-function storyTile(s) {
-  var h = byCode(s.code), img;
-  if (!h || h.status !== "Disponible") { return ""; }
-  img = foto(h, s.foto);
-  var t = '<div class="tx"><div class="eyebrow">' + esc(s.eyebrow) + "</div><h2>" + esc(s.title) + '</h2><div class="tg">' + esc(s.tag) + '</div><div class="ln">' + esc(s.line) + "</div>" +
-    '<div class="pr">' + priceLine(h) + '</div><div class="ctas"><button class="lnk" type="button" onclick="openDetail(\'' + h.code + '\')">Más información</button>' +
-    '<button class="pill" type="button" onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button></div></div>';
-  if (s.kind === "hero") { return '<div class="tile hero" style="' + bg(img) + '"><div class="veil">' + t + "</div></div>"; }
-  return '<div class="tile ' + (s.theme === "dark" ? "dark" : "") + (s.kind === "wide" ? " wide" : "") + '">' + t + '<div class="pic" style="' + bg(img) + '"></div></div>';
-}
 function renderHome() {
   var i, h, n = 0, nInf = 0, min = 0, minM = 0, z, c, q, zs = "", s1 = "", s2 = "", fam = "", list = [], rent = [], used = {}, hh = null, nf = 0;
   fillMax("hmax", "hmaxL", hs.op);
-  $("hcredF").style.display = hs.op === "Renta" ? "none" : "";
-  for (i = 0; i < STORY.length; i++) {
-    if (STORY[i].kind === "wide") { s1 += storyTile(STORY[i]); }
-    else { s2 += storyTile(STORY[i]); }
-    used[STORY[i].code] = 1;
-  }
-  $("story1").innerHTML = s1; $("story2").innerHTML = s2;
+  fillZonas("hq", hs.op);
   for (i = 0; i < DATA.length; i++) {
     h = DATA[i];
     if (h.status !== "Disponible") { continue; }
@@ -1990,19 +2295,18 @@ function renderHome() {
     for (k = 0; k < pref.length; k++) { for (j = 0; j < list.length; j++) { if (list[j].code === pref[k] && cover(list[j])) { hh = list[j]; return; } } }
   })();
   if (hh) { used[hh.code] = 1; }
-  $("hero").innerHTML = '<section class="hf"' + (hh ? ' style="' + bg(cover(hh)) + '"' : "") + '><div class="hfv"></div><div class="hfi">' +
-    '<h1 class="hfk">Casas en venta en Querétaro y Corregidora</h1><h2 class="hfh">Casas desde<br>' + mxnH(min || 1050000) + '</h2>' +
-    (minM ? '<p class="hfm">Con crédito, desde ≈ ' + mxnH(minM) + ' al mes*</p>' : "") +
-    '<p class="hfs">Aceptamos Infonavit, Fovissste, crédito bancario y contado. Te acompañamos en todo el trámite.</p>' +
-    '<div class="ctas"><a class="pill wag" target="_blank" href="' + waCred() + '">' + ic("chat") + ' Calcular mi crédito gratis</a>' +
-    '<button class="pill" type="button" onclick="goCasas({op:\'Venta\'})">Ver las ' + list.length + ' casas</button></div>' +
-    '<div class="hfc"><button type="button" onclick="goCasas({op:\'Venta\',max:1000000})">Hasta $1 millón</button><button type="button" onclick="goCasas({op:\'Venta\',max:1300000})">Hasta $1.3 millones</button>' +
-    '<button type="button" onclick="goCasas({cred:\'infonavit\'})">Aceptan Infonavit (' + nInf + ')</button><button type="button" onclick="goCasas({cred:\'fovissste\'})">Aceptan Fovissste</button></div>' +
-    '</div>' +
-    (hh ? '<a class="hfa" href="casa/' + hh.code + '/" onclick="openDetail(\'' + hh.code + '\');return false"><b>' + esc(hh.corto || hh.name) + '</b><span>' + esc(hh.zona) + '</span><span class="hxpr">' + priceLine(hh) + '</span></a>' : "") + '</section>';
-  renderPremium(list, used);
+  $("hero").innerHTML = '<h1>Casas en venta y renta en Querétaro</h1>' +
+    '<p class="hs">' + list.length + ' casas en venta' + (rent.length ? " y " + rent.length + " en renta" : "") + ', con fotos, precio y atención directa por WhatsApp.</p>';
+  $("heroQ").innerHTML = '<button type="button" onclick="goCasas({cred:\'infonavit\'})">Aceptan Infonavit (' + nInf + ')</button>' +
+    '<button type="button" onclick="goCasas({op:\'Venta\',max:1500000})">Hasta $1.5 millones</button>' +
+    '<button type="button" onclick="goCasas({op:\'Venta\',solo3d:true})">Con recorrido 3D</button>';
+  if (hh) {
+    $("heroF").style.display = ""; $("heroF").href = "casa/" + hh.code + "/";
+    $("heroF").onclick = function () { openDetail(hh.code); return false; };
+    $("heroF").innerHTML = '<img src="' + cover(hh) + '" alt="' + esc((hh.corto || hh.name) + ", " + hh.zona) + '" width="800" height="600" decoding="async"><span class="hx2fc"><b>' + esc(hh.corto || hh.name) + '</b><span>' + esc(hh.zona) + '</span><span class="hx2fp">' + priceLine(hh) + '</span></span>';
+  }
   list.sort(function (a, b) { return (b.agregada || "").localeCompare(a.agregada || "") || b.orden - a.orden; });
-  for (i = 0; i < list.length && nf < 6; i++) { if (!used[list[i].code]) { fam += pcard(list[i]); used[list[i].code] = 1; nf++; } }
+  for (i = 0; i < list.length && nf < 6; i++) { if (!used[list[i].code]) { fam += pcard(list[i], nf < 2); used[list[i].code] = 1; nf++; } }
   $("fam").innerHTML = fam;
   (function () {
     var r = [], k, t = "", tot = 0;
@@ -2019,7 +2323,6 @@ function renderHome() {
   sinRenta(rent.length);
   $("nInf").innerHTML = nInf;
   $("payInf").innerHTML = "Ver las " + nInf + " casas que aceptan Infonavit";
-  $("stats").innerHTML = '<div><b>' + n + '</b><span>casas disponibles hoy</span></div><div><b>' + nInf + '</b><span>aceptan Infonavit</span></div><div><b>' + (min ? mxnH(min) : "—") + '</b><span>precio de venta desde</span></div>';
   for (z = 0; z < ZONAS.length; z++) {
     c = 0; q = norm(ZONAS[z]);
     for (i = 0; i < DATA.length; i++) { if (DATA[i].status === "Disponible" && DATA[i].op === "Venta" && haystack(DATA[i]).indexOf(q) !== -1) { c++; } }
@@ -2068,17 +2371,6 @@ function rentaCalc() {
 function sinRenta(n) {
   var ids = ["n-renta", "f-renta", "hTabs", "opRF"], i;
   for (i = 0; i < ids.length; i++) { if ($(ids[i])) { $(ids[i]).style.display = n ? "" : "none"; } }
-}
-function renderPremium(list, used) {
-  var i, h, html = "", c = [], n = 0, asc;
-  for (i = 0; i < list.length; i++) { if (!used[list[i].code]) { c.push(list[i]); } }
-  c.sort(function (x, y) { return x.precio - y.precio; });
-  for (i = 0; i < c.length && n < 3; i++) {
-    h = c[i]; n++; used[h.code] = 1;
-    html += '<div class="pm" onclick="openDetail(\'' + h.code + '\')"><div class="pmi" style="' + bg(cover(h)) + '"></div><div class="pmb"><div class="pmn">' + esc(h.corto || h.name) + '</div><div class="pmz">' + esc(h.zona) + '</div><div class="pmp">' + priceLine(h) + "</div></div></div>";
-  }
-  $("premList").innerHTML = html;
-  $("premSec").style.display = n >= 2 ? "block" : "none";
 }
 function renderCerradas() {
   var i, c, html = "";
@@ -2515,9 +2807,7 @@ function init() {
   }, 1800);
   $("hV").onclick = function () { hs.op = "Venta"; $("hV").className = "on"; $("hR").className = ""; renderHome(); };
   $("hR").onclick = function () { hs.op = "Renta"; $("hR").className = "on"; $("hV").className = ""; renderHome(); };
-  $("hgo").onclick = function () { goCasas({ op: hs.op, q: $("hq").value, max: sliderGet("hmax", hs.op), rec: parseInt($("hrec").value, 10) || 0, cred: hs.op === "Renta" ? "" : $("hcred").value }); };
-  $("hq").onkeydown = function (e) { if (e.keyCode === 13) { $("hgo").onclick(); } };
-  attachSug("hq", function () { return hs.op; }, function () { $("hgo").onclick(); });
+  $("hgo").onclick = function () { goCasas({ op: hs.op, q: $("hq").value, max: sliderGet("hmax", hs.op), rec: parseInt($("hrec").value, 10) || 0 }); };
   attachSug("q", function () { return st.op; }, function (lab) { st.q = lab; render(); });
   $("goCmp").onclick = function () { show("comparar"); };
   $("cerReg").onclick = function () { resetForm(); formFull(); show("registro"); };
@@ -2529,8 +2819,9 @@ function init() {
   $("opV").onclick = function () { st.op = "Venta"; st.max = 0; st.cred = ""; syncUI(); render(); };
   $("opR").onclick = function () { st.op = "Renta"; st.max = 0; st.cred = ""; syncUI(); render(); };
   $("rec").onchange = function () { st.rec = parseInt(this.value, 10); render(); };
-  $("max").oninput = function () { st.max = sliderGet("max", st.op); sliderPaint("max", st.op); render(); };
-  $("hmax").oninput = function () { sliderPaint("hmax", hs.op); };
+  $("max").onchange = function () { st.max = sliderGet("max", st.op); render(); };
+  $("zsel").onchange = function () { st.q = this.value; $("q").value = this.value; render(); };
+  $("hmax").onchange = function () { sliderPaint("hmax", hs.op); };
   $("cred").onchange = function () { st.cred = this.value; render(); };
   $("sort").onchange = function () { st.sort = this.value; render(); };
   $("q").oninput = function () { st.q = this.value; render(); };
