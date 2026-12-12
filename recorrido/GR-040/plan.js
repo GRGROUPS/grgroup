@@ -80,12 +80,12 @@ var plan={
     /* área de servicio */
     ['lavadero',6.55,.1,0],['lavadora',W-.1,1.55,-90],['boiler',W-.3,2.55,0],
     /* recámara principal */
-    ['cama',1.85,D-.1,180,{s:1,w:1.6,manta:'#b9c3cb'}],['buro',.7,D-.3,180,{s:1}],['buro',3.0,D-.3,180,{s:1}],
+    ['cama',1.85,D-1.05,180,{s:1,w:1.6,manta:'#b9c3cb'}],['buro',.7,D-.3,180,{s:1}],['buro',3.0,D-.3,180,{s:1}],
     ['closetM',3.5,8.45,-90,{w:1.9,color:CLO}],
     /* baño principal */
     ['regadera',.1,5.5,0,{w:1.0,d:.95}],['wc',1.4,5.48,0],['lavabo',1.82,6.9,-90],
     /* recámara 2 */
-    ['cama',W-.1,8.65,-90,{s:1,w:1.4,manta:'#cbb79c'}],['buro',W-.3,7.6,-90,{s:1}],['closetM',3.7,8.7,90,{w:1.9,color:CLO}],
+    ['cama',W-1.05,8.65,-90,{s:1,w:1.4,manta:'#cbb79c'}],['buro',W-.3,7.6,-90,{s:1}],['closetM',3.7,8.7,90,{w:1.9,color:CLO}],
     /* baño 2 */
     ['regadera',W-.1,4.3,-90,{w:1.05,d:.9}],['wc',W-.08,6.35,-90],['lavabo',5.4,7.1,180],
     /* entrada */
