@@ -94,11 +94,11 @@ var alta={
   items:[
     ['hueco',.5,1.4,0,{w:.95,l:3.25,lados:[1],color:'#d8d2c6'}],
     /* recámara del frente */
-    ['cama',W-.1,1.8,-90,{s:1,w:1.5,manta:'#8b2f3a'}],['buro',W-.3,.6,-90,{s:1}],['closet',1.25,1.9,90,{s:1,w:1.2,ropa:1}],
+    ['cama',W-1.05,1.8,-90,{s:1,w:1.5,manta:'#8b2f3a'}],['buro',W-.3,.6,-90,{s:1}],['closet',1.25,1.9,90,{s:1,w:1.2,ropa:1}],
     /* baño */
     ['regadera',W-.55,3.68,0,{w:1.0,d:.9}],['wc',2.3,5.1,90],['lavabo',3.3,5.52,180],
     /* recámara del fondo */
-    ['cama',2.5,D-.1,180,{s:1,w:1.4,manta:'#9a2f3c'}],['buro',1.4,D-.3,180,{s:1}],['closet',3.9,5.72,0,{s:1,w:1.3,ropa:1}],
+    ['cama',2.5,D-1.05,180,{s:1,w:1.4,manta:'#9a2f3c'}],['buro',1.4,D-.3,180,{s:1}],['closet',3.9,5.72,0,{s:1,w:1.3,ropa:1}],
     ['planta',.4,7.6,0,{s:1,h:1.1}],
     ['plafon',3.2,1.8,0],['plafon',3.7,4.6,0],['plafon',2.6,6.8,0],['plafon',1.1,5.1,0]
   ]
