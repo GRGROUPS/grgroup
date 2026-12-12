@@ -3,7 +3,11 @@
  *
  * Proyecto de Apps Script INDEPENDIENTE (no es el de los registros de visitas).
  * Lee la pestaña "Clientes" de la hoja "Registros GR GROUP" y le regresa a cada
- * cliente solo SU fila, después de revisar su usuario y su código de acceso.
+ * cliente solo SUS filas, después de revisar su usuario y su código de acceso.
+ *
+ * Un cliente puede tener varias operaciones (compras o rentas): una fila por
+ * operación, todas con el mismo usuario. El código basta escribirlo en una de
+ * sus filas activas. Las filas con Activo = "No" no se muestran.
  *
  * La hoja se queda privada. Los códigos se guardan como hash con sal: en cuanto
  * escribes un código en la columna "Código de acceso", el script lo cambia por
@@ -17,7 +21,7 @@
  *   4. Copia la URL que termina en /exec y pásala para ponerla en el sitio.
  */
 
-var HOJA_ID = "PEGA_AQUI_EL_ID_DE_LA_HOJA";   // el ID va en la copia privada, no en el repo público
+var HOJA_ID = "PEGA_AQUI_EL_ID_DE_LA_HOJA";
 var PESTANA = "Clientes";
 var ITERACIONES = 1000;          // vueltas del hash (más = más lento de adivinar)
 var MAX_FALLOS = 5;              // intentos fallidos antes de bloquear un usuario
@@ -27,14 +31,17 @@ var MIN_CODIGO = 8;
 
 // Columnas que nunca se le mandan al cliente.
 var INTERNAS = ["usuario", "código de acceso", "codigo de acceso", "activo", "notas internas"];
+var MAX_OPERACIONES = 30;
 
-var ESTATUS = ["Apartado", "Integrando expediente", "Crédito en trámite", "Crédito aprobado", "Firma de escrituras", "Entregada"];
+var ESTATUS = ["Apartado", "En espera de pago de firma de contrato", "Integrando expediente", "Crédito en trámite", "Crédito aprobado", "Firma de escrituras", "Entregada"];
 
 var ENCABEZADOS = [
-  "Usuario (correo o teléfono)", "Código de acceso", "Activo", "Nombre del cliente",
+  "Usuario (correo o teléfono)", "Código de acceso", "Activo", "Operación", "Nombre del cliente",
   "Casa (código GR)", "Casa", "Dirección", "Precio de compra", "Fecha de compra",
+  "Fecha de apartado", "Fecha de pago del contrato",
   "Forma de pago", "Institución de crédito", "Monto del crédito", "Enganche",
   "Estatus del trámite", "Notaría", "Fecha de escrituración", "Fecha de entrega",
+  "Renta mensual", "Depósito en garantía", "Inicio del contrato de renta", "Fin del contrato de renta",
   "Asesor", "Mensaje para el cliente", "Notas internas"
 ];
 
@@ -108,23 +115,36 @@ function entrar_(usuario, codigo) {
   if (!u || !c || u.length > 120 || c.length > 80) { return NO; }
   var kf = "f:" + u, fallos = parseInt(cache.get(kf) || "0", 10);
   if (fallos >= MAX_FALLOS) { return { ok: false, error: "Por seguridad bloqueamos este usuario unos minutos. Intenta en 15 minutos o escríbenos por WhatsApp." }; }
-  var fila = buscar_(u), bien = false;
-  if (fila && fila.activo) { bien = verifica_(c, fila.hash); }
-  else { hashCon_(c, "relleno"); }   // tarda lo mismo exista o no el usuario
+  var filas = buscar_(u), bien = false, probado = false;
+  for (var i = 0; i < filas.length && !bien; i++) {
+    if (filas[i].activo && filas[i].hash) { probado = true; bien = verifica_(c, filas[i].hash); }
+  }
+  if (!probado) { hashCon_(c, "relleno"); }   // tarda lo mismo exista o no el usuario
   if (!bien) { cache.put(kf, String(fallos + 1), BLOQUEO_SEG); return NO; }
   cache.remove(kf);
   var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
   cache.put("t:" + token, u, SESION_SEG);
-  return { ok: true, token: token, cliente: fila.cliente };
+  return respuesta_(filas, { ok: true, token: token });
 }
 
 function datos_(token) {
   token = String(token || "");
   if (!/^[a-f0-9]{64}$/.test(token)) { return { ok: false, salir: true, error: "Tu sesión terminó. Vuelve a entrar." }; }
   var u = CacheService.getScriptCache().get("t:" + token);
-  var fila = u ? buscar_(u) : null;
-  if (!fila || !fila.activo) { return { ok: false, salir: true, error: "Tu sesión terminó. Vuelve a entrar." }; }
-  return { ok: true, cliente: fila.cliente };
+  var r = respuesta_(u ? buscar_(u) : [], { ok: true });
+  if (!r.operaciones.length) { return { ok: false, salir: true, error: "Tu sesión terminó. Vuelve a entrar." }; }
+  return r;
+}
+
+/** Junta las operaciones activas del cliente. "cliente" es la primera, para la versión anterior de la página. */
+function respuesta_(filas, r) {
+  var ops = [];
+  for (var i = 0; i < filas.length && ops.length < MAX_OPERACIONES; i++) { if (filas[i].activo) { ops.push(filas[i].cliente); } }
+  r.operaciones = ops;
+  r.cliente = ops[0] || null;
+  r.nombre = "";
+  for (var k = 0; k < ops.length && !r.nombre; k++) { r.nombre = ops[k].nombre; }
+  return r;
 }
 
 /* ======================= Hoja ======================= */
@@ -140,22 +160,24 @@ function columnas_(sh) {
   return r;
 }
 
+/** Todas las filas de ese usuario, en el orden de la hoja. */
 function buscar_(u) {
-  var sh = SpreadsheetApp.openById(HOJA_ID).getSheetByName(PESTANA);
-  if (!sh || sh.getLastRow() < 2) { return null; }
+  var sh = SpreadsheetApp.openById(HOJA_ID).getSheetByName(PESTANA), out = [];
+  if (!u || !sh || sh.getLastRow() < 2) { return out; }
   var col = columnas_(sh);
-  if (col.usuario < 0 || col.codigo < 0) { return null; }
+  if (col.usuario < 0 || col.codigo < 0) { return out; }
   var vals = sh.getRange(2, 1, sh.getLastRow() - 1, col.enc.length).getValues();
   for (var i = 0; i < vals.length; i++) {
     if (normUsuario_(vals[i][col.usuario]) !== u) { continue; }
     var activo = col.activo < 0 || !/^\s*no\s*$/i.test(String(vals[i][col.activo]));
-    return { activo: activo, hash: String(vals[i][col.codigo] || ""), cliente: cliente_(col.enc, vals[i]) };
+    var h = String(vals[i][col.codigo] || "").trim();
+    out.push({ activo: activo, hash: h.indexOf("h1$") === 0 ? h : "", cliente: cliente_(col.enc, vals[i]) });
   }
-  return null;
+  return out;
 }
 
 function cliente_(enc, fila) {
-  var campos = [], out = { nombre: "", casa: "", casaNombre: "", estatus: "", estatusLista: ESTATUS, mensaje: "", campos: campos };
+  var campos = [], fechas = [], out = { operacion: "Compra", nombre: "", casa: "", casaNombre: "", estatus: "", estatusLista: ESTATUS, mensaje: "", campos: campos, fechas: fechas };
   for (var i = 0; i < enc.length; i++) {
     var et = String(enc[i] || "").trim(), n = baja_(et), v = fila[i];
     if (!et || v === "" || v === null) { continue; }
@@ -163,7 +185,9 @@ function cliente_(enc, fila) {
     for (var k = 0; k < INTERNAS.length; k++) { if (n.indexOf(baja_(INTERNAS[k])) === 0) { interna = true; } }
     if (interna) { continue; }
     var txt = valor_(n, v);
+    if (n.indexOf("operacion") === 0) { out.operacion = /renta/i.test(txt) ? "Renta" : "Compra"; continue; }
     if (n.indexOf("nombre") === 0) { out.nombre = txt; continue; }
+    if (Object.prototype.toString.call(v) === "[object Date]") { fechas.push([et.replace(/\s*\(.*\)\s*$/, ""), Utilities.formatDate(v, "America/Mexico_City", "yyyy-MM-dd")]); }
     if (n.indexOf("casa (codigo") === 0) { out.casa = txt.toUpperCase(); continue; }
     if (n === "casa") { out.casaNombre = txt; }
     if (n.indexOf("estatus") === 0) { out.estatus = txt; }
@@ -175,7 +199,7 @@ function cliente_(enc, fila) {
 
 function valor_(n, v) {
   if (Object.prototype.toString.call(v) === "[object Date]") { return fecha_(v); }
-  if (typeof v === "number" && /precio|monto|enganche|pago|apartado|saldo|mensualidad/.test(n)) {
+  if (typeof v === "number" && /precio|monto|enganche|pago|apartado|saldo|mensualidad|renta|deposito/.test(n)) {
     return "$" + Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " MXN";
   }
   return String(v).trim();

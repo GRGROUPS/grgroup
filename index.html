@@ -1278,6 +1278,59 @@ a { text-underline-offset: 3px; }
 .cli-datos small { display: block; color: var(--mut); font-size: 13px; }
 .cli-datos span { display: block; color: var(--ink); font-size: 17px; font-weight: 600; word-break: break-word; }
 .cli-acc { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 40px; }
+/* portal del cliente */
+.cp-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 40px 0 0; }
+.cp-top h2 { font-size: 52px; line-height: 1; color: var(--marino); margin: 6px 0 0; }
+.cp-eb { color: var(--nar-tx, #B4440B); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.cp-salir { margin: 0 0 4px; padding: 10px 18px; flex: none; }
+.cp-res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px 0 26px; }
+.cp-res div { background: #fff; border: 1px solid var(--line); border-radius: var(--r, 10px); padding: 14px 16px; }
+.cp-res small { display: block; color: var(--mut); font-size: 13px; }
+.cp-res b { display: block; color: var(--marino); font-size: 26px; line-height: 1.15; margin-top: 2px; }
+.cp-res b.cp-sm { font-size: 18px; padding-top: 5px; }
+.cp-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+.cp-sec h3 { color: var(--marino); font-size: 22px; margin: 0; }
+.cp-sec span { color: var(--mut); font-size: 14px; }
+.cp-op { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin: 0 0 20px; box-shadow: 0 6px 22px rgba(24,27,46,.06); }
+.cp-op .cli-casa { margin: 0 0 16px; padding: 0; border: 0; }
+.cp-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.cp-tag { display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 4px 9px; border-radius: 99px; background: var(--cantera, #F2E6DE); color: var(--marino); }
+.cp-tag.on { background: var(--naranja, #FD6617); color: #fff; }
+.cp-tag.fin { background: var(--marino); color: #fff; }
+.cp-tag.can { background: #e9e9ec; color: var(--mut); }
+.cp-est { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+.cp-est small { display: block; color: var(--mut); font-size: 13px; }
+.cp-est b { display: block; color: var(--marino); font-size: 19px; line-height: 1.3; }
+.cp-prox { display: flex; align-items: center; gap: 14px; background: var(--cantera, #F2E6DE); border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; }
+.cp-dia { flex: none; width: 56px; text-align: center; background: #fff; border-radius: 10px; padding: 6px 0 7px; color: var(--nar-tx, #B4440B); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; line-height: 1; }
+.cp-dia b { display: block; color: var(--marino); font-size: 26px; letter-spacing: 0; margin-bottom: 3px; }
+.cp-prox small { display: block; color: var(--mut); font-size: 13px; }
+.cp-prox strong { display: block; color: var(--marino); font-size: 17px; line-height: 1.25; }
+.cp-prox span { display: block; color: var(--ink); font-size: 15px; }
+.cp-prox em { font-style: normal; font-weight: 700; color: var(--nar-tx, #B4440B); }
+.cp-op .cli-datos { margin-bottom: 4px; }
+.cp-vacio { background: #fff; border: 1px dashed var(--line); border-radius: 14px; padding: 18px; color: var(--mut); margin: 0 0 20px; }
+.cp-hist { margin: 6px 0 22px; }
+.cp-hist details { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin: 0 0 10px; }
+.cp-hist summary { display: flex; align-items: center; gap: 14px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.cp-hist summary::-webkit-details-marker { display: none; }
+.cp-hist summary:after { content: "Ver"; margin-left: auto; color: var(--lk); font-weight: 600; font-size: 14px; flex: none; }
+.cp-hist details[open] summary:after { content: "Ocultar"; }
+.cp-hist .cf { width: 64px; height: 50px; border-radius: 8px; flex: none; background: var(--cantera2) center/cover no-repeat; background-image: var(--bgi); }
+.cp-hist .ht { min-width: 0; }
+.cp-hist .ht b { display: block; color: var(--marino); font-size: 16px; line-height: 1.25; }
+.cp-hist .ht small { display: block; color: var(--mut); font-size: 13px; margin-top: 2px; }
+.cp-hist .hd { padding: 0 14px 8px; border-top: 1px solid var(--line); }
+.cp-ayuda { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--marino); color: #fff; border-radius: 14px; padding: 16px 18px; margin: 8px 0 44px; }
+.cp-ayuda b { display: block; font-size: 17px; }
+.cp-ayuda span { display: block; color: rgba(255,255,255,.75); font-size: 14px; }
+.cp-ayuda .pill { margin: 0; flex: none; }
+@media (max-width: 599px) {
+  .cp-top { padding-top: 28px; } .cp-top h2 { font-size: 38px; }
+  .cp-res { gap: 8px; } .cp-res div { padding: 10px 11px; } .cp-res b { font-size: 22px; } .cp-res b.cp-sm { font-size: 15px; padding-top: 4px; }
+  .cp-op { padding: 14px; }
+  .cp-ayuda { flex-direction: column; align-items: stretch; text-align: left; } .cp-ayuda .pill { text-align: center; }
+}
 .cli-a2hs { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--naranja, #FD6617); border-radius: 12px; padding: 12px 10px 12px 12px; margin: 18px 0 0; box-shadow: 0 4px 16px rgba(24,27,46,.08); }
 .cli-a2hs img { width: 46px; height: 46px; border-radius: 11px; border: 1px solid var(--line); flex: none; }
 .cli-a2hs .tx { flex: 1; min-width: 0; }
@@ -1592,13 +1645,14 @@ a { text-underline-offset: 3px; }
     <p class="cli-priv">Tus datos solo los ves tú. Por seguridad, la sesión se cierra sola después de 2 horas.</p>
   </div>
   <div id="cliOut" style="display:none">
-    <div class="ph"><h2 id="cliHola">Hola.</h2><p>Aquí ves tu casa y cómo va tu compra. Si algo no cuadra, escríbenos.</p></div>
-    <div class="cli-casa" id="cliCasa"></div>
-    <div class="cli-msg" id="cliMsg" style="display:none"></div>
-    <div class="cli-steps" id="cliSteps"></div>
-    <h3 class="cli-h">Datos de tu compra</h3>
-    <div class="cli-datos" id="cliDatos"></div>
-    <div class="cli-acc"><a class="pill wag" id="cliWa2" target="_blank" rel="noopener" href="#">Escríbele a tu asesor</a><button class="pill ol" id="cliSalir" type="button">Salir</button></div>
+    <div class="cp-top">
+      <div><span class="cp-eb">Portal de clientes</span><h2 id="cliHola">Hola.</h2></div>
+      <button class="pill ol cp-salir" id="cliSalir" type="button">Salir</button>
+    </div>
+    <div class="cp-res" id="cliRes"></div>
+    <div id="cliActivas"></div>
+    <div id="cliHist"></div>
+    <div class="cp-ayuda"><div><b>¿Tienes una duda sobre tu trámite?</b><span>Tu asesor te contesta por WhatsApp.</span></div><a class="pill wag" id="cliWa2" target="_blank" rel="noopener" href="#">Escríbele a tu asesor</a></div>
   </div>
 </div></div>
 
@@ -2882,7 +2936,7 @@ function cliAbrir() {
   cliModo(false); cliErr(""); $("cliBtn").disabled = true; $("cliBtn").innerHTML = "Abriendo tu cuenta…";
   cliPost({ accion: "datos", token: CLI.token }, function (r) {
     $("cliBtn").disabled = false; $("cliBtn").innerHTML = "Entrar";
-    if (r.ok && r.cliente) { cliPintar(r.cliente); } else { cliGuardar(""); if (!r.salir) { cliErr(r.error || "No pudimos abrir tu cuenta. Intenta de nuevo."); } }
+    if (r.ok && (r.cliente || (r.operaciones && r.operaciones.length))) { cliPintar(r); } else { cliGuardar(""); if (!r.salir) { cliErr(r.error || "No pudimos abrir tu cuenta. Intenta de nuevo."); } }
   }, function () { $("cliBtn").disabled = false; $("cliBtn").innerHTML = "Entrar"; cliErr("No pudimos conectarnos. Revisa tu internet e intenta de nuevo."); });
 }
 function cliEntrar() {
@@ -2892,35 +2946,105 @@ function cliEntrar() {
   cliErr(""); CLI.busy = true; $("cliBtn").disabled = true; $("cliBtn").innerHTML = "Revisando…";
   cliPost({ accion: "entrar", usuario: u, codigo: c }, function (r) {
     CLI.busy = false; $("cliBtn").disabled = false; $("cliBtn").innerHTML = "Entrar";
-    if (r.ok && r.token && r.cliente) { cliGuardar(r.token); $("cli_c").value = ""; cliPintar(r.cliente); window.scrollTo(0, 0); }
+    if (r.ok && r.token && (r.cliente || (r.operaciones && r.operaciones.length))) { cliGuardar(r.token); $("cli_c").value = ""; cliPintar(r); window.scrollTo(0, 0); }
     else { cliErr(r.error || "El usuario o el código no coinciden."); }
   }, function () { CLI.busy = false; $("cliBtn").disabled = false; $("cliBtn").innerHTML = "Entrar"; cliErr("No pudimos conectarnos. Revisa tu internet e intenta de nuevo."); });
 }
 function cliSalir() {
   if (CLI.token && cliOn()) { cliPost({ accion: "salir", token: CLI.token }, function () {}, function () {}); }
-  cliGuardar(""); CLI.data = null; $("cliDatos").innerHTML = ""; $("cliCasa").innerHTML = ""; cliModo(false); cliErr(""); show("home");
+  cliGuardar(""); CLI.data = null; $("cliActivas").innerHTML = ""; $("cliHist").innerHTML = ""; $("cliRes").innerHTML = ""; cliModo(false); cliErr(""); show("home");
 }
-function cliPintar(c) {
-  var h = c.casa ? byCode(c.casa) : null, i, html = "", pasos = CLI_PASOS, at = -1, nm, f, en;
-  CLI.data = c; cliModo(true);
-  nm = String(c.nombre || "").split(/\s+/)[0];
-  $("cliHola").innerHTML = nm ? "Hola, " + esc(nm) + "." : "Hola.";
-  nm = c.casaNombre || (h ? h.name : "") || "Tu casa";
-  f = h ? cover(h) : "";
-  $("cliCasa").innerHTML = (f ? '<div class="cf" style="' + bg(f) + '"></div>' : "") +
-    '<div class="ct"><small>Tu casa' + (c.casa ? " · " + esc(c.casa) : "") + "</small><b>" + esc(nm) + "</b>" +
-    (h ? '<a onclick="openDetail(\'' + h.code + '\')">Ver fotos de la casa</a>' : "") + "</div>";
-  if (c.mensaje) { $("cliMsg").innerHTML = "<b>Mensaje de tu asesor</b>" + esc(c.mensaje); $("cliMsg").style.display = "block"; } else { $("cliMsg").style.display = "none"; }
-  en = norm(c.estatus || "");
+var CLI_PASOS_RENTA = [
+  { t: "Apartado", m: /apartad/ },
+  { t: "Firma de contrato", m: /contrato/ },
+  { t: "Entrega de llaves", m: /llave|entreg/ },
+  { t: "En renta", m: /en renta|renta activa|vigente/ }
+];
+var CLI_MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+var CLI_MESL = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+var CLI_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+function cliEstado(o) {
+  /* fin: operación terminada (entregada, terminada, concluida o cancelada) */
+  var e = norm(o.estatus || "");
+  if (/cancelad/.test(e)) { return "can"; }
+  if (o.operacion === "Renta" ? /terminad|conclu|finaliz|cerrad/.test(e) : /entregad|terminad|conclu|finaliz|cerrad/.test(e)) { return "fin"; }
+  return "on";
+}
+function cliProxima(o) {
+  var hoy = new Date(), i, m, d, best = null, dias;
+  hoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  for (i = 0; i < (o.fechas || []).length; i++) {
+    m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(o.fechas[i][1] || ""); if (!m) { continue; }
+    d = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (d >= hoy && (!best || d < best.d)) { best = { d: d, t: o.fechas[i][0] }; }
+  }
+  if (!best) { return null; }
+  dias = Math.round((best.d - hoy) / 864e5);
+  best.falta = dias === 0 ? "es hoy" : (dias === 1 ? "es mañana" : "faltan " + dias + " días");
+  best.larga = CLI_DIA[best.d.getDay()] + " " + best.d.getDate() + " de " + CLI_MESL[best.d.getMonth()];
+  return best;
+}
+function cliPasos(o) {
+  var pasos = o.operacion === "Renta" ? CLI_PASOS_RENTA : CLI_PASOS, en = norm(o.estatus || ""), at = -1, i, html = "";
   for (i = 0; i < pasos.length; i++) { if (en && pasos[i].m.test(en)) { at = i; } }
-  if (at >= 0) {
-    for (i = 0; i < pasos.length; i++) { html += '<div class="' + (i < at ? "ok2" : (i === at ? (i === pasos.length - 1 ? "ok2 now" : "now") : "")) + '">' + esc(pasos[i].t) + "</div>"; }
-    $("cliSteps").innerHTML = html; $("cliSteps").style.display = "flex";
-  } else { $("cliSteps").innerHTML = ""; $("cliSteps").style.display = "none"; }
+  if (at < 0) { return ""; }
+  for (i = 0; i < pasos.length; i++) { html += '<div class="' + (i < at ? "ok2" : (i === at ? (i === pasos.length - 1 ? "ok2 now" : "now") : "")) + '">' + esc(pasos[i].t) + "</div>"; }
+  return '<div class="cli-steps">' + html + "</div>";
+}
+function cliDatosHtml(o, sinEstatus) {
+  var i, html = "";
+  for (i = 0; i < (o.campos || []).length; i++) {
+    if (sinEstatus && /^estatus/i.test(norm(o.campos[i][0]))) { continue; }
+    html += "<div><small>" + esc(o.campos[i][0]) + "</small><span>" + esc(o.campos[i][1]) + "</span></div>";
+  }
+  return '<div class="cli-datos">' + (html || "<div><span>Tu asesor aún no carga los datos de esta operación.</span></div>") + "</div>";
+}
+function cliCasaDe(o) { var h = o.casa ? byCode(o.casa) : null; return { h: h, nm: o.casaNombre || (h ? h.name : "") || "Tu casa", f: h ? cover(h) : "" }; }
+function cliTags(o, st) {
+  return '<span class="cp-tag">' + (o.operacion === "Renta" ? "Renta" : "Compra") + '</span><span class="cp-tag ' + st + '">' + (st === "on" ? "En proceso" : (st === "can" ? "Cancelada" : "Terminada")) + "</span>";
+}
+function cliOpHtml(o) {
+  var k = cliCasaDe(o), p = cliProxima(o), st = cliEstado(o), html = "";
+  html += '<section class="cp-op"><div class="cli-casa">' + (k.f ? '<div class="cf" style="' + bg(k.f) + '"></div>' : "") +
+    '<div class="ct"><div class="cp-tags">' + cliTags(o, st) + "</div><b>" + esc(k.nm) + "</b>" +
+    (o.casa ? '<small style="text-transform:none;letter-spacing:0;font-weight:600">' + esc(o.casa) + "</small> " : "") +
+    (k.h ? '<a onclick="openDetail(\'' + k.h.code + '\')">Ver fotos de la casa</a>' : "") + "</div></div>";
+  if (o.estatus) { html += '<div class="cp-est"><small>Estatus de tu trámite</small><b>' + esc(o.estatus) + "</b></div>"; }
+  html += cliPasos(o);
+  if (p) { html += '<div class="cp-prox"><span class="cp-dia"><b>' + p.d.getDate() + "</b>" + CLI_MES[p.d.getMonth()] + "</span><div><small>Próxima fecha</small><strong>" + esc(p.t) + "</strong><span>" + esc(p.larga) + " · <em>" + esc(p.falta) + "</em></span></div></div>"; }
+  if (o.mensaje) { html += '<div class="cli-msg"><b>Mensaje de tu asesor</b>' + esc(o.mensaje) + "</div>"; }
+  html += '<h3 class="cli-h">Datos de tu ' + (o.operacion === "Renta" ? "renta" : "compra") + "</h3>" + cliDatosHtml(o, !!o.estatus) + "</section>";
+  return html;
+}
+function cliHistHtml(o) {
+  var k = cliCasaDe(o), st = cliEstado(o);
+  return "<details><summary>" + (k.f ? '<span class="cf" style="' + bg(k.f) + '"></span>' : "") +
+    '<span class="ht"><span class="cp-tags">' + cliTags(o, st) + "</span><b>" + esc(k.nm) + "</b><small>" + esc((o.casa ? o.casa + " · " : "") + (o.estatus || "")) + "</small></span></summary>" +
+    '<div class="hd">' + cliDatosHtml(o, false) + "</div></details>";
+}
+function cliPintar(r) {
+  var ops = r.operaciones || (r.cliente ? [r.cliente] : (r.campos ? [r] : [])), act = [], fin = [], i, nm, p, prox = null, html;
+  CLI.data = { operaciones: ops, nombre: r.nombre || "" }; cliModo(true);
+  for (i = 0; i < ops.length; i++) {
+    if (cliEstado(ops[i]) === "on") { act.push(ops[i]); p = cliProxima(ops[i]); if (p && (!prox || p.d < prox.d)) { prox = p; } } else { fin.push(ops[i]); }
+  }
+  nm = String(r.nombre || (ops[0] && ops[0].nombre) || "").split(/\s+/)[0];
+  $("cliHola").innerHTML = nm ? "Hola, " + esc(nm) + "." : "Hola.";
+  $("cliRes").innerHTML = "<div><small>En proceso</small><b>" + act.length + "</b></div><div><small>Terminadas</small><b>" + fin.length + "</b></div>" +
+    "<div><small>Próxima fecha</small><b class=\"cp-sm\">" + (prox ? prox.d.getDate() + " " + CLI_MES[prox.d.getMonth()] + "<br>" + esc(prox.falta) : "Sin fechas pendientes") + "</b></div>";
+  html = '<div class="cp-sec"><h3>' + (act.length === 1 ? "Tu trámite en curso" : "Tus trámites en curso") + "</h3></div>";
+  if (act.length) { for (i = 0; i < act.length; i++) { html += cliOpHtml(act[i]); } }
+  else { html += '<div class="cp-vacio">No tienes trámites en curso. Cuando compres o rentes otra casa con nosotros, aquí verás cómo va.</div>'; }
+  $("cliActivas").innerHTML = html;
   html = "";
-  for (i = 0; i < (c.campos || []).length; i++) { html += "<div><small>" + esc(c.campos[i][0]) + "</small><span>" + esc(c.campos[i][1]) + "</span></div>"; }
-  $("cliDatos").innerHTML = html || '<div><span>Tu asesor aún no carga los datos de tu compra.</span></div>';
-  $("cliWa2").href = waUrl("Hola, soy " + (c.nombre || "cliente de GR GROUP") + ". Tengo una duda sobre mi compra" + (c.casa ? " (" + c.casa + ")" : "") + ".");
+  if (fin.length) {
+    html = '<div class="cp-sec"><h3>Operaciones terminadas</h3><span>' + fin.length + (fin.length === 1 ? " operación" : " operaciones") + '</span></div><div class="cp-hist">';
+    for (i = 0; i < fin.length; i++) { html += cliHistHtml(fin[i]); }
+    html += "</div>";
+  }
+  $("cliHist").innerHTML = html;
+  p = act[0] || ops[0] || {};
+  $("cliWa2").href = waUrl("Hola, soy " + ((ops[0] && ops[0].nombre) || "cliente de GR GROUP") + ". Tengo una duda sobre mi " + (p.operacion === "Renta" ? "renta" : "compra") + (p.casa ? " (" + p.casa + ")" : "") + ".");
 }
 
 /* aviso "Añade el portal a tu página de inicio" */
