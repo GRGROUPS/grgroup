@@ -130,7 +130,7 @@ def page(h, todas, wa):
     op = "renta" if h["op"] == "Renta" else "venta"
     municipio = "Corregidora" if "Corregidora" in h["zona"] else ("El Marqués" if "Marqués" in h["zona"] else "Querétaro")
     title = f"{name} · {price_txt(h)} | {tipo} en {op} en {municipio} | GR GROUP"
-    bits = [f"{h['rec']} recámaras"]
+    bits = [f"{h['rec']} recámaras"] if h.get("rec") else []
     if h.get("banos") is not None:
         bits.append(f"{num(h['banos'])} baños")
     if h.get("constr"):
@@ -145,7 +145,7 @@ def page(h, todas, wa):
         w, hh = Image.open(os.path.join(ROOT, f)).size
         imgs += (f'<img src="../../{f}" width="{w}" height="{hh}" alt="{esc(name)}, foto {k + 1} de {len(fotos)}"'
                  + ('' if k == 0 else ' loading="lazy"') + ">")
-    facts = [("Tipo", tipo), ("Recámaras", h["rec"])]
+    facts = [("Tipo", tipo)] + ([("Recámaras", h["rec"])] if h.get("rec") else [])
     if h.get("banos") is not None:
         facts.append(("Baños", num(h["banos"])))
     if h.get("constr"):
@@ -161,7 +161,7 @@ def page(h, todas, wa):
                    key=lambda o: abs(o["precio"] - h["precio"]) / h["precio"] - (0.3 if o["zona"] == h["zona"] else 0))[:5]
     sim = "".join(
         f'<a href="../{o["code"]}/"><img src="../../{cover(o)}" alt="{esc(o["name"])}" loading="lazy" width="200" height="140">'
-        f'<b>{esc(o.get("corto") or o["name"])}</b><span>{price_txt(o)} · {esc(o["rec"])} rec.</span></a>' for o in otros)
+        f'<b>{esc(o.get("corto") or o["name"])}</b><span>{price_txt(o)}{" · " + esc(o["rec"]) + " rec." if o.get("rec") else ""}</span></a>' for o in otros)
     ld = {
         "@context": "https://schema.org", "@type": "RealEstateListing", "name": name, "url": url,
         "description": desc, "image": [BASE + f for f in fotos[:6]],
