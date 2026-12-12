@@ -2831,7 +2831,15 @@ function calcToRegistro() {
 
 /* ---------- ya soy cliente ---------- */
 var CLI = { token: "", busy: false, data: null };
-var CLI_PASOS = ["Apartado", "Integrando expediente", "Crédito en trámite", "Crédito aprobado", "Firma de escrituras", "Entregada"];
+/* Pasos del trámite: el estatus que escribes en la hoja se ubica por palabra clave (m), así puedes escribirlo con tus palabras. */
+var CLI_PASOS = [
+  { t: "Apartado", m: /apartad/ },
+  { t: "Firma de contrato", m: /contrato/ },
+  { t: "Integrando expediente", m: /expediente/ },
+  { t: "Crédito", m: /credito/ },
+  { t: "Firma de escrituras", m: /escritur|notari/ },
+  { t: "Entrega", m: /entreg/ }
+];
 function cliOn() { return !!CLIENTES_API && CLIENTES_API.indexOf("https://script.google.com/") === 0; }
 function cliGuardar(t) { CLI.token = t || ""; try { if (t) { sessionStorage.setItem("grg_cli", t); } else { sessionStorage.removeItem("grg_cli"); } } catch (e) {} }
 function cliPost(o, ok, fail) {
@@ -2879,7 +2887,7 @@ function cliSalir() {
   cliGuardar(""); CLI.data = null; $("cliDatos").innerHTML = ""; $("cliCasa").innerHTML = ""; cliModo(false); cliErr(""); show("home");
 }
 function cliPintar(c) {
-  var h = c.casa ? byCode(c.casa) : null, i, html = "", pasos = (c.estatusLista && c.estatusLista.length) ? c.estatusLista : CLI_PASOS, at = -1, nm, f;
+  var h = c.casa ? byCode(c.casa) : null, i, html = "", pasos = CLI_PASOS, at = -1, nm, f, en;
   CLI.data = c; cliModo(true);
   nm = String(c.nombre || "").split(/\s+/)[0];
   $("cliHola").innerHTML = nm ? "Hola, " + esc(nm) + "." : "Hola.";
@@ -2889,9 +2897,10 @@ function cliPintar(c) {
     '<div class="ct"><small>Tu casa' + (c.casa ? " · " + esc(c.casa) : "") + "</small><b>" + esc(nm) + "</b>" +
     (h ? '<a onclick="openDetail(\'' + h.code + '\')">Ver fotos de la casa</a>' : "") + "</div>";
   if (c.mensaje) { $("cliMsg").innerHTML = "<b>Mensaje de tu asesor</b>" + esc(c.mensaje); $("cliMsg").style.display = "block"; } else { $("cliMsg").style.display = "none"; }
-  for (i = 0; i < pasos.length; i++) { if (norm(pasos[i]) === norm(c.estatus || "")) { at = i; } }
+  en = norm(c.estatus || "");
+  for (i = 0; i < pasos.length; i++) { if (en && pasos[i].m.test(en)) { at = i; } }
   if (at >= 0) {
-    for (i = 0; i < pasos.length; i++) { html += '<div class="' + (i < at ? "ok2" : (i === at ? (i === pasos.length - 1 ? "ok2 now" : "now") : "")) + '">' + esc(pasos[i]) + "</div>"; }
+    for (i = 0; i < pasos.length; i++) { html += '<div class="' + (i < at ? "ok2" : (i === at ? (i === pasos.length - 1 ? "ok2 now" : "now") : "")) + '">' + esc(pasos[i].t) + "</div>"; }
     $("cliSteps").innerHTML = html; $("cliSteps").style.display = "flex";
   } else { $("cliSteps").innerHTML = ""; $("cliSteps").style.display = "none"; }
   html = "";
