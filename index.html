@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="supported-color-schemes" content="light">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Casas en venta en Querétaro | GR GROUP</title>
 <link rel="canonical" href="https://grgroups.mx/">
@@ -1350,11 +1350,166 @@ a { text-underline-offset: 3px; }
   .cli-steps div { font-size: 11px; }
   .cli-acc .pill { flex: 1; text-align: center; }
 }
+
+/* =====================================================================
+   ESTILO CLÁSICO dic 2026 (inspirado en el video que mandó Iñaki)
+   - Encabezado con logo al centro, dirección a la izquierda y contacto a la derecha.
+   - Barra de menú azul marino con la pestaña activa marcada con una flecha.
+   - Bloques de color lisos a todo lo ancho, esquinas rectas.
+   - Títulos grandes delgados en mayúsculas y títulos de sección condensados.
+   - Ventanas con video o foto fija: el siguiente bloque las tapa al bajar.
+   ===================================================================== */
+:root { --r: 2px; --rs: 2px; --gris: #E8E9EE; --arena: #E7B48C; --arena2: #D99A6A; }
+.eb2 { margin: 0 0 6px; font-size: 13px; line-height: 1.3; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--nar-tx); }
+.sec h2, .zsec2 h2, .ph h1, .ph h2, .tile h2, .rnt h2, .cp-top h2, .sheet h2 { font-stretch: 74%; font-weight: 700; letter-spacing: 0; }
+.sheet h2 { font-size: 32px; line-height: 1.05; }
+.ph h1 { font-size: 40px; line-height: 1.02; }
+@media (min-width: 980px) { .ph h1 { font-size: 54px; } }
+
+/* ---------- encabezado clásico (solo computadora) ---------- */
+.mast { display: none; background: #fff; }
+.mastin { max-width: 1200px; margin: 0 auto; padding: 20px 20px 16px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+.mast .mi { font-size: 14px; line-height: 1.55; color: var(--mut); }
+.mast a.l { text-decoration: none; justify-self: start; }
+.mast a.l:hover { color: var(--marino); }
+.mast .r { justify-self: end; text-align: right; display: flex; flex-direction: column; }
+.mast .r a { color: var(--marino); text-underline-offset: 3px; }
+.mlogo { height: 84px; width: auto; display: block; cursor: pointer; }
+
+/* ---------- barra de menú azul marino ---------- */
+.gnav, body.home .gnav { background: var(--marino); border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.gnav .gin .logo { display: none !important; }
+.gnav .gin .logow { display: block !important; height: 34px; width: auto; cursor: pointer; margin-right: 10px; }
+.gin { height: 60px; }
+.mbtn i { background: #fff; }
+.gwa { background: var(--wa); }
+@media (max-width: 999px) {
+  .gl { top: 60px; background: var(--marino); border-bottom: 0; box-shadow: 0 18px 30px rgba(0,0,0,.3); }
+  .gl button { color: #fff; border-bottom: 1px solid rgba(255,255,255,.14); }
+  .gl button.on { color: var(--nar-cl); border-bottom-color: rgba(255,255,255,.14); }
+}
+@media (min-width: 1000px) {
+  .mast { display: block; }
+  .gin { height: 52px; }
+  .gl button { position: relative; color: #DADDEA; font-size: 14px; font-weight: 500; min-height: 52px; padding: 0 13px; border-bottom: 0; letter-spacing: .01em; }
+  .gl button:hover { color: #fff; }
+  .gl button.on { color: #fff; font-weight: 600; background: var(--marino2); border-bottom: 0; }
+  .gl button.on::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 8px solid var(--marino2); }
+  .gwa { min-height: 38px; padding: 0 16px; font-size: 14px; }
+  html:not(.pegada) .gnav .gin .logow { display: none !important; }
+}
+
+/* ---------- inicio: bloque azul con título delgado ---------- */
+.hx2 { background: var(--marino); border-bottom: 0; }
+.hx2in { max-width: 980px !important; grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; padding: 40px 18px 44px !important; row-gap: 18px !important; }
+.hx2t, .hx2 .sbar, .hx2q, .hx2c { grid-column: 1 !important; }
+.hx2t h1 { font-weight: 300; font-stretch: 112%; text-transform: uppercase; letter-spacing: .05em; line-height: 1.12; font-size: 27px; margin: 0; }
+.hx2t .hs { margin: 14px auto 0; max-width: 38em; color: #C9CCDA; font-size: 16px; }
+.hx2 .sbar { width: 100%; max-width: 860px; text-align: left; border-radius: var(--r); }
+.hx2 .tabs, .hx2 .tabs button { border-radius: var(--r); }
+.hx2 .sbar .go .pill { border-radius: var(--r); }
+.hx2q { justify-self: stretch; min-width: 0; justify-content: flex-start; }
+.hx2q > :first-child { margin-left: auto; }
+.hx2q > :last-child { margin-right: auto; }
+.hx2c { text-align: center; }
+.hx2f { display: none !important; }
+@media (min-width: 900px) {
+  .hx2in { padding: 64px 20px 64px !important; row-gap: 22px !important; }
+  .hx2t h1 { font-size: 52px; letter-spacing: .06em; }
+  .hx2t .hs { font-size: 18px; }
+}
+
+/* ---------- ventanas: video o foto fija que el siguiente bloque tapa ---------- */
+.vrev { position: relative; height: 62vh; min-height: 340px; max-height: 860px; background: var(--marino); -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); overflow: hidden; }
+.vrevin { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; z-index: 0; background: var(--marino) url(media/casas-poster.jpg) center / cover no-repeat; pointer-events: none; }
+.vrevin video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrevin::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(to bottom, rgba(24,27,46,.28) 0%, rgba(24,27,46,0) 28%, rgba(24,27,46,0) 62%, rgba(24,27,46,.5) 100%); }
+.vrevc { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; margin: 0; padding: 0 20px 26px; text-align: center; color: #fff; font-weight: 300; font-stretch: 112%; font-size: 15px; letter-spacing: .32em; text-transform: uppercase; text-shadow: 0 1px 12px rgba(0,0,0,.35); }
+.vrev.foto { height: 52vh; }
+.vrev.foto .vrevin { background-image: url(fotos/GR-022/10.jpg); }
+.vrev.foto .vrevin::after { background: rgba(24,27,46,.08); }
+@media (min-width: 900px) { .vrev { height: 74vh; } .vrev.foto { height: 60vh; } .vrevc { font-size: 17px; padding-bottom: 34px; } }
+
+/* ---------- bloque gris: Encuentra tu próximo hogar ---------- */
+.sec.secgris { background: var(--gris); padding: 56px 0 52px !important; }
+.secgris .sech, .sec .sech { flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.sec h2 { font-size: 40px; line-height: 1.02; color: var(--marino); }
+.sec .sub { font-size: 17px; max-width: 40em; margin: 8px auto 0; }
+.secgris .cgrid { padding-top: 26px; }
+.secgris .more { text-align: center; padding-top: 18px; }
+.secgris .more .pill { margin: 6px 4px; }
+@media (min-width: 980px) { .sec h2 { font-size: 58px; } .sec.secgris { padding: 80px 0 72px !important; } }
+
+/* ---------- tarjetas: esquinas rectas ---------- */
+.pcard { border-color: #D6D9E2; }
+.secgris .pcard { border-color: transparent; }
+.tag, .pcard .pimg .nf, .pcard .pimg .r3b { border-radius: var(--rs); }
+
+/* ---------- Busca por zona: como "buscar propiedad" del video ---------- */
+.zsec2 { padding-top: 64px !important; text-align: center; }
+.zsec2 h2 { font-size: 30px !important; font-weight: 300; font-stretch: 112%; text-transform: uppercase; letter-spacing: .08em; color: var(--marino); }
+.zsub { margin: 6px 0 0; color: var(--mut); font-size: 17px; }
+.zs { justify-content: center; padding-top: 18px !important; padding-bottom: 20px !important; }
+.chip2 { border-radius: 999px; border-width: 1px; padding: 0 18px; font-weight: 500; }
+.chip2:hover { background: var(--marino); color: #fff; border-color: var(--marino); }
+.chip2:hover b { color: var(--nar-cl); }
+
+/* ---------- ¿ya pagas renta? ---------- */
+.rnt { margin: 40px 0 0; padding: 64px 16px; background: #fff; border-top: 1px solid var(--line); }
+.rnt h2 { font-size: 36px; line-height: 1.02; color: var(--marino); }
+.rntc { border-radius: var(--r); }
+@media (min-width: 980px) { .rnt h2 { font-size: 48px; } }
+
+/* ---------- recorridos 3D: banda azul completa ---------- */
+#r3dSec { background: var(--marino); padding: 8px 0 40px; }
+#r3dSec .tile.r3tile { margin: 0 auto !important; border-radius: 0; background: transparent; }
+#r3dSec .tile h2 { font-weight: 300; font-stretch: 112%; text-transform: uppercase; letter-spacing: .04em; line-height: 1.12; }
+
+/* ---------- ya tienen dueño ---------- */
+#cerSec { padding-top: 64px !important; padding-bottom: 48px !important; }
+
+/* ---------- crédito: bloque arena con foto, como el bloque café del video ---------- */
+.tile.pay { margin: 0 !important; max-width: none !important; border-radius: 0; background: var(--arena); color: var(--marino); text-align: left; display: grid; grid-template-columns: minmax(0, 1fr); }
+.payimg { min-height: 240px; background: var(--arena2) url(fotos/GR-028/2.jpg) center / cover no-repeat; }
+.tile.pay .tx { max-width: none; margin: 0; padding: 36px 20px 40px; }
+.tile.pay h2 { color: var(--marino); font-weight: 300; font-stretch: 108%; text-transform: uppercase; letter-spacing: .03em; line-height: 1.12; font-size: 30px; }
+.tile.pay .tg { color: #2A2E45; font-size: 17px; }
+.pay .opts span { border: 1px solid rgba(24,27,46,.45); color: var(--marino); border-radius: 999px; }
+.pay .ctas .lnk { color: var(--marino); text-decoration-color: rgba(24,27,46,.5); }
+@media (min-width: 900px) {
+  .tile.pay { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 44px; padding: 72px max(20px, calc((100% - 1160px) / 2)); }
+  .payimg { min-height: 420px; }
+  .tile.pay .tx { padding: 8px 0 0; align-self: center; }
+  .tile.pay h2 { font-size: 40px; }
+}
+
+/* ---------- agenda / vende: bloques centrados como "Find a property" ---------- */
+.tiles2 { padding-top: 56px !important; padding-bottom: 56px; }
+.tiles2 .tile { text-align: center; border-radius: 0; }
+.tiles2 .tile h2 { font-weight: 300; font-stretch: 110%; text-transform: uppercase; letter-spacing: .06em; font-size: 26px; }
+.tiles2 .tile:not(.dark) h2 { color: var(--marino); }
+.tiles2 .tile .tg { margin-left: auto; margin-right: auto; }
+.tiles2 .tile .pill { border-radius: 999px; }
+.tiles2 .tile .ctas { justify-content: center; }
+@media (min-width:1000px){ .hx2 .hx2c { display: none; } }
+
+/* ---------- pie ---------- */
+.foot img { border-radius: 2px; }
+
+/* ---------- movimiento reducido: la ventana se queda con la foto fija ---------- */
+@media (prefers-reduced-motion: reduce) { .vrevin video { display: none; } }
+
 </style>
 </head>
 <body class="home">
 
 <div id="aviso" class="aviso">SOLO PARA TI: esta versión muestra comisiones, datos de otros asesores y los registros de clientes. No se la enseñes a clientes.</div>
+
+<header class="mast" id="mast"><div class="mastin">
+  <a class="mi l" href="https://www.google.com/maps/search/?api=1&amp;query=Central+Park+Quer%C3%A9taro" target="_blank" rel="noopener">Con oficinas en<br>Central Park, Querétaro</a>
+  <img class="mlogo" id="mastLogo" src="logo.png" alt="GR GROUP · Tu hogar ahora" width="528" height="189">
+  <div class="mi r"><a href="tel:+524921121116">492 112 1116</a><a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a></div>
+</div></header>
 
 <div class="gnav" id="gnav"><div class="gin">
   <img class="logo" id="logoTop" src="logo.png" alt="GR GROUP · Tu hogar ahora"><img class="logow" id="logoTopW" src="logo-w.png" alt="GR GROUP · Tu hogar ahora">
@@ -1394,15 +1549,20 @@ a { text-underline-offset: 3px; }
   </div>
 </section>
 
-  <div class="sec" style="padding-bottom:0">
-    <div class="sech"><div><h2>Casas recién agregadas</h2></div>
+  <section class="vrev" id="vrev" aria-label="Video de casas del catálogo">
+    <div class="vrevin" aria-hidden="true"><video id="vrevV" muted loop playsinline preload="none" poster="media/casas-poster.jpg" tabindex="-1"></video></div>
+    <p class="vrevc">Tu hogar ahora</p>
+  </section>
+
+  <div class="sec secgris" style="padding-bottom:0">
+    <div class="sech"><div><p class="eb2">Casas recién agregadas</p><h2>Encuentra tu próximo hogar</h2></div>
       <button class="lnk" id="goCmp" type="button" style="display:none">Compara todas</button></div>
     <div class="cgrid" id="fam"></div>
     <div class="more" id="famMore"></div>
   </div>
 
 
-  <div class="wrap zsec2"><h2>Busca por zona</h2></div>
+  <div class="wrap zsec2"><h2>Busca por zona</h2><p class="zsub">Búsqueda rápida</p></div>
   <div class="zs" id="zonas"></div>
   <div class="zmapsec" style="display:none"><button class="pill ol" id="zmapBtn" type="button">Ver mapa de zonas</button>
     <div id="zmapBox" style="display:none"><div class="zm" id="zm"><div class="zmt" id="zmt"></div><div class="zmk" id="zmk"></div>
@@ -1440,7 +1600,9 @@ a { text-underline-offset: 3px; }
     <div class="scroll cscroll" id="cerList"></div>
   </div>
 
-  <div class="tile dark pay"><div class="tx">
+  <section class="vrev foto" aria-hidden="true"><div class="vrevin"></div></section>
+
+  <div class="tile pay"><div class="payimg" role="img" aria-label="Sala de una casa del catálogo"></div><div class="tx">
     
     <h2>¿Cuánto te presta tu crédito?</h2>
     <div class="tg">Te lo calculamos gratis por WhatsApp. Dinos si tienes Infonavit, Fovissste o crédito bancario y tu salario aproximado, y te decimos qué casas te alcanzan.</div>
@@ -3112,6 +3274,43 @@ function a2hsAgregar() {
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); A2HS.ev = e; if ($("v-cliente") && $("v-cliente").style.display !== "none") { a2hsPintar(); } });
 window.addEventListener("appinstalled", function () { A2HS.ev = null; a2hsCerrar(); });
 
+/* ---------- encabezado clásico: la barra muestra el logo cuando el encabezado ya pasó ---------- */
+function mastPeg() {
+  var m = $("mast"), h = document.documentElement, on, tiene;
+  if (!m) { return; }
+  on = m.offsetHeight > 0 && m.getBoundingClientRect().bottom <= 0;
+  tiene = /(^| )pegada( |$)/.test(h.className);
+  if (on && !tiene) { h.className += " pegada"; }
+  if (!on && tiene) { h.className = h.className.replace(/(^| )pegada(?= |$)/g, ""); }
+}
+function mastInit() {
+  var t = false;
+  function raf() { if (t) { return; } t = true; (window.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(function () { t = false; mastPeg(); }); }
+  window.addEventListener("scroll", raf, { passive: true }); window.addEventListener("resize", raf);
+  mastPeg();
+}
+/* ---------- video de fondo del inicio: se carga solo cuando se ve y se pausa al salir ---------- */
+function vrevInit() {
+  var v = $("vrevV"), sec = $("vrev"), cargado = false, red = false, ahorro = false, src;
+  if (!v || !sec) { return; }
+  try { red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  try { ahorro = !!(navigator.connection && navigator.connection.saveData); } catch (e) {}
+  if (red || ahorro) { return; } /* se queda la foto fija */
+  var w = window.innerWidth || 1000, h = window.innerHeight || 700;
+  src = h > w * 1.15 ? "media/casas-movil.mp4" : (w < 820 ? "media/casas-960.mp4" : "media/casas-1280.mp4");
+  v.muted = true; v.setAttribute("muted", "");
+  function ver(on) {
+    var p;
+    if (on) {
+      if (!cargado) { cargado = true; v.src = src; }
+      try { p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {}
+    } else if (cargado) { try { v.pause(); } catch (e) {} }
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { ver(es[es.length - 1].isIntersecting); }, { rootMargin: "200px 0px" }).observe(sec);
+  } else { ver(true); }
+}
+
 /* ---------- arranque ---------- */
 function init() {
   var i, rs, rc;
@@ -3123,6 +3322,8 @@ function init() {
   window.addEventListener("scroll", navSolidRaf, { passive: true }); navSolid();
   $("logoTop").onclick = function () { show("home"); };
   $("logoTopW").onclick = function () { show("home"); };
+  $("mastLogo").onclick = function () { show("home"); };
+  mastInit(); vrevInit();
   $("n-casas").onclick = function () { goCasas(); };
   $("n-venta").onclick = function () { goCasas({ op: "Venta" }); };
   $("n-renta").onclick = function () { goCasas({ op: "Renta" }); };
