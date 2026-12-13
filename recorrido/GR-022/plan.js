@@ -113,4 +113,5 @@ window.TOUR={levels:[
   {n:'Planta baja',plan:baja,rooms:[['Sala',1.8,1.7],['Comedor',1.8,6.9],['Cocina',5.2,7.2],['Medio baño',5.5,2.1],['Escalera',5.9,4.2],['Jardín',3.2,10.2]]},
   {n:'Planta alta',plan:alta,rooms:[['Recámara principal',2.3,1.6],['Baño',5.5,1.6],['Baño',1.05,4.2],['Recámara 2',1.6,7.0],['Recámara 3',4.8,7.0]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

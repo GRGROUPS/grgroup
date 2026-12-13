@@ -165,4 +165,5 @@ stops.forEach(function(s){ s.lvl=1; });
 stops[0].d='Departamento de 56.25 m² (disponible en los '+NOM+'): 2 recámaras, 1 baño y área de servicio.';
 stops[1].d='Sala con ventanal y barandal; en piso alto, con vista al conjunto.';
 window.TOUR={levels:[{n:'Edificio',plan:edif,rooms:[]},{n:'Departamento',plan:plan,rooms:rooms}],stops:pre.concat(stops)};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

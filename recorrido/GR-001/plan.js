@@ -117,4 +117,5 @@ var stops=[
 ];
 var rooms=[['Recámara 1',1.4,1.3],['Sala',4.4,2.9],['Baño',1.1,5.4],['Comedor',4.4,4.2],['Cocina',1.4,7.1],['Recámara 2',4.6,8.4],['Patio',1.6,9.6],['Jardín',3.0,-2.0]];
 window.TOUR={levels:[{n:'Casa',plan:plan,rooms:rooms}],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();
