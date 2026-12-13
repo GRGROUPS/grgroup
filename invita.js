@@ -2,6 +2,7 @@
    Aparece una sola vez por casa en la sesión, después de un rato viendo la casa
    (solo cuenta el tiempo con la pestaña visible). Si la persona lo cierra, ya no
    vuelve a salir en esa sesión. Si ya tocó WhatsApp o "Agendar visita", no sale.
+   El aviso del final del recorrido 3D es aparte: no lo bloquea haber visto o cerrado el de la casa.
    Uso: grInvite({ code, wa, ms, titulo, texto, arriba, abajo, tour }) -> función para cancelarlo.
    Las páginas de casa y de recorrido lo arrancan solas con window.GR_INV. */
 (function () {
@@ -30,8 +31,9 @@
     try { if (v === undefined) { return window.sessionStorage.getItem(k); } window.sessionStorage.setItem(k, v); } catch (e) {}
     return null;
   }
-  function off() { return ss("grInvOff") === "1"; }
-  function seen(c) { return ss("grInv_" + c) === "1"; }
+  function off(o) { return !(o && o.tour) && ss("grInvOff") === "1"; }
+  function key(o) { return o ? (o.tour ? o.code + "-3d" : o.code) : ""; }
+  function seen(o) { return ss("grInv_" + key(o)) === "1"; }
   function mark(c) { if (c) { ss("grInv_" + c, "1"); } }
   function css() {
     if (document.getElementById("grInvCss")) { return; }
@@ -48,10 +50,10 @@
   }
   function stop() { if (timer) { clearTimeout(timer); timer = null; } }
   function cancel() { gen++; stop(); hide(); cur = null; }
-  function onKey(e) { if (box && (e.key === "Escape" || e.keyCode === 27)) { mark(cur && cur.code); ss("grInvOff", "1"); cancel(); } }
+  function onKey(e) { if (box && (e.key === "Escape" || e.keyCode === 27)) { mark(key(cur)); ss("grInvOff", "1"); cancel(); } }
 
   function show(o) {
-    if (off() || seen(o.code)) { return; }
+    if (off(o) || seen(o)) { return; }
     css(); hide();
     var d = document.createElement("div");
     d.className = "grinv" + (o.arriba ? " arriba" : "");
@@ -62,20 +64,20 @@
       "<p>" + esc(o.texto || "Agenda tu visita por WhatsApp. Te contestamos al momento.") + "</p>" +
       '<a href="' + esc(o.wa) + '" target="_blank" rel="noopener">' + WA_IC + "<span>Agendar por WhatsApp</span></a>" +
       '<button type="button" aria-label="Cerrar aviso">×</button>';
-    d.getElementsByTagName("a")[0].onclick = function () { mark(o.code); setTimeout(cancel, 300); };
-    d.getElementsByTagName("button")[0].onclick = function () { mark(o.code); ss("grInvOff", "1"); cancel(); };
+    d.getElementsByTagName("a")[0].onclick = function () { mark(key(o)); setTimeout(cancel, 300); };
+    d.getElementsByTagName("button")[0].onclick = function () { mark(key(o)); ss("grInvOff", "1"); cancel(); };
     document.body.appendChild(d);
     box = d;
-    mark(o.code);
+    mark(key(o));
     setTimeout(function () { if (box === d) { d.className += " on"; } }, 30);
   }
 
   /* espera "ms" de tiempo con la página visible; en modo tour espera al último espacio del recorrido */
   function grInvite(o) {
     cancel();
-    if (!o || !o.wa || off() || seen(o.code)) { return cancel; }
+    if (!o || !o.wa || off(o) || seen(o)) { return cancel; }
     cur = o;
-    var g = gen, left = o.ms || 25000, finEn = -1, step = 1000;
+    var g = gen, left = o.ms || 25000, finEn = -1, step = o.tour ? 250 : 1000;
     function fire() { if (g === gen) { timer = null; show(o); } }
     function tick() {
       if (g !== gen) { return; }
@@ -83,7 +85,7 @@
         left -= step;
         if (o.tour && finEn < 0) {
           var st = document.getElementById("stops"), bs = st ? st.getElementsByTagName("button") : [];
-          if (bs.length > 1 && bs[bs.length - 1].getAttribute("aria-current") === "true") { finEn = 3000; }
+          if (bs.length > 1 && bs[bs.length - 1].getAttribute("aria-current") === "true") { finEn = 2500; }
         }
         if (finEn >= 0) { finEn -= step; if (finEn <= 0) { fire(); return; } }
         if (left <= 0) { fire(); return; }
@@ -100,7 +102,7 @@
     while (t && t !== document && !(t.tagName === "A" || t.tagName === "BUTTON")) { t = t.parentNode; }
     if (!t || t === document || !cur || (box && box.contains(t))) { return; }
     var h = t.getAttribute("href") || "", v = t.getAttribute("data-vis");
-    if (/wa\.me|whatsapp|#visita-/.test(h) || v !== null) { mark(cur.code); cancel(); }
+    if (/wa\.me|whatsapp|#visita-/.test(h) || v !== null) { mark(key(cur)); cancel(); }
   }, true);
   document.addEventListener("keydown", onKey);
 
