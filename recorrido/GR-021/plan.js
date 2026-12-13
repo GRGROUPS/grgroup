@@ -72,11 +72,12 @@ var stops=[
   {n:'Sala-comedor',d:'Sala-comedor al frente, con loseta clara y mucha luz.',lvl:0,t:[1.0,1.5,.55],yaw:.2,pitch:.2,dist:.01,fov:1.25,f:[]},
   {n:'Cocina',d:'Cocina abierta hacia la sala.',lvl:0,t:[2.7,1.5,4.2],yaw:-.9,pitch:.28,dist:.01,fov:1.3,f:[]},
   {n:'Pasillo',d:'Pasillo que comunica el baño, las recámaras y el patio.',lvl:0,t:[3.7,1.5,3.95],yaw:0,pitch:.15,dist:.01,fov:1.2,f:[]},
-  {n:'Baño',d:'Baño completo con regadera.',lvl:0,t:[4.8,1.6,4.8],yaw:1.35,pitch:.4,dist:.01,fov:1.45,f:[]},
+  {n:'Baño',d:'Baño completo con regadera.',lvl:0,t:[4.85,1.6,5.15],yaw:2.315,pitch:0.4,dist:.01,fov:1.5,f:[]},
   {n:'Recámara 1',d:'Recámara con ventana con reja y piso de loseta.',lvl:0,t:[2.9,1.5,6.25],yaw:-.55,pitch:.22,dist:.01,fov:1.3,f:[3,4]},
   {n:'Recámara 2',d:'Recámara con ventana al patio.',lvl:0,t:[4.4,1.5,6.25],yaw:.5,pitch:.22,dist:.01,fov:1.3,f:[5,6]},
   {n:'Patio de servicio',d:'Patio al fondo con lavadero.',lvl:0,t:[3.25,1.0,10.5],yaw:3.14,pitch:1.0,dist:8.5,fov:.8,f:[]}
 ];
 var rooms=[['Sala-comedor',3.25,1.9],['Cocina',1.6,4.9],['Pasillo',3.95,4.9],['Baño',5.6,4.9],['Recámara 1',1.6,7.5],['Recámara 2',5.3,7.5],['Patio',3.25,10.3],['Cochera',3.25,-2.5]];
 window.TOUR={levels:[{n:'Casa',plan:plan,rooms:rooms}],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

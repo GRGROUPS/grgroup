@@ -61,11 +61,12 @@ var stops=[
   {n:'Oficina',d:'Oficina de 38.88 m² en el 5.º piso, con ventanal y clóset. Se entrega vacía; los muebles son una sugerencia.',lvl:0,t:[3.0,.2,2.4],yaw:-.6,pitch:.9,dist:13,fov:.62,f:[2,3],v:{dist:17}},
   {n:'Edificio',d:'Torre de oficinas con recepción, lobby y elevador.',lvl:0,t:[3.0,.2,2.4],yaw:2.6,pitch:.5,dist:15,fov:.62,f:[1,10,11,7],v:{dist:18}},
   V('Pasillo del piso','Pasillo del 5.º piso, frente al elevador.',0,5.2,-.5,2.6,-3.0,[12,9,8],{p:.12}),
-  V('Entrada','Frente de cancel de vidrio con puerta al pasillo.',0,2.85,-1.2,2.9,5.0,[5],{p:.15}),
+  V('Entrada','Frente de cancel de vidrio con puerta al pasillo.',0,2.85,0.25,2.9,5.0,[5],{p:.15,fov:1.3}),
   V('Ventanal','Ventanal de piso a techo con persiana.',0,1.0,1.0,3.6,6.2,[2,3],{p:.12}),
   V('Clóset','Clóset con puerta de madera junto al ventanal.',0,4.6,3.6,5.1,6.0,[6,4],{p:.15})
 ];
 window.TOUR={levels:[
   {n:'Oficina',plan:piso,rooms:[['Oficina',3.0,3.6],['Clóset',5.5,6.0],['Pasillo',3.0,-1.6],['Elevador',3.0,-2.5]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

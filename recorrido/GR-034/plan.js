@@ -113,10 +113,11 @@ var stops=[
   {n:'Planta alta',d:'Dos recámaras con clóset y baño completo.',lvl:1,t:[2.6,.2,4.2],yaw:-.6,pitch:.9,dist:14,fov:.62,f:[],v:{dist:19}},
   V('Recámara del frente','Recámara al frente, con balcón a la calle.',1,1.4,3.4,W-.2,.5,[1,6]),
   V('Recámara del fondo','Recámara con ventana al patio.',1,4.95,6.9,.6,7.2,[],{fov:1.3}),
-  V('Baño completo','Baño completo de la planta alta, con regadera.',1,4.9,5.4,2.3,3.8,[7],{p:.42,fov:1.35})
+  V('Baño completo','Baño completo de la planta alta, con regadera.',1,4.95,4.4,2.4,3.6,[7],{p:.4,fov:1.5})
 ];
 window.TOUR={levels:[
   {n:'Planta baja',plan:baja,rooms:[['Sala',3.0,1.6],['Medio baño',4.55,4.2],['Comedor',2.3,5.4],['Cocina',1.7,7.1],['Patio',2.6,9.9],['Cochera',3.55,-2.9]]},
   {n:'Planta alta',plan:alta,rooms:[['Recámara',3.2,1.8],['Baño',3.7,4.6],['Recámara',2.6,6.8]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

@@ -114,12 +114,13 @@ var stops=[
   {n:'Medio baño',d:'Medio baño para visitas.',lvl:0,t:[1.3,1.6,3.7],yaw:-1.1,pitch:.4,dist:.01,fov:1.45,f:[]},
   {n:'Patio trasero',d:'Patio al fondo, con salida desde la cocina.',lvl:0,t:[3,1.0,10.0],yaw:3.14,pitch:1.0,dist:8.5,fov:.8,f:[]},
   {n:'Planta alta',d:'Recámara principal con baño, dos recámaras más y baño compartido.',lvl:1,t:[3,.2,5.2],yaw:-.6,pitch:.9,dist:18,fov:.62,f:[],v:{dist:24}},
-  {n:'Recámara principal',d:'Recámara principal con clóset, ventana a la calle y baño propio.',lvl:1,t:[3.0,1.5,3.25],yaw:3.14,pitch:.22,dist:.01,fov:1.25,f:[]},
-  {n:'Baño principal',d:'Baño completo de la recámara principal.',lvl:1,t:[5.1,1.6,1.55],yaw:-2.5,pitch:.42,dist:.01,fov:1.45,f:[]},
+  {n:'Recámara principal',d:'Recámara principal con clóset, ventana a la calle y baño propio.',lvl:1,t:[3.35,1.5,3.35],yaw:-2.201,pitch:0.24,dist:.01,fov:1.35,f:[]},
+  {n:'Baño principal',d:'Baño completo de la recámara principal.',lvl:1,t:[4,1.6,1.55],yaw:2.153,pitch:0.42,dist:.01,fov:1.5,f:[]},
   {n:'Recámara 2',d:'Recámara con clóset y ventana al patio.',lvl:1,t:[2.7,1.5,5.3],yaw:-.5,pitch:.22,dist:.01,fov:1.25,f:[]},
   {n:'Recámara 3',d:'Recámara con clóset y ventana al patio.',lvl:1,t:[3.3,1.5,5.3],yaw:.6,pitch:.22,dist:.01,fov:1.3,f:[]}
 ];
 var rooms0=[['Sala-comedor',2.6,2.8],['Escalera',5.5,3.4],['Medio baño',.8,4.3],['Cocina',1.9,6.6],['Lavado',4.9,6.6],['Patio',3.0,10.0],['Estacionamiento',4.3,-3.5]];
 var rooms1=[['Recámara principal',1.8,1.8],['Baño',4.8,.9],['Pasillo',3.4,4.3],['Recámara 2',1.5,6.6],['Baño',1.0,4.3],['Recámara 3',4.5,6.6]];
 window.TOUR={levels:[{n:'Planta baja',plan:baja,rooms:rooms0},{n:'Planta alta',plan:alta,rooms:rooms1}],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

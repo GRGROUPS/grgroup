@@ -185,9 +185,9 @@ var stops=[
   {n:'Fachada',d:'Casa de tres niveles con balcón de cristal y cochera para dos autos.',lvl:0,t:[5.5,3.8,0],yaw:-.4,pitch:.05,dist:27,fov:.75,f:[1],v:{dist:31}},
   {n:'Sala-comedor',d:'Sala-comedor amplia con la escalera al fondo y salida al jardín.',lvl:0,t:[6.2,1.55,13.3],yaw:-2.8,pitch:.2,dist:.01,fov:1.2,f:[5]},
   {n:'Cocina',d:'Cocina integral en U con cubierta de granito y barra.',lvl:0,t:[5.6,1.55,9.9],yaw:.75,pitch:.28,dist:.01,fov:1.2,f:[3,4]},
-  {n:'Lavado',d:'Cuarto de lavado junto al cuarto de servicio con baño.',lvl:0,t:[7.05,1.55,7.75],yaw:1.5,pitch:.3,dist:.01,fov:1.25,f:[19]},
+  {n:'Lavado',d:'Cuarto de lavado junto al cuarto de servicio con baño.',lvl:0,t:[8,1.55,7.75],yaw:1.571,pitch:0.3,dist:.01,fov:1.35,f:[19]},
   {n:'Recámara en planta baja',d:'Recámara en planta baja con baño completo y vestidor.',lvl:0,t:[6.75,1.55,4.15],yaw:2.3,pitch:.25,dist:.01,fov:1.2,f:[]},
-  {n:'Baño de visitas',d:'Medio baño con cubierta de mármol.',lvl:0,t:[5.25,1.6,4.4],yaw:-2.85,pitch:.5,dist:.01,fov:1.3,f:[11]},
+  {n:'Baño de visitas',d:'Medio baño con cubierta de mármol.',lvl:0,t:[5.9,1.6,4.35],yaw:-2.415,pitch:0.42,dist:.01,fov:1.5,f:[11]},
   {n:'Planta alta',d:'Tres recámaras, cada una con baño y vestidor, sala de TV y balcón.',lvl:1,t:[5.5,.2,7.4],yaw:-.6,pitch:.9,dist:36,fov:.62,f:[],v:{dist:41}},
   {n:'Sala de TV',d:'Sala de TV al llegar de la escalera, que reparte a las recámaras.',lvl:1,t:[5.4,1.55,8.4],yaw:-2.2,pitch:.22,dist:.01,fov:1.2,f:[15]},
   {n:'Recámara principal',d:'Recámara principal con cancel corredizo al balcón de cristal.',lvl:1,t:[4.75,1.55,5.6],yaw:2.2,pitch:.22,dist:.01,fov:1.2,f:[6,7,8]},
@@ -204,4 +204,5 @@ window.TOUR={levels:[
   {n:'Planta alta',plan:alta,rooms:[['Sala de TV',2.4,6.7],['Recámara principal',7.7,3.8],['Vestidor',7.1,7.4],['Baño',9.6,7.4],['Recámara 2',1.7,11.4],['Recámara 3',7.1,11.4],['Balcón',7.7,.8],['Estudio',1.1,2.2]]},
   {n:'Roof garden',plan:roof,rooms:[['Salón',3.2,7.2],['Servicio',5.4,2.6],['Terraza',8.7,6.0],['Asador',9.0,12.5]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

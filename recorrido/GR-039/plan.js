@@ -106,15 +106,16 @@ var stops=[
   {n:'Fachada',d:'Casa de dos plantas con cochera techada para 2 autos.',lvl:0,t:[3,2.5,0],yaw:-.3,pitch:.09,dist:12.5,fov:.75,f:[1],v:{dist:16.5}},
   V('Sala','Sala al frente con ventanal y protección de herrería.',0,2.2,4.1,4.6,.3,[8,14]),
   V('Comedor y cocina','Comedor y cocina con barra y ventana al patio de servicio.',0,4.4,.8,2.4,8.9,[13,17],{p:.25}),
-  {n:'Patio de servicio',d:'Patio de servicio con lavadero; la casa tiene dos patios.',lvl:0,t:[3,.5,10.2],yaw:2.9,pitch:.95,dist:7,fov:.8,f:[15,16]},
+  {n:'Patio de servicio',d:'Patio de servicio con lavadero; la casa tiene dos patios.',lvl:0,t:[0.55,1.55,9.35],yaw:0.993,pitch:0.3,dist:0.01,fov:1.5,f:[15,16]},
   {n:'Planta alta',d:'Tres recámaras con clóset y baño completo, con la escalera entre muros.',lvl:1,t:[3,.2,4.6],yaw:-.6,pitch:.9,dist:15,fov:.62,f:[2,10],v:{dist:20}},
   V('Recámara principal','Recámara principal al frente, con ventanal a la calle.',1,4.9,3.4,1.2,.5,[5,7]),
   V('Recámara 2','Recámara con ventana lateral.',1,2.5,6.2,5.6,4.0,[9,6]),
   V('Recámara 3','Recámara del fondo con ventana lateral.',1,2.5,6.8,5.7,9.0,[3,4]),
-  V('Pasillo y baño','Pasillo de la planta alta y baño completo al fondo.',1,1.6,3.9,1.6,8.8,[11,12],{p:.2})
+  V('Pasillo y baño','Pasillo de la planta alta y baño completo al fondo.',1,1.0,4.3,1.6,8.9,[11,12],{p:.2,fov:1.3})
 ];
 window.TOUR={levels:[
   {n:'Planta baja',plan:baja,rooms:[['Sala',4.0,2.0],['Comedor',2.8,5.0],['Cocina',4.2,7.8],['Medio baño',5.35,4.75],['Patio de servicio',3,10.4],['Cochera',2.3,-3.2]]},
   {n:'Planta alta',plan:alta,rooms:[['Recámara principal',3.6,1.9],['Recámara 2',4.1,5.15],['Recámara 3',4.1,7.85],['Baño',1.1,8.4]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

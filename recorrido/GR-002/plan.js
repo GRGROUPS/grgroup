@@ -48,7 +48,7 @@ var plan={
     ['mesa',1.3,6.3,0,{s:1,w:.9,d:1.4}],['silla',.68,5.95,90,{s:1,color:'#a8323c'}],['silla',.68,6.65,90,{s:1,color:'#a8323c'}],['silla',1.92,5.95,-90,{s:1,color:'#a8323c'}],['silla',1.92,6.65,-90,{s:1,color:'#a8323c'}],
     ['sofa',.56,2.3,90,{s:1,w:1.6,color:'#d9d2c2',color2:'#e6dfd0'}],['planta',.4,4.2,0,{s:1}],['planta',2.9,4.25,0,{s:1,h:1.0}],['planta',.4,1.4,0,{s:1,h:.9}],['planta',2.9,3.5,0,{s:1,h:1.3}],['planta',4.6,3.9,0,{s:1,h:.8}],['tapete',1.6,2.6,0,{s:1,w:1.4,d:.9,color:'#c86a6f',color2:'#d98a8f'}],
     ['cama',1.1,10.2,90,{s:1,w:1.4,manta:'#3d3f5c'}],['buro',.3,9.2,90,{s:1}],
-    ['cama',3.9,10.6,180,{s:1,w:1.2,manta:'#c9a23c'}]
+    ['cama',3.9,10.6,180,{s:1,w:1.2,manta:'#c9a23c'}],['buro',4.75,11.3,180,{s:1}]
   ]
 };
 var stops=[
@@ -57,10 +57,11 @@ var stops=[
   {n:'Patio techado',d:'Patio techado al frente, útil como cochera o terraza, con escalera a la azotea.',t:[.45,1.55,.5],yaw:.62,pitch:.15,dist:.01,fov:1.2,f:[8,9]},
   {n:'Comedor',d:'Comedor al entrar, con paso a las recámaras.',t:[.4,1.55,4.95],yaw:.7,pitch:.25,dist:.01,fov:1.2,f:[10,11]},
   {n:'Cocina',d:'Cocina con barra y tarja.',t:[3.45,1.55,4.82],yaw:.72,pitch:.42,dist:.01,fov:1.25,f:[12,13]},
-  {n:'Baño',d:'Baño completo.',t:[2.55,1.6,7.36],yaw:1.57,pitch:.42,dist:.01,fov:1.0,f:[17]},
+  {n:'Baño',d:'Baño completo.',t:[3,1.6,7.36],yaw:1.758,pitch:0.35,dist:.01,fov:1.4,f:[17]},
   {n:'Recámara 1',d:'Recámara principal con ventana al fondo.',t:[2.2,1.55,8.5],yaw:-.62,pitch:.25,dist:.01,fov:1.2,f:[14,15]},
   {n:'Recámara 2',d:'Segunda recámara.',t:[2.8,1.55,8.5],yaw:.5,pitch:.25,dist:.01,fov:1.2,f:[16]}
 ];
 var rooms=[['Patio techado',2.5,2.3],['Comedor',1.6,6.4],['Cocina',4.15,5.6],['Baño',4.15,7.4],['Recámara 1',1.25,9.9],['Recámara 2',3.75,9.9],['Patio',2.5,12.5]];
 window.TOUR={levels:[{n:'Casa',plan:plan,rooms:rooms}],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

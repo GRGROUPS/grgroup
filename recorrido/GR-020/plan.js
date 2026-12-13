@@ -122,7 +122,7 @@ alta.items=[
 var stops=[
   {n:'Vista general',d:'Casa en esquina de tres niveles: sala, cocina y medio baño abajo; recámaras y balcón en el 2º nivel; recámara principal y roof garden arriba.',lvl:0,t:[2.25,.2,4.4],yaw:-.6,pitch:.9,dist:16,fov:.62,f:[],v:{dist:22}},
   {n:'Fachada',d:'Fachada con puerta de madera, ventanas con reja y balcón con barandal negro; jardín al frente y un cajón de estacionamiento.',lvl:0,t:[2.25,3.3,0],yaw:-.5,pitch:.1,dist:15,fov:.72,f:[1]},
-  {n:'Sala-comedor',d:'Sala y comedor, con la escalera junto al sofá.',lvl:0,t:[1.0,1.5,.55],yaw:-.1,pitch:.2,dist:.01,fov:1.3,f:[2]},
+  {n:'Sala-comedor',d:'Sala y comedor, con la escalera junto al sofá.',lvl:0,t:[2,1.5,0.4],yaw:-0.25,pitch:.2,dist:.01,fov:1.35,f:[2]},
   {n:'Cocina',d:'Cocina con arco hacia la sala, muebles de madera y cubierta de granito.',lvl:0,t:[2.0,1.55,3.55],yaw:-.55,pitch:.35,dist:.01,fov:1.35,f:[3]},
   {n:'Medio baño',d:'Medio baño con lavabo de piedra.',lvl:0,t:[1.2,1.6,6.0],yaw:-1.1,pitch:.4,dist:.01,fov:1.45,f:[6]},
   {n:'Nivel 2',d:'Tres recámaras, baño y balcón al frente.',lvl:1,t:[2.25,.2,4.4],yaw:-.6,pitch:.9,dist:16,fov:.62,f:[],v:{dist:22}},
@@ -136,4 +136,5 @@ var rooms0=[['Sala-comedor',2.2,1.8],['Cocina',1.4,4.7],['Escalera',3.65,5.1],['
 var rooms1=[['Balcón',2.25,-.45],['Recámara 1',1.6,1.8],['Recámara 2',1.4,4.7],['Recámara 3',1.4,7.2],['Baño',3.65,8.1]];
 var rooms2=[['Recámara principal',2.6,1.4],['Baño',.8,2.9],['Recámara 4',1.4,4.8],['Roof garden',2.25,7.4]];
 window.TOUR={levels:[{n:'Nivel 1',plan:baja,rooms:rooms0},{n:'Nivel 2',plan:med,rooms:rooms1},{n:'Nivel 3',plan:alta,rooms:rooms2}],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

@@ -126,17 +126,18 @@ var stops=[
   {n:'Sala de TV',d:'Sala de TV o estudio, abierta al comedor.',lvl:0,t:[3.6,1.55,4.6],yaw:.9,pitch:.22,dist:.01,fov:1.15,f:[3,4]},
   {n:'Comedor',d:'Comedor con salida al jardín trasero.',lvl:0,t:[2.2,1.55,4.3],yaw:.1,pitch:.2,dist:.01,fov:1.2,f:[5]},
   {n:'Cocina',d:'Cocina equipada en L con barra y alacena.',lvl:0,t:[2.4,1.55,4.7],yaw:-2.9,pitch:.3,dist:.01,fov:1.2,f:[6,7]},
-  {n:'Medio baño',d:'Medio baño de visitas en planta baja.',lvl:0,t:[4.5,1.6,3.25],yaw:1.35,pitch:.35,dist:.01,fov:1.3,f:[]},
+  {n:'Medio baño',d:'Medio baño de visitas en planta baja.',lvl:0,t:[4.45,1.6,4.45],yaw:2.165,pitch:0.4,dist:.01,fov:1.5,f:[]},
   {n:'Planta alta',d:'Recámara principal con vestidor y baño, dos recámaras y baño compartido.',lvl:1,t:[3.25,.2,4.2],yaw:-.6,pitch:.9,dist:17,fov:.62,f:[],v:{dist:24}},
   {n:'Recámara principal',d:'Recámara principal con vestidor, baño y preparación para minisplit.',lvl:1,t:[2.7,1.55,.6],yaw:.82,pitch:.25,dist:.01,fov:1.2,f:[]},
-  {n:'Baño principal',d:'Baño completo de la recámara principal.',lvl:1,t:[1.9,1.6,1.45],yaw:-2.2,pitch:.45,dist:.01,fov:1.3,f:[]},
+  {n:'Baño principal',d:'Baño completo de la recámara principal.',lvl:1,t:[2.1,1.6,0.3],yaw:-1.022,pitch:0.4,dist:.01,fov:1.5,f:[]},
   {n:'Vestidor',d:'Vestidor de la recámara principal.',lvl:1,t:[2.0,1.6,3.4],yaw:-2.0,pitch:.3,dist:.01,fov:1.3,f:[]},
   {n:'Recámara 2',d:'Recámara secundaria con ventana al jardín.',lvl:1,t:[2.8,1.55,5.45],yaw:-.6,pitch:.28,dist:.01,fov:1.2,f:[]},
   {n:'Recámara 3',d:'Recámara secundaria con ventana al jardín.',lvl:1,t:[3.9,1.55,5.7],yaw:.5,pitch:.28,dist:.01,fov:1.2,f:[]},
-  {n:'Baño compartido',d:'Baño completo para las recámaras 2 y 3.',lvl:1,t:[1.45,1.6,3.75],yaw:.35,pitch:.42,dist:.01,fov:1.4,f:[]}
+  {n:'Baño compartido',d:'Baño completo para las recámaras 2 y 3.',lvl:1,t:[0.35,1.6,4.95],yaw:2.209,pitch:0.42,dist:.01,fov:1.5,f:[]}
 ];
 window.TOUR={levels:[
   {n:'Planta baja',plan:baja,rooms:[['Cocina',1.7,3.0],['Comedor',1.9,6.0],['Sala de TV',5.2,6.7],['Medio baño',5.4,3.8],['Escalera',6.0,1.5],['Alacena',5.75,9.6],['Jardín',2.4,9.5],['Cochera',3.25,-2.3]]},
   {n:'Planta alta',plan:alta,rooms:[['Recámara principal',3.9,1.7],['Baño',1.15,.9],['Vestidor',1.15,2.65],['Baño',1.05,4.35],['Recámara 2',1.6,6.7],['Recámara 3',4.85,6.7]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();
