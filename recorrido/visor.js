@@ -785,6 +785,124 @@
     }
   };
 
+  /* ---------- muebles modelados en Blender (recorrido/muebles/kit.bin, fuente en tools/blender/muebles.py) ----------
+     Sólo los usan las casas con plan.hq. Mientras el archivo llega (o si no llega) se usan los muebles de LIB.
+     Cada modelo trae oclusión ambiental horneada por vértice; los colores con nombre (main, sec, cab…) los pone cada casa. */
+  var KITV = 1, KIT = null, kitWait = null, KBASE = '';
+  try { var cs = document.currentScript; if (cs && cs.src) KBASE = cs.src.replace(/[^\/]*$/, ''); } catch (e) {}
+  function parseKit(buf) {
+    var dv = new DataView(buf);
+    if (dv.getUint32(0, true) !== 0x314b5247) return null;
+    var hl = dv.getUint32(4, true), vl = dv.getUint32(8, true), bytes = new Uint8Array(buf, 16, hl), s = '', i, k;
+    for (i = 0; i < hl; i++) s += String.fromCharCode(bytes[i]);
+    var head = JSON.parse(s), v0 = 16 + hl, i0 = v0 + vl, mats = head.mats.map(function (m) { return { k: m.k, c: m.c.charAt(0) === '#' ? hex(m.c) : null, role: m.c.charAt(0) === '#' ? null : m.c, t: m.t }; }), out = {};
+    Object.keys(head.models).forEach(function (n) {
+      var m = head.models[n], P = new Float32Array(m.nv * 3), N = new Float32Array(m.nv * 3), Ao = new Float32Array(m.nv), S = new Uint8Array(m.nv), I = new Uint16Array(m.ni);
+      for (k = 0; k < m.nv; k++) {
+        var o = v0 + (m.v + k) * 12;
+        P[k * 3] = dv.getInt16(o, true) / 4096; P[k * 3 + 1] = dv.getInt16(o + 2, true) / 4096; P[k * 3 + 2] = dv.getInt16(o + 4, true) / 4096;
+        N[k * 3] = dv.getInt8(o + 6) / 127; N[k * 3 + 1] = dv.getInt8(o + 7) / 127; N[k * 3 + 2] = dv.getInt8(o + 8) / 127;
+        Ao[k] = 0.4 + 0.6 * Math.pow(dv.getUint8(o + 9) / 255, 0.85); S[k] = dv.getUint8(o + 10);
+      }
+      for (k = 0; k < m.ni; k++) I[k] = dv.getUint16(i0 + (m.i + k) * 2, true);
+      out[n] = { P: P, N: N, A: Ao, S: S, I: I, lo: m.lo, hi: m.hi };
+    });
+    return { mats: mats, m: out };
+  }
+  function loadKit(done) {
+    if (KIT) { done(); return; }
+    if (window.GR_KIT) { try { KIT = parseKit(window.GR_KIT); } catch (e) { KIT = null; } done(); return; }
+    if (kitWait) { kitWait.push(done); return; }
+    kitWait = [done];
+    var fin = function () { var w = kitWait; kitWait = []; w.forEach(function (f) { f(); }); };
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', KBASE + 'muebles/kit.bin?v=' + KITV); x.responseType = 'arraybuffer';
+      x.onload = function () { if (x.status === 200 && x.response) { try { KIT = parseKit(x.response); } catch (e) { KIT = null; } } fin(); };
+      x.onerror = fin; x.send();
+    } catch (e) { fin(); }
+  }
+  // estira un eje sin deformar las orillas: lo que está a menos de 'm' del borde se recorre, el centro se escala
+  function slice(ref, tgt, m) {
+    var R = ref / 2, T = tgt / 2;
+    if (Math.abs(R - T) < 1e-4) return null;
+    m = Math.min(m, R * 0.8, T * 0.8);
+    var k = (T - m) / (R - m);
+    return function (v) { var a = Math.abs(v); return a > R - m ? (v < 0 ? -1 : 1) * (T - (R - a)) : v * k; };
+  }
+  // o: {col:{papel:'#hex'}, skip:{etiqueta:1}, fx, fz (funciones de estirado), sx (escala x), dx, dz (desplazamiento)}
+  Geo.prototype.kit = function (name, o) {
+    var M = KIT && KIT.m[name]; if (!M) return;
+    o = o || {};
+    var mats = KIT.mats, cols = [], i, j, col = o.col || {}, sx = o.sx || 1, dx = o.dx || 0, dz = o.dz || 0;
+    for (i = 0; i < mats.length; i++) {
+      var mt = mats[i];
+      if (mt.t && o.skip && o.skip[mt.t]) { cols.push(null); continue; }
+      var c = mt.c || hex(col[mt.role] || '#cccccc');
+      cols.push([c, mt.k]);
+    }
+    for (i = 0; i < M.I.length; i++) {
+      var k = M.I[i], cm = cols[M.S[k]];
+      if (!cm) { i += 2 - i % 3; continue; }
+      if (i % 3 === 0) { // salta el triángulo completo si alguno de sus vértices es de una pieza omitida
+        var skip = false; for (j = 1; j < 3; j++) if (!cols[M.S[M.I[i + j]]]) skip = true;
+        if (skip) { i += 2; continue; }
+      }
+      var x = M.P[k * 3], y = M.P[k * 3 + 1], z = M.P[k * 3 + 2];
+      if (o.fx) x = o.fx(x); if (o.fz) z = o.fz(z);
+      var p = this.X([x * sx + dx, y + (o.dy || 0), z + dz]), n = this.XN([M.N[k * 3] / sx, M.N[k * 3 + 1], M.N[k * 3 + 2]]), a = M.A[k], cc = cm[0];
+      var nl = Math.hypot(n[0], n[1], n[2]) || 1;
+      this.vert(p, [n[0] / nl, n[1] / nl, n[2] / nl], [cc[0] * a, cc[1] * a, cc[2] * a], 1, cm[1]);
+    }
+  };
+  var KITLIB = {
+    sofa: function (g, gt, o) {
+      var w = o.w || 2.0, two = w <= 1.85, ref = two ? 1.6 : 2.1;
+      g.foot(-w / 2, -0.45, w / 2, 0.45);
+      g.kit(two ? 'sofa2' : 'sofa3', { col: { main: o.color || '#7f8c99', sec: o.color2 || o.color || '#93a0ad', acc: o.accent || '#d9a15e' }, fx: slice(ref, w, 0.62) });
+    },
+    cama: function (g, gt, o) {
+      var w = o.w || 1.4, l = o.l || 1.9, one = w < 1.15, ref = one ? 0.95 : 1.4, hl = l / 2, cb = o.cabecera || '#8c7b68';
+      g.foot(-w / 2 - 0.06, -hl - 0.08, w / 2 + 0.06, hl + 0.04);
+      var fz = slice(1.9, l, 0.7);
+      g.kit(one ? 'cama1' : 'cama', { col: { main: o.color || '#e7e1d4', cab: cb, base: o.base || cb, manta: o.manta || '#b9703f' }, skip: o.manta === false ? { manta: 1 } : null, fx: slice(ref, w, 0.3), fz: fz });
+      var xs = w > 1.2 ? [-w / 4, w / 4] : [0], pw = w > 1.2 ? w / 2 - 0.08 : w - 0.22;
+      xs.forEach(function (x) { g.kit(pw > 0.66 ? 'almohada1' : 'almohada', { sx: pw / (pw > 0.66 ? 0.72 : 0.62), dx: x, dz: -hl + 0.24 }); });
+      g.kit('cojinCama', { col: { cojin: o.cojin || o.manta || '#b9703f' }, dz: -hl + 0.5 });
+    },
+    buro: function (g, gt, o) {
+      g.foot(-0.22, -0.2, 0.22, 0.2);
+      g.kit('buro', { skip: o.lampara === false ? { lamp: 1 } : null });
+    },
+    mesa: function (g, gt, o) {
+      var w = o.w || 0.9, d = o.d || 0.9, hw = w / 2, b, cw = o.color || '#9b6f48';
+      g.foot(-hw, -d / 2, hw, d / 2);
+      g.kit('mesa', { col: { main: cw }, fx: slice(1.6, w, 0.14), fz: slice(0.9, d, 0.14) });
+      g.kit('mesaDeco', {});
+      if (hw > 0.6) { var vx = hw * 0.55; g.cyl(vx, 0, 0.76, 0.98, 0.04, 0.05, '#cfc7b8', { seg: 16 }); g.cyl(vx, 0, 0.98, 1.0, 0.05, 0.03, '#cfc7b8', { seg: 16 });
+        for (b = 0; b < 7; b++) { var a = b * 0.9; g.cyl(vx, 0, 0.98, 1.2 + 0.05 * (b % 3), 0.004, 0.003, '#6b5a3e', { seg: 4, cap: false }); g.leaf([vx, 1.12 + 0.04 * (b % 3), 0], [Math.cos(a) * 0.7, 0.6, Math.sin(a) * 0.7], 0.14, 0.06, b % 2 ? '#7e9a6a' : '#6c8a5c', { droop: 0.2 }); } }
+    },
+    silla: function (g, gt, o) {
+      g.foot(-0.22, -0.22, 0.22, 0.22);
+      g.kit('silla', { col: { main: o.color || '#e4ded2', patas: o.patas || '#6e4e35' } });
+    },
+    mesaCentro: function (g, gt, o) {
+      var w = o.w || 0.95, d = o.d || 0.55;
+      g.foot(-w / 2, -d / 2, w / 2, d / 2);
+      g.kit('mesaCentro', { col: { main: o.color || '#8a6142' }, fx: slice(0.95, w, 0.1), fz: slice(0.55, d, 0.1) });
+      g.kit('mcDeco', { sx: Math.min(1, w / 0.95) });
+    },
+    tv: function (g, gt, o) {
+      var w = o.w || 1.6;
+      g.foot(-w / 2, 0, w / 2, 0.4);
+      g.kit('tvMueble', { col: { main: o.color || COL.white }, fx: slice(1.6, w, 0.48) });
+      g.kit('tvPantalla', {});
+    },
+    wc: function (g, gt, o) { g.foot(-0.2, 0, 0.2, 0.7); g.kit('wc', {}); },
+    lavabo: function (g, gt, o) { g.foot(-0.22, 0, 0.22, 0.42); g.kit('lavabo', {}); }
+  };
+
+
   // Zonas techadas de la casa: pisos que tienen plafón encima (más plan.indoor). Las terrazas quedan fuera.
   function indoorRects(plan) {
     if (plan.__in) return plan.__in;
@@ -905,7 +1023,7 @@
       var o = it[4] || {};
       if (o.s && !withFurn) return;
       g.push(it[1], it[2], it[3]); gt.xf = g.xf;
-      LIB[it[0]](g, gt, o);
+      (KIT && plan.hq && KITLIB[it[0]] && !o.simple ? KITLIB : LIB)[it[0]](g, gt, o);
       g.pop(); gt.xf = null;
     });
     return { solid: new Float32Array(g.v), glass: new Float32Array(gt.v), ao: bakeAO(plan, g) };
@@ -1329,7 +1447,7 @@
     var api = {
       goTo: goTo,
       setFurniture: function (on) { furnOn = on; setGeo(on); },
-      setPlan: function (p) { plan = p; sky = skyOf(plan); zen = hex(plan.zenith || '#5f97d3'); setGeo(furnOn); },
+      setPlan: function (p) { plan = p; sky = skyOf(plan); zen = hex(plan.zenith || '#5f97d3'); if (plan.hq && !KIT) loadKit(function () { if (KIT && plan === p) setGeo(furnOn); }); setGeo(furnOn); },
       eye: function () { return eye; },
       pitch: function () { return cam.pitch; },
       // proyecta un punto del plano a pixeles CSS; null si queda detrás de la cámara
@@ -1344,6 +1462,9 @@
       setInset: function (f) { f = Math.max(0, Math.min(0.5, f || 0)); if (Math.abs(f - inset) > 0.005) { inset = f; dirty = true; } }
     };
     var furnOn = plan.furnitureOn !== false;
+    // casas con muebles de Blender: se dibuja de inmediato y se rehace cuando llega el archivo de muebles
+    api.ready = { then: function (f) { if (!plan.hq || KIT) f(); else loadKit(f); } };
+    if (plan.hq && !KIT) loadKit(function () { if (KIT) setGeo(furnOn); });
     setGeo(furnOn);
     resize();
     requestAnimationFrame(loop);

@@ -136,15 +136,16 @@ var stops=[
   V('Comedor','Comedor frente a los ventanales corredizos que dan al jardín.',0,6.3,5.4,3.2,11.2,[4],{p:.22}),
   {n:'Jardín',d:'Jardín trasero con andador; los dos ventanales corredizos abren la planta baja hacia afuera.',lvl:0,t:[3.8,1.0,12.8],yaw:3.14,pitch:.8,dist:9,fov:.8,f:[4]},
   {n:'Planta alta',d:'Recámara principal con balcón, vestidor y baño; dos recámaras con clóset y baño completo.',lvl:1,t:[3.8,.2,5.8],yaw:-.6,pitch:.9,dist:18,fov:.62,f:[],v:{dist:24}},
-  V('Pasillo','Pasillo con domos y llegada de la escalera.',1,3.9,4.1,6.0,8.4,[5],{p:.1}),
-  V('Recámara principal','Recámara principal al fondo, con puerta de vidrio al balcón.',1,.6,9.5,7.3,10.2,[6],{fov:1.3}),
+  V('Pasillo','Pasillo con domos y llegada de la escalera.',1,4.6,7.9,6.9,3.0,[5],{p:.25,fov:1.3}),
+  V('Recámara principal','Recámara principal al fondo, con puerta de vidrio al balcón.',1,4.0,11.1,6.6,9.2,[6],{p:.3,fov:1.35}),
   V('Vestidor','Vestidor de nogal que lleva al baño de la recámara principal.',1,2.7,10.6,2.4,6.5,[7],{p:.2}),
   V('Recámara 2','Recámara al frente con clóset.',1,7.2,3.5,4.0,.4,[]),
   V('Recámara 3','Recámara al frente con clóset.',1,.3,3.5,3.4,.4,[]),
-  V('Baño completo','Baño de las recámaras, con regadera.',1,2.3,4.0,.3,6.2,[],{p:.42,fov:1.35})
+  V('Baño completo','Baño de las recámaras, con regadera.',1,2.3,6.2,.2,4.2,[],{p:.42,fov:1.45})
 ];
 window.TOUR={levels:[
   {n:'Planta baja',plan:baja,rooms:[['Recibidor',1.2,1.2],['Medio baño',1.2,3.4],['Sala',5.6,2.2],['Cocina',1.6,8.9],['Comedor',5.3,9.9],['Jardín',3.8,12.8],['Cochera',3.8,-3.4]]},
   {n:'Planta alta',plan:alta,rooms:[['Recámara 3',1.8,1.9],['Recámara 2',5.6,1.9],['Baño',1.3,5.1],['Vestidor',2.65,7.5],['Baño',.85,7.4],['Recámara principal',4.2,10.0]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

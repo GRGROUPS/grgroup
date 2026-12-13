@@ -101,12 +101,13 @@ var stops=[
   V('Cocina','Cocina en L con estufa, campana, alacenas y cubierta negra.',0,5.25,2.6,4.2,.3,[13],{p:.3}),
   V('Área de servicio','Área de servicio con lavadero, toma para lavadora y boiler.',0,6.2,2.75,6.85,.3,[12,11],{p:.3}),
   V('Pasillo','Pasillo hacia las recámaras y el baño completo.',0,4.1,3.3,4.1,7.1,[8],{p:.12}),
-  V('Recámara principal','Recámara principal con clóset de madera, cajonera y baño propio.',0,3.0,7.0,.8,9.5,[3,4]),
-  V('Baño principal','Baño completo con regadera dentro de la recámara.',0,1.3,7.2,.7,5.6,[5,7],{p:.28}),
+  V('Recámara principal','Recámara principal con clóset de madera, cajonera y baño propio.',0,2.4,6.2,1.6,9.6,[3,4],{p:.24,fov:1.3}),
+  V('Baño principal','Baño completo con regadera dentro de la recámara.',0,0.3,7.25,1.8,5.5,[5,7],{p:.4,fov:1.5}),
   V('Recámara 2','Segunda recámara con clóset de madera y ventana con persiana.',0,4.3,7.5,6.8,9.6,[6,14]),
   V('Baño 2','Segundo baño completo junto al pasillo.',0,4.9,6.6,6.8,4.6,[9],{p:.25})
 ];
 window.TOUR={levels:[
   {n:'Departamento',plan:plan,rooms:[['Sala',1.75,1.75],['Comedor',1.8,4.1],['Cocina',4.7,1.5],['Área de servicio',6.5,1.5],['Recámara principal',2.6,8.6],['Baño',.95,6.4],['Recámara 2',5.9,8.6],['Baño',5.9,5.7],['Entrada',5.9,3.6]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

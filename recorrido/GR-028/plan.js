@@ -129,14 +129,15 @@ var stops=[
   {n:'Medio baño',d:'Medio baño de visitas en planta baja.',lvl:0,t:[1.55,1.6,1.7],yaw:-1.9,pitch:.4,dist:.01,fov:1.4,f:[]},
   {n:'Planta alta',d:'Recámara principal con vestidor y baño, dos recámaras y baño compartido.',lvl:1,t:[3.25,.2,4.8],yaw:-.6,pitch:.9,dist:18,fov:.62,f:[],v:{dist:25}},
   {n:'Recámara principal',d:'Recámara principal con vestidor, baño y preparación para minisplit.',lvl:1,t:[3.1,1.55,.6],yaw:.94,pitch:.25,dist:.01,fov:1.2,f:[]},
-  {n:'Baño principal',d:'Baño completo de la recámara principal.',lvl:1,t:[1.5,1.6,1.4],yaw:-2.36,pitch:.45,dist:.01,fov:1.3,f:[]},
+  {n:'Baño principal',d:'Baño completo de la recámara principal.',lvl:1,t:[1.9,1.65,0.2],yaw:-1.1,pitch:0.45,dist:.01,fov:1.5,f:[]},
   {n:'Vestidor',d:'Vestidor de la recámara principal.',lvl:1,t:[2.4,1.6,3.2],yaw:-1.7,pitch:.3,dist:.01,fov:1.3,f:[]},
-  {n:'Recámara 2',d:'Recámara secundaria con ventana al jardín.',lvl:1,t:[2.8,1.55,5.8],yaw:-.82,pitch:.28,dist:.01,fov:1.2,f:[]},
-  {n:'Recámara 3',d:'Recámara secundaria con ventana al jardín.',lvl:1,t:[3.7,1.55,5.9],yaw:.52,pitch:.28,dist:.01,fov:1.2,f:[]},
-  {n:'Baño compartido',d:'Baño completo para las recámaras 2 y 3.',lvl:1,t:[5.5,1.6,5.2],yaw:2.36,pitch:.4,dist:.01,fov:1.4,f:[]}
+  {n:'Recámara 2',d:'Recámara secundaria con ventana al jardín.',lvl:1,t:[3.05,1.55,8.85],yaw:-2.2,pitch:0.25,dist:.01,fov:1.35,f:[]},
+  {n:'Recámara 3',d:'Recámara secundaria con ventana al jardín.',lvl:1,t:[6.3,1.55,5.75],yaw:-0.55,pitch:0.25,dist:.01,fov:1.35,f:[]},
+  {n:'Baño compartido',d:'Baño completo para las recámaras 2 y 3.',lvl:1,t:[4,1.6,4.65],yaw:1.6,pitch:0.32,dist:.01,fov:1.45,f:[]}
 ];
 window.TOUR={levels:[
   {n:'Planta baja',plan:baja,rooms:[['Medio baño',1.0,1.2],['Sala',4.5,2.0],['Escalera',1.6,4.1],['Cocina',2.4,7.3],['Comedor',4.85,6.8],['Lavado',1.0,10.4],['Jardín',4.2,10.5],['Cochera',3.25,-2.3]]},
   {n:'Planta alta',plan:alta,rooms:[['Baño',1.0,.9],['Vestidor',1.45,2.6],['Recámara principal',4.4,1.7],['Escalera',1.5,4.5],['Baño',5.2,4.5],['Recámara 2',1.7,7.4],['Recámara 3',4.9,7.4]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

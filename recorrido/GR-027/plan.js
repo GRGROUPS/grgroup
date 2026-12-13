@@ -160,13 +160,13 @@ var stops=[
   {n:'Sala',d:'Sala con cancel al frente y mucha luz natural.',lvl:0,t:[3.6,1.55,.6],yaw:.75,pitch:.18,dist:.01,fov:1.3,f:[]},
   {n:'Cocina',d:'Cocina equipada con isla y cubierta de granito.',lvl:0,t:[3.4,1.6,5.4],yaw:-.55,pitch:.3,dist:.01,fov:1.3,f:[3,4]},
   {n:'Escalera',d:'Escalera con tragaluz; al lado, el baño completo de planta baja.',lvl:0,t:[2.3,1.6,6.6],yaw:3.3,pitch:.12,dist:.01,fov:1.2,f:[10,11]},
-  {n:'Baño de planta baja',d:'Baño completo bajo la escalera, con tragaluz.',lvl:0,t:[2.6,1.65,4.15],yaw:3.14,pitch:.38,dist:.01,fov:1.5,f:[22,23]},
-  {n:'Medio baño',d:'Medio baño para visitas.',lvl:0,t:[1.9,1.6,1.45],yaw:-2.3,pitch:.4,dist:.01,fov:1.45,f:[24,25]},
-  {n:'Recámara planta baja',d:'Recámara con clóset y cancel al patio.',lvl:0,t:[4.0,1.55,6.45],yaw:.85,pitch:.25,dist:.01,fov:1.25,f:[12]},
+  {n:'Baño de planta baja',d:'Baño completo bajo la escalera, con tragaluz.',lvl:0,t:[2.62,1.6,4.6],yaw:3.14,pitch:0.3,dist:.01,fov:1.4,f:[22,23]},
+  {n:'Medio baño',d:'Medio baño para visitas.',lvl:0,t:[1.85,1.65,0.2],yaw:-1,pitch:0.45,dist:.01,fov:1.5,f:[24,25]},
+  {n:'Recámara planta baja',d:'Recámara con clóset y cancel al patio.',lvl:0,t:[6,1.6,9.2],yaw:-2.6,pitch:0.25,dist:.01,fov:1.35,f:[12]},
   {n:'Patio',d:'Patio trasero con zona de lavado.',lvl:0,t:[3.75,1.0,10.3],yaw:-.2,pitch:.55,dist:8,fov:.8,f:[26]},
   {n:'Planta alta',d:'Recámara principal con balcón, vestidor y baño; recámara 2, baño compartido y terraza.',lvl:1,t:[3.75,.2,4.7],yaw:-.6,pitch:.9,dist:19,fov:.62,f:[],v:{dist:26}},
   {n:'Recámara principal',d:'Recámara principal con balcón al frente y credenza.',lvl:1,t:[3.3,1.55,3.9],yaw:2.35,pitch:.2,dist:.01,fov:1.25,f:[5,6,7]},
-  {n:'Vestidor',d:'Vestidor con dos muebles, entre la recámara y el baño.',lvl:1,t:[5.9,1.6,3.5],yaw:0,pitch:.22,dist:.01,fov:1.3,f:[16,17,20]},
+  {n:'Vestidor',d:'Vestidor con dos muebles, entre la recámara y el baño.',lvl:1,t:[5.9,1.6,4.45],yaw:1.25,pitch:0.25,dist:.01,fov:1.4,f:[16,17,20]},
   {n:'Baño principal',d:'Baño con doble lavabo, regadera amplia y tragaluz.',lvl:1,t:[6.9,1.6,5.75],yaw:-.5,pitch:.35,dist:.01,fov:1.35,f:[18,19]},
   {n:'Recámara 2',d:'Recámara con clóset y salida a la terraza.',lvl:1,t:[2.0,1.55,5.45],yaw:.8,pitch:.2,dist:.01,fov:1.25,f:[13,14,15]},
   {n:'Baño compartido',d:'Baño completo para la recámara 2.',lvl:1,t:[.75,1.6,4.6],yaw:.15,pitch:.4,dist:.01,fov:1.35,f:[21]},
@@ -176,4 +176,5 @@ window.TOUR={levels:[
   {n:'Planta baja',plan:baja,rooms:[['Medio baño',1.0,.8],['Escalera',1.0,3.0],['Baño',2.6,2.9],['Sala',5.4,2.0],['Comedor',5.4,5.25],['Cocina',1.6,7.6],['Recámara',5.5,7.8],['Patio',3.75,10.4],['Cochera',3.75,-2.6]]},
   {n:'Planta alta',plan:alta,rooms:[['Escalera',1.0,3.0],['Balcón',5.2,.7],['Recámara principal',5.2,2.75],['Vestidor',5.9,5.05],['Baño',5.95,6.7],['Baño',.75,6.3],['Recámara 2',3.0,6.3],['Terraza',3.75,8.5]]}
 ],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

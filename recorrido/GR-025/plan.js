@@ -77,8 +77,8 @@ var stops=[
   {n:'Recámara 3',d:'Recámara al frente, con ventana a la cochera; de aquí se pasa a la sala.',t:[4.8,1.5,2.45],yaw:-2.25,pitch:.24,dist:.01,fov:1.2,f:[]},
   {n:'Sala-comedor',d:'Espacio amplio y luminoso, recién remodelado.',t:[2.5,1.5,3.0],yaw:0,pitch:.2,dist:.01,fov:1.08,f:[4]},
   {n:'Pasillo',d:'Pasillo que comunica recámaras y baño.',t:[2.6,1.5,9.35],yaw:3.14,pitch:.12,dist:.01,fov:1.1,f:[5,15]},
-  {n:'Cocina',d:'Cocina con tarja y barra; salida al patio.',t:[1.8,1.55,5.6],yaw:-1.9,pitch:.3,dist:.01,fov:1.15,f:[8,6,9]},
-  {n:'Baño',d:'Baño completo con regadera en acabado tipo mármol.',t:[2.0,1.6,9.4],yaw:-2.6,pitch:.5,dist:.01,fov:1.35,f:[13,14]},
+  {n:'Cocina',d:'Cocina con tarja y barra; salida al patio.',t:[1.63,1.55,7.2],yaw:-2.62,pitch:.3,dist:.01,fov:1.15,f:[8,6,9]},
+  {n:'Baño',d:'Baño completo con regadera en acabado tipo mármol.',t:[0.95,1.6,9.45],yaw:-3,pitch:0.42,dist:.01,fov:1.45,f:[13,14]},
   {n:'Recámara 1',d:'Recámara con ventana.',t:[3.2,1.5,7.3],yaw:2.25,pitch:.26,dist:.01,fov:1.2,f:[7,17]},
   {n:'Recámara 2',d:'Recámara con ventana y piso cerámico.',t:[3.2,1.5,9.45],yaw:1.75,pitch:.26,dist:.01,fov:1.2,f:[16]},
   {n:'Patio de servicio',d:'Patio al fondo con lavadero y espacio para lavadora.',t:[2.5,.6,10.8],yaw:3.14,pitch:1.0,dist:8.5,fov:.8,f:[10,11,12]}
@@ -86,4 +86,5 @@ var stops=[
 var rooms=[['Recámara 3',3.7,1.3],['Cochera',1.2,1.3],['Sala-comedor',2.5,4.0],['Cocina',1.1,6.5],['Baño',1.1,8.6],['Recámara 1',4.0,6.4],['Recámara 2',4.0,8.5],['Patio',2.5,10.8]];
 
 window.TOUR={levels:[{n:'Casa',plan:plan,rooms:rooms}],stops:stops};
+window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)
 })();

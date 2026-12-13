@@ -1,0 +1,369 @@
+# GR GROUP · Kit de muebles para los recorridos 3D, modelado en Blender.
+# Uso:  blender -b -P tools/blender/muebles.py -- recorrido/muebles/kit.bin
+# Modela cada mueble con modificadores de Blender (bisel, subdivisión, solidificar), hornea la oclusión
+# ambiental con Cycles en los vértices y exporta un binario compacto que lee recorrido/visor.js.
+# Coordenadas como en el visor: metros, Y hacia arriba, frente del mueble hacia +Z.
+# Nombre de cada material: "tipo|color|etiqueta"; color = #hex fijo o un papel (main, sec, acc, cab, manta…)
+# que el visor cambia por el color que pide el plano de cada casa.
+import bpy, bmesh, math, struct, json, sys
+from mathutils import Vector, Matrix
+
+OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/tmp/kit.bin'
+KIND = {'liso': 0, 'madera': 6, 'tela': 7, 'granito': 8, 'luz': 9, 'acero': 16, 'marmol': 18}
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene
+    s.render.engine = 'CYCLES'
+    s.cycles.samples = 48
+    s.cycles.device = 'CPU'
+    if not s.world:
+        s.world = bpy.data.worlds.new('w')
+    s.world.light_settings.distance = 0.22
+    s.render.bake.target = 'VERTEX_COLORS'
+
+MATS = {}
+def M(name):
+    if name not in MATS:
+        m = bpy.data.materials.new(name); m.use_nodes = True; MATS[name] = m
+    return MATS[name]
+
+PARTS = []
+def obj_from_bm(bm, mat, mods=()):
+    me = bpy.data.meshes.new('m'); bm.to_mesh(me); bm.free()
+    me.use_auto_smooth = True; me.auto_smooth_angle = math.radians(40)
+    for p in me.polygons: p.use_smooth = True
+    ob = bpy.data.objects.new('o', me); bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.append(M(mat))
+    for kind, kw in mods:
+        md = ob.modifiers.new(kind, kind)
+        for k, v in kw.items(): setattr(md, k, v)
+    PARTS.append(ob)
+    return ob
+
+def bevel(w, seg=3, angle=50):
+    return ('BEVEL', dict(width=w, segments=seg, limit_method='ANGLE', angle_limit=math.radians(angle), harden_normals=False, miter_outer='MITER_ARC'))
+def subsurf(l=2):
+    return ('SUBSURF', dict(levels=l, render_levels=l))
+
+def box(x0, y0, z0, x1, y1, z1, mat, bev=0.0, seg=3, sub=0, rot=None):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+    sx, sy, sz = abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)
+    bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
+    if rot: bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(rot[1], 3, rot[0]), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), verts=bm.verts)
+    mods = []
+    if bev: mods.append(bevel(bev, seg))
+    if sub: mods.append(subsurf(sub))
+    return obj_from_bm(bm, mat, mods)
+
+def lathe(cx, cz, prof, mat, seg=32, y0=0.0, mods=()):
+    """prof: [(r, y)] de abajo hacia arriba, gira en torno al eje Y."""
+    bm = bmesh.new(); vs = [bm.verts.new((r, y + y0, 0)) for r, y in prof]
+    es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
+    bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, 0), axis=(0, 1, 0), angle=2 * math.pi, steps=seg, use_merge=True)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.translate(bm, vec=(cx, 0, cz), verts=bm.verts)
+    return obj_from_bm(bm, mat, mods)
+
+def cyl(cx, cz, y0, y1, r0, r1, mat, seg=16, bev=0.0):
+    return lathe(cx, cz, [(0, y0), (r0, y0), (r1, y1), (0, y1)], mat, seg, mods=[bevel(bev, 2, 30)] if bev else [])
+
+def puff(cx, cy, cz, w, h, d, mat, edge=0.2, p=3.0, nu=12, nv=10, tilt=0.0, yaw=0.0, roll=0.0, sag=0.0):
+    """Cojín: superficie cerrada con el centro inflado y la costura delgada.
+    edge = grosor en la costura (fracción de h). p = qué tan cuadrado es el contorno."""
+    bm = bmesh.new()
+    def f(u, v):
+        a = max(0.0, 1 - abs(u) ** p); b = max(0.0, 1 - abs(v) ** p)
+        return edge + (1 - edge) * (a * b) ** 0.45
+    def P(u, v, s):
+        x = u * w / 2 * (1 - 0.04 * (1 - abs(v) ** 2) * (abs(u) > .99))
+        z = v * d / 2
+        y = s * h / 2 * f(u, v) - sag * (1 - u * u) * (1 - v * v) * h
+        return Vector((x, y, z))
+    top, bot = {}, {}
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            u = -1 + 2 * i / nu; v = -1 + 2 * j / nv
+            u = math.copysign(abs(u) ** 0.8, u); v = math.copysign(abs(v) ** 0.8, v)
+            top[i, j] = bm.verts.new(P(u, v, 1))
+            edge_pt = i in (0, nu) or j in (0, nv)
+            bot[i, j] = top[i, j] if edge_pt else bm.verts.new(P(u, v, -1))
+    for j in range(nv):
+        for i in range(nu):
+            bm.faces.new((top[i, j], top[i, j + 1], top[i + 1, j + 1], top[i + 1, j]))
+            bm.faces.new((bot[i, j], bot[i + 1, j], bot[i + 1, j + 1], bot[i, j + 1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    R = Matrix.Rotation(yaw, 4, 'Y') @ Matrix.Rotation(tilt, 4, 'X') @ Matrix.Rotation(roll, 4, 'Z')
+    bmesh.ops.transform(bm, matrix=R, verts=bm.verts)
+    bmesh.ops.translate(bm, vec=(cx, cy, cz), verts=bm.verts)
+    ob = obj_from_bm(bm, mat, [subsurf(1)])
+    ob.data.auto_smooth_angle = math.radians(80)
+    return ob
+
+def drape(x0, x1, z0, z1, ytop, ybot, mat, r=0.08, head_drop=False, nu=40, nv=40, thick=0.025, wrinkle=0.006, seed=1):
+    """Tela que cubre un rectángulo y cae por los lados (y por el pie). Sección redondeada de radio r."""
+    W = (x1 - x0) / 2; cx = (x0 + x1) / 2; H = ytop - ybot
+    def prof(t, half):  # t en [0,1] del centro al borde -> (desplazamiento horizontal, altura relativa)
+        flat = max(0.0, half - r); total = flat + math.pi * r / 2 + max(0.0, H - r)
+        s = t * total
+        if s <= flat: return s, 0.0
+        s -= flat
+        arc = math.pi * r / 2
+        if s <= arc:
+            a = s / r; return flat + r * math.sin(a), r * (1 - math.cos(a))
+        s -= arc; return flat + r, r + s
+    bm = bmesh.new(); V = {}
+    import random; rnd = random.Random(seed)
+    ph = [rnd.uniform(0, 6.28) for _ in range(6)]
+    for j in range(nv + 1):
+        tz = j / nv
+        for i in range(nu + 1):
+            u = -1 + 2 * i / nu
+            dx, dyx = prof(abs(u), W)
+            x = cx + math.copysign(dx, u)
+            # a lo largo: de la cabecera (z0) al pie (z1), cae al final
+            L = z1 - z0
+            dz, dyz = prof(tz, L) if True else (tz * L, 0)
+            z = z0 + dz if dz <= L else z0 + L
+            dy = max(dyx, dyz) + min(dyx, dyz) * 0.35
+            y = ytop - min(H, dy)
+            hang = min(1.0, dy / max(H, 1e-3))
+            if hang > 0.2:
+                x += hang * wrinkle * math.sin(z * 23 + ph[0]) * (1 if u > 0 else -1) + hang * wrinkle * 0.6 * math.sin(z * 51 + ph[1])
+                z += hang * wrinkle * math.sin(x * 29 + ph[2]) * (1 if dyz > dyx else 0)
+            else:
+                y += 0.004 * math.sin(x * 9 + ph[3]) * math.sin(z * 7 + ph[4])
+            V[i, j] = bm.verts.new((x, y, z))
+    for j in range(nv):
+        for i in range(nu):
+            bm.faces.new((V[i, j], V[i + 1, j], V[i + 1, j + 1], V[i, j + 1]))
+    for fc in bm.faces:
+        if fc.normal.y < -0.01: fc.normal_flip()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(fc.normal.y for fc in bm.faces) < 0:
+        for fc in bm.faces: fc.normal_flip()
+    ob = obj_from_bm(bm, mat, [('SOLIDIFY', dict(thickness=thick, offset=-1.0, use_rim=True, use_even_offset=False)), subsurf(1)])
+    ob.data.auto_smooth_angle = math.radians(70)
+    return ob
+
+# ---------------------------------------------------------------- muebles
+def sofa(w, n):
+    hw = w / 2
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cyl(sx * (hw - 0.1), sz * 0.36, 0, 0.13, 0.024, 0.014, 'madera|#33271f', seg=12)
+    box(-hw, 0.12, -0.45, hw, 0.34, 0.44, 'tela|main', bev=0.035, seg=4)
+    box(-hw + 0.02, 0.3, -0.45, hw - 0.02, 0.82, -0.28, 'tela|main', bev=0.06, seg=5)
+    for s in (-1, 1):
+        a0, a1 = (-hw, -hw + 0.17) if s < 0 else (hw - 0.17, hw)
+        box(a0, 0.12, -0.45, a1, 0.63, 0.45, 'tela|main', bev=0.07, seg=6)
+    cw = (w - 0.34) / n
+    for i in range(n):
+        x0 = -hw + 0.17 + cw * i
+        puff(x0 + cw / 2, 0.405, 0.075, cw - 0.012, 0.15, 0.71, 'tela|sec', edge=0.62, p=6, nu=16, nv=14)
+        puff(x0 + cw / 2, 0.66, -0.235, cw - 0.02, 0.2, 0.46, 'tela|sec', edge=0.45, p=5, nu=16, nv=16, tilt=math.radians(80))
+    puff(-hw + 0.36, 0.64, -0.1, 0.42, 0.13, 0.42, 'tela|acc', edge=0.12, p=2.4, tilt=math.radians(72), yaw=math.radians(12))
+    puff(-hw + 0.62, 0.6, -0.06, 0.36, 0.12, 0.36, 'tela|#ece6da', edge=0.12, p=2.4, tilt=math.radians(68), yaw=math.radians(-8))
+    puff(hw - 0.37, 0.64, -0.1, 0.42, 0.13, 0.42, 'tela|#ece6da', edge=0.12, p=2.4, tilt=math.radians(72), yaw=math.radians(-12))
+
+def cama_base(w, l):
+    hw, hl = w / 2, l / 2
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cyl(sx * (hw - 0.06), sz * (hl - 0.06), 0, 0.07, 0.024, 0.02, 'madera|#2a2522', seg=10)
+    box(-hw - 0.02, 0.06, -hl, hw + 0.02, 0.31, hl + 0.02, 'tela|base', bev=0.035, seg=4)
+    box(-hw - 0.07, 0.1, -hl - 0.1, hw + 0.07, 1.12, -hl - 0.05, 'tela|cab', bev=0.012, seg=2)
+    n = max(4, round((w + 0.14) / 0.2))
+    cw = (w + 0.14) / n
+    for i in range(n):
+        x0 = -hw - 0.07 + cw * i
+        box(x0 + 0.004, 0.12, -hl - 0.075, x0 + cw - 0.004, 1.17, -hl + 0.015, 'tela|cab', bev=0.04, seg=5)
+    box(-hw + 0.01, 0.29, -hl + 0.01, hw - 0.01, 0.51, hl - 0.01, 'tela|#f6f4ef', bev=0.05, seg=5)
+    drape(-hw - 0.01, hw + 0.01, -hl + 0.52, hl + 0.01, 0.57, 0.33, 'tela|main', r=0.06, nu=30, nv=26, seed=3)
+    puff(0, 0.55, -hl + 0.64, w + 0.06, 0.1, 0.24, 'tela|#f8f6f1', edge=0.55, p=8, nu=24, nv=8)
+    drape(-hw - 0.03, hw + 0.03, hl - 0.6, hl + 0.03, 0.6, 0.38, 'tela|manta|manta', r=0.05, nu=30, nv=12, thick=0.012, seed=5)
+
+def almohadas(pw):
+    puff(0, 0.7, -0.04, pw, 0.17, 0.5, 'tela|#fbfaf7', edge=0.1, p=3.2, tilt=math.radians(62), nu=20, nv=16)
+    puff(0, 0.62, 0.17, pw - 0.04, 0.15, 0.46, 'tela|#f1eee8', edge=0.1, p=3.2, tilt=math.radians(18), nu=20, nv=16)
+
+def cojin_cama():
+    puff(0, 0.7, 0.0, 0.44, 0.18, 0.3, 'tela|cojin', edge=0.12, p=2.6, tilt=math.radians(55))
+
+def buro():
+    box(-0.22, 0.07, -0.2, 0.22, 0.52, 0.2, 'madera|#b3895c', bev=0.008, seg=2)
+    for y0, y1 in ((0.1, 0.29), (0.31, 0.49)):
+        box(-0.205, y0, 0.19, 0.205, y1, 0.212, 'madera|#8a6744', bev=0.004, seg=2)
+        box(-0.05, (y0 + y1) / 2 - 0.007, 0.212, 0.05, (y0 + y1) / 2 + 0.007, 0.23, 'acero|#c2c6c9', bev=0.004, seg=2)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cyl(sx * 0.18, sz * 0.16, 0, 0.07, 0.016, 0.012, 'madera|#2a2a2c', seg=10)
+    lathe(0, -0.04, [(0, 0), (0.075, 0), (0.08, 0.012), (0.06, 0.03), (0.035, 0.07), (0.05, 0.15), (0.05, 0.19), (0.016, 0.22), (0.01, 0.23), (0, 0.23)], 'liso|#d8cfbf|lamp', seg=28, y0=0.52)
+    cyl(0, -0.04, 0.74, 0.8, 0.008, 0.008, 'acero|#b9a77a|lamp', seg=8)
+    lathe(0, -0.04, [(0.13, 0.0), (0.122, 0.002), (0.088, 0.2), (0.084, 0.198), (0.124, 0.0)], 'luz|#fff3d6|lamp', seg=36, y0=0.72)
+
+def mesa(w, d):
+    hw, hd = w / 2, d / 2
+    box(-hw, 0.725, -hd, hw, 0.762, hd, 'madera|main', bev=0.01, seg=3)
+    box(-hw + 0.07, 0.65, -hd + 0.07, hw - 0.07, 0.725, hd - 0.07, 'madera|main', bev=0.004, seg=1)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x, z = sx * (hw - 0.09), sz * (hd - 0.09)
+            bm = bmesh.new()
+            for y, r in ((0, 0.018), (0.725, 0.03)):
+                pass
+            lathe(x, z, [(0, 0), (0.018, 0), (0.03, 0.725), (0, 0.725)], 'madera|main', seg=4, mods=[bevel(0.004, 1, 30)]).rotation_euler = (0, 0, 0)
+
+def mesa_deco():
+    lathe(0, 0, [(0, 0), (0.07, 0), (0.08, 0.008), (0.15, 0.055), (0.145, 0.058), (0.072, 0.012), (0, 0.012)], 'liso|#e9e5dc', seg=40, y0=0.762)
+    import random; rnd = random.Random(7)
+    for (x, z, r, c) in ((-0.04, -0.03, 0.045, '#d9793b'), (0.05, 0.03, 0.043, '#c94f3a'), (0.03, -0.07, 0.04, '#d8c25a'), (-0.05, 0.06, 0.038, '#9fbf4a')):
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=r)
+        bmesh.ops.translate(bm, vec=(x, 0.79 + r * 0.6, z), verts=bm.verts)
+        obj_from_bm(bm, 'liso|' + c)
+
+def silla():
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            lathe(sx * 0.18, sz * 0.18, [(0, 0), (0.012, 0), (0.02, 0.43), (0, 0.43)], 'madera|patas', seg=12)
+    box(-0.215, 0.41, -0.2, 0.215, 0.47, 0.225, 'tela|main', bev=0.02, seg=3)
+    puff(0, 0.485, 0.015, 0.425, 0.06, 0.42, 'tela|main', edge=0.6, p=6, nu=14, nv=14)
+    box(-0.21, 0.47, -0.24, 0.21, 0.98, -0.17, 'tela|main', bev=0.03, seg=4, rot=('X', math.radians(-6)))
+
+def mesa_centro(w, d):
+    hw, hd = w / 2, d / 2
+    box(-hw, 0.37, -hd, hw, 0.41, hd, 'madera|main', bev=0.012, seg=3)
+    box(-hw + 0.05, 0.11, -hd + 0.05, hw - 0.05, 0.13, hd - 0.05, 'madera|main', bev=0.004, seg=2)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            box(sx * (hw - 0.06) - 0.012, 0, sz * (hd - 0.06) - 0.012, sx * (hw - 0.06) + 0.012, 0.37, sz * (hd - 0.06) + 0.012, 'acero|#232323', bev=0.003, seg=1)
+
+def mc_deco():
+    box(-0.25, 0.41, -0.12, 0.01, 0.435, 0.08, 'liso|#2d3b45', bev=0.003, seg=1)
+    box(-0.235, 0.435, -0.105, -0.005, 0.455, 0.07, 'liso|#e9e2d2', bev=0.003, seg=1)
+    lathe(0.2, 0.02, [(0, 0), (0.08, 0), (0.12, 0.02), (0.115, 0.022), (0.075, 0.004), (0, 0.004)], 'liso|#d9d4cb', seg=36, y0=0.41)
+    lathe(0.2, 0.02, [(0, 0), (0.035, 0), (0.042, 0.04), (0.025, 0.08), (0.014, 0.1), (0.016, 0.11), (0, 0.11)], 'liso|#c9a36a', seg=24, y0=0.414)
+
+def tv_mueble(w):
+    hw = w / 2
+    box(-hw, 0.2, 0, hw, 0.55, 0.4, 'madera|main', bev=0.006, seg=2)
+    for k in range(1, 3):
+        xs = -hw + w * k / 3
+        box(xs - 0.003, 0.22, 0.399, xs + 0.003, 0.53, 0.404, 'liso|#7d776d')
+    box(-hw + 0.01, 0.2, 0.392, hw - 0.01, 0.205, 0.404, 'liso|#7d776d')
+    lathe(-hw + 0.22, 0.2, [(0, 0), (0.05, 0), (0.08, 0.06), (0.07, 0.16), (0.035, 0.22), (0.04, 0.25), (0, 0.25)], 'liso|#cfc8bb', seg=28, y0=0.55)
+    box(hw - 0.45, 0.55, 0.1, hw - 0.17, 0.58, 0.3, 'liso|#3a4650', bev=0.003, seg=1)
+    box(hw - 0.43, 0.58, 0.12, hw - 0.19, 0.6, 0.28, 'liso|#ddd6c8', bev=0.003, seg=1)
+
+def tv_pantalla():
+    box(-0.56, 1.06, 0.02, 0.56, 1.7, 0.05, 'acero|#121315', bev=0.006, seg=2)
+    box(-0.55, 1.07, 0.05, 0.55, 1.69, 0.052, 'acero|#1b1f25')
+
+def wc():
+    W = 'liso|#f7f7f5'
+    box(-0.19, 0.42, 0.01, 0.19, 0.79, 0.19, W, bev=0.04, seg=4)
+    box(-0.2, 0.79, 0.0, 0.2, 0.83, 0.2, W, bev=0.015, seg=3)
+    box(-0.03, 0.83, 0.07, 0.03, 0.845, 0.13, 'acero|#c2c6c9', bev=0.005, seg=2)
+    # taza: torno elíptico, más larga que ancha
+    ob = lathe(0, 0, [(0, 0), (0.1, 0), (0.11, 0.03), (0.1, 0.12), (0.12, 0.24), (0.17, 0.36), (0.18, 0.39), (0.175, 0.4), (0.13, 0.39), (0.09, 0.3), (0, 0.27)], W, seg=40)
+    ob.scale = (1.0, 1.0, 1.4); ob.location = (0, 0, 0.42)
+    seat = lathe(0, 0, [(0.12, 0), (0.175, 0), (0.182, 0.01), (0.178, 0.02), (0.125, 0.02), (0.12, 0.01)], 'liso|#ffffff', seg=40, y0=0.4)
+    seat.scale = (1.0, 1.0, 1.4); seat.location = (0, 0, 0.42)
+    box(-0.12, 0.4, 0.17, 0.12, 0.43, 0.2, 'liso|#ffffff', bev=0.008, seg=2)
+
+def lavabo():
+    W = 'liso|#f7f7f4'
+    lathe(0, 0.2, [(0, 0), (0.12, 0), (0.1, 0.02), (0.075, 0.3), (0.07, 0.6), (0.09, 0.72), (0, 0.72)], W, seg=28)
+    ob = lathe(0, 0, [(0, 0.0), (0.1, 0.0), (0.2, 0.1), (0.25, 0.17), (0.25, 0.185), (0.235, 0.19), (0.18, 0.16), (0.1, 0.08), (0, 0.075)], W, seg=40)
+    ob.scale = (1.0, 1.0, 0.88); ob.location = (0, 0.68, 0.23)
+    box(-0.24, 0.84, 0.0, 0.24, 0.87, 0.06, W, bev=0.01, seg=2)
+    cyl(0, 0.04, 0.87, 0.98, 0.014, 0.012, 'acero|#c2c6c9', seg=12)
+    box(-0.01, 0.96, 0.03, 0.01, 0.98, 0.16, 'acero|#c2c6c9', bev=0.006, seg=2)
+    box(-0.26, 1.13, 0.0, 0.26, 1.77, 0.012, 'liso|#e9e9e6', bev=0.004, seg=2)
+    box(-0.24, 1.15, 0.012, 0.24, 1.75, 0.016, 'acero|#cfe0e6')
+
+# ---------------------------------------------------------------- exportar
+BUDGET = {'sofa2': 5000, 'sofa3': 6500, 'cama': 6500, 'cama1': 5500, 'almohada': 1400, 'almohada1': 1400, 'silla': 1200, 'buro': 1800, 'mesa': 900, 'wc': 2200, 'lavabo': 2000}
+def finish(name):
+    """Aplica modificadores, une, hornea AO en los vértices y devuelve la malla lista para exportar."""
+    global PARTS
+    dg = bpy.context.evaluated_depsgraph_get()
+    obs = []
+    for ob in PARTS:
+        ev = ob.evaluated_get(dg)
+        me = bpy.data.meshes.new_from_object(ev)
+        me.transform(ob.matrix_world)
+        me.use_auto_smooth = True; me.auto_smooth_angle = ob.data.auto_smooth_angle
+        o2 = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o2)
+        obs.append(o2)
+    for ob in PARTS: bpy.data.objects.remove(ob)
+    PARTS = []
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs: o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+    if len(obs) > 1: bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+    nt = len(ob.data.polygons); tgt = BUDGET.get(name, 2500)
+    if nt > tgt:
+        md = ob.modifiers.new('dec', 'DECIMATE'); md.ratio = tgt / nt; md.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier='dec')
+    ca = ob.data.color_attributes.new('ao', 'BYTE_COLOR', 'CORNER')
+    ob.data.color_attributes.active_color = ca
+    bpy.ops.object.bake(type='AO')
+    ob.hide_render = True
+    return ob
+
+def export(models, path):
+    names = []
+    for m in MATS: names.append(m)
+    head = {'mats': [], 'models': {}}
+    for n in names:
+        kind, col, *tag = n.split('|')
+        head['mats'].append({'k': KIND[kind], 'c': col, 't': tag[0] if tag else ''})
+    vbuf = bytearray(); ibuf = bytearray()
+    for name, ob in models:
+        me = ob.data; me.calc_normals_split()
+        ao = me.color_attributes['ao'].data
+        slotmap = [names.index(s.material.name) for s in ob.material_slots]
+        verts = {}; idx = []
+        lo = [1e9] * 3; hi = [-1e9] * 3
+        for p in me.polygons:
+            for li in p.loop_indices:
+                lp = me.loops[li]; co = me.vertices[lp.vertex_index].co; n = lp.normal
+                a = ao[li].color[0]
+                key = (round(co.x * 4096), round(co.y * 4096), round(co.z * 4096), round(n.x * 127), round(n.y * 127), round(n.z * 127), min(255, round(a * 255)), slotmap[p.material_index])
+                if key not in verts: verts[key] = len(verts)
+                idx.append(verts[key])
+                for k in range(3): lo[k] = min(lo[k], co[k]); hi[k] = max(hi[k], co[k])
+        v0 = len(vbuf) // 12; i0 = len(ibuf) // 2
+        for key in verts:
+            if max(abs(c) for c in key[:3])>32767: print('BIG',name,key); continue
+            vbuf += struct.pack('<3h3bBB', *key[:3], *key[3:6], key[6], key[7]) + b'\0'
+        for k in range(0, len(idx), 3):
+            ibuf += struct.pack('<3H', *(idx[k + j] for j in range(3)))
+        head['models'][name] = {'v': v0, 'nv': len(verts), 'i': i0, 'ni': len(idx), 'lo': [round(x, 3) for x in lo], 'hi': [round(x, 3) for x in hi]}
+        print(name, "verts", len(verts), "tris", len(idx) // 3, lo, hi)
+    hj = json.dumps(head, separators=(',', ':')).encode()
+    hj += b' ' * ((4 - len(hj) % 4) % 4)
+    with open(path, 'wb') as f:
+        f.write(b'GRK1' + struct.pack('<III', len(hj), len(vbuf), len(ibuf)) + hj + vbuf + ibuf)
+    print('kit', path, 16 + len(hj) + len(vbuf) + len(ibuf), 'bytes')
+
+reset()
+RECIPES = [
+    ('sofa2', lambda: sofa(1.6, 2)), ('sofa3', lambda: sofa(2.1, 3)),
+    ('cama', lambda: cama_base(1.4, 1.9)), ('cama1', lambda: cama_base(0.95, 1.9)),
+    ('almohada', lambda: almohadas(0.62)), ('almohada1', lambda: almohadas(0.72)), ('cojinCama', cojin_cama),
+    ('buro', buro), ('mesa', lambda: mesa(1.6, 0.9)), ('mesaDeco', mesa_deco), ('silla', silla),
+    ('mesaCentro', lambda: mesa_centro(0.95, 0.55)), ('mcDeco', mc_deco),
+    ('tvMueble', lambda: tv_mueble(1.6)), ('tvPantalla', tv_pantalla), ('wc', wc), ('lavabo', lavabo),
+]
+only = [a for a in sys.argv[sys.argv.index('--') + 2:]] if '--' in sys.argv else []
+done = []
+for name, fn in RECIPES:
+    if only and name not in only: continue
+    fn(); done.append((name, finish(name)))
+export(done, OUT)
