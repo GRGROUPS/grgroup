@@ -3297,7 +3297,8 @@ function vrevInit() {
   try { red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   try { ahorro = !!(navigator.connection && navigator.connection.saveData); } catch (e) {}
   if (red || ahorro) { return; } /* se queda la foto fija */
-  src = (window.innerWidth || 1000) < 820 ? "media/casas-960.mp4" : "media/casas-1280.mp4";
+  var w = window.innerWidth || 1000, h = window.innerHeight || 700;
+  src = h > w * 1.15 ? "media/casas-movil.mp4" : (w < 820 ? "media/casas-960.mp4" : "media/casas-1280.mp4");
   v.muted = true; v.setAttribute("muted", "");
   function ver(on) {
     var p;
