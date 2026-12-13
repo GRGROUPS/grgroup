@@ -2363,7 +2363,7 @@ function openDetail(code) {
   for (j = 0; j < h.destacados.length; j++) { li += "<span>" + esc(h.destacados[j]) + "</span>"; }
   eb = h.status !== "Disponible" ? esc(h.estatus) : etiqueta(h);
   html = '<button class="x" type="button" onclick="closeDetail()">×</button><div class="bd">' +
-    '<div class="eb">' + (h.op === "Renta" ? "En renta" : "En venta") + (eb && eb !== "En renta" ? " · " + eb : "") + " · " + esc(h.code) + "</div><h2>" + esc(h.name) + "</h2>" +
+    '<div class="eb">' + (h.status !== "Disponible" ? eb : (h.op === "Renta" ? "En renta" : "En venta") + (eb && eb !== "En renta" ? " · " + eb : "")) + " · " + esc(h.code) + "</div><h2>" + esc(h.name) + "</h2>" +
     '<div class="big">' + priceLine(h) + (notaP(h) ? "<small>" + esc(notaP(h)) + "</small>" : "") + "</div>" +
     (mensEj(h) ? '<div class="mens"><b>' + mensLine(h) + '</b><span>Ejemplo con ' + Math.round(MENS.eng * 100) + '% de enganche, ' + MENS.anios + ' años y tasa de ' + MENS.tasa + '%. <a onclick="openCalc(\'' + h.code + '\')">Calcula la tuya ›</a></span></div>' : "") +
     '<p class="zonaL">' + ic("pin") + " " + esc(h.zona) + "</p>" + galleryHtml(h) + specsTxt(h) + r3dHtml(h) + videoHtml(h) + '<div class="grid">' + g + "</div>" +
