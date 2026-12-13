@@ -123,13 +123,13 @@ h2{font-size:22px;margin:28px 0 12px;font-weight:800;letter-spacing:-.015em;colo
 ul.dst{margin:0;padding-left:22px}ul.dst li{margin-bottom:6px}ul.dst li::marker{color:var(--naranja)}
 .btn{display:flex;align-items:center;justify-content:center;min-height:50px;text-align:center;text-decoration:none;border-radius:var(--r);padding:12px;font-size:16px;font-weight:700;margin:0 0 10px;transition:transform .16s var(--out),background-color .2s ease}
 .btn:active{transform:scale(.97)}
-.wa{background:var(--wa);color:#fff;border:1.5px solid var(--wa)}.dk{background:var(--marino);color:#fff;border:1.5px solid var(--marino)}.ol{border:1.5px solid var(--marino);color:var(--marino)}.t3{background:#fff;color:var(--marino);border:1.5px solid var(--marino);margin:16px 0 4px}
+.wa{background:var(--wa);color:#fff;border:1.5px solid var(--wa)}.vis{background:var(--naranja);color:var(--marino);border:1.5px solid var(--naranja)}.trust{font-size:14px;color:var(--mut);text-align:center;margin:2px 0 0}.dk{background:var(--marino);color:#fff;border:1.5px solid var(--marino)}.ol{border:1.5px solid var(--marino);color:var(--marino)}.t3{background:#fff;color:var(--marino);border:1.5px solid var(--marino);margin:16px 0 4px}
 .cta{margin-top:26px}
 .sim{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px 6px}.sim a{flex:none;width:200px;margin-right:14px;text-decoration:none}
 .sim img{width:200px;height:140px;object-fit:cover;border-radius:var(--r);display:block;background:var(--bg)}.sim b{display:block;margin-top:8px;font-weight:700;color:var(--marino)}.sim span{color:var(--mut);font-size:15px}
 footer{margin-top:40px;padding:24px 0 12px;background:var(--marino);font-size:13px;color:#D9DCEA}footer a{color:#fff}
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
-.bar a{flex:1;margin:0 4px}.bar a.wa{flex:1.5}.bar .btn{margin-bottom:0}
+.bar a{flex:1;margin:0 4px}.bar a.vis{flex:1.5}.bar .btn{margin-bottom:0}
 @media(min-width:700px){h1{font-size:42px}.gal img{height:420px}}
 @media(prefers-reduced-motion:reduce){.btn{transition:none}}
 """
@@ -219,15 +219,18 @@ def page(h, todas, wa):
 <ul class="facts">{facts_html}</ul>
 {f'<h2>Lo más destacado</h2><ul class="dst">{dst}</ul>' if dst else ''}
 <div class="cta">
+<a class="btn vis" href="../../#visita-{code}">Agendar visita</a>
 <a class="btn wa" href="{esc(wa_link)}">WhatsApp por esta casa</a>
-<a class="btn dk" href="../../#visita-{code}">Agendar visita</a>
 <a class="btn ol" href="../../#casa-{code}">Ver ficha completa{", calculadora" if h["op"] == "Venta" and h.get("creditos") else ""} y mapa de la zona</a>
+<p class="trust">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</p>
 </div>
 {f'<h2>Otras casas en {op} en Querétaro</h2><div class="sim">{sim}</div>' if sim else ''}
 </main>
 <footer><div class="w"><p>Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
 <p>GR GROUP · Tu hogar ahora · Iñaki Guerra · <a href="tel:+524921121116">492 112 1116</a> · <a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a> · Con oficinas en Central Park, Querétaro · <a href="../../">Inicio</a></p></div></footer>
-<div class="bar"><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a><a class="btn dk" href="../../#visita-{code}">Agendar visita</a></div>
+<div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
+<script>window.GR_INV={json.dumps(dict(code=code, ms=25000, wa=wa_url(wa, f"Hola, estoy viendo la casa {code} – {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
+<script src="../../invita.js" defer></script>
 </body></html>
 """
 
@@ -324,6 +327,8 @@ def recorrido_page(h, wa):
 <script src="../visor.js?v={VER}"></script>
 <script src="plan.js?v={VER}"></script>
 <script src="../tour.js?v={VER}"></script>
+<script>window.GR_INV={json.dumps(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Agenda tu visita por WhatsApp. Te contestamos al momento. Visitas todos los días desde las 12 pm.", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code} – {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
+<script src="../../invita.js" defer></script>
 </body>
 </html>
 """

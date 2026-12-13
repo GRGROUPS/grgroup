@@ -1515,7 +1515,42 @@ a { text-underline-offset: 3px; }
 .ayudac span { display: block; margin: 6px auto 16px; max-width: 560px; font-size: 16px; color: #2A2E45; }
 .ayudac .pill.wag, .vacio .pill.wag { border-radius: 999px; display: inline-block; }
 .vacio .pill.wag { margin-top: 16px; font-size: 16px; }
+
+/* ---------- agendar visita: botones, horarios, cierres de sección ---------- */
+.btn.vis, .pill.vis { background: var(--naranja); color: var(--marino); border: 1.5px solid var(--naranja); }
+@media (hover: hover) { .btn.vis:hover, .pill.vis:hover { background: #FF7A33; border-color: #FF7A33; color: var(--marino); } }
+.pcard .pa .btn.vis { grid-column: 1 / -1; }
+#r3dSec .pcard .btn.vis { background: var(--naranja); color: var(--marino); border-color: var(--naranja); }
+.fbar .fvis { -webkit-flex: 1.5; flex: 1.5; background: var(--naranja); color: var(--marino); border: 1.5px solid var(--naranja); }
+.fbar .fwa { -webkit-flex: 1; flex: 1; }
+.ftrust { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--mut); }
+@media (min-width: 1000px) {
+  .gl #n-registro { align-self: center; min-height: 38px; margin: 0 4px 0 10px; padding: 0 16px; border-radius: var(--r); background: var(--naranja); color: var(--marino); font-weight: 700; }
+  .gl #n-registro:hover, .gl #n-registro.on { background: #FF7A33; color: var(--marino); }
+  .gl #n-registro.on::after { display: none; }
+}
+.hx2v { margin: 0; font-size: 15px; line-height: 1.5; color: #D9DCEA; text-align: center; }
+.hx2v button { font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: transparent; border: 0; padding: 10px 4px; margin: -10px 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--naranja); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.hx2v button:hover { color: var(--nar-cl); }
+.hx2v span { display: block; font-size: 14px; color: #B9BDCF; margin-top: 2px; }
+.cierra { max-width: 760px; margin: 0 auto; padding: 34px 20px 0; text-align: center; }
+.cierra p { margin: 0 0 14px; font-size: 19px; line-height: 1.35; color: var(--marino); }
+.cierra p b { font-weight: 700; }
+.cierra .pill { margin: 0 6px 8px; border-radius: 999px; padding: 14px 30px; font-size: 17px; }
+.cierra .ctr { display: block; font-size: 14px; color: var(--mut); margin-top: 4px; }
+.cierra.dk p { color: #fff; } .cierra.dk .ctr { color: #C9CCDA; }
+#r3dSec .cierra { padding-bottom: 36px; }
+.slots { margin-bottom: 4px; }
+.slots label { margin: 0 8px 8px 0; }
+.slots span { min-width: 76px; text-align: center; padding: 9px 14px; font-size: 16px; line-height: 1.2; }
+#v_dias span small { display: block; font-size: 13px; font-weight: 500; opacity: .8; margin-top: 2px; }
+.slots label.no span { opacity: .4; text-decoration: line-through; cursor: not-allowed; }
+.slots label.no input { cursor: not-allowed; }
+.rnota { margin: -6px 0 16px; font-size: 14px; line-height: 1.45; color: var(--mut); text-align: center; }
+#rsend { background: var(--naranja); color: var(--marino); font-size: 17px; min-height: 54px; }
+@media (hover: hover) { #rsend:hover { background: #FF7A33; } }
 </style>
+<script src="invita.js" defer></script>
 </head>
 <body class="home">
 
@@ -1560,6 +1595,7 @@ a { text-underline-offset: 3px; }
       </div>
     </div>
     <div class="hx2q" id="heroQ"></div>
+    <p class="hx2v">¿Ya viste una casa que te gustó? <button id="heroVis" type="button" data-vis>Agenda tu visita</button><span>Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</span></p>
     <p class="hx2c">Con oficinas en Central Park, Querétaro. <a href="tel:+524921121116">492 112 1116</a></p>
     <a class="hx2f" id="heroF" href="#" style="display:none"></a>
   </div>
@@ -1575,6 +1611,7 @@ a { text-underline-offset: 3px; }
       <button class="lnk" id="goCmp" type="button" style="display:none">Compara todas</button></div>
     <div class="cgrid" id="fam"></div>
     <div class="more" id="famMore"></div>
+    <div class="cierra"><p>¿Te gustó alguna? <b>Agenda tu visita</b> y conócela en persona.</p><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button><span class="ctr">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</span></div>
   </div>
 
 
@@ -1608,6 +1645,7 @@ a { text-underline-offset: 3px; }
       <p class="r3n" id="r3dN"></p>
     </div></div>
     <div class="scroll gridd" id="r3dList"></div>
+    <div class="cierra dk"><p>¿Ya la recorriste? <b>Ahora conócela en persona.</b></p><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button><span class="ctr">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</span></div>
   </div>
 
   <div class="sec" id="cerSec" style="display:none;padding-bottom:0">
@@ -1636,7 +1674,7 @@ a { text-underline-offset: 3px; }
   </section>
 
   <div class="tiles2" >
-    <div class="tile"><div class="tx"><h2>Agenda tu visita</h2><div class="tg">Elige tu casa, dinos qué días puedes y te confirmamos por WhatsApp.</div>
+    <div class="tile"><div class="tx"><h2>Agenda tu visita</h2><div class="tg">Elige tu casa, el día y la hora, y te confirmamos al momento por WhatsApp. Visitas todos los días desde las 12 pm.</div>
       <div class="ctas"><button class="pill" id="ctaReg" type="button">Agendar visita</button></div></div></div>
     <div class="tile dark"><div class="tx"><h2>Véndela o réntala con nosotros</h2><div class="tg">Cuéntanos de tu propiedad y te contactamos.</div>
       <div class="ctas"><button class="pill ol" id="ctaVender" type="button">Cuéntanos de tu casa</button></div></div></div>
@@ -1731,17 +1769,10 @@ a { text-underline-offset: 3px; }
 
 <!-- ================= REGISTRO ================= -->
 <div id="v-registro" style="display:none"><div class="wrap" style="max-width:820px">
-  <div class="ph"><h2>Agenda tu visita.</h2><p>Déjanos tu nombre y tu WhatsApp. Te confirmamos el día y la hora.</p></div>
+  <div class="ph"><h2>Agenda tu visita.</h2><p>Elige el día y la hora, déjanos tu nombre y tu WhatsApp, y te confirmamos al momento.</p></div>
 
   <div class="form" id="rform">
     <div id="rerr" class="err"></div>
-    <h3>Tus datos</h3>
-    <div class="row">
-      <div class="field w2"><label for="r_nombre">Nombre completo *</label><input id="r_nombre" type="text" autocomplete="name" autocapitalize="words"></div>
-      <div class="field"><label for="r_tel">Teléfono / WhatsApp *</label><input id="r_tel" type="tel" placeholder="10 dígitos" autocomplete="tel"></div>
-      <div class="field w2 opt"><label for="r_mail">Correo (opcional)</label><input id="r_mail" type="email" autocomplete="email" autocapitalize="off"></div>
-    </div>
-    <hr class="opt">
     <h3 class="opt">¿Qué estás buscando?</h3>
     <div class="pills opt" id="p_busco">
       <label><input type="radio" name="busco" value="Comprar" checked><span>Comprar</span></label>
@@ -1759,16 +1790,12 @@ a { text-underline-offset: 3px; }
 
       <div id="visBlock">
         <hr>
-        <h3>¿Cuándo podrías visitar? <span id="visReq" class="req"></span></h3>
-        <p class="vhint">Dinos qué días y en qué horarios podrías ver la casa y te confirmamos la cita.</p>
-        <span class="sub2">Días que te acomodan <i>(elige uno o varios)</i></span>
-        <div class="pills pl2" id="v_dias">
-          <label><input type="checkbox" name="vdia" value="Lun"><span>Lun</span></label><label><input type="checkbox" name="vdia" value="Mar"><span>Mar</span></label><label><input type="checkbox" name="vdia" value="Mié"><span>Mié</span></label><label><input type="checkbox" name="vdia" value="Jue"><span>Jue</span></label><label><input type="checkbox" name="vdia" value="Vie"><span>Vie</span></label><label><input type="checkbox" name="vdia" value="Sáb"><span>Sáb</span></label><label><input type="checkbox" name="vdia" value="Dom"><span>Dom</span></label>
-        </div>
-        <span class="sub2">Horarios que te acomodan <i>(elige uno o varios)</i></span>
-        <div class="pills" id="v_hor">
-          <label><input type="checkbox" name="vhor" value="Mañana (9 a 13 h)"><span>Mañana · 9 a 13 h</span></label><label><input type="checkbox" name="vhor" value="Tarde (13 a 18 h)"><span>Tarde · 13 a 18 h</span></label><label><input type="checkbox" name="vhor" value="Noche (18 a 20 h)"><span>Noche · 18 a 20 h</span></label>
-        </div>
+        <h3>¿Cuándo quieres visitarla? <span id="visReq" class="req"></span></h3>
+        <p class="vhint">Elige el día y la hora. Te confirmamos por WhatsApp. Si ninguna hora te acomoda, elige «Otro horario».</p>
+        <span class="sub2">Día</span>
+        <div class="pills slots" id="v_dias" role="radiogroup" aria-label="Día de la visita"></div>
+        <span class="sub2">Hora</span>
+        <div class="pills slots" id="v_hor" role="radiogroup" aria-label="Hora de la visita"></div>
       </div>
 
       <div id="credBlock" class="opt">
@@ -1795,6 +1822,14 @@ a { text-underline-offset: 3px; }
       </div>
     </div>
 
+    <hr>
+    <h3>Tus datos</h3>
+    <div class="row">
+      <div class="field w2"><label for="r_nombre">Nombre completo *</label><input id="r_nombre" type="text" autocomplete="name" autocapitalize="words"></div>
+      <div class="field"><label for="r_tel">Teléfono / WhatsApp *</label><input id="r_tel" type="tel" placeholder="10 dígitos" autocomplete="tel"></div>
+      <div class="field w2 opt"><label for="r_mail">Correo (opcional)</label><input id="r_mail" type="email" autocomplete="email" autocapitalize="off"></div>
+    </div>
+
     <div class="row opt" style="margin-top:6px"><div class="field w2"><label for="r_zona">Zona de interés (opcional)</label><input id="r_zona" type="text" placeholder="Ej. Juriquilla, Corregidora, Cerrito Colorado"></div></div>
     <div class="row opt"><div class="field" style="-webkit-flex-basis:100%;flex-basis:100%"><label for="r_com">Comentarios (opcional)</label><textarea id="r_com"></textarea></div></div>
 
@@ -1802,6 +1837,7 @@ a { text-underline-offset: 3px; }
     <div id="favnote" class="infbox" style="display:none"></div>
     <div class="consent"><label><input id="r_ok" type="checkbox">He leído el <a href="#" id="verPriv">aviso de privacidad</a> y acepto que GR GROUP use mis datos para contactarme.</label></div>
     <button class="pill" id="rsend" type="button" style="display:block;width:100%;margin:0 0 16px;text-align:center">Agendar mi visita</button>
+    <p class="rnota" id="rnota">Se abre tu WhatsApp con tu cita ya escrita. Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm.</p>
   </div>
 
   <div class="ok" id="rok">
@@ -1809,7 +1845,7 @@ a { text-underline-offset: 3px; }
     <h3 id="rokT">¡Gracias!</h3>
     <p id="rokP">Recibimos tus datos.</p>
     <div class="rsum" id="rsum" style="display:none"></div>
-    <a class="pill wa2 wag" id="rwa" href="#" target="_blank">Confirmar por WhatsApp</a>
+    <a class="pill wa2 wag" id="rwa" href="#" target="_blank" rel="noopener">Enviar mi cita por WhatsApp</a>
     <button class="pill nv" id="rver" type="button">Ver más casas</button>
     <button class="pill ol" id="rnuevo" type="button">Agendar otra visita</button>
   </div>
@@ -2231,7 +2267,8 @@ function pcard(h, eager) {
     '<div class="pb"><div class="pp">' + priceLine(h) + "</div>" + (mensEj(h) ? '<div class="pmens">' + mensLine(h) + "*</div>" : "") +
     '<h3 class="pn">' + esc(h.corto || h.name) + "</h3>" + '<div class="pz">' + ic("pin") + " <span>" + esc(h.zona) + "</span></div>" +
     specsTxt(h) + (cr ? '<div class="pcr">' + ic("check") + " " + cr + "</div>" : "") +
-    '<div class="pa"><a class="btn wa" target="_blank" rel="noopener" href="' + wa + '">' + ic("chat") + ' WhatsApp</a>' +
+    '<div class="pa">' + (h.status === "Disponible" ? '<button class="btn vis" type="button" data-vis onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button>' : "") +
+    '<a class="btn wa" target="_blank" rel="noopener" href="' + wa + '">' + ic("chat") + ' WhatsApp</a>' +
     '<a class="btn ver" href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false">Ver casa</a></div></div></article>';
 }
 function render() {
@@ -2338,15 +2375,22 @@ function openDetail(code) {
     '<a class="pill ol" target="_blank" href="' + shareUrl(h) + '">Compartir</a>' +
     '<button class="pill ol" type="button" id="cpBtn" onclick="copiarEnlace(\'' + h.code + '\')">Copiar enlace</button>' +
     '<a class="pill ol" href="tel:+' + WA + '">Llamar</a>' +
-    "<small>La ubicación exacta se da al agendar tu visita.</small></div>" +
+    "<small>La ubicación exacta se da al agendar tu visita.</small>" + (h.status === "Disponible" ? '<p class="ftrust">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</p>' : "") + "</div>" +
     zonaHtml(h) + asesorHtml(h) + similaresHtml(h) + "</div>" +
-    '<div class="fbar"><a class="fwa" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">WhatsApp por esta casa</a>' +
-    '<button type="button" onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button></div>';
+    '<div class="fbar"><button class="fvis" type="button" data-vis onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button>' +
+    '<a class="fwa" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">WhatsApp</a></div>';
   $("sheet").innerHTML = html;
   initGallery(h);
   ZONA.h = h; ZONA.cat = "escuelas"; ZONA.on = false;
   $("ov").style.display = "block";
   document.body.style.overflow = "hidden";
+  invitaCasa(h);
+}
+/* aviso discreto: después de un rato viendo la ficha, ofrece agendar por WhatsApp (invita.js) */
+function invitaCasa(h) {
+  if (ASESOR || !window.grInvite || h.status !== "Disponible") { return; }
+  window.grInvite({ code: h.code, ms: 25000,
+    wa: waUrl("Hola, estoy viendo la casa " + h.code + " – " + h.name + " (" + money(h.precio) + ") y me gustaría agendar una visita. ¿Qué días tienen disponibles?") });
 }
 
 /* ---------- ficha: explora la zona (Google Maps + OpenStreetMap), asesor, similares ---------- */
@@ -2493,10 +2537,12 @@ function similaresHtml(h) {
   return html ? '<div class="zsec"><h4 style="margin-top:0">Casas similares</h4><div class="simw">' + html + "</div></div>" : "";
 }
 function closeDetail() {
+  if (window.grInviteCancel) { window.grInviteCancel(); }
   $("ov").style.display = "none"; document.body.style.overflow = "";
   try { if (/^#casa-/.test(location.hash)) { history.replaceState(null, "", location.href.split("#")[0]); } } catch (e) {}
 }
-function pedirVisita(code) { closeDetail(); resetForm(); $("r_casa").value = code; VISITA = true; updateReg(); show("registro"); }
+function pedirVisita(code) { var h = byCode(code); closeDetail(); resetForm(); $("r_casa").value = code; if (h && h.op === "Renta") { setRadio("busco", "Rentar"); } VISITA = true; updateReg(); show("registro"); }
+var irVisita = function () { resetForm(); VISITA = true; updateReg(); show("registro"); };
 
 function openPriv() {
   $("sheet").innerHTML = '<button class="x" type="button" onclick="closeDetail()">×</button><div class="priv"><h2>Aviso de privacidad</h2>' +
@@ -2748,10 +2794,40 @@ var VISITA = false, DSEM = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 function getChecked(name) { var r = document.getElementsByName(name), i, o = []; for (i = 0; i < r.length; i++) { if (r[i].checked) { o.push(r[i].value); } } return o; }
 function todayISO() { var d = new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }
 function fmtD(iso) { var a = String(iso).split("-"), d = new Date(parseInt(a[0], 10), parseInt(a[1], 10) - 1, parseInt(a[2], 10)); return DSEM[d.getDay()] + " " + two(d.getDate()) + "/" + two(d.getMonth() + 1); }
+/* horarios de visita: los próximos 7 días, 3 visitas por día desde las 12 pm */
+var SLOTS = [{ h: 12, t: "12:00 pm" }, { h: 15, t: "3:00 pm" }, { h: 18, t: "6:00 pm" }];
+var DLARGO = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+var DCORTO = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+var MESL = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+var MESC = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+function isoDia(d) { return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }
+function diaISO(s) { var p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+/* una hora sirve si falta al menos hora y media para llegar */
+function slotLibre(d, h) { return d.getTime() + h * 3600000 > new Date().getTime() + 90 * 60000; }
+function buildDias() {
+  var n = new Date(), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), html = "", i, k, d, lab;
+  i = slotLibre(d0, SLOTS[SLOTS.length - 1].h) ? 0 : 1;
+  for (k = 0; k < 7; k++, i++) {
+    d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i);
+    lab = i === 0 ? "Hoy" : (i === 1 ? "Mañana" : DCORTO[d.getDay()]);
+    html += '<label><input type="radio" name="vdia" value="' + isoDia(d) + '"><span>' + lab + "<small>" + d.getDate() + " " + MESC[d.getMonth()] + "</small></span></label>";
+  }
+  $("v_dias").innerHTML = html;
+  buildHoras();
+}
+function buildHoras() {
+  var dv = getRadio("vdia"), prev = getRadio("vhor"), d = dv ? diaISO(dv) : null, html = "", i, ok, sl;
+  for (i = 0; i < SLOTS.length; i++) {
+    sl = SLOTS[i]; ok = !d || slotLibre(d, sl.h);
+    html += "<label" + (ok ? "" : ' class="no" title="Esa hora ya pasó"') + '><input type="radio" name="vhor" value="' + sl.t + '"' + (ok ? (prev === sl.t ? " checked" : "") : " disabled") + "><span>" + sl.t + "</span></label>";
+  }
+  html += '<label><input type="radio" name="vhor" value="Otro"' + (prev === "Otro" ? " checked" : "") + "><span>Otro horario</span></label>";
+  $("v_hor").innerHTML = html;
+}
 function visitaTxt() {
-  var dias = getChecked("vdia"), hor = getChecked("vhor"), t = "";
-  if (dias.length) { t = dias.join(", "); }
-  if (hor.length) { t += (t ? " · " : "") + hor.join(", "); }
+  var dv = getRadio("vdia"), hv = getRadio("vhor"), t = "", d;
+  if (dv) { d = diaISO(dv); t = DLARGO[d.getDay()] + " " + d.getDate() + " de " + MESL[d.getMonth()]; }
+  if (hv) { t += (t ? " " : "") + (hv === "Otro" ? "(otro horario, lo acordamos por WhatsApp)" : "a las " + hv); }
   return t;
 }
 function fillCasaSelect() {
@@ -2776,7 +2852,7 @@ function resetForm() {
   var ids = ["r_nombre", "r_tel", "r_mail", "r_pres", "r_rec", "r_cuando", "r_casa", "r_monto", "r_zona", "r_com"], i;
   VISITA = false;
   for (i = 0; i < ids.length; i++) { $(ids[i]).value = ""; }
-  setChecks("vdia", false); setChecks("vhor", false);
+  buildDias();
   setRadio("busco", "Comprar"); setRadio("credito", "Aún no lo sé"); setRadio("precal", "No sé");
   $("rform").className = "form"; $("r_ok").checked = false; $("rerr").style.display = "none"; $("rok").style.display = "none"; $("rform").style.display = "block";
   updateReg();
@@ -2789,7 +2865,7 @@ function saveRegs(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); retur
 function regText(r) {
   var t = "Nombre: " + r.nombre + "\nTeléfono: " + r.tel + (r.mail ? "\nCorreo: " + r.mail : "") + "\nBusca: " + r.busco;
   if (r.casa) { t += "\nCasa de interés: " + r.casa; }
-  if (r.visita) { t += "\nPodría visitar: " + r.visita; }
+  if (r.visita) { t += "\nDía y hora de la visita: " + r.visita; }
   if (r.pres) { t += "\nPresupuesto: " + r.pres; }
   if (r.rec) { t += "\nRecámaras: " + r.rec + " o más"; }
   if (r.cuando) { t += "\nPara cuándo: " + r.cuando; }
@@ -2811,13 +2887,14 @@ function enviarSheet(r) {
   } catch (e2) {}
 }
 function sendReg() {
-  var nombre = $("r_nombre").value.replace(/^\s+|\s+$/g, ""), tel = digits($("r_tel").value), busco = getRadio("busco"), err = "", h, r, arr, cred = getRadio("credito"), code, saved, vt = "";
+  var nombre = $("r_nombre").value.replace(/^\s+|\s+$/g, ""), tel = digits($("r_tel").value), busco = getRadio("busco"), err = "", h, r, arr, cred = getRadio("credito"), code, saved, vt = "", comUsr = $("r_com").value.replace(/^\s+|\s+$/g, ""), wtxt, wu;
   if (nombre.length < 3) { err = "Escribe tu nombre completo."; }
   if (tel.length === 12 && tel.indexOf("52") === 0) { tel = tel.substring(2); }
   if (!err && tel.length !== 10) { err = "Escribe tu teléfono a 10 dígitos."; }
   if (!err && !$("r_ok").checked) { err = "Para continuar, acepta el aviso de privacidad."; }
   code = $("r_casa").value; h = code ? byCode(code) : null;
-  /* días y horarios de visita son opcionales: si no los elige, se acuerdan por WhatsApp */
+  /* para agendar se elige día y hora (o «Otro horario»); en el iPad del asesor es opcional */
+  if (!err && !ASESOR && (VISITA || code) && busco !== "Vender o rentar mi casa" && (!getRadio("vdia") || !getRadio("vhor"))) { err = "Elige el día y la hora de tu visita."; }
   if (err) { $("rerr").innerHTML = err; $("rerr").style.display = "block"; window.scrollTo(0, 0); return; }
   $("rerr").style.display = "none";
   r = { id: new Date().getTime(), fecha: stamp(new Date()), nombre: nombre, tel: tel, mail: $("r_mail").value.replace(/^\s+|\s+$/g, ""), busco: busco, casa: h ? h.code + " – " + h.name : "", pres: "", rec: "", cuando: "", credito: "", precal: "", monto: "", zona: $("r_zona").value.replace(/^\s+|\s+$/g, ""), coment: $("r_com").value.replace(/^\s+|\s+$/g, "") };
@@ -2833,34 +2910,43 @@ function sendReg() {
   if (ORIGEN) { r.coment = (r.coment ? r.coment + " | " : "") + "Origen: " + ORIGEN; }
   arr = loadRegs(); arr.push(r); saved = saveRegs(arr); enviarSheet(r);
   $("rokT").innerHTML = "¡Gracias, " + esc(nombre.split(" ")[0]) + "!";
-  $("rokP").innerHTML = "Recibimos tus datos. Para confirmar tu visita más rápido, mándanoslos también por WhatsApp con el botón de abajo.";
-  $("rwa").href = waUrl("Hola, quiero agendar una visita con GR GROUP:\n\n" + regText(r));
+  /* un solo paso: se guarda y se abre WhatsApp con la cita ya escrita */
+  if (busco === "Vender o rentar mi casa") { wtxt = "Hola, quiero vender o rentar mi casa con GR GROUP.\n"; }
+  else { wtxt = "Hola, quiero agendar una visita con GR GROUP.\n"; }
+  if (h) { wtxt += "\nCasa: " + h.code + " – " + h.name + " (" + money(h.precio) + ")"; }
+  if (vt) { wtxt += "\nDía y hora: " + vt; }
+  wtxt += "\nNombre: " + nombre + "\nMi WhatsApp: " + tel;
+  if (r.pres) { wtxt += "\nPresupuesto: " + r.pres; }
+  if (r.rec) { wtxt += "\nRecámaras: " + r.rec + " o más"; }
+  if (r.credito && r.credito !== "Aún no lo sé") { wtxt += "\nForma de pago: " + r.credito; }
+  if (r.zona) { wtxt += "\nZona: " + r.zona; }
+  if (comUsr) { wtxt += "\nComentarios: " + comUsr; }
+  if (favsTxt()) { wtxt += "\nCasas guardadas: " + favsTxt(); }
+  wtxt += busco === "Vender o rentar mi casa" ? "\n\n¿Me contactan, por favor?" : "\n\n¿Me confirman la cita, por favor?";
+  wu = waUrl(wtxt);
+  $("rwa").href = wu;
+  if (!ASESOR) { try { window.open(wu, "_blank"); } catch (e) {} }
+  $("rokP").innerHTML = ASESOR ? "Recibimos tus datos. Te confirmamos la visita por WhatsApp." :
+    "Abrimos tu WhatsApp con tu cita ya escrita. Solo envía el mensaje y te confirmamos al momento. Si no se abrió, toca el botón de abajo.";
   $("rsum").innerHTML = resumenReg(r);
   $("rform").style.display = "none"; $("rok").style.display = "block";
   window.scrollTo(0, 0);
 }
-var DIASN = { "Dom": 0, "Lun": 1, "Mar": 2, "Mié": 3, "Jue": 4, "Vie": 5, "Sáb": 6 };
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 function calUrl(r) {
-  var dias = getChecked("vdia"), hor = getChecked("vhor"), hh = 9, best = null, i, d, k, dd, e, f, t0, t1;
-  if (!dias.length) { return ""; }
-  if (hor.length) { hh = /Mañana/.test(hor[0]) ? 9 : (/Tarde/.test(hor[0]) ? 13 : 18); }
-  for (i = 0; i < dias.length; i++) {
-    if (DIASN[dias[i]] === undefined) { continue; }
-    d = new Date(); d.setHours(0, 0, 0, 0); k = (DIASN[dias[i]] - d.getDay() + 7) % 7; if (k === 0) { k = 7; }
-    dd = new Date(d.getTime() + k * 86400000);
-    if (!best || dd.getTime() < best.getTime()) { best = dd; }
-  }
-  if (!best) { return ""; }
+  var dv = getRadio("vdia"), hv = getRadio("vhor"), hh = 12, i, d, f;
+  if (!dv) { return ""; }
+  d = diaISO(dv);
+  for (i = 0; i < SLOTS.length; i++) { if (SLOTS[i].t === hv) { hh = SLOTS[i].h; } }
   f = function (x, h2) { return x.getFullYear() + pad2(x.getMonth() + 1) + pad2(x.getDate()) + "T" + pad2(h2) + "0000"; };
   return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Visita con GR GROUP" + (r.casa ? " – " + r.casa : "")) +
-    "&dates=" + f(best, hh) + "/" + f(best, hh + 1) + "&ctz=America%2FMexico_City&details=" + encodeURIComponent("Horario tentativo: GR GROUP te confirma por WhatsApp o llamada. Preferencia: " + visitaTxt());
+    "&dates=" + f(d, hh) + "/" + f(d, hh + 1) + "&ctz=America%2FMexico_City&details=" + encodeURIComponent("GR GROUP te confirma la cita por WhatsApp. Visita: " + visitaTxt());
 }
 function resumenReg(r) {
   var h = "", u;
   if (r.casa) { h += "<div>" + ic("home") + " <b>" + esc(r.casa) + "</b></div>"; }
-  if (r.visita) { h += "<div>" + ic("cal") + " Podrías visitar: <b>" + esc(r.visita) + "</b></div>"; }
-  h += "<div>" + ic("phone") + " Te contactaremos al <b>" + esc(r.tel) + "</b> para confirmar el día y la hora.</div>";
+  if (r.visita) { h += "<div>" + ic("cal") + " Tu visita: <b>" + esc(r.visita) + "</b></div>"; }
+  h += "<div>" + ic("phone") + " Te confirmamos por WhatsApp al <b>" + esc(r.tel) + "</b>.</div>";
   u = r.visita ? calUrl(r) : "";
   if (u) { h += '<div><a class="pill ol sm cal" target="_blank" href="' + u + '">Agregar recordatorio a mi calendario</a></div>'; }
   $("rsum").style.display = "block";
@@ -3357,7 +3443,7 @@ function init() {
   $("n-renta").onclick = function () { goCasas({ op: "Renta" }); };
   $("n-inf").onclick = function () { goCasas({ cred: "infonavit" }); };
   $("n-comparar").onclick = function () { show("comparar"); };
-  $("n-registro").onclick = function () { resetForm(); show("registro"); };
+  $("n-registro").onclick = function () { resetForm(); VISITA = true; updateReg(); show("registro"); };
   $("n-regs").onclick = function () { show("regs"); };
   $("n-cliente").onclick = function () { show("cliente"); };
   $("f-cliente").onclick = $("n-cliente").onclick;
@@ -3395,7 +3481,8 @@ function init() {
   $("cerReg").onclick = function () { resetForm(); formFull(); show("registro"); };
   $("payInf").onclick = function () { goCasas({ cred: "infonavit" }); };
   $("payReg").onclick = function () { resetForm(); formFull(); setRadio("credito", "Infonavit"); updateReg(); show("registro"); };
-  $("ctaReg").onclick = function () { resetForm(); show("registro"); };
+  $("ctaReg").onclick = $("n-registro").onclick;
+  irVisita = $("n-registro").onclick;
   $("ctaVender").onclick = $("f-vender").onclick;
   /* casas */
   $("opV").onclick = function () { st.op = "Venta"; st.max = 0; st.cred = ""; syncUI(); render(); };
@@ -3412,6 +3499,10 @@ function init() {
   $("verTodasC").onchange = function () { st.verTodas = this.checked; render(); };
   /* registro */
   fillCasaSelect();
+  buildDias();
+  $("v_dias").onchange = buildHoras;
+  $("heroVis").onclick = function () { irVisita(); };
+  if (ASESOR) { $("rnota").style.display = "none"; }
   rs = document.getElementsByName("busco"); rc = document.getElementsByName("credito");
   for (i = 0; i < rs.length; i++) { rs[i].onchange = updateReg; }
   for (i = 0; i < rc.length; i++) { rc[i].onchange = updateReg; }
