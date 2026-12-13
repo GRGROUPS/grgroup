@@ -492,6 +492,7 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 /* ---- mejoras de conversión (nov 2026) ---- */
 .fbar { display: -webkit-flex; display: flex; padding: 10px 12px 12px; border-top: 1px solid rgba(0,0,0,.1); background: #fff; }
 .fbar a, .fbar button { -webkit-flex: 1; flex: 1; margin: 0 4px; padding: 14px 8px; text-align: center; border-radius: 2px; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; text-decoration: none; cursor: pointer; font-family: inherit; }
+.fbar .fsold { -webkit-flex: 1; flex: 1; background: #17140f; border-color: #17140f; padding: 18px 8px; }
 .fbar .fwa { -webkit-flex: 1.5; flex: 1.5; background: #1fa855; color: #fff; border: 1px solid #1fa855; }
 .fbar button { background: #fff; color: #17140f; border: 1px solid #17140f; }
 .bbar a { background: #1fa855; color: #fff; border: 1px solid #1fa855; font-weight: 600; }
@@ -2377,8 +2378,10 @@ function openDetail(code) {
     '<a class="pill ol" href="tel:+' + WA + '">Llamar</a>' +
     "<small>La ubicación exacta se da al agendar tu visita.</small>" + (h.status === "Disponible" ? '<p class="ftrust">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</p>' : "") + "</div>" +
     zonaHtml(h) + asesorHtml(h) + similaresHtml(h) + "</div>" +
-    '<div class="fbar"><button class="fvis" type="button" data-vis onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button>' +
-    '<a class="fwa" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">WhatsApp</a></div>';
+    (h.status !== "Disponible"
+      ? '<div class="fbar"><a class="fwa fsold" target="_blank" href="' + waUrl("Hola, vi la casa " + h.code + " – " + h.name + " en grgroups.mx, que aparece como " + h.estatus + ". ¿Me puedes dar más información?") + '">' + esc(h.estatus) + " · Contactar al vendedor</a></div>"
+      : '<div class="fbar"><button class="fvis" type="button" data-vis onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button>' +
+        '<a class="fwa" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">WhatsApp</a></div>');
   $("sheet").innerHTML = html;
   initGallery(h);
   ZONA.h = h; ZONA.cat = "escuelas"; ZONA.on = false;
