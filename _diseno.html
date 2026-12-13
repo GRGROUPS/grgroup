@@ -1409,10 +1409,11 @@ a { text-underline-offset: 3px; }
 .hx2 .sbar { width: 100%; max-width: 860px; text-align: left; border-radius: var(--r); }
 .hx2 .tabs, .hx2 .tabs button { border-radius: var(--r); }
 .hx2 .sbar .go .pill { border-radius: var(--r); }
-.hx2q { justify-content: flex-start; }
+.hx2q { justify-self: stretch; min-width: 0; justify-content: flex-start; }
+.hx2q > :first-child { margin-left: auto; }
+.hx2q > :last-child { margin-right: auto; }
 .hx2c { text-align: center; }
 .hx2f { display: none !important; }
-@media (min-width: 640px) { .hx2q { justify-content: center; } }
 @media (min-width: 900px) {
   .hx2in { padding: 64px 20px 64px !important; row-gap: 22px !important; }
   .hx2t h1 { font-size: 52px; letter-spacing: .06em; }
