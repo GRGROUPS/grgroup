@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /respaldo/
+Disallow: /portal/
 Sitemap: https://grgroups.mx/sitemap.xml

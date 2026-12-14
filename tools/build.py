@@ -359,6 +359,12 @@ def main():
     nuevo = re.sub(r"<!--CASAS-->.*?<!--/CASAS-->", lambda m: "<!--CASAS-->Casas en venta: " + links + "<!--/CASAS-->", nuevo, count=1, flags=re.S)
     if nuevo != src:
         open(ip, "w", encoding="utf-8").write(nuevo)
+    # catálogo público (todas las casas, también vendidas) para el portal del equipo
+    todas = json.loads(re.search(r"var DATA\s*=\s*(\[.*?\]);\n", nuevo, re.S).group(1))
+    cat = [{"code": h["code"], "corto": h.get("corto") or h["name"], "name": h["name"], "op": h.get("op"), "precio": h.get("precio"),
+            "zona": h.get("zona"), "status": h.get("status"), "tour": tiene_recorrido(h["code"])} for h in todas]
+    os.makedirs(os.path.join(ROOT, "portal"), exist_ok=True)
+    open(os.path.join(ROOT, "portal", "catalogo.json"), "w", encoding="utf-8").write(json.dumps(cat, ensure_ascii=False, separators=(",", ":")) + "\n")
     hoy = datetime.date.today().isoformat()
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
           f"  <url><loc>{BASE}</loc><lastmod>{hoy}</lastmod></url>"]

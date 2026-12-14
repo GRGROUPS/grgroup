@@ -22,3 +22,14 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - Pasos de compra: Apartado, Firma de contrato, Integrando expediente, Crédito, Firma de escrituras, Entrega. Pasos de renta: Apartado, Firma de contrato, Entrega de llaves, En renta. Se ubican por palabra clave del estatus.
 - Comprador adicional: si una compra es de dos o más personas, pon el titular en "Nombre del cliente" y los demás en "Comprador adicional" (separados por coma o "y"). El portal saluda a todos y muestra "Compradores". No hace falta cambiar el script.
 - Próxima fecha: la fecha más cercana de hoy en adelante entre las columnas con fecha (requiere la versión del script con varias operaciones).
+
+# Portal del equipo (grgroups.mx/portal)
+
+- Página: `portal/index.html` (no se indexa: `robots.txt` y `noindex`). Funciona solo cuando `PORTAL_API` tiene la URL `/exec` del Apps Script del portal. Vacía, muestra "El portal se está activando".
+- Backend: `tools/portal-apps-script.gs`, un proyecto de Apps Script aparte (Ejecutar como: Yo; Quién tiene acceso: Cualquier usuario). La seguridad la pone el script: solo entran correos `@grgroups.mx` que estén en la pestaña "Equipo" con Activo = Sí. Se entra con un código de 6 dígitos que llega al correo (o con el botón de Google si `GOOGLE_CLIENT_ID` está lleno en el script y en la página).
+- La primera vez: pega el script, ejecuta `configurar` y autoriza. Crea las pestañas Equipo, Seguimiento, Comisiones y Vistas en "Registros GR GROUP".
+- Equipo: Correo, Nombre, Rol (Dirección, Empleado o Asesor), Activo, Teléfono, % comisión del asesor. Para quitar el acceso: Activo = No (aplica al instante).
+- Roles: Dirección ve todo (también el % de comisión de cada casa y las comisiones de todos). Empleado ve agenda, prospectos e inventario, sin comisiones. Asesor ve sus prospectos y los que no tienen asesor, y solo sus comisiones.
+- Prospectos: salen de "Hoja 1" (formulario del sitio) más los que el equipo agrega. Lo que cambia el equipo (asesor, etapa, cita, notas) se guarda en "Seguimiento"; "Hoja 1" no se toca.
+- Inventario: se lee de `inventario-gr-group.xlsx` en Drive (pestaña con "Inventario" y fila de encabezado con "Código"). `portal/catalogo.json` lo genera `tools/build.py` para los enlaces a ficha y recorrido 3D.
+- Casas más vistas: `invita.js` manda una visita por casa y por sesión a `VISTAS_API` (la misma URL `/exec`). Se suman por día en "Vistas".
