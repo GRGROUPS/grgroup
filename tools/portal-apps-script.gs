@@ -134,6 +134,7 @@ function doPost(e) {
       case "perfil": return json_(conSesion_(p.s, function (u) { return perfil_(u, p.campos || {}); }));
       case "cliente": return json_(conSesion_(p.s, function (u) { return cliente_(u, p.campos || {}); }));
       case "busqueda": return json_(conSesion_(p.s, function (u) { return busqueda_(u, p.campos || {}); }));
+      case "borrarBusqueda": return json_(conSesion_(p.s, function (u) { return borrarBusqueda_(u, p.folio); }));
     }
   } catch (err2) {
     console.error(err2);
@@ -764,7 +765,10 @@ function busqueda_(u, c) {
       if (!fila) { asesor = u.correo; }
     }
     function pon(nm, val) { var k = m[nm.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
+    // El folio nunca se repite, aunque se borre el último ticket.
+    var props = PropertiesService.getScriptProperties(); mx = Math.max(mx, +props.getProperty("bus:max") || 0);
     var folio = fila ? String(row[m["folio"]]) : "B-" + ("000" + (mx + 1)).slice(-Math.max(4, String(mx + 1).length));
+    if (!fila) { props.setProperty("bus:max", String(mx + 1)); }
     pon("Folio", folio);
     if (!fila) { pon("Fecha", new Date()); pon("Creado por", u.correo); pon("Prospecto", String(c.prospecto || "").slice(0, 120)); }
     pon("Cliente", nombre); pon("Teléfono", "'" + tel.slice(-10)); pon("Correo", String(c.correo || "").slice(0, 120));
@@ -775,6 +779,26 @@ function busqueda_(u, c) {
     pon("Actualizado por", u.nombre || u.correo); pon("Actualizado", new Date());
     if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
     return { ok: true, folio: folio };
+  } finally { lock.releaseLock(); }
+}
+
+/** Borra un ticket por su folio. Un asesor solo borra los suyos. */
+function borrarBusqueda_(u, folio) {
+  folio = String(folio || "");
+  if (!/^B-\d+$/.test(folio)) { return { ok: false, error: "Falta la búsqueda." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = SpreadsheetApp.openById(HOJA_ID).getSheetByName(T_BUS);
+    if (!sh) { return { ok: false, error: "Esa búsqueda ya no existe. Recarga el portal." }; }
+    var v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), sh.getLastColumn()).getValues(), m = mapa_(v[0]), i;
+    for (i = 1; i < v.length; i++) {
+      if (String(v[i][m["folio"]]) !== folio) { continue; }
+      var ase = normCorreo_(v[i][m["asesor"]]);
+      if (u.rol === "Asesor" && ase !== u.correo) { return { ok: false, error: ase ? "Esa búsqueda la lleva otro asesor." : "Tómala primero para poder eliminarla." }; }
+      sh.deleteRow(i + 1);
+      return { ok: true };
+    }
+    return { ok: false, error: "Esa búsqueda ya no existe. Recarga el portal." };
   } finally { lock.releaseLock(); }
 }
 

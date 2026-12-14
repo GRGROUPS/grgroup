@@ -717,7 +717,7 @@ var GOOGLE_CLIENT_ID = "";
         '<div class="mt">' + esc(quiere) + "</div>" + (b.busca ? '<div class="mt">' + esc(b.busca) + "</div>" : "") +
         (b.enviadas ? '<div class="mt">Casas enviadas: <b style="color:var(--ink)">' + esc(b.enviadas) + "</b></div>" : "") +
         (abiertaBus(b) ? '<div class="mt">' + (cs.length ? '<a href="#" data-bc="' + i + '"><b style="color:var(--ok, #1a7f4b)">' + (cs.length === 1 ? "Ya le queda 1 casa del inventario" : "Ya le quedan " + cs.length + " casas del inventario") + "</b></a>" : "Todavía no le queda ninguna casa del inventario.") + "</div>" : "") +
-        '<div class="acc">' + contacto(b) + '<button class="btn sec sm" data-be="' + i + '">Abrir</button></div></div>';
+        '<div class="acc">' + contacto(b) + '<button class="btn sec sm" data-be="' + i + '">Abrir</button>' + (puedeBorrarBus(b) ? '<button class="btn sec sm" data-bd="' + i + '">Eliminar</button>' : "") + "</div></div>";
     }).join("") + "</div>";
     $("v-busquedas").innerHTML = h;
     var qq = $("bQ"); qq.oninput = function () { S.filtro.bq = qq.value; clearTimeout(qq.t); qq.t = setTimeout(function () { vBusquedas(); var n = $("bQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
@@ -725,7 +725,26 @@ var GOOGLE_CLIENT_ID = "";
     $("bA").onchange = function () { S.filtro.ba = this.value; vBusquedas(); };
     $("bN").onclick = function () { busquedaDlg(null); };
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-be]"), function (b) { b.onclick = function () { busquedaDlg(lista[+b.getAttribute("data-be")]); }; });
+    Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bd]"), function (b) { b.onclick = function () { borrarBusDlg(lista[+b.getAttribute("data-bd")]); }; });
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bc]"), function (b) { b.onclick = function (e) { e.preventDefault(); casasDlg(lista[+b.getAttribute("data-bc")]); }; });
+  }
+  function puedeBorrarBus(b) { return rol() !== "Asesor" || b.asesor === S.d.yo.correo; }
+  function borrarBusDlg(b) {
+    if (!b) { return; }
+    var dlg = $("dlg");
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>¿Eliminar la búsqueda ' + esc(b.folio) + "?</h2>" +
+      '<div class="kv"><div>Cliente: <b>' + esc(b.nombre) + "</b></div><div>Teléfono: <b>" + esc(b.tel) + "</b></div><div>Busca: <b>" +
+      esc([b.op, b.zona, b.pres ? "hasta " + money(b.pres) : ""].filter(Boolean).join(" · ")) + "</b></div><div>Estado: <b>" + esc(b.estado) + "</b></div><div>La atiende: <b>" + esc(b.asesor ? nombreDe(b.asesor) : "Nadie") + "</b></div></div>" +
+      '<p class="nota">Se borra la fila de la pestaña Búsquedas de la hoja. No se puede deshacer desde el portal. Si el cliente ya encontró casa o ya no busca, también puedes cambiar su estado en vez de borrarla.</p>' +
+      '<div class="acc"><button class="btn" id="bbG">Eliminar</button><button class="btn sec" id="bbX">Cancelar</button></div>';
+    $("dX").onclick = $("bbX").onclick = function () { dlg.close(); };
+    $("bbG").onclick = function () {
+      var bG = $("bbG"); if (bG.disabled) { return; }
+      bG.disabled = true; bG.textContent = "Eliminando…";
+      var listo = function () { bG.disabled = false; bG.textContent = "Eliminar"; };
+      api(conS({ accion: "borrarBusqueda", folio: b.folio }), function (r) { if (!revisar(r)) { listo(); return; } dlg.close(); toast("Búsqueda " + b.folio + " eliminada."); cargar(); }, function () { listo(); red(); });
+    };
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
   function casasDlg(b) {
     var cs = casasPara(b), dlg = $("dlg");
@@ -761,9 +780,11 @@ var GOOGLE_CLIENT_ID = "";
       (nuevo ? "" : '<label for="kbE">Estado</label><select id="kbE">' + opts(d.listas.busqueda || [], b.estado) + "</select>" +
         '<label for="kbEn">Casas que ya le mandaste</label><input id="kbEn" value="' + esc(b.enviadas) + '" placeholder="GR-012, GR-030">') +
       '<label for="kbNo">Notas de seguimiento</label><textarea id="kbNo">' + esc(b.notas) + "</textarea>" +
-      '</div><div class="acc">' + (ajeno ? "" : '<button class="btn" id="kbG">' + (nuevo ? "Abrir búsqueda" : "Guardar") + "</button>") + '<button class="btn sec" id="kbX">Cancelar</button></div>';
+      '</div><div class="acc">' + (ajeno ? "" : '<button class="btn" id="kbG">' + (nuevo ? "Abrir búsqueda" : "Guardar") + "</button>") + '<button class="btn sec" id="kbX">Cancelar</button>' +
+      (!nuevo && puedeBorrarBus(b) ? '<button class="btn sec" id="kbDel" style="margin-left:auto;color:var(--bad)">Eliminar ticket</button>' : "") + "</div>";
     $("dX").onclick = $("kbX").onclick = function () { dlg.close(); };
     if ($("kbCasas")) { $("kbCasas").onclick = function (e) { e.preventDefault(); casasDlg(b); }; }
+    if ($("kbDel")) { $("kbDel").onclick = function () { borrarBusDlg(b); }; }
     function mandar(c, msg) {
       api(conS({ accion: "busqueda", campos: c }), function (r) { if (!revisar(r)) { return; } dlg.close(); toast(msg.replace("{f}", r.folio)); cargar(function () { if (S.tab !== "busquedas" && nuevo) { ir("busquedas"); } }); });
     }
