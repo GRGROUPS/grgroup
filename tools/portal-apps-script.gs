@@ -42,7 +42,7 @@ var CODIGO_SEG = 10 * 60;           // el código del correo vale 10 minutos
 var MAX_FALLOS = 5;
 var MAX_VISTAS_DIA = 3000;          // tope por casa y por día (evita que alguien infle los números)
 
-var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas", T_CIT = "Citas", T_FOT = "Fotos";
+var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas", T_CIT = "Citas", T_FOT = "Fotos", T_BUS = "Búsquedas";
 
 var ENC = {};
 ENC[T_EQ] = ["Correo", "Nombre", "Rol", "Activo", "Teléfono", "% comisión del asesor", "Puesto", "Fecha de ingreso", "Sobre mí"];
@@ -57,6 +57,11 @@ ENC[T_COM] = ["Fecha de cierre", "Código GR", "Casa", "Cliente", "Operación", 
 ENC[T_VIS] = ["Fecha", "Código GR", "Fichas vistas", "Recorridos 3D abiertos"];
 ENC[T_CIT] = ["Clave", "Fecha y hora", "Tipo", "Cliente", "Teléfono", "Casa (código GR)", "Asesor", "Lugar", "Estado", "Notas", "Creada por", "Actualizado"];
 // Citas de proceso (las visitas siguen en Hoja 1 / Seguimiento).
+ENC[T_BUS] = ["Folio", "Fecha", "Cliente", "Teléfono", "Correo", "Operación", "Zona", "Presupuesto", "Recámaras", "Crédito",
+  "Qué busca", "Asesor", "Estado", "Casas enviadas", "Notas", "Prospecto", "Creado por", "Actualizado por", "Actualizado"];
+// Búsquedas ("tickets"): clientes que no encajan con ninguna casa del inventario. Cada uno lleva un folio (B-0001)
+// y sigue abierto hasta que se le encuentra casa o se cierra.
+var ESTADOS_BUS = ["Abierto", "Buscando", "Opciones enviadas", "Encontró casa", "Cerrado sin casa"];
 var TIPOS_CITA = ["Expediente", "Firma de contrato", "Cierre", "Escrituración", "Entrega", "Otro"];
 
 var ROLES = ["Dirección", "Asesor", "Empleado"];
@@ -128,6 +133,7 @@ function doPost(e) {
       case "cita": return json_(conSesion_(p.s, function (u) { return cita_(u, p.campos || {}); }));
       case "perfil": return json_(conSesion_(p.s, function (u) { return perfil_(u, p.campos || {}); }));
       case "cliente": return json_(conSesion_(p.s, function (u) { return cliente_(u, p.campos || {}); }));
+      case "busqueda": return json_(conSesion_(p.s, function (u) { return busqueda_(u, p.campos || {}); }));
     }
   } catch (err2) {
     console.error(err2);
@@ -709,6 +715,69 @@ function cita_(u, c) {
   } finally { lock.releaseLock(); }
 }
 
+/* ======================= Búsquedas (tickets) ======================= */
+
+function busquedas_() {
+  var t = valores_(T_BUS), out = [], i, f;
+  for (i = 1; i < t.v.length; i++) {
+    f = t.v[i];
+    var folio = String(celda_(f, t.m, "Folio") || "");
+    if (!/^B-\d+$/.test(folio)) { continue; }
+    var est = String(celda_(f, t.m, "Estado") || "Abierto"), fe = fecha_(celda_(f, t.m, "Fecha"));
+    out.push({ folio: folio, fecha: iso_(fe), nombre: String(celda_(f, t.m, "Cliente") || ""), tel: String(celda_(f, t.m, "Teléfono") || "").replace(/^'/, ""),
+      correo: String(celda_(f, t.m, "Correo") || ""), op: /renta/i.test(String(celda_(f, t.m, "Operación"))) ? "Renta" : "Compra",
+      zona: String(celda_(f, t.m, "Zona") || ""), pres: num_(celda_(f, t.m, "Presupuesto")), rec: num_(celda_(f, t.m, "Recámaras")),
+      credito: String(celda_(f, t.m, "Crédito") || ""), busca: String(celda_(f, t.m, "Qué busca") || ""), asesor: normCorreo_(celda_(f, t.m, "Asesor")),
+      estado: ESTADOS_BUS.indexOf(est) >= 0 ? est : "Abierto", enviadas: String(celda_(f, t.m, "Casas enviadas") || ""),
+      notas: String(celda_(f, t.m, "Notas") || ""), prospecto: String(celda_(f, t.m, "Prospecto") || ""),
+      actPor: String(celda_(f, t.m, "Actualizado por") || ""), act: texto_(celda_(f, t.m, "Actualizado")) });
+  }
+  out.sort(function (a, b) { return a.folio < b.folio ? 1 : -1; });
+  return out;
+}
+function abiertaBus_(b) { return b.estado !== "Encontró casa" && b.estado !== "Cerrado sin casa"; }
+
+/** Alta o cambio de una búsqueda. Un asesor solo crea las suyas y edita las suyas o las que nadie lleva. */
+function busqueda_(u, c) {
+  var nombre = String(c.nombre || "").replace(/^\s+|\s+$/g, "").slice(0, 120), tel = String(c.tel || "").replace(/\D/g, "");
+  var asesor = normCorreo_(c.asesor), estado = ESTADOS_BUS.indexOf(c.estado) >= 0 ? c.estado : "Abierto";
+  if (nombre.length < 2) { return { ok: false, error: "Escribe el nombre del cliente." }; }
+  if (tel.length < 10) { return { ok: false, error: "Escribe el teléfono a 10 dígitos." }; }
+  if (asesor && !u.equipo[asesor]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; }
+  var pres = c.pres === "" || c.pres === null || c.pres === undefined ? "" : num_(c.pres), rec = c.rec === "" || c.rec === null || c.rec === undefined ? "" : num_(c.rec);
+  if (pres === null || (pres !== "" && pres < 0)) { return { ok: false, error: "Revisa el presupuesto." }; }
+  if (rec === null || (rec !== "" && (rec < 0 || rec > 20))) { return { ok: false, error: "Revisa las recámaras." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hojaCrear_(T_BUS), n = sh.getLastColumn(), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), m = mapa_(v[0]), fila = 0, i, mx = 0;
+    for (i = 1; i < v.length; i++) {
+      var fo = String(v[i][m["folio"]] || ""), nn = +(fo.match(/^B-(\d+)$/) || [])[1] || 0;
+      if (nn > mx) { mx = nn; }
+      if (c.folio && fo === String(c.folio)) { fila = i + 1; }
+    }
+    if (c.folio && !fila) { return { ok: false, error: "Esa búsqueda ya no existe. Recarga la página." }; }
+    var row = fila ? v[fila - 1].slice() : v[0].map(function () { return ""; });
+    if (u.rol === "Asesor") {
+      var antes = fila ? normCorreo_(row[m["asesor"]]) : "";
+      if (antes && antes !== u.correo) { return { ok: false, error: "Esa búsqueda la lleva otro asesor." }; }
+      if (asesor && asesor !== u.correo) { return { ok: false, error: "Solo puedes asignarte búsquedas a ti." }; }
+      if (!fila) { asesor = u.correo; }
+    }
+    function pon(nm, val) { var k = m[nm.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
+    var folio = fila ? String(row[m["folio"]]) : "B-" + ("000" + (mx + 1)).slice(-Math.max(4, String(mx + 1).length));
+    pon("Folio", folio);
+    if (!fila) { pon("Fecha", new Date()); pon("Creado por", u.correo); pon("Prospecto", String(c.prospecto || "").slice(0, 120)); }
+    pon("Cliente", nombre); pon("Teléfono", "'" + tel.slice(-10)); pon("Correo", String(c.correo || "").slice(0, 120));
+    pon("Operación", c.op === "Renta" ? "Renta" : "Compra"); pon("Zona", String(c.zona || "").slice(0, 200));
+    pon("Presupuesto", pres); pon("Recámaras", rec); pon("Crédito", String(c.credito || "").slice(0, 120));
+    pon("Qué busca", String(c.busca || "").slice(0, 1000)); pon("Asesor", asesor); pon("Estado", estado);
+    pon("Casas enviadas", String(c.enviadas || "").slice(0, 500)); pon("Notas", String(c.notas || "").slice(0, 2000));
+    pon("Actualizado por", u.nombre || u.correo); pon("Actualizado", new Date());
+    if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
+    return { ok: true, folio: folio };
+  } finally { lock.releaseLock(); }
+}
+
 /* ======================= Clientes ("Ya soy cliente") ======================= */
 // Usa la misma pestaña y el mismo formato de código que el script de clientes (h1$sal$hash).
 
@@ -1013,21 +1082,23 @@ function datos_(u) {
     if (c.fecha.slice(0, 7) === mesIso) { cm.mes += c.total || 0; cm.mesAsesores += c.monto || 0; }
     if (!c.pagada) { cm.porPagar += c.monto || 0; }
   });
-  var inv = inventario_(false), vistas = vistas_(30);
+  var inv = inventario_(false), vistas = vistas_(30), bus = busquedas_();
   if (u.rol !== "Dirección") {
     inv = { casas: inv.casas.map(function (c) { var o = JSON.parse(JSON.stringify(c)); o.pct = null; o.fijo = null; o.comision = null; return o; }), actualizado: inv.actualizado, error: inv.error };
   }
   return {
     ok: true, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol, puesto: u.puesto, foto: fotos[u.correo] || "" }, equipo: eq, hoy: hoyIso,
-    listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS },
+    listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS, busqueda: ESTADOS_BUS },
     prospectos: vis,
     metricas: { semanas: semanas, porEtapa: porEtapa, porEstado: porEstado, pedidas: pedidas, proximas: proximas, total: todos.length,
       sinAsesor: todos.filter(function (it) { return !it.asesor && !it.asesor2 && it.etapa !== "Perdido" && it.etapa !== "Cerrado"; }).length,
-      cerrados: cerr, cerradosMes: cerrMes, vistas: vistas, comisiones: u.rol === "Empleado" ? null : cm },
+      cerrados: cerr, cerradosMes: cerrMes, vistas: vistas, comisiones: u.rol === "Empleado" ? null : cm,
+      busquedas: bus.filter(abiertaBus_).length },
     inventario: inv,
     comisiones: com,
     miembros: u.rol === "Dirección" ? miembros_().map(function (x) { x.foto = fotos[x.correo] || ""; return x; }) : null,
     procesos: procesos.filter(function (c) { return puedeVer_(u, c); }),
+    busquedas: bus.filter(function (b) { return puedeVer_(u, b); }),
     clientes: u.rol === "Asesor" ? null : clientesLista_()
   };
 }

@@ -88,6 +88,8 @@ h2 { font-size: 18px; margin: 0 0 12px; font-stretch: 104%; }
 .tag.warn { background: #fdf0db; color: #7a4600; }
 .tag.bad { background: #fbe4e2; color: #8f1d17; }
 .tag.or { background: #ffe9dc; color: #9a3c00; }
+.tag.bus { background: #e8ecfb; color: #2a3a8c; }
+.folio { font-variant-numeric: tabular-nums; color: var(--mut); font-weight: 600; margin-right: 2px; }
 .dia { font-weight: 700; margin: 18px 0 8px; font-size: 15px; text-transform: capitalize; }
 .hora { font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; min-width: 72px; }
 .login { max-width: 420px; margin: 40px auto; }
@@ -155,6 +157,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <section id="v-resumen"></section>
     <section id="v-agenda" hidden></section>
     <section id="v-prospectos" hidden></section>
+    <section id="v-busquedas" hidden></section>
     <section id="v-clientes" hidden></section>
     <section id="v-inventario" hidden></section>
     <section id="v-comisiones" hidden></section>
@@ -174,7 +177,7 @@ var GOOGLE_CLIENT_ID = "";
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var S = { s: null, d: null, cat: {}, tab: "resumen", filtro: {} };
-  var TABS = [["resumen", "Resumen"], ["agenda", "Agenda"], ["prospectos", "Prospectos"], ["clientes", "Clientes"], ["inventario", "Inventario"], ["comisiones", "Comisiones"], ["equipo", "Equipo"]];
+  var TABS = [["resumen", "Resumen"], ["agenda", "Agenda"], ["prospectos", "Prospectos"], ["busquedas", "Búsquedas"], ["clientes", "Clientes"], ["inventario", "Inventario"], ["comisiones", "Comisiones"], ["equipo", "Equipo"]];
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
   var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
@@ -305,7 +308,7 @@ var GOOGLE_CLIENT_ID = "";
     try { history.replaceState(null, "", "#" + t); } catch (e) {}
     Array.prototype.forEach.call($("tabsin").getElementsByTagName("button"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-t") === t); });
     TABS.forEach(function (x) { $("v-" + x[0]).hidden = x[0] !== t; });
-    ({ resumen: vResumen, agenda: vAgenda, prospectos: vProspectos, clientes: vClientes, inventario: vInventario, comisiones: vComisiones, equipo: vEquipo })[t]();
+    ({ resumen: vResumen, agenda: vAgenda, prospectos: vProspectos, busquedas: vBusquedas, clientes: vClientes, inventario: vInventario, comisiones: vComisiones, equipo: vEquipo })[t]();
     if (!sinScroll) { window.scrollTo(0, 0); }
   }
 
@@ -326,6 +329,7 @@ var GOOGLE_CLIENT_ID = "";
     h += '<div class="stats">' +
       stat(m.proximas, "Citas en los próximos 7 días") +
       stat(m.sinAsesor, "Prospectos sin asesor", m.total + " prospectos en total") +
+      stat(m.busquedas || 0, "Búsquedas abiertas", "clientes que aún no encuentran casa") +
       stat(m.cerradosMes, "Clientes cerrados este mes", m.cerrados + " en total") +
       stat(m.vistas.fichas, "Fichas vistas en 30 días", m.vistas.tours + " recorridos 3D abiertos") +
       stat(tours ? tours + " de " + disp : "—", "Casas con recorrido 3D", "casas disponibles en el sitio");
@@ -439,7 +443,9 @@ var GOOGLE_CLIENT_ID = "";
     var det = [["Teléfono", p.tel], ["Correo", p.correo], ["Busca", p.busca], ["Casa de interés", p.casa], ["Presupuesto", p.pres], ["Recámaras", p.rec], ["Para cuándo", p.cuando],
       ["Forma de pago", p.pago], ["Zona", p.zona], ["Origen", p.origen], ["Visita que pidió", p.visita], ["Registro", p.registro ? fechaCorta(p.registro) : ""], ["Actualizado", p.actPor ? p.actPor + " · " + p.act : ""]]
       .filter(function (x) { return x[1]; }).map(function (x) { return "<div>" + x[0] + ": <b>" + esc(x[1]) + "</b></div>"; }).join("");
-    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + esc(p.nombre) + '</h2><div class="kv">' + det + '</div><div class="acc">' + contacto(p) + '</div><div class="frm">' +
+    var tk = ticketDe(p);
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + esc(p.nombre) + '</h2><div class="kv">' + det + '</div><div class="acc">' + contacto(p) +
+      '<button class="btn sec sm" id="eBus">' + (tk ? "Ver búsqueda " + esc(tk.folio) : "No le queda ninguna casa: abrir búsqueda") + '</button></div><div class="frm">' +
       "<label>Asesor</label>" + aseSel +
       '<div class="row"><div><label for="eEt">Etapa</label><select id="eEt">' + opts(d.listas.etapas, p.etapa) + '</select></div><div><label for="eEs">Estado de la cita</label><select id="eEs">' + opts(d.listas.estados, p.estado, "Sin cita") + "</select></div></div>" +
       '<label for="eCi">Fecha y hora de la cita</label><input type="datetime-local" id="eCi" value="' + esc(p.cita || "") + '">' +
@@ -448,6 +454,7 @@ var GOOGLE_CLIENT_ID = "";
       '</div><div class="acc"><button class="btn" id="eG">Guardar</button><button class="btn sec" id="eC">Cancelar</button></div>';
     var dlg = $("dlg");
     $("dX").onclick = $("eC").onclick = function () { dlg.close(); };
+    $("eBus").onclick = function () { dlg.close(); busquedaDlg(tk || desdeProspecto(p)); };
     if ($("eTomar")) { $("eTomar").onclick = function () { dlg.close(); guardar(k, { asesor: yo.correo }); }; }
     if ($("eSoltar")) { $("eSoltar").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor: "" }); }; }
     if ($("eSalir2")) { $("eSalir2").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor2: "" }); }; }
@@ -639,7 +646,9 @@ var GOOGLE_CLIENT_ID = "";
     if (!lista.length) { h += '<div class="card vacio">No hay prospectos con este filtro.</div>'; }
     h += '<div class="lista">' + lista.map(function (p) {
       var et2 = { "Cerrado": "ok", "Perdido": "bad", "Negociando": "or", "Apartado": "or" }[p.etapa] || "";
+      var tk = ticketDe(p);
       return '<div class="it"><div class="r1"><span class="nm">' + esc(p.nombre) + '</span><span class="tag ' + et2 + '">' + esc(p.etapa) + "</span>" + tagAsesores(p, "or") +
+        (tk ? '<span class="tag bus" title="Ticket de búsqueda de casa">Búsqueda ' + esc(tk.folio) + "</span>" : "") +
         '<span class="mt">' + esc(p.origen) + " · " + fechaCorta(p.registro) + "</span></div>" +
         '<div class="mt">' + esc([p.busca, p.casa, p.pres && "Presupuesto " + p.pres, p.pago].filter(Boolean).join(" · ")) + "</div>" +
         (p.proximo ? '<div class="mt">Próximo paso: <b style="color:var(--ink)">' + esc(p.proximo) + "</b>" + (p.proximoFecha ? " · " + fechaCorta(p.proximoFecha) : "") + "</div>" : "") +
@@ -652,6 +661,128 @@ var GOOGLE_CLIENT_ID = "";
     $("pN").onclick = function () { nuevoDlg(false); };
     botones($("v-prospectos"));
     Array.prototype.forEach.call($("v-prospectos").querySelectorAll("[data-t]"), function (b) { b.onclick = function () { guardar(b.getAttribute("data-t"), { asesor: S.d.yo.correo }); }; });
+  }
+
+  /* ---------- búsquedas (tickets) ---------- */
+  function abiertaBus(b) { return b.estado !== "Encontró casa" && b.estado !== "Cerrado sin casa"; }
+  function ticketDe(p) {
+    var t = (S.d.busquedas || []).filter(function (b) { return b.prospecto && b.prospecto === p.clave; });
+    return t.filter(abiertaBus)[0] || t[0] || null;
+  }
+  function numTxt(x) { var m = String(x || "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k|mil|m|mdp|millon|millón|millones)?/i); if (!m) { return ""; } var n = +m[1], u = (m[2] || "").toLowerCase(); if (u === "k" || u === "mil") { n *= 1000; } else if (u) { n *= 1000000; } return n; }
+  function desdeProspecto(p) {
+    var pago = String(p.pago || "");
+    return { nuevo: true, prospecto: p.clave, nombre: p.nombre, tel: String(p.tel || "").replace(/\D/g, "").slice(-10), correo: p.correo || "", op: /rent/i.test(p.busca || "") ? "Renta" : "Compra",
+      zona: p.zona || "", pres: numTxt(p.pres), rec: numTxt(p.rec), credito: /contado/i.test(pago) ? "Contado" : pago, busca: "", asesor: p.asesor || (rol() === "Asesor" ? S.d.yo.correo : ""),
+      estado: "Abierto", enviadas: "", notas: "" };
+  }
+  function sinAcento(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  /** Casas del inventario que hoy le quedan a la búsqueda (misma operación, disponible, precio, recámaras y zona). */
+  function casasPara(b) {
+    var zonas = sinAcento(b.zona).split(/[,;\/]| o | y /).map(function (z) { return z.replace(/^\s+|\s+$/g, ""); }).filter(function (z) { return z.length > 2; });
+    return ((S.d.inventario || {}).casas || []).filter(function (c) {
+      if (!/dispon/i.test(c.estatus || "")) { return false; }
+      if ((b.op === "Renta") !== /renta/i.test(c.op || "")) { return false; }
+      if (b.pres && c.precio && c.precio > b.pres * 1.05) { return false; }
+      if (b.rec && parseInt(c.rec, 10) && parseInt(c.rec, 10) < b.rec) { return false; }
+      if (zonas.length) { var cz = sinAcento(c.zona + " " + c.casa); if (!zonas.some(function (z) { return cz.indexOf(z) >= 0; })) { return false; } }
+      return true;
+    });
+  }
+  function diasDesde(iso) { if (!iso) { return 0; } return Math.max(0, Math.floor((new Date(ahoraIso().slice(0, 10) + "T12:00:00") - new Date(iso.slice(0, 10) + "T12:00:00")) / 864e5)); }
+  function tagBus(e) { var c = { "Encontró casa": "ok", "Cerrado sin casa": "bad", "Opciones enviadas": "or", "Buscando": "warn" }[e] || ""; return '<span class="tag ' + c + '">' + esc(e) + "</span>"; }
+  function vBusquedas() {
+    var d = S.d, q = (S.filtro.bq || "").toLowerCase(), es = S.filtro.be || "abiertas", as = S.filtro.ba || "", h = "";
+    var todas = d.busquedas || [];
+    var lista = todas.filter(function (b) {
+      if (es === "abiertas" && !abiertaBus(b)) { return false; }
+      if (es !== "abiertas" && es !== "todas" && b.estado !== es) { return false; }
+      if (as === "_libre" && b.asesor) { return false; }
+      if (as && as !== "_libre" && b.asesor !== as) { return false; }
+      if (q && (b.folio + " " + b.nombre + " " + b.tel + " " + b.zona + " " + b.busca + " " + b.notas).toLowerCase().indexOf(q) < 0) { return false; }
+      return true;
+    });
+    h += "<h1>Búsquedas</h1><p class=\"sub\">Clientes a los que hoy no les queda ninguna casa. Cada uno es un ticket con folio que sigue abierto hasta que encuentre casa.</p>";
+    h += '<div class="bar"><input type="search" id="bQ" placeholder="Buscar folio, nombre, zona o teléfono" value="' + esc(S.filtro.bq || "") + '">' +
+      '<select id="bE" aria-label="Estado">' + opts([["abiertas", "Abiertas"], ["todas", "Todas"]].concat((d.listas.busqueda || []).map(function (e) { return [e, e]; })), es) + "</select>" +
+      '<select id="bA" aria-label="Asesor">' + opts([["", "Todos los asesores"], ["_libre", "Sin asesor"]].concat(d.equipo.map(function (e) { return [e.correo, e.nombre]; })), as) + "</select>" +
+      '<button class="btn sm" id="bN">Nueva búsqueda</button></div>';
+    if (!lista.length) { h += '<div class="card vacio">' + (todas.length ? "No hay búsquedas con este filtro." : "Aún no hay búsquedas. Cuando a un cliente no le quede ninguna casa, ábrele una aquí o desde su prospecto.") + "</div>"; }
+    h += '<div class="lista">' + lista.map(function (b, i) {
+      var cs = abiertaBus(b) ? casasPara(b) : [], dd = diasDesde(b.fecha);
+      var quiere = [b.op === "Renta" ? "Renta" : "Compra", b.zona, b.pres ? "hasta " + money(b.pres) + (b.op === "Renta" ? " al mes" : "") : "", b.rec ? b.rec + "+ rec." : "", b.credito].filter(Boolean).join(" · ");
+      return '<div class="it"><div class="r1"><span class="nm"><span class="folio">' + esc(b.folio) + "</span> " + esc(b.nombre) + "</span>" + tagBus(b.estado) +
+        (b.asesor ? '<span class="tag">' + esc(nombreDe(b.asesor)) + "</span>" : '<span class="tag or">Sin asesor</span>') +
+        '<span class="mt">' + (dd === 0 ? "Abierta hoy" : dd === 1 ? "Abierta hace 1 día" : "Abierta hace " + dd + " días") + "</span></div>" +
+        '<div class="mt">' + esc(quiere) + "</div>" + (b.busca ? '<div class="mt">' + esc(b.busca) + "</div>" : "") +
+        (b.enviadas ? '<div class="mt">Casas enviadas: <b style="color:var(--ink)">' + esc(b.enviadas) + "</b></div>" : "") +
+        (abiertaBus(b) ? '<div class="mt">' + (cs.length ? '<a href="#" data-bc="' + i + '"><b style="color:var(--ok, #1a7f4b)">' + (cs.length === 1 ? "Ya le queda 1 casa del inventario" : "Ya le quedan " + cs.length + " casas del inventario") + "</b></a>" : "Todavía no le queda ninguna casa del inventario.") + "</div>" : "") +
+        '<div class="acc">' + contacto(b) + '<button class="btn sec sm" data-be="' + i + '">Abrir</button></div></div>';
+    }).join("") + "</div>";
+    $("v-busquedas").innerHTML = h;
+    var qq = $("bQ"); qq.oninput = function () { S.filtro.bq = qq.value; clearTimeout(qq.t); qq.t = setTimeout(function () { vBusquedas(); var n = $("bQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+    $("bE").onchange = function () { S.filtro.be = this.value; vBusquedas(); };
+    $("bA").onchange = function () { S.filtro.ba = this.value; vBusquedas(); };
+    $("bN").onclick = function () { busquedaDlg(null); };
+    Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-be]"), function (b) { b.onclick = function () { busquedaDlg(lista[+b.getAttribute("data-be")]); }; });
+    Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bc]"), function (b) { b.onclick = function (e) { e.preventDefault(); casasDlg(lista[+b.getAttribute("data-bc")]); }; });
+  }
+  function casasDlg(b) {
+    var cs = casasPara(b), dlg = $("dlg");
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Casas para ' + esc(b.nombre) + '</h2><p class="sub">Disponibles hoy en el inventario con lo que pide (' + esc(b.folio) + ').</p><div class="lista">' + cs.map(function (c, i) {
+      var cat = S.cat[c.code];
+      return '<div class="it"><div class="r1"><span class="nm">' + esc(c.code) + " " + esc(c.casa) + '</span><span class="mt">' + money(c.precio) + (/renta/i.test(c.op) ? " al mes" : "") + "</span></div>" +
+        '<div class="mt">' + esc([c.zona, c.rec && c.rec + " rec.", c.banos && c.banos + " baños"].filter(Boolean).join(" · ")) + '</div><div class="acc">' +
+        (cat && cat.status === "Disponible" ? '<a class="btn sec sm" target="_blank" href="../casa/' + esc(c.code) + '/">Ficha web</a>' : "") +
+        (c.ficha ? '<button class="btn sec sm" data-cf="' + i + '">Copiar ficha</button>' : "") + "</div></div>";
+    }).join("") + '</div><div class="acc"><button class="btn sec" id="cC">Cerrar</button></div>';
+    $("dX").onclick = $("cC").onclick = function () { dlg.close(); };
+    Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-cf]"), function (x) { x.onclick = function () { copiar(cs[+x.getAttribute("data-cf")].ficha); }; });
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+  }
+  function busquedaDlg(b) {
+    var d = S.d, yo = d.yo, nuevo = !b || b.nuevo, dlg = $("dlg");
+    b = b || { nombre: "", tel: "", correo: "", op: "Compra", zona: "", pres: "", rec: "", credito: "", busca: "", asesor: rol() === "Asesor" ? yo.correo : "", estado: "Abierto", enviadas: "", notas: "", prospecto: "" };
+    var ajeno = rol() === "Asesor" && b.asesor && b.asesor !== yo.correo;
+    var aseSel = rol() === "Asesor" ?
+      (nuevo ? "" : !b.asesor ? '<p class="kv"><a href="#" id="kbTomar">Tomar esta búsqueda</a></p>' : '<p class="kv">La lleva ' + (b.asesor === yo.correo ? "tú" : esc(nombreDe(b.asesor))) + ".</p>") :
+      '<label for="kbA">La atiende</label><select id="kbA">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), b.asesor, "Sin asesor") + "</select>";
+    var cs = !nuevo && abiertaBus(b) ? casasPara(b) : [];
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (nuevo ? "Nueva búsqueda" : esc(b.folio) + " · " + esc(b.nombre)) + "</h2>" +
+      (!nuevo ? '<p class="sub">Abierta el ' + fechaCorta(b.fecha) + (b.actPor ? " · última vez la movió " + esc(b.actPor) : "") + (cs.length ? ' · <a href="#" id="kbCasas">le quedan ' + cs.length + " casas</a>" : "") + "</p>" : "") +
+      (ajeno ? '<p class="nota">Esta búsqueda la lleva otro asesor; solo puedes verla.</p>' : "") +
+      '<div class="frm"><label for="kbN">Cliente</label><input id="kbN" autocomplete="off" value="' + esc(b.nombre) + '">' +
+      '<div class="row"><div><label for="kbT">Teléfono (10 dígitos)</label><input id="kbT" inputmode="tel" value="' + esc(b.tel) + '"></div><div><label for="kbC">Correo (opcional)</label><input id="kbC" type="email" value="' + esc(b.correo) + '"></div></div>' +
+      '<div class="row"><div><label for="kbO">Busca</label><select id="kbO">' + opts([["Compra", "Comprar"], ["Renta", "Rentar"]], b.op) + '</select></div><div><label for="kbZ">Zonas</label><input id="kbZ" value="' + esc(b.zona) + '" placeholder="Juriquilla, Zibatá"></div></div>' +
+      '<div class="row"><div><label for="kbP">Presupuesto máximo</label><input id="kbP" inputmode="numeric" value="' + esc(b.pres === "" || b.pres === null ? "" : b.pres) + '" placeholder="3500000"></div><div><label for="kbR">Recámaras mínimas</label><input id="kbR" inputmode="numeric" value="' + esc(b.rec === "" || b.rec === null ? "" : b.rec) + '"></div></div>' +
+      '<label for="kbCr">Crédito o forma de pago</label><input id="kbCr" list="kbCrL" value="' + esc(b.credito) + '" placeholder="Infonavit, bancario, contado…"><datalist id="kbCrL">' + ["Contado", "Crédito bancario", "Infonavit", "Fovissste", "Cofinavit", "Aún no sabe"].map(function (x) { return '<option value="' + x + '">'; }).join("") + "</datalist>" +
+      '<label for="kbB">Qué más busca</label><textarea id="kbB" placeholder="Jardín, planta baja, cerca de su trabajo, acepta mascotas…">' + esc(b.busca) + "</textarea>" +
+      aseSel +
+      (nuevo ? "" : '<label for="kbE">Estado</label><select id="kbE">' + opts(d.listas.busqueda || [], b.estado) + "</select>" +
+        '<label for="kbEn">Casas que ya le mandaste</label><input id="kbEn" value="' + esc(b.enviadas) + '" placeholder="GR-012, GR-030">') +
+      '<label for="kbNo">Notas de seguimiento</label><textarea id="kbNo">' + esc(b.notas) + "</textarea>" +
+      '</div><div class="acc">' + (ajeno ? "" : '<button class="btn" id="kbG">' + (nuevo ? "Abrir búsqueda" : "Guardar") + "</button>") + '<button class="btn sec" id="kbX">Cancelar</button></div>';
+    $("dX").onclick = $("kbX").onclick = function () { dlg.close(); };
+    if ($("kbCasas")) { $("kbCasas").onclick = function (e) { e.preventDefault(); casasDlg(b); }; }
+    function mandar(c, msg) {
+      api(conS({ accion: "busqueda", campos: c }), function (r) { if (!revisar(r)) { return; } dlg.close(); toast(msg.replace("{f}", r.folio)); cargar(function () { if (S.tab !== "busquedas" && nuevo) { ir("busquedas"); } }); });
+    }
+    function campos() {
+      return { folio: nuevo ? "" : b.folio, prospecto: b.prospecto || "", nombre: $("kbN").value, tel: $("kbT").value, correo: $("kbC").value, op: $("kbO").value, zona: $("kbZ").value,
+        pres: numTxt($("kbP").value), rec: numTxt($("kbR").value), credito: $("kbCr").value, busca: $("kbB").value,
+        asesor: $("kbA") ? $("kbA").value : (b.asesor || (rol() === "Asesor" && nuevo ? yo.correo : "")), estado: $("kbE") ? $("kbE").value : b.estado,
+        enviadas: $("kbEn") ? $("kbEn").value : b.enviadas, notas: $("kbNo").value };
+    }
+    if ($("kbTomar")) { $("kbTomar").onclick = function (e) { e.preventDefault(); var c = campos(); c.asesor = yo.correo; mandar(c, "Ahora llevas la búsqueda {f}."); }; }
+    if ($("kbG")) {
+      $("kbG").onclick = function () {
+        var c = campos();
+        if (c.nombre.replace(/\s/g, "").length < 2) { toast("Escribe el nombre del cliente."); return; }
+        if (c.tel.replace(/\D/g, "").length < 10) { toast("Escribe el teléfono a 10 dígitos."); return; }
+        mandar(c, nuevo ? "Búsqueda {f} abierta." : "Guardado.");
+      };
+    }
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
 
   /* ---------- inventario ---------- */
