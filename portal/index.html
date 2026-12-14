@@ -658,10 +658,20 @@ var GOOGLE_CLIENT_ID = "";
   }
 
   /* ---------- comisiones ---------- */
+  function nombresCierre(c) {
+    var l = c.asesores || [];
+    if (!l.length) { return "—"; }
+    if (l.length === 1) { return esc(nombreDe(l[0].correo) || "—"); }
+    return l.map(function (x) { return esc(nombreDe(x.correo)) + '<div class="mt">' + pct(x.parte) + (x.monto !== null ? " · " + money(x.monto) : "") + "</div>"; }).join("");
+  }
   function vComisiones() {
     var d = S.d, di = d.yo.rol === "Dirección", m = d.metricas.comisiones || {}, h = "", porAse = {};
     h += "<h1>Comisiones</h1><p class=\"sub\">" + (di ? "Cierres del equipo y lo que se le debe a cada asesor." : "Tus cierres y lo que tienes por cobrar.") + "</p>";
-    d.comisiones.forEach(function (c) { if (!c.pagada && c.monto) { porAse[c.asesor] = (porAse[c.asesor] || 0) + c.monto; } });
+    d.comisiones.forEach(function (c) {
+      if (c.pagada || !c.monto) { return; }
+      var l = di && c.asesores && c.asesores.length ? c.asesores : [{ correo: c.asesor, monto: c.monto }];
+      l.forEach(function (x) { if (x.monto) { porAse[x.correo] = (porAse[x.correo] || 0) + x.monto; } });
+    });
     h += '<div class="stats">' + (di ? stat(money(m.mes), "Comisión de GR GROUP este mes") : "") + stat(money(m.mesAsesores), di ? "De asesores este mes" : "Tuyas este mes") + stat(money(m.porPagar), di ? "Por pagar a asesores" : "Por cobrar") + "</div>";
     if (di) {
       var pa = Object.keys(porAse).map(function (a) { return [nombreDe(a) || "Sin asesor", Math.round(porAse[a])]; });
@@ -672,8 +682,9 @@ var GOOGLE_CLIENT_ID = "";
     else {
       h += '<div class="tw"><table><thead><tr><th>Fecha</th><th>Casa y cliente</th>' + (di ? "<th>Asesor</th><th class=\"n\">Comisión GR</th>" : "") + '<th class="n">Al asesor</th><th>Pagada</th>' + (di ? "<th></th>" : "") + '</tr></thead><tbody>' + d.comisiones.map(function (c) {
         return '<tr><td data-l="Fecha">' + fechaCorta(c.fecha) + '</td><td data-l="Casa"><b>' + esc(c.code) + "</b> " + esc(c.casa) + '<div class="mt">' + esc(c.cliente) + (c.op ? " · " + esc(c.op) : "") + (c.precio ? " · " + money(c.precio) : "") + "</div></td>" +
-          (di ? '<td data-l="Asesor">' + esc(nombreDe(c.asesor) || "—") + '</td><td class="n" data-l="Comisión GR">' + money(c.total) + "</td>" : "") +
-          '<td class="n" data-l="Al asesor">' + money(c.monto) + (c.pct ? '<div class="mt">' + pct(c.pct) + "</div>" : "") + "</td>" +
+          (di ? '<td data-l="Asesor">' + nombresCierre(c) + '</td><td class="n" data-l="Comisión GR">' + money(c.total) + "</td>" : "") +
+          '<td class="n" data-l="Al asesor">' + money(c.monto) + (di ? (c.pct ? '<div class="mt">' + pct(c.pct) + "</div>" : "") :
+            (c.miParte !== null && c.miParte !== undefined && c.miParte < 0.999 ? '<div class="mt">tu parte, ' + pct(c.miParte) + "</div>" : (c.pct ? '<div class="mt">' + pct(c.pct) + "</div>" : ""))) + "</td>" +
           '<td data-l="Pagada">' + (di ? '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-pg="' + c.fila + '"' + (c.pagada ? " checked" : "") + "> " + (c.pagada ? "Sí" + (c.fechaPago ? ", " + fechaCorta(c.fechaPago) : "") : "No") + "</label>" :
             (c.pagada ? '<span class="tag ok">Pagada</span>' : '<span class="tag warn">Pendiente</span>')) + "</td>" +
           (di ? '<td><button class="btn sec sm" data-bc="' + c.fila + '" aria-label="Eliminar el cierre de ' + esc(c.code) + " con " + esc(c.cliente) + '">Eliminar</button></td>' : "") + "</tr>";
@@ -691,7 +702,7 @@ var GOOGLE_CLIENT_ID = "";
     if (!c) { return; }
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>¿Eliminar este cierre?</h2>' +
       '<div class="kv"><div>Casa: <b>' + esc(c.code) + " " + esc(c.casa) + "</b></div><div>Cliente: <b>" + esc(c.cliente || "—") + "</b></div><div>Fecha: <b>" + fechaCorta(c.fecha) + "</b></div>" +
-      "<div>Comisión GR: <b>" + money(c.total) + "</b> · al asesor <b>" + money(c.monto) + "</b></div><div>Pagada: <b>" + (c.pagada ? "Sí" : "No") + "</b></div></div>" +
+      "<div>Comisión GR: <b>" + money(c.total) + "</b> · al asesor <b>" + money(c.monto) + "</b></div><div>Asesor: <b>" + (c.asesores || []).map(function (x) { return esc(nombreDe(x.correo)); }).join(" y ") + "</b></div><div>Pagada: <b>" + (c.pagada ? "Sí" : "No") + "</b></div></div>" +
       '<p class="nota">Se borra la fila de la pestaña Comisiones de la hoja. No se puede deshacer desde el portal.</p>' +
       '<div class="acc"><button class="btn" id="bcG">Eliminar</button><button class="btn sec" id="bcX">Cancelar</button></div>';
     var dlg = $("dlg");
@@ -710,19 +721,44 @@ var GOOGLE_CLIENT_ID = "";
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Registrar cierre</h2><div class="frm">' +
       '<div class="row"><div><label for="kF">Fecha de cierre</label><input type="date" id="kF" value="' + d.hoy + '"></div><div><label for="kO">Operación</label><select id="kO">' + opts(["Venta", "Renta"], "Venta") + "</select></div></div>" +
       '<label for="kK">Casa</label><select id="kK">' + opts((d.inventario.casas || []).map(function (c) { return [c.code, c.code + " · " + c.casa]; }), "", "Elige la casa") + "</select>" +
-      '<label for="kC">Cliente</label><input id="kC"><label for="kA">Asesor</label><select id="kA">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), "", "Sin asesor") + "</select>" +
+      '<label for="kC">Cliente</label><input id="kC"><label>Asesor</label><div id="kAs"></div><button type="button" class="btn sec sm" id="kAm" style="margin-top:6px">Agregar otro asesor</button>' +
       '<div class="row"><div><label for="kP">Precio de cierre</label><input id="kP" inputmode="decimal"></div><div><label for="kT">Comisión total de GR GROUP</label><input id="kT" inputmode="decimal"></div></div>' +
-      '<label for="kPc">% de esa comisión para el asesor</label><input id="kPc" inputmode="decimal" placeholder="Vacío = el % del asesor en la pestaña Equipo">' +
+      '<label for="kPc">% de esa comisión para el asesor (o para los asesores juntos)</label><input id="kPc" inputmode="decimal" placeholder="Vacío = el % del primer asesor en la pestaña Equipo">' +
       '<label for="kN">Notas</label><textarea id="kN"></textarea></div><div class="acc"><button class="btn" id="kG">Guardar</button><button class="btn sec" id="kX">Cancelar</button></div>';
     var dlg = $("dlg");
     $("kK").onchange = function () {
       var c = (d.inventario.casas || []).filter(function (x) { return x.code === $("kK").value; })[0];
       if (c) { if (!$("kP").value && c.precio) { $("kP").value = c.precio; } if (!$("kT").value && c.comision) { $("kT").value = Math.round(c.comision); } if (/renta/i.test(c.op)) { $("kO").value = "Renta"; } }
     };
+    // Asesores del cierre: uno o varios, cada uno con su parte de lo que le toca a los asesores.
+    var ases = [{ correo: "", parte: "" }];
+    function leerAses() { ases.forEach(function (a, i) { if ($("kA" + i)) { a.correo = $("kA" + i).value; a.parte = $("kAp" + i) ? $("kAp" + i).value : ""; } }); }
+    function partesIguales() { var n = ases.length, b = Math.floor(10000 / n) / 100; ases.forEach(function (a, i) { a.parte = String(i === n - 1 ? Math.round((100 - b * (n - 1)) * 100) / 100 : b); }); }
+    function pintarAses() {
+      var varios = ases.length > 1;
+      $("kAs").innerHTML = ases.map(function (a, i) {
+        return '<div class="row" style="align-items:end;margin-bottom:6px"><div><select id="kA' + i + '" aria-label="Asesor ' + (i + 1) + '">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), a.correo, varios ? "Elige al asesor" : "Sin asesor") + "</select></div>" +
+          (varios ? '<div style="display:flex;gap:6px;align-items:center"><input id="kAp' + i + '" inputmode="decimal" value="' + esc(a.parte) + '" aria-label="Parte del asesor ' + (i + 1) + ' en %" style="max-width:90px"><span>%</span><button type="button" class="btn sec sm" data-qa="' + i + '" aria-label="Quitar asesor ' + (i + 1) + '">Quitar</button></div>' : "<div></div>") + "</div>";
+      }).join("") + (varios ? '<p class="nota" style="margin:2px 0 0">La parte de cada uno es sobre lo que les toca a los asesores. Deben sumar 100%.</p>' : "");
+      $("kAm").style.display = ases.length >= 4 ? "none" : "";
+      Array.prototype.forEach.call($("kAs").querySelectorAll("[data-qa]"), function (b) {
+        b.onclick = function () { leerAses(); ases.splice(+b.getAttribute("data-qa"), 1); partesIguales(); pintarAses(); };
+      });
+    }
+    $("kAm").onclick = function () { leerAses(); ases.push({ correo: "", parte: "" }); partesIguales(); pintarAses(); };
+    pintarAses();
     $("dX").onclick = $("kX").onclick = function () { dlg.close(); };
     $("kG").onclick = function () {
       var c = (d.inventario.casas || []).filter(function (x) { return x.code === $("kK").value; })[0];
-      var o = { fecha: $("kF").value, op: $("kO").value, code: $("kK").value, casa: c ? c.casa : "", cliente: $("kC").value, asesor: $("kA").value, precio: $("kP").value, total: $("kT").value, pct: $("kPc").value, notas: $("kN").value };
+      leerAses();
+      var lista = ases.filter(function (a) { return a.correo; });
+      if (ases.length > 1) {
+        if (lista.length < ases.length) { toast("Elige a cada asesor o quita el renglón vacío."); return; }
+        var suma = 0; lista.forEach(function (a) { suma += parseFloat(String(a.parte).replace(",", ".")) || 0; });
+        if (Math.abs(suma - 100) > 0.5) { toast("Las partes de los asesores deben sumar 100%. Ahora suman " + Math.round(suma * 100) / 100 + "%."); return; }
+      }
+      var o = { fecha: $("kF").value, op: $("kO").value, code: $("kK").value, casa: c ? c.casa : "", cliente: $("kC").value, precio: $("kP").value, total: $("kT").value, pct: $("kPc").value, notas: $("kN").value,
+        asesor: lista.length ? lista[0].correo : "", asesores: lista.map(function (a) { return { correo: a.correo, parte: ases.length > 1 ? a.parte : 100 }; }) };
       var bG = $("kG"); if (bG.disabled) { return; }
       bG.disabled = true; bG.textContent = "Guardando…";
       var listo = function () { bG.disabled = false; bG.textContent = "Guardar"; };

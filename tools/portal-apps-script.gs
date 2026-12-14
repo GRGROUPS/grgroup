@@ -50,7 +50,9 @@ ENC[T_SEG] = ["Clave", "Fecha de registro", "Nombre", "Teléfono", "Correo", "Bu
   "Asesor", "Fecha y hora de la cita", "Estado de la cita", "Etapa", "Notas de la visita", "Próximo paso",
   "Fecha del próximo paso", "Actualizado por", "Actualizado"];
 ENC[T_COM] = ["Fecha de cierre", "Código GR", "Casa", "Cliente", "Operación", "Asesor (correo)", "Precio de cierre",
-  "Comisión total GR GROUP", "% para el asesor", "Comisión del asesor", "Pagada", "Fecha de pago", "Notas"];
+  "Comisión total GR GROUP", "% para el asesor", "Comisión del asesor", "Pagada", "Fecha de pago", "Notas", "Reparto entre asesores"];
+// Un cierre puede ser de varios asesores: "Asesor (correo)" lleva los correos separados por coma
+// y "Reparto entre asesores" la parte de cada uno ("50% / 50%"). Vacío = un solo asesor con el 100%.
 ENC[T_VIS] = ["Fecha", "Código GR", "Fichas vistas", "Recorridos 3D abiertos"];
 ENC[T_CIT] = ["Clave", "Fecha y hora", "Tipo", "Cliente", "Teléfono", "Casa (código GR)", "Asesor", "Lugar", "Estado", "Notas", "Creada por", "Actualizado"];
 // Citas de proceso (las visitas siguen en Hoja 1 / Seguimiento).
@@ -420,10 +422,11 @@ function comisiones_() {
     if (pct !== null && pct > 1) { pct = pct / 100; }
     ase = num_(celda_(f, c.m, "Comisión del asesor"));
     if (ase === null && total !== null && pct !== null) { ase = Math.round(total * pct * 100) / 100; }
+    var lst = asesoresCierre_(celda_(f, c.m, "Asesor (correo)"), celda_(f, c.m, "Reparto entre asesores"), ase);
     out.push({
       fila: i + 1, fecha: iso_(fecha_(celda_(f, c.m, "Fecha de cierre"))).slice(0, 10), code: String(celda_(f, c.m, "Código GR")),
       casa: String(celda_(f, c.m, "Casa")), cliente: String(celda_(f, c.m, "Cliente")), op: String(celda_(f, c.m, "Operación")),
-      asesor: normCorreo_(celda_(f, c.m, "Asesor (correo)")), precio: num_(celda_(f, c.m, "Precio de cierre")), total: total, pct: pct, monto: ase,
+      asesor: lst.length ? lst[0].correo : "", asesores: lst, precio: num_(celda_(f, c.m, "Precio de cierre")), total: total, pct: pct, monto: ase,
       pagada: /^s[ií]/i.test(String(celda_(f, c.m, "Pagada"))), fechaPago: iso_(fecha_(celda_(f, c.m, "Fecha de pago"))).slice(0, 10),
       notas: String(celda_(f, c.m, "Notas"))
     });
@@ -432,24 +435,62 @@ function comisiones_() {
   return out;
 }
 
+/** Lista de asesores de un cierre con su parte (0 a 1) y su monto. Sirve para cierres viejos de un solo asesor. */
+function asesoresCierre_(correos, reparto, monto) {
+  var cs = String(correos || "").split(/[,;\s]+/).map(normCorreo_).filter(function (x) { return x; });
+  var ps = String(reparto || "").split("/").map(function (x) { return num_(x); });
+  var out = [], suma = 0, i;
+  for (i = 0; i < cs.length; i++) { var p = ps[i]; if (p === null || p === undefined || isNaN(p) || p < 0) { p = null; } out.push({ correo: cs[i], parte: p }); }
+  var sin = out.filter(function (x) { return x.parte === null; }).length;
+  out.forEach(function (x) { if (x.parte !== null) { suma += x.parte; } });
+  if (sin === out.length) { out.forEach(function (x) { x.parte = 1 / out.length; }); }
+  else { out.forEach(function (x) { x.parte = x.parte === null ? 0 : (suma > 0 ? x.parte / suma : 0); }); }
+  out.forEach(function (x) { x.monto = monto === null || monto === undefined ? null : Math.round(monto * x.parte * 100) / 100; });
+  return out;
+}
+
 function comision_(u, c) {
   if (u.rol !== "Dirección") { return { ok: false, error: "Solo Dirección registra cierres." }; }
-  var a = normCorreo_(c.asesor), total = num_(c.total), pct = num_(c.pct), precio = num_(c.precio);
+  var total = num_(c.total), pct = num_(c.pct), precio = num_(c.precio), lista = [], vistos = {}, i;
   if (!c.fecha || !/^\d{4}-\d{2}-\d{2}$/.test(c.fecha)) { return { ok: false, error: "Elige la fecha de cierre." }; }
-  if (a && !u.equipo[a]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; }
+  // Asesores: c.asesores = [{correo, parte}] (parte en %), o c.asesor para uno solo.
+  var entrada = Array.isArray(c.asesores) ? c.asesores : [{ correo: c.asesor, parte: 100 }];
+  for (i = 0; i < entrada.length && i < 4; i++) {
+    var ac = normCorreo_(entrada[i] && entrada[i].correo);
+    if (!ac) { continue; }
+    if (!u.equipo[ac]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; }
+    if (vistos[ac]) { return { ok: false, error: "Elegiste dos veces al mismo asesor." }; }
+    vistos[ac] = 1;
+    var pp = num_(entrada[i].parte);
+    lista.push({ correo: ac, parte: pp === null || pp < 0 ? null : pp });
+  }
+  if (lista.length > 1) {
+    var sinP = lista.filter(function (x) { return x.parte === null; }).length, sumaP = 0;
+    if (sinP === lista.length) { lista.forEach(function (x) { x.parte = 100 / lista.length; }); }
+    lista.forEach(function (x) { sumaP += x.parte || 0; });
+    if (Math.abs(sumaP - 100) > 0.5) { return { ok: false, error: "Las partes de los asesores deben sumar 100%." }; }
+  }
+  var a = lista.length ? lista[0].correo : "";
   if (pct === null && a && u.equipo[a].pct !== null) { pct = u.equipo[a].pct; }
   if (pct !== null && pct > 1) { pct = pct / 100; }
+  var correos = lista.map(function (x) { return x.correo; }).join(", ");
+  var reparto = lista.length > 1 ? lista.map(function (x) { return (Math.round((x.parte || 0) * 100) / 100) + "%"; }).join(" / ") : "";
   // Si el mismo cierre llega dos veces en menos de 2 minutos (doble clic), se guarda una sola vez.
-  var huella = "cm:" + shaHex_([c.fecha, String(c.code || ""), String(c.cliente || "").trim().toLowerCase(), a, total, precio, pct].join("|"));
+  var huella = "cm:" + shaHex_([c.fecha, String(c.code || ""), String(c.cliente || "").trim().toLowerCase(), correos, reparto, total, precio, pct].join("|"));
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var cache = CacheService.getScriptCache();
     if (cache.get(huella)) { return { ok: true, repetido: true }; }
-    var sh = hoja_(T_COM), m = mapa_(sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]), row = ENC[T_COM].map(function () { return ""; }), n = sh.getLastColumn();
+    var sh = hoja_(T_COM), m = mapa_(sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]), row, n;
+    if (lista.length > 1 && m["reparto entre asesores"] === undefined) {
+      sh.getRange(1, sh.getLastColumn() + 1).setValue("Reparto entre asesores").setFontWeight("bold");
+      m = mapa_(sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]);
+    }
+    n = sh.getLastColumn();
     row = []; for (var k = 0; k < n; k++) { row.push(""); }
     function pon(nm, val) { var i = m[nm.toLowerCase()]; if (i !== undefined) { row[i] = val; } }
     pon("Fecha de cierre", fecha_(c.fecha)); pon("Código GR", String(c.code || "").slice(0, 12)); pon("Casa", String(c.casa || "").slice(0, 160));
-    pon("Cliente", String(c.cliente || "").slice(0, 160)); pon("Operación", c.op === "Renta" ? "Renta" : "Venta"); pon("Asesor (correo)", a);
+    pon("Cliente", String(c.cliente || "").slice(0, 160)); pon("Operación", c.op === "Renta" ? "Renta" : "Venta"); pon("Asesor (correo)", correos); pon("Reparto entre asesores", reparto);
     pon("Precio de cierre", precio === null ? "" : precio); pon("Comisión total GR GROUP", total === null ? "" : total);
     pon("% para el asesor", pct === null ? "" : pct);
     pon("Comisión del asesor", total !== null && pct !== null ? Math.round(total * pct * 100) / 100 : "");
@@ -866,7 +907,11 @@ function datos_(u) {
     var fc = fecha_(celda_(cli.v[i], cli.m, "Fecha de compra")) || fecha_(celda_(cli.v[i], cli.m, "Fecha de apartado"));
     if (fc && iso_(fc).slice(0, 7) === mesIso) { cerrMes++; }
   }
-  var com = u.rol === "Empleado" ? [] : comisiones_().filter(function (c) { return u.rol === "Dirección" || c.asesor === u.correo; });
+  var com = u.rol === "Empleado" ? [] : comisiones_().filter(function (c) { return u.rol === "Dirección" || c.asesores.some(function (x) { return x.correo === u.correo; }); });
+  if (u.rol !== "Dirección") {
+    // Cada asesor ve como suyo solo su parte del cierre.
+    com.forEach(function (c) { var mia = c.asesores.filter(function (x) { return x.correo === u.correo; })[0]; c.montoCierre = c.monto; c.monto = mia ? mia.monto : null; c.miParte = mia ? mia.parte : null; });
+  }
   var cm = { mes: 0, mesAsesores: 0, porPagar: 0 };
   com.forEach(function (c) {
     if (c.fecha.slice(0, 7) === mesIso) { cm.mes += c.total || 0; cm.mesAsesores += c.monto || 0; }
