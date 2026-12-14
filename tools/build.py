@@ -230,7 +230,7 @@ def page(h, todas, wa):
 <p>GR GROUP · Tu hogar ahora · Iñaki Guerra · <a href="tel:+524921121116">492 112 1116</a> · <a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a> · Con oficinas en Central Park, Querétaro · <a href="../../">Inicio</a></p></div></footer>
 <div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
 <script>window.GR_INV={json.dumps(dict(code=code, ms=25000, wa=wa_url(wa, f"Hola, estoy viendo la casa {code} – {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
-<script src="../../invita.js?v=2" defer></script>
+<script src="../../invita.js?v=3" defer></script>
 </body></html>
 """
 
@@ -328,7 +328,7 @@ def recorrido_page(h, wa):
 <script src="plan.js?v={VER}"></script>
 <script src="../tour.js?v={VER}"></script>
 <script>window.GR_INV={json.dumps(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Agenda tu visita por WhatsApp. Te contestamos al momento. Visitas todos los días desde las 12 pm.", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code} – {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
-<script src="../../invita.js?v=2" defer></script>
+<script src="../../invita.js?v=3" defer></script>
 </body>
 </html>
 """
