@@ -123,10 +123,10 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 <main id="main">
   <section class="login card" id="login" hidden>
     <h1>Portal del equipo</h1>
-    <p class="sub" id="lgSub">Entra con tu correo @grgroups.mx.</p>
+    <p class="sub" id="lgSub">Entra con tu correo @grgroups.mx o de Gmail.</p>
     <div id="lgPaso1">
       <label for="lgCorreo">Tu correo de GR GROUP</label>
-      <input id="lgCorreo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@grgroups.mx">
+      <input id="lgCorreo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@grgroups.mx o @gmail.com">
       <button class="btn" id="lgPedir">Mandarme un código</button>
     </div>
     <div id="lgPaso2" hidden>
@@ -196,14 +196,14 @@ var GOOGLE_CLIENT_ID = "";
     $("cargando").hidden = true; $("vistas").hidden = true; $("tabs").hidden = true; $("yo").hidden = true; $("login").hidden = false;
     if (!PORTAL_API) {
       $("lgPedir").disabled = true;
-      showErr("El portal se está activando. En cuanto esté listo, aquí podrás entrar con tu correo @grgroups.mx.");
+      showErr("El portal se está activando. En cuanto esté listo, aquí podrás entrar con tu correo @grgroups.mx o de Gmail.");
       return;
     }
     if (GOOGLE_CLIENT_ID && !verLogin.g) {
       verLogin.g = true;
       var sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
       sc.onload = function () {
-        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: function (r) { entrarGoogle(r.credential); }, hd: "grgroups.mx", ux_mode: "popup" });
+        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: function (r) { entrarGoogle(r.credential); }, ux_mode: "popup" });
         google.accounts.id.renderButton($("gbtn"), { theme: "outline", size: "large", text: "signin_with", locale: "es" });
         $("lgGoogle").hidden = false;
       };
@@ -213,7 +213,7 @@ var GOOGLE_CLIENT_ID = "";
   function correo() { return $("lgCorreo").value.replace(/^\s+|\s+$/g, "").toLowerCase(); }
   $("lgPedir").onclick = function () {
     var c = correo();
-    if (!/^[^@\s]+@grgroups\.mx$/.test(c)) { showErr("Escribe tu correo @grgroups.mx."); return; }
+    if (!/^[^@\s]+@(grgroups\.mx|gmail\.com|googlemail\.com)$/.test(c)) { showErr("Escribe tu correo @grgroups.mx o de Gmail."); return; }
     this.disabled = true; showErr("");
     api({ accion: "codigo", correo: c }, function (r) {
       $("lgPedir").disabled = false;
@@ -557,7 +557,7 @@ var GOOGLE_CLIENT_ID = "";
       var n = d.prospectos.filter(function (p) { return p.asesor === e.correo && p.etapa !== "Cerrado" && p.etapa !== "Perdido"; }).length;
       return '<tr><td data-l="Nombre"><b>' + esc(e.nombre) + '</b></td><td data-l="Correo">' + esc(e.correo) + '</td><td data-l="Rol">' + esc(e.rol) + '</td><td class="n" data-l="Prospectos activos">' + n + "</td></tr>";
     }).join("") + "</tbody></table></div>";
-    h += '<p class="nota">Para dar acceso a alguien, agrégalo en la pestaña <b>Equipo</b> de la hoja "Registros GR GROUP" con su correo @grgroups.mx, su rol (Dirección, Asesor o Empleado) y Activo = Sí. Para quitarle el acceso, pon Activo = No: sale del portal en su siguiente movimiento.</p>';
+    h += '<p class="nota">Para dar acceso a alguien, agrégalo en la pestaña <b>Equipo</b> de la hoja "Registros GR GROUP" con su correo @grgroups.mx o de Gmail, su rol (Dirección, Asesor o Empleado) y Activo = Sí. Para quitarle el acceso, pon Activo = No: sale del portal en su siguiente movimiento.</p>';
     $("v-equipo").innerHTML = h;
   }
 

@@ -26,8 +26,9 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 # Portal del equipo (grgroups.mx/portal)
 
 - Página: `portal/index.html` (no se indexa: `robots.txt` y `noindex`). Funciona solo cuando `PORTAL_API` tiene la URL `/exec` del Apps Script del portal. Vacía, muestra "El portal se está activando".
-- Backend: `tools/portal-apps-script.gs`, un proyecto de Apps Script aparte (Ejecutar como: Yo; Quién tiene acceso: Cualquier usuario). La seguridad la pone el script: solo entran correos `@grgroups.mx` que estén en la pestaña "Equipo" con Activo = Sí. Se entra con un código de 6 dígitos que llega al correo (o con el botón de Google si `GOOGLE_CLIENT_ID` está lleno en el script y en la página).
+- Backend: `tools/portal-apps-script.gs`, un proyecto de Apps Script aparte (Ejecutar como: Yo; Quién tiene acceso: Cualquier usuario). La seguridad la pone el script: solo entran correos `@grgroups.mx` o de Gmail que estén en la pestaña "Equipo" con Activo = Sí. Se entra con un código de 6 dígitos que llega al correo (o con el botón de Google si `GOOGLE_CLIENT_ID` está lleno en el script y en la página).
 - La primera vez: pega el script, ejecuta `configurar` y autoriza. Crea las pestañas Equipo, Seguimiento, Comisiones y Vistas en "Registros GR GROUP".
+- En Gmail los puntos y lo que va después de "+" no cuentan (juan.perez@gmail.com = juanperez@gmail.com).
 - Equipo: Correo, Nombre, Rol (Dirección, Empleado o Asesor), Activo, Teléfono, % comisión del asesor. Para quitar el acceso: Activo = No (aplica al instante).
 - Roles: Dirección ve todo (también el % de comisión de cada casa y las comisiones de todos). Empleado ve agenda, prospectos e inventario, sin comisiones. Asesor ve sus prospectos y los que no tienen asesor, y solo sus comisiones.
 - Prospectos: salen de "Hoja 1" (formulario del sitio) más los que el equipo agrega. Lo que cambia el equipo (asesor, etapa, cita, notas) se guarda en "Seguimiento"; "Hoja 1" no se toca.

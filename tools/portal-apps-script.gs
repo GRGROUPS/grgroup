@@ -4,7 +4,7 @@
  * Proyecto de Apps Script INDEPENDIENTE (no toca el de registros ni el de clientes).
  * Página: https://grgroups.mx/portal/
  *
- * Quién entra: solo correos @grgroups.mx que estén en la pestaña "Equipo" de la hoja
+ * Quién entra: solo correos @grgroups.mx o de Gmail que estén en la pestaña "Equipo" de la hoja
  * "Registros GR GROUP" con Activo = Sí. Se entra con un código de 6 dígitos que llega
  * a ese correo o, si configuras GOOGLE_CLIENT_ID, con el botón "Acceder con Google".
  *
@@ -33,6 +33,8 @@ var HOJA_ID = "141KeDeJJBZG_1INAys3-HQOS7kODSNApPHHuKeL86KI";
 var INVENTARIO_ID = "1bu-jXjJAcPT0Az1R8JxedOs0e1ceQ5kb";
 var INVENTARIO_NOMBRE = "inventario-gr-group.xlsx";
 var DOMINIO = "grgroups.mx";
+// Dominios aceptados además del de la empresa (siempre y cuando el correo esté en "Equipo").
+var OTROS_DOMINIOS = ["gmail.com", "googlemail.com"];
 var GOOGLE_CLIENT_ID = "";          // opcional: ID de cliente OAuth (termina en .apps.googleusercontent.com)
 var ZONA = "America/Mexico_City";
 var SESION_SEG = 6 * 60 * 60;       // la sesión dura 6 horas
@@ -125,8 +127,18 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 
 /* ======================= Acceso ======================= */
 
-function normCorreo_(c) { return String(c || "").replace(/^\s+|\s+$/g, "").toLowerCase(); }
-function delDominio_(c) { return /^[^@\s]+@[^@\s]+$/.test(c) && c.slice(-(DOMINIO.length + 1)) === "@" + DOMINIO; }
+/** Minúsculas y sin espacios. En Gmail los puntos y lo que va después de "+" no cuentan: juan.perez+gr@gmail.com = juanperez@gmail.com. */
+function normCorreo_(c) {
+  c = String(c || "").replace(/^\s+|\s+$/g, "").toLowerCase();
+  var m = c.match(/^([^@\s]+)@(gmail\.com|googlemail\.com)$/);
+  if (m) { c = m[1].split("+")[0].replace(/\./g, "") + "@gmail.com"; }
+  return c;
+}
+function delDominio_(c) {
+  if (!/^[^@\s]+@[^@\s]+$/.test(c)) { return false; }
+  var d = c.split("@")[1];
+  return d === DOMINIO || OTROS_DOMINIOS.indexOf(d) >= 0;
+}
 
 /** Equipo activo: { correo: {correo, nombre, rol, tel, pct} } */
 function equipo_() {
@@ -168,7 +180,7 @@ function hash_(txt) {
 function pedirCodigo_(correo) {
   correo = normCorreo_(correo);
   var generico = { ok: true, msg: "Si tu correo está dado de alta en el portal, te llegó un código. Revisa también spam." };
-  if (!delDominio_(correo)) { return { ok: false, error: "Usa tu correo @" + DOMINIO + "." }; }
+  if (!delDominio_(correo)) { return { ok: false, error: "Usa tu correo @" + DOMINIO + " o de Gmail." }; }
   var cache = CacheService.getScriptCache();
   if (cache.get("cr:" + correo)) { return { ok: false, error: "Ya te mandamos un código. Espera un minuto para pedir otro." }; }
   cache.put("cr:" + correo, "1", 60);
@@ -209,7 +221,7 @@ function entrarGoogle_(cred) {
       String(t.email_verified) !== "true" || Number(t.exp) * 1000 < Date.now()) {
     return { ok: false, error: "Google no confirmó tu cuenta. Intenta de nuevo." };
   }
-  if (!delDominio_(correo)) { return { ok: false, error: "Entra con tu cuenta @" + DOMINIO + "." }; }
+  if (!delDominio_(correo)) { return { ok: false, error: "Entra con tu cuenta @" + DOMINIO + " o de Gmail." }; }
   var u = equipo_()[correo];
   if (!u) { return { ok: false, error: "Tu correo no está dado de alta en el portal. Pídele acceso a Dirección." }; }
   return { ok: true, s: sesion_(correo), nombre: u.nombre, rol: u.rol };
