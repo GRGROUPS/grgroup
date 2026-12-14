@@ -21,13 +21,19 @@
  *   4. Copia la URL que termina en /exec y pásala para ponerla en el sitio.
  */
 
-var HOJA_ID = "PEGA_AQUI_EL_ID_DE_LA_HOJA";
+var HOJA_ID = "141KeDeJJBZG_1INAys3-HQOS7kODSNApPHHuKeL86KI";
 var PESTANA = "Clientes";
 var ITERACIONES = 1000;          // vueltas del hash (más = más lento de adivinar)
 var MAX_FALLOS = 5;              // intentos fallidos antes de bloquear un usuario
 var BLOQUEO_SEG = 15 * 60;       // 15 minutos de bloqueo
 var SESION_SEG = 2 * 60 * 60;    // la sesión dura 2 horas
 var MIN_CODIGO = 8;
+
+// Fotos de perfil del equipo (las sube cada quien en el portal, pestaña "Fotos").
+// Al cliente solo se le manda el nombre y la foto del asesor de su operación.
+// En el catálogo solo se muestra la foto del asesor de abajo.
+var T_EQUIPO = "Equipo", T_FOTOS = "Fotos";
+var ASESOR_CATALOGO = "inaki.guerra@grgroups.mx";
 
 // Columnas que nunca se le mandan al cliente.
 var INTERNAS = ["usuario", "código de acceso", "codigo de acceso", "activo", "notas internas"];
@@ -102,6 +108,7 @@ function doPost(e) {
   try {
     if (p.accion === "entrar") { return json_(entrar_(p.usuario, p.codigo)); }
     if (p.accion === "datos") { return json_(datos_(p.token)); }
+    if (p.accion === "asesor") { return json_(asesorCatalogo_()); }
     if (p.accion === "salir") { if (p.token) { CacheService.getScriptCache().remove("t:" + String(p.token)); } return json_({ ok: true }); }
   } catch (err2) {
     return json_({ ok: false, error: "No pudimos revisar tus datos. Intenta en unos minutos." });
@@ -140,6 +147,7 @@ function datos_(token) {
 function respuesta_(filas, r) {
   var ops = [];
   for (var i = 0; i < filas.length && ops.length < MAX_OPERACIONES; i++) { if (filas[i].activo) { ops.push(filas[i].cliente); } }
+  try { conAsesor_(ops); } catch (e) {}   // si falla, el cliente igual ve su trámite
   r.operaciones = ops;
   r.cliente = ops[0] || null;
   r.nombre = "";
@@ -192,6 +200,7 @@ function cliente_(enc, fila) {
     if (n === "casa") { out.casaNombre = txt; }
     if (n.indexOf("estatus") === 0) { out.estatus = txt; }
     if (n.indexOf("mensaje") === 0) { out.mensaje = txt; continue; }
+    if (n === "asesor") { out.asesor = txt; }
     campos.push([et.replace(/\s*\(.*\)\s*$/, ""), txt]);
   }
   return out;
@@ -203,6 +212,62 @@ function valor_(n, v) {
     return "$" + Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " MXN";
   }
   return String(v).trim();
+}
+
+/* ======================= Asesor y su foto ======================= */
+
+/** Equipo activo: correo -> nombre, y nombre (sin acentos) -> correo. */
+function equipo_() {
+  var sh = SpreadsheetApp.openById(HOJA_ID).getSheetByName(T_EQUIPO), out = { nombre: {}, correo: {} };
+  if (!sh || sh.getLastRow() < 2) { return out; }
+  var v = sh.getDataRange().getValues(), m = {}, i;
+  for (i = 0; i < v[0].length; i++) { m[baja_(v[0][i])] = i; }
+  if (m["correo"] === undefined) { return out; }
+  for (i = 1; i < v.length; i++) {
+    var c = String(v[i][m["correo"]] || "").trim().toLowerCase(), nm = m["nombre"] === undefined ? "" : String(v[i][m["nombre"]] || "").trim();
+    if (!c || (m["activo"] !== undefined && /^\s*no\s*$/i.test(String(v[i][m["activo"]])))) { continue; }
+    out.nombre[c] = nm || c;
+    if (nm) { out.correo[baja_(nm)] = c; }
+  }
+  return out;
+}
+
+/** Foto de perfil de un correo, solo si es una imagen válida. */
+function fotoDe_(correo) {
+  var sh = SpreadsheetApp.openById(HOJA_ID).getSheetByName(T_FOTOS);
+  if (!sh || sh.getLastRow() < 2) { return ""; }
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+  for (var i = 0; i < v.length; i++) {
+    if (String(v[i][0] || "").trim().toLowerCase() === correo) {
+      var f = String(v[i][1] || "");
+      return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f) && f.length <= 60000 ? f : "";
+    }
+  }
+  return "";
+}
+
+/** A cada operación le agrega asesorInfo = { nombre, foto } del asesor que la lleva. */
+function conAsesor_(ops) {
+  var eq = null, fotos = {};
+  for (var i = 0; i < ops.length; i++) {
+    var a = String(ops[i].asesor || "").trim();
+    delete ops[i].asesor;
+    if (!a) { continue; }
+    eq = eq || equipo_();
+    var c = a.indexOf("@") > 0 ? a.toLowerCase() : eq.correo[baja_(a)];
+    if (!c || !eq.nombre[c]) { continue; }
+    if (fotos[c] === undefined) { fotos[c] = fotoDe_(c); }
+    ops[i].asesorInfo = { nombre: eq.nombre[c], foto: fotos[c] };
+  }
+}
+
+/** Foto del asesor que aparece en el catálogo (pública). */
+function asesorCatalogo_() {
+  var cache = CacheService.getScriptCache(), k = "asecat", g = cache.get(k);
+  if (g) { return JSON.parse(g); }
+  var eq = equipo_(), c = ASESOR_CATALOGO, r = eq.nombre[c] ? { ok: true, nombre: eq.nombre[c], foto: fotoDe_(c) } : { ok: true, nombre: "", foto: "" };
+  try { cache.put(k, JSON.stringify(r), 600); } catch (e) {}
+  return r;
 }
 
 /* ======================= Utilidades ======================= */
