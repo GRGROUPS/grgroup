@@ -24,6 +24,18 @@ a { color: #b84500; }
 .top .tt { font-weight: 700; font-stretch: 106%; font-size: 17px; letter-spacing: -.01em; }
 .top .yo { margin-left: auto; text-align: right; font-size: 14px; color: var(--mut); line-height: 1.25; }
 .top .yo b { color: var(--ink); display: block; font-size: 15px; }
+.top .yo { display: flex; align-items: center; gap: 10px; }
+.av { width: 40px; height: 40px; border-radius: 50%; flex: none; object-fit: cover; background: #e6e8f0; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; overflow: hidden; }
+.av.xl { width: 96px; height: 96px; font-size: 32px; }
+.av.lg { width: 64px; height: 64px; font-size: 22px; }
+.gente { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.per { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.per .cab { display: flex; gap: 12px; align-items: center; }
+.per .cab b { display: block; font-size: 17px; }
+.per .cab span { color: var(--mut); font-size: 14px; }
+.per .sob { font-size: 14px; color: var(--ink); white-space: pre-line; }
+.per .acc { margin-top: auto; }
+.fotoed { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
 .btn { border: 0; border-radius: 10px; min-height: 44px; padding: 0 16px; font-weight: 700; cursor: pointer; background: var(--or); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
 .btn:hover { background: var(--or2); }
 .btn.sec { background: #fff; color: var(--ink); border: 1px solid var(--line); }
@@ -106,7 +118,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .cargando { text-align: center; color: var(--mut); padding: 60px 0; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 15px; z-index: 50; display: none; max-width: calc(100% - 24px); }
 @media (max-width: 640px) {
-  .top img { height: 32px; } .top .tt { display: none; } h1 { font-size: 22px; }
+  .top img { height: 32px; } .top .tt { display: none; } h1 { font-size: 22px; } .top .yo .av { width: 34px; height: 34px; font-size: 13px; }
   .vbars { gap: 4px; } .vlab { gap: 4px; } .vlab span { font-size: 11px; }
   .tw table thead { display: none; } .tw table, .tw tbody, .tw tr, .tw td { display: block; width: 100%; } .tw tr { border-bottom: 1px solid var(--line); padding: 8px 0; } .tw td { border: 0; padding: 3px 12px; text-align: left !important; } .tw td[data-l]:before { content: attr(data-l) ": "; color: var(--mut); font-weight: 600; }
 }
@@ -116,7 +128,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 <header class="top"><div class="topin">
   <a href="../"><img src="../logo.svg" alt="GR GROUP"></a>
   <span class="tt">Portal del equipo</span>
-  <div class="yo" id="yo" hidden><b id="yoN"></b><span id="yoR"></span> · <a href="#" id="salir">Salir</a></div>
+  <div class="yo" id="yo" hidden><span class="av" id="yoF" aria-hidden="true"></span><div><b id="yoN"></b><span id="yoR"></span> · <a href="#" id="miPerfil">Mi perfil</a> · <a href="#" id="salir">Salir</a></div></div>
 </div></header>
 <nav class="tabs" id="tabs" hidden><div class="tabsin" role="tablist" id="tabsin"></div></nav>
 
@@ -174,6 +186,17 @@ var GOOGLE_CLIENT_ID = "";
   function fechaCorta(iso) { if (!iso) { return ""; } var d = new Date(iso.slice(0, 10) + "T12:00:00"); return d.getDate() + " " + MESES[d.getMonth()].slice(0, 3) + " " + d.getFullYear(); }
   function hora(iso) { if (!iso || iso.length < 16) { return ""; } var h = +iso.slice(11, 13), m = iso.slice(14, 16); return (h % 12 || 12) + ":" + m + (h < 12 ? " am" : " pm"); }
   function telWa(t) { t = String(t || "").replace(/\D/g, ""); if (t.length === 10) { t = "52" + t; } return t; }
+  function persona(c) { return (S.d.equipo || []).filter(function (x) { return x.correo === c; })[0] || null; }
+  function iniciales(n) { return String(n || "?").replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map(function (x) { return x.charAt(0).toUpperCase(); }).join("") || "?"; }
+  function avatar(e, cls, id) {
+    var a = (id ? ' id="' + id + '"' : "") + ' class="av' + (cls ? " " + cls : "") + '"';
+    return e && e.foto && /^data:image\/jpeg;base64,/.test(e.foto) ? "<img" + a + ' src="' + e.foto + '" alt="">' : "<span" + a + ' aria-hidden="true">' + esc(iniciales(e && e.nombre)) + "</span>";
+  }
+  function asesoresDe(p) { return [p.asesor, p.asesor2].filter(Boolean); }
+  function tagAsesores(p, libreCls) {
+    var l = asesoresDe(p);
+    return l.length ? '<span class="tag">' + l.map(function (c) { return esc(nombreDe(c)); }).join(" y ") + "</span>" : '<span class="tag' + (libreCls ? " " + libreCls : "") + '">Sin asesor</span>';
+  }
   function nombreDe(c) { var e = (S.d.equipo || []).filter(function (x) { return x.correo === c; })[0]; return e ? e.nombre : (c || ""); }
   function ahoraIso() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function rol() { return S.d.yo.rol; }
@@ -263,11 +286,12 @@ var GOOGLE_CLIENT_ID = "";
   function pintar() {
     var d = S.d;
     $("cargando").hidden = true; $("vistas").hidden = false; $("tabs").hidden = false; $("yo").hidden = false;
-    $("yoN").textContent = d.yo.nombre; $("yoR").textContent = d.yo.rol;
+    $("yoN").textContent = d.yo.nombre; $("yoR").textContent = d.yo.puesto || d.yo.rol;
+    $("yoF").outerHTML = avatar({ nombre: d.yo.nombre, foto: d.yo.foto }, "", "yoF");
+    $("miPerfil").onclick = function (e) { e.preventDefault(); var yo = persona(S.d.yo.correo) || S.d.yo; perfilDlg(yo); };
     var h = "";
     TABS.forEach(function (t) {
       if (t[0] === "comisiones" && d.yo.rol === "Empleado") { return; }
-      if (t[0] === "equipo" && d.yo.rol !== "Dirección") { return; }
       if (t[0] === "clientes" && !d.clientes) { return; }
       h += '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + "</button>";
     });
@@ -332,7 +356,7 @@ var GOOGLE_CLIENT_ID = "";
     var d = S.d, f = S.filtro.ag || "todas", pas = !!S.filtro.agPas, ahora = ahoraIso(), h = "", dia = "";
     var citas = d.prospectos.concat(d.procesos || []).filter(function (p) {
       if (!p.cita && !p.visita) { return false; }
-      if (f === "mias" && p.asesor !== d.yo.correo) { return false; }
+      if (f === "mias" && asesoresDe(p).indexOf(d.yo.correo) < 0) { return false; }
       if (f === "libres" && p.asesor) { return false; }
       if (!pas && p.cita && p.cita.slice(0, 10) < ahora.slice(0, 10)) { return false; }
       if (!pas && (p.estado === "Cancelada")) { return false; }
@@ -349,7 +373,7 @@ var GOOGLE_CLIENT_ID = "";
       if (dd !== dia) { dia = dd; h += '<div class="dia">' + (dd ? (dd === ahora.slice(0, 10) ? "Hoy, " : "") + fechaLarga(dd) : "Sin día definido") + "</div>"; }
       if (p.proceso) {
         h += '<div class="it"><div class="r1"><span class="hora">' + hora(p.cita) + '</span><span class="tag or">' + esc(p.tipo) + '</span><span class="nm">' + esc(p.nombre) + "</span>" + tagEstado(p.estado) +
-          (p.asesor ? '<span class="tag">' + esc(nombreDe(p.asesor)) + "</span>" : '<span class="tag">Sin asesor</span>') + "</div>" +
+          tagAsesores(p) + "</div>" +
           '<div class="mt">' + [p.casa, p.tel, p.lugar].filter(Boolean).map(esc).join(" · ") + "</div>" +
           (p.notas ? '<div class="mt">Notas: ' + esc(p.notas) + "</div>" : "") +
           '<div class="acc">' + contacto(p) +
@@ -359,7 +383,7 @@ var GOOGLE_CLIENT_ID = "";
         return;
       }
       h += '<div class="it"><div class="r1"><span class="hora">' + (p.horaPorAcordar && !p.citaManual ? "Por acordar" : hora(p.cita)) + '</span><span class="nm">' + esc(p.nombre) + "</span>" + tagEstado(p.estado) +
-        '<span class="tag">Visita</span>' + (p.asesor ? '<span class="tag">' + esc(nombreDe(p.asesor)) + "</span>" : '<span class="tag or">Sin asesor</span>') + "</div>" +
+        '<span class="tag">Visita</span>' + tagAsesores(p, "or") + "</div>" +
         '<div class="mt">' + esc(p.casa || "Sin casa elegida") + (p.tel ? " · " + esc(p.tel) : "") + "</div>" +
         (p.notas ? '<div class="mt">Notas: ' + esc(p.notas) + "</div>" : "") +
         '<div class="acc">' + contacto(p) +
@@ -404,9 +428,14 @@ var GOOGLE_CLIENT_ID = "";
   function editar(k) {
     var p = buscar(k), d = S.d, yo = d.yo;
     if (!p) { return; }
+    var otros = function (excl) { return d.equipo.filter(function (e) { return e.correo !== excl; }).map(function (e) { return [e.correo, e.nombre]; }); };
     var aseSel = rol() === "Asesor" ?
-      (p.asesor === yo.correo ? '<p class="kv">Lo llevas tú. <a href="#" id="eSoltar">Soltarlo</a></p>' : '<button class="btn sec sm" id="eTomar">Tomar este prospecto</button>') :
-      '<select id="eAse">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), p.asesor, "Sin asesor") + "</select>";
+      (p.asesor === yo.correo ? '<p class="kv">Lo llevas tú. <a href="#" id="eSoltar">Soltarlo</a></p>' +
+          '<label for="eAse2">Compartirlo con otro asesor</label><select id="eAse2">' + opts(otros(yo.correo), p.asesor2 || "", "No compartirlo") + "</select>" :
+        p.asesor2 === yo.correo ? '<p class="kv">Lo lleva ' + esc(nombreDe(p.asesor)) + ' y te lo compartió. <a href="#" id="eSalir2">Dejar de verlo</a></p>' :
+        '<button class="btn sec sm" id="eTomar">Tomar este prospecto</button>') :
+      '<select id="eAse">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), p.asesor, "Sin asesor") + "</select>" +
+      '<label for="eAse2">Compartido con</label><select id="eAse2">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), p.asesor2 || "", "Nadie") + "</select>";
     var det = [["Teléfono", p.tel], ["Correo", p.correo], ["Busca", p.busca], ["Casa de interés", p.casa], ["Presupuesto", p.pres], ["Recámaras", p.rec], ["Para cuándo", p.cuando],
       ["Forma de pago", p.pago], ["Zona", p.zona], ["Origen", p.origen], ["Visita que pidió", p.visita], ["Registro", p.registro ? fechaCorta(p.registro) : ""], ["Actualizado", p.actPor ? p.actPor + " · " + p.act : ""]]
       .filter(function (x) { return x[1]; }).map(function (x) { return "<div>" + x[0] + ": <b>" + esc(x[1]) + "</b></div>"; }).join("");
@@ -421,10 +450,15 @@ var GOOGLE_CLIENT_ID = "";
     $("dX").onclick = $("eC").onclick = function () { dlg.close(); };
     if ($("eTomar")) { $("eTomar").onclick = function () { dlg.close(); guardar(k, { asesor: yo.correo }); }; }
     if ($("eSoltar")) { $("eSoltar").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor: "" }); }; }
+    if ($("eSalir2")) { $("eSalir2").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor2: "" }); }; }
     $("eG").onclick = function () {
       var c = { etapa: $("eEt").value, estado: $("eEs").value, notas: $("eNo").value, proximo: $("ePr").value, proximoFecha: $("ePf").value };
       if ($("eCi").value !== (p.cita || "")) { c.cita = $("eCi").value; }
       if ($("eAse")) { c.asesor = $("eAse").value; }
+      if ($("eAse2")) {
+        c.asesor2 = $("eAse2").value;
+        if (c.asesor2 && c.asesor2 === (c.asesor !== undefined ? c.asesor : p.asesor)) { toast("Elige a otro asesor para compartirlo."); return; }
+      }
       dlg.close(); guardar(k, c);
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
@@ -436,6 +470,7 @@ var GOOGLE_CLIENT_ID = "";
       '<div class="row"><div><label for="nB">Busca</label><select id="nB">' + opts(["Comprar", "Rentar", "Vender o rentar mi casa"], "Comprar") + '</select></div><div><label for="nO">De dónde llegó</label><select id="nO">' + opts(d.listas.origenes, "Marketplace") + "</select></div></div>" +
       '<label for="nK">Casa de interés</label><select id="nK">' + opts((d.inventario.casas || []).filter(function (c) { return !/vendid|rentad/i.test(c.estatus); }).map(function (c) { return [c.code + " – " + c.casa, c.code + " · " + c.casa]; }), "", "Aún no sabe") + "</select>" +
       (rol() !== "Asesor" ? '<label for="nA">Asesor</label><select id="nA">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), d.yo.correo, "Sin asesor") + "</select>" : "") +
+      '<label for="nA2">Compartirlo con otro asesor (opcional)</label><select id="nA2">' + opts(d.equipo.filter(function (e) { return rol() !== "Asesor" || e.correo !== d.yo.correo; }).map(function (e) { return [e.correo, e.nombre]; }), "", "No compartirlo") + "</select>" +
       '<label for="nCi">Fecha y hora de la cita' + (conCita ? "" : " (opcional)") + '</label><input type="datetime-local" id="nCi">' +
       '<label for="nNo">Notas</label><textarea id="nNo"></textarea></div><div class="acc"><button class="btn" id="nG">Guardar</button><button class="btn sec" id="nX">Cancelar</button></div>';
     var dlg = $("dlg");
@@ -443,6 +478,8 @@ var GOOGLE_CLIENT_ID = "";
     $("nG").onclick = function () {
       var c = { nombre: $("nN").value, tel: $("nT").value, correo: $("nC").value, busca: $("nB").value, origen: $("nO").value, casa: $("nK").value, cita: $("nCi").value, notas: $("nNo").value };
       if ($("nA")) { c.asesor = $("nA").value; }
+      c.asesor2 = $("nA2").value;
+      if (c.asesor2 && c.asesor2 === (c.asesor !== undefined ? c.asesor : d.yo.correo)) { toast("Elige a otro asesor para compartirlo."); return; }
       if (conCita && !c.cita) { toast("Elige la fecha y hora de la cita."); return; }
       var bG = $("nG"); if (bG.disabled) { return; }
       bG.disabled = true; bG.textContent = "Guardando…";
@@ -590,11 +627,11 @@ var GOOGLE_CLIENT_ID = "";
       if (et === "activos" && (p.etapa === "Cerrado" || p.etapa === "Perdido")) { return false; }
       if (et !== "activos" && et !== "todas" && p.etapa !== et) { return false; }
       if (as === "_libre" && p.asesor) { return false; }
-      if (as && as !== "_libre" && p.asesor !== as) { return false; }
+      if (as && as !== "_libre" && asesoresDe(p).indexOf(as) < 0) { return false; }
       if (q && (p.nombre + " " + p.tel + " " + p.casa + " " + p.correo + " " + p.notas).toLowerCase().indexOf(q) < 0) { return false; }
       return true;
     });
-    h += "<h1>Prospectos</h1><p class=\"sub\">" + (rol() === "Asesor" ? "Los tuyos y los que nadie ha tomado." : "Todo el embudo del equipo.") + "</p>";
+    h += "<h1>Prospectos</h1><p class=\"sub\">" + (rol() === "Asesor" ? "Los tuyos, los que te compartieron y los que nadie ha tomado." : "Todo el embudo del equipo.") + "</p>";
     h += '<div class="bar"><input type="search" id="pQ" placeholder="Buscar nombre, teléfono o casa" value="' + esc(S.filtro.pq || "") + '">' +
       '<select id="pE" aria-label="Etapa">' + opts([["activos", "En proceso"], ["todas", "Todas las etapas"]].concat(d.listas.etapas.map(function (e) { return [e, e]; })), et) + "</select>" +
       '<select id="pA" aria-label="Asesor">' + opts([["", "Todos los asesores"], ["_libre", "Sin asesor"]].concat(d.equipo.map(function (e) { return [e.correo, e.nombre]; })), as) + "</select>" +
@@ -602,7 +639,7 @@ var GOOGLE_CLIENT_ID = "";
     if (!lista.length) { h += '<div class="card vacio">No hay prospectos con este filtro.</div>'; }
     h += '<div class="lista">' + lista.map(function (p) {
       var et2 = { "Cerrado": "ok", "Perdido": "bad", "Negociando": "or", "Apartado": "or" }[p.etapa] || "";
-      return '<div class="it"><div class="r1"><span class="nm">' + esc(p.nombre) + '</span><span class="tag ' + et2 + '">' + esc(p.etapa) + "</span>" + (p.asesor ? '<span class="tag">' + esc(nombreDe(p.asesor)) + "</span>" : '<span class="tag or">Sin asesor</span>') +
+      return '<div class="it"><div class="r1"><span class="nm">' + esc(p.nombre) + '</span><span class="tag ' + et2 + '">' + esc(p.etapa) + "</span>" + tagAsesores(p, "or") +
         '<span class="mt">' + esc(p.origen) + " · " + fechaCorta(p.registro) + "</span></div>" +
         '<div class="mt">' + esc([p.busca, p.casa, p.pres && "Presupuesto " + p.pres, p.pago].filter(Boolean).join(" · ")) + "</div>" +
         (p.proximo ? '<div class="mt">Próximo paso: <b style="color:var(--ink)">' + esc(p.proximo) + "</b>" + (p.proximoFecha ? " · " + fechaCorta(p.proximoFecha) : "") + "</div>" : "") +
@@ -769,18 +806,80 @@ var GOOGLE_CLIENT_ID = "";
 
   /* ---------- equipo ---------- */
   function vEquipo() {
-    var d = S.d, lista = d.miembros || d.equipo.map(function (e) { e.activo = true; return e; });
-    var h = '<h1>Equipo</h1><p class="sub">Quién puede entrar al portal. Da de alta a alguien con su correo @grgroups.mx o de Gmail; le llega un código a ese correo para entrar.</p>';
-    h += '<div class="bar"><button class="btn sm" id="qN">Agregar persona</button></div>';
-    h += '<div class="tw"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acceso</th><th class="n">Prospectos activos</th><th></th></tr></thead><tbody>' + lista.map(function (e, i) {
-      var n = d.prospectos.filter(function (p) { return p.asesor === e.correo && p.etapa !== "Cerrado" && p.etapa !== "Perdido"; }).length;
-      return "<tr" + (e.activo ? "" : ' style="opacity:.55"') + '><td data-l="Nombre"><b>' + esc(e.nombre) + '</b></td><td data-l="Correo">' + esc(e.correo) + '</td><td data-l="Rol">' + esc(e.rol) +
-        '</td><td data-l="Acceso">' + (e.activo ? "Activo" : "Sin acceso") + '</td><td class="n" data-l="Prospectos activos">' + n + '</td><td><button class="btn sec sm" data-m="' + i + '">Editar</button></td></tr>';
-    }).join("") + "</tbody></table></div>";
-    h += '<p class="nota">Para quitarle el acceso a alguien, ábrelo y cambia Acceso a "Sin acceso": sale del portal en su siguiente movimiento. Todo se guarda en la pestaña <b>Equipo</b> de la hoja "Registros GR GROUP".</p>';
+    var d = S.d, di = rol() === "Dirección", eqm = {};
+    d.equipo.forEach(function (x) { eqm[x.correo] = x; });
+    var lista = di && d.miembros ? d.miembros.map(function (m) { var x = eqm[m.correo] || {}; m.foto = m.foto || x.foto || ""; return m; }) : d.equipo.map(function (e) { e.activo = true; return e; });
+    var h = "<h1>Equipo</h1><p class=\"sub\">" + (di ? "Los perfiles de todos y quién puede entrar al portal. Al dar de alta a alguien se le crea su perfil; le llega un código a su correo para entrar." : "Quién es quién en GR GROUP. Toca Mi perfil para poner tu foto.") + "</p>";
+    if (di) { h += '<div class="bar"><button class="btn sm" id="qN">Agregar persona</button></div>'; }
+    h += '<div class="gente">' + lista.map(function (e, i) {
+      var n = d.prospectos.filter(function (p) { return (p.asesor === e.correo || p.asesor2 === e.correo) && p.etapa !== "Cerrado" && p.etapa !== "Perdido"; }).length;
+      var yo = e.correo === d.yo.correo, wa = telWa(e.tel);
+      return '<div class="per"' + (e.activo ? "" : ' style="opacity:.6"') + '><div class="cab">' + avatar(e, "lg") + "<div><b>" + esc(e.nombre) + (yo ? " (tú)" : "") + "</b><span>" + esc(e.puesto || e.rol) + "</span></div></div>" +
+        '<div class="mt">' + [e.tel ? esc(e.tel) : "", '<a href="mailto:' + esc(e.correo) + '">' + esc(e.correo) + "</a>", e.ingreso ? "En GR GROUP desde " + fechaCorta(e.ingreso) : ""].filter(Boolean).join("<br>") + "</div>" +
+        (e.sobre ? '<div class="sob">' + esc(e.sobre) + "</div>" : "") +
+        (di ? '<div class="mt">' + esc(e.rol) + " · " + (e.activo ? "Activo" : "Sin acceso") + " · " + n + " prospecto" + (n === 1 ? "" : "s") + " activo" + (n === 1 ? "" : "s") + "</div>" : "") +
+        '<div class="acc">' + (wa && !yo ? '<a class="btn sec sm" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
+        (yo || di ? '<button class="btn sec sm" data-pf="' + i + '">' + (yo ? "Editar mi perfil" : "Foto y perfil") + "</button>" : "") +
+        (di ? '<button class="btn sec sm" data-m="' + i + '">Acceso y rol</button>' : "") + "</div></div>";
+    }).join("") + "</div>";
+    if (di) { h += '<p class="nota">Para quitarle el acceso a alguien, abre Acceso y rol y cambia Acceso a "Sin acceso": sale del portal en su siguiente movimiento. Los datos están en la pestaña <b>Equipo</b> de la hoja "Registros GR GROUP" y las fotos en la pestaña <b>Fotos</b>.</p>'; }
     $("v-equipo").innerHTML = h;
-    $("qN").onclick = function () { miembroDlg(null); };
+    if ($("qN")) { $("qN").onclick = function () { miembroDlg(null); }; }
     Array.prototype.forEach.call($("v-equipo").querySelectorAll("[data-m]"), function (b) { b.onclick = function () { miembroDlg(lista[+b.getAttribute("data-m")]); }; });
+    Array.prototype.forEach.call($("v-equipo").querySelectorAll("[data-pf]"), function (b) { b.onclick = function () { perfilDlg(lista[+b.getAttribute("data-pf")]); }; });
+  }
+  /* Recorta al centro y achica la foto en el teléfono o la compu antes de mandarla (queda en JPEG de unos 20 KB). */
+  function achicarFoto(file, ok, mal) {
+    if (!file || !/^image\//.test(file.type)) { mal("Elige una imagen."); return; }
+    var fr = new FileReader();
+    fr.onerror = function () { mal("No se pudo leer la foto."); };
+    fr.onload = function () {
+      var img = new Image();
+      img.onerror = function () { mal("No se pudo abrir esa foto. Prueba con una JPG o PNG."); };
+      img.onload = function () {
+        var lados = [240, 200, 160], calidades = [0.85, 0.72, 0.6], i, j, cv = document.createElement("canvas"), url = "";
+        for (i = 0; i < lados.length; i++) {
+          var t = lados[i], lado = Math.min(img.width, img.height);
+          cv.width = t; cv.height = t;
+          var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, t, t);
+          cx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
+          for (j = 0; j < calidades.length; j++) { url = cv.toDataURL("image/jpeg", calidades[j]); if (url.length <= 45000) { ok(url); return; } }
+        }
+        mal("La foto es muy pesada. Prueba con otra.");
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  function perfilDlg(e) {
+    if (!e) { return; }
+    var di = rol() === "Dirección", yo = e.correo === S.d.yo.correo, foto;
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (yo ? "Mi perfil" : "Perfil de " + esc(e.nombre)) + '</h2><div class="frm">' +
+      '<div class="fotoed"><span id="pfAv">' + avatar(e, "xl") + '</span><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">' +
+      '<label class="btn sec sm" style="margin:0" for="pfFile">' + (e.foto ? "Cambiar foto" : "Subir foto") + '</label><input type="file" id="pfFile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0">' +
+      (e.foto ? '<a href="#" id="pfQuitar">Quitar foto</a>' : "") + "</div></div>" +
+      (di ? '<div class="row"><div><label for="pfPu">Puesto</label><input id="pfPu" value="' + esc(e.puesto || "") + '" placeholder="Asesor inmobiliario"></div><div><label for="pfIn">En GR GROUP desde</label><input type="date" id="pfIn" value="' + esc(e.ingreso || "") + '"></div></div>' :
+        '<p class="kv">' + esc(e.puesto || e.rol) + (e.ingreso ? " · desde " + fechaCorta(e.ingreso) : "") + "</p>") +
+      '<label for="pfTe">Teléfono</label><input id="pfTe" inputmode="tel" value="' + esc(e.tel || "") + '">' +
+      '<label for="pfSo">Sobre mí</label><textarea id="pfSo" maxlength="400" placeholder="Zonas que conozco, idiomas, qué tipo de clientes atiendo…">' + esc(e.sobre || "") + "</textarea>" +
+      '</div><div class="acc"><button class="btn" id="pfG">Guardar</button><button class="btn sec" id="pfX">Cancelar</button></div>';
+    var dlg = $("dlg");
+    $("dX").onclick = $("pfX").onclick = function () { dlg.close(); };
+    $("pfFile").onchange = function () {
+      var f = this.files && this.files[0]; if (!f) { return; }
+      achicarFoto(f, function (url) { foto = url; $("pfAv").innerHTML = avatar({ nombre: e.nombre, foto: url }, "xl"); }, function (m) { toast(m); });
+    };
+    if ($("pfQuitar")) { $("pfQuitar").onclick = function (ev) { ev.preventDefault(); foto = ""; $("pfAv").innerHTML = avatar({ nombre: e.nombre }, "xl"); this.style.display = "none"; }; }
+    $("pfG").onclick = function () {
+      var bG = $("pfG"); if (bG.disabled) { return; }
+      var o = { correo: e.correo, tel: $("pfTe").value, sobre: $("pfSo").value };
+      if (foto !== undefined) { o.foto = foto; }
+      if ($("pfPu")) { o.puesto = $("pfPu").value; o.ingreso = $("pfIn").value; }
+      bG.disabled = true; bG.textContent = "Guardando…";
+      var listo = function () { bG.disabled = false; bG.textContent = "Guardar"; };
+      api(conS({ accion: "perfil", campos: o }), function (r) { if (!revisar(r)) { listo(); return; } dlg.close(); toast("Perfil guardado."); cargar(); }, function () { listo(); red(); });
+    };
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
   function miembroDlg(e) {
     var nuevo = !e, yo = e && e.correo === S.d.yo.correo;
@@ -790,6 +889,7 @@ var GOOGLE_CLIENT_ID = "";
       '<label for="mN">Nombre</label><input id="mN" value="' + esc(e.nombre) + '">' +
       '<div class="row"><div><label for="mR">Rol</label><select id="mR"' + (yo ? " disabled" : "") + ">" + opts(["Asesor", "Empleado", "Dirección"], e.rol) + '</select></div>' +
       '<div><label for="mA">Acceso</label><select id="mA"' + (yo ? " disabled" : "") + ">" + opts([["si", "Activo"], ["no", "Sin acceso"]], e.activo ? "si" : "no") + "</select></div></div>" +
+      '<div class="row"><div><label for="mPu">Puesto</label><input id="mPu" value="' + esc(e.puesto || "") + '" placeholder="Asesor inmobiliario"></div><div><label for="mIn">En GR GROUP desde</label><input type="date" id="mIn" value="' + esc(e.ingreso || "") + '"></div></div>' +
       '<div class="row"><div><label for="mT">Teléfono</label><input id="mT" inputmode="tel" value="' + esc(e.tel || "") + '"></div>' +
       '<div><label for="mP">% de comisión del asesor</label><input id="mP" inputmode="decimal" placeholder="Ej. 40" value="' + (e.pct === null || e.pct === undefined ? "" : esc(String(Math.round(e.pct * 10000) / 100))) + '"></div></div>' +
       '<p class="nota">Asesor: ve sus prospectos, los que no tienen asesor y sus comisiones. Empleado: agenda, prospectos e inventario, sin comisiones. Dirección: todo.</p>' +
@@ -797,14 +897,14 @@ var GOOGLE_CLIENT_ID = "";
     var dlg = $("dlg");
     $("dX").onclick = $("mX").onclick = function () { dlg.close(); };
     $("mG").onclick = function () {
-      var o = { correo: $("mC").value.replace(/^\s+|\s+$/g, "").toLowerCase(), nombre: $("mN").value, rol: $("mR").value, activo: $("mA").value === "si", tel: $("mT").value, pct: $("mP").value };
+      var o = { correo: $("mC").value.replace(/^\s+|\s+$/g, "").toLowerCase(), nombre: $("mN").value, rol: $("mR").value, activo: $("mA").value === "si", tel: $("mT").value, pct: $("mP").value, puesto: $("mPu").value, ingreso: $("mIn").value };
       if (!/^[^@\s]+@(grgroups\.mx|gmail\.com|googlemail\.com)$/.test(o.correo)) { toast("El correo tiene que ser @grgroups.mx o de Gmail."); return; }
       if (!o.nombre.replace(/\s/g, "")) { toast("Escribe el nombre."); return; }
       $("mG").disabled = true;
       api(conS({ accion: "miembro", campos: o }), function (r) {
         $("mG").disabled = false;
         if (!revisar(r)) { return; }
-        dlg.close(); toast(r.nuevo ? "Listo. Ya puede entrar con su correo." : "Guardado."); cargar();
+        dlg.close(); toast(r.nuevo ? "Listo. Ya tiene su perfil y puede entrar con su correo." : "Guardado."); cargar();
       }, function () { $("mG").disabled = false; red(); });
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }

@@ -42,13 +42,14 @@ var CODIGO_SEG = 10 * 60;           // el código del correo vale 10 minutos
 var MAX_FALLOS = 5;
 var MAX_VISTAS_DIA = 3000;          // tope por casa y por día (evita que alguien infle los números)
 
-var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas", T_CIT = "Citas";
+var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas", T_CIT = "Citas", T_FOT = "Fotos";
 
 var ENC = {};
-ENC[T_EQ] = ["Correo", "Nombre", "Rol", "Activo", "Teléfono", "% comisión del asesor"];
+ENC[T_EQ] = ["Correo", "Nombre", "Rol", "Activo", "Teléfono", "% comisión del asesor", "Puesto", "Fecha de ingreso", "Sobre mí"];
+ENC[T_FOT] = ["Correo", "Foto", "Actualizada"];   // fotos de perfil (JPEG chico en texto); la hoja es privada
 ENC[T_SEG] = ["Clave", "Fecha de registro", "Nombre", "Teléfono", "Correo", "Busca", "Casa de interés", "Origen",
   "Asesor", "Fecha y hora de la cita", "Estado de la cita", "Etapa", "Notas de la visita", "Próximo paso",
-  "Fecha del próximo paso", "Actualizado por", "Actualizado"];
+  "Fecha del próximo paso", "Actualizado por", "Actualizado", "Asesor compartido"];
 ENC[T_COM] = ["Fecha de cierre", "Código GR", "Casa", "Cliente", "Operación", "Asesor (correo)", "Precio de cierre",
   "Comisión total GR GROUP", "% para el asesor", "Comisión del asesor", "Pagada", "Fecha de pago", "Notas", "Reparto entre asesores"];
 // Un cierre puede ser de varios asesores: "Asesor (correo)" lleva los correos separados por coma
@@ -125,6 +126,7 @@ function doPost(e) {
       case "borrarCierre": return json_(conSesion_(p.s, function (u) { return borrarCierre_(u, p.fila, p.firma || {}); }));
       case "miembro": return json_(conSesion_(p.s, function (u) { return miembro_(u, p.campos || {}); }));
       case "cita": return json_(conSesion_(p.s, function (u) { return cita_(u, p.campos || {}); }));
+      case "perfil": return json_(conSesion_(p.s, function (u) { return perfil_(u, p.campos || {}); }));
       case "cliente": return json_(conSesion_(p.s, function (u) { return cliente_(u, p.campos || {}); }));
     }
   } catch (err2) {
@@ -162,8 +164,10 @@ function equipo_() {
     if (!c || !delDominio_(c) || !(act === "sí" || act === "si")) { continue; }
     rol = String(v[i][m["rol"]] || "Asesor");
     if (ROLES.indexOf(rol) < 0) { rol = /direc|admin|due/i.test(rol) ? "Dirección" : (/emple|ofic/i.test(rol) ? "Empleado" : "Asesor"); }
-    out[c] = { correo: c, nombre: String(v[i][m["nombre"]] || c.split("@")[0]), rol: rol, tel: String(v[i][m["teléfono"]] || ""),
-      pct: num_(v[i][m["% comisión del asesor"]]) };
+    out[c] = { correo: c, nombre: String(v[i][m["nombre"]] || c.split("@")[0]), rol: rol, tel: String(v[i][m["teléfono"]] || "").replace(/^'/, ""),
+      pct: num_(v[i][m["% comisión del asesor"]]), puesto: m["puesto"] === undefined ? "" : String(v[i][m["puesto"]] || ""),
+      ingreso: m["fecha de ingreso"] === undefined ? "" : iso_(fecha_(v[i][m["fecha de ingreso"]])).slice(0, 10),
+      sobre: m["sobre mí"] === undefined ? "" : String(v[i][m["sobre mí"]] || "") };
   }
   return out;
 }
@@ -253,6 +257,15 @@ function valores_(n) {
   return { sh: sh, v: v, m: mapa_(v[0]) };
 }
 function celda_(fila, m, nombre) { var i = m[nombre.toLowerCase()]; return i === undefined ? "" : fila[i]; }
+/** Agrega al final de la fila 1 las columnas que falten (hojas creadas con una versión anterior). Devuelve el mapa nuevo. */
+function asegurarCols_(sh, nombres) {
+  var h = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0], n = h.length;
+  while (n > 1 && String(h[n - 1]) === "") { n--; }
+  var m = mapa_(h.slice(0, n)), falta = nombres.filter(function (x) { return m[x.toLowerCase()] === undefined; });
+  if (!falta.length) { return m; }
+  sh.getRange(1, n + 1, 1, falta.length).setValues([falta]).setFontWeight("bold");
+  return mapa_(sh.getRange(1, 1, 1, n + falta.length).getValues()[0]);
+}
 function num_(x) {
   if (typeof x === "number") { return x; }
   var s = String(x || "").replace(/[^\d.,-]/g, "");
@@ -301,6 +314,8 @@ function prospectos_() {
     if (!s) { return it; }
     var v = s.v, cita = celda_(v, seg.m, "Fecha y hora de la cita"), prox = celda_(v, seg.m, "Fecha del próximo paso");
     it.asesor = normCorreo_(celda_(v, seg.m, "Asesor"));
+    it.asesor2 = normCorreo_(celda_(v, seg.m, "Asesor compartido"));
+    if (it.asesor2 === it.asesor) { it.asesor2 = ""; }
     if (cita) { it.cita = iso_(fecha_(cita)); it.citaManual = true; }
     it.estado = String(celda_(v, seg.m, "Estado de la cita") || it.estado);
     it.etapa = String(celda_(v, seg.m, "Etapa") || it.etapa);
@@ -345,7 +360,7 @@ function prospectos_() {
   return out;
 }
 
-function puedeVer_(u, it) { return u.rol !== "Asesor" || !it.asesor || it.asesor === u.correo; }
+function puedeVer_(u, it) { return u.rol !== "Asesor" || (!it.asesor && !it.asesor2) || it.asesor === u.correo || it.asesor2 === u.correo; }
 
 function guardar_(u, clave, c) {
   clave = String(clave || "");
@@ -356,12 +371,23 @@ function guardar_(u, clave, c) {
     for (i = 0; i < lista.length; i++) { if (lista[i].clave === clave) { it = lista[i]; } }
     if (!it) { return { ok: false, error: "Ese prospecto ya no existe." }; }
     if (!puedeVer_(u, it)) { return { ok: false, error: "Este prospecto lo lleva otro asesor." }; }
+    var antes = it.asesor;
     if (c.asesor !== undefined) {
       var a = normCorreo_(c.asesor);
       if (a && !u.equipo[a]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; }
       if (u.rol === "Asesor" && a !== u.correo && !(a === "" && it.asesor === u.correo)) { return { ok: false, error: "Solo puedes tomar prospectos para ti." }; }
+      if (u.rol === "Asesor" && a === u.correo && it.asesor && it.asesor !== u.correo) { return { ok: false, error: "Este prospecto lo lleva otro asesor." }; }
       it.asesor = a;
     }
+    if (c.asesor2 !== undefined) {
+      // Compartir: el asesor principal (o Dirección y Empleado) elige con quién; el compartido solo puede salirse.
+      var a2 = normCorreo_(c.asesor2);
+      if (a2 && !u.equipo[a2]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; }
+      if (u.rol === "Asesor" && antes !== u.correo && !(a2 === "" && it.asesor2 === u.correo)) { return { ok: false, error: "Solo quien lleva el prospecto puede compartirlo." }; }
+      it.asesor2 = a2;
+    }
+    if (!it.asesor && it.asesor2) { it.asesor = it.asesor2; it.asesor2 = ""; }
+    if (it.asesor2 === it.asesor) { it.asesor2 = ""; }
     if (c.estado !== undefined) { if (c.estado && ESTADOS.indexOf(c.estado) < 0) { return { ok: false, error: "Estado no válido." }; } it.estado = c.estado; }
     if (c.etapa !== undefined) { if (ETAPAS.indexOf(c.etapa) < 0) { return { ok: false, error: "Etapa no válida." }; } it.etapa = c.etapa; }
     if (c.cita !== undefined) { it.cita = String(c.cita || ""); it.citaManual = !!c.cita; }
@@ -375,6 +401,7 @@ function guardar_(u, clave, c) {
 
 function escribirSeg_(it, u) {
   var seg = valores_(T_SEG), sh = seg.sh, fila = -1, i, row, m = seg.m;
+  if (it.asesor2 && m["asesor compartido"] === undefined) { m = asegurarCols_(sh, ["Asesor compartido"]); }
   for (i = 1; i < seg.v.length; i++) { if (String(celda_(seg.v[i], m, "Clave")) === it.clave) { fila = i + 1; } }
   row = fila > 0 ? seg.v[fila - 1].slice() : ENC[T_SEG].map(function () { return ""; });
   function pon(n, val) { var k = m[n.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
@@ -382,7 +409,7 @@ function escribirSeg_(it, u) {
   pon("Fecha de registro", fecha_(it.registro) || new Date());
   pon("Nombre", it.nombre); pon("Teléfono", "'" + String(it.tel).replace(/^'/, "")); pon("Correo", it.correo || "");
   pon("Busca", it.busca || ""); pon("Casa de interés", it.casa || ""); pon("Origen", it.origen || "");
-  pon("Asesor", it.asesor || "");
+  pon("Asesor", it.asesor || ""); pon("Asesor compartido", it.asesor2 || "");
   pon("Fecha y hora de la cita", it.citaManual && it.cita ? fecha_(it.cita) : "");
   pon("Estado de la cita", it.estado || ""); pon("Etapa", it.etapa || "");
   pon("Notas de la visita", it.notas || ""); pon("Próximo paso", it.proximo || "");
@@ -405,6 +432,8 @@ function nuevo_(u, c) {
       notas: String(c.notas || "").slice(0, 2000), proximo: "", proximoFecha: ""
     };
     if (it.asesor && !u.equipo[it.asesor]) { it.asesor = u.correo; }
+    it.asesor2 = normCorreo_(c.asesor2 || "");
+    if (it.asesor2 && (!u.equipo[it.asesor2] || it.asesor2 === it.asesor || !it.asesor)) { it.asesor2 = ""; }
     escribirSeg_(it, u);
   } finally { lock.releaseLock(); }
   return { ok: true };
@@ -542,7 +571,8 @@ function miembros_() {
     if (!c) { continue; }
     var act = String(celda_(t.v[i], t.m, "Activo") || "").toLowerCase();
     out.push({ correo: c, nombre: String(celda_(t.v[i], t.m, "Nombre") || ""), rol: String(celda_(t.v[i], t.m, "Rol") || "Asesor"),
-      activo: act === "sí" || act === "si", tel: String(celda_(t.v[i], t.m, "Teléfono") || ""), pct: num_(celda_(t.v[i], t.m, "% comisión del asesor")) });
+      activo: act === "sí" || act === "si", tel: String(celda_(t.v[i], t.m, "Teléfono") || "").replace(/^'/, ""), pct: num_(celda_(t.v[i], t.m, "% comisión del asesor")),
+      puesto: String(celda_(t.v[i], t.m, "Puesto") || ""), ingreso: iso_(fecha_(celda_(t.v[i], t.m, "Fecha de ingreso"))).slice(0, 10), sobre: String(celda_(t.v[i], t.m, "Sobre mí") || "") });
   }
   out.sort(function (a, b) { return (b.activo - a.activo) || (a.nombre.toLowerCase() < b.nombre.toLowerCase() ? -1 : 1); });
   return out;
@@ -554,6 +584,8 @@ function miembro_(u, c) {
   var correo = normCorreo_(c.correo), nombre = String(c.nombre || "").replace(/^\s+|\s+$/g, "").slice(0, 80);
   var rol = ROLES.indexOf(c.rol) >= 0 ? c.rol : "", activo = c.activo !== false;
   var tel = String(c.tel || "").replace(/[^\d+ ]/g, "").slice(0, 20), pct = num_(c.pct);
+  var puesto = String(c.puesto || "").replace(/^\s+|\s+$/g, "").slice(0, 80), ingreso = String(c.ingreso || "");
+  if (ingreso && !/^\d{4}-\d{2}-\d{2}$/.test(ingreso)) { return { ok: false, error: "Revisa la fecha de ingreso." }; }
   if (!delDominio_(correo)) { return { ok: false, error: "El correo tiene que ser @" + DOMINIO + " o de Gmail." }; }
   if (!nombre) { return { ok: false, error: "Escribe el nombre." }; }
   if (!rol) { return { ok: false, error: "Elige el rol." }; }
@@ -562,15 +594,59 @@ function miembro_(u, c) {
   if (correo === u.correo && (!activo || rol !== "Dirección")) { return { ok: false, error: "No puedes quitarte el acceso ni el rol de Dirección a ti mismo." }; }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var sh = hoja_(T_EQ), n = sh.getLastColumn(), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), m = mapa_(v[0]), fila = 0, i;
+    var sh = hoja_(T_EQ); asegurarCols_(sh, ["Puesto", "Fecha de ingreso", "Sobre mí"]);
+    var n = sh.getLastColumn(), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), m = mapa_(v[0]), fila = 0, i;
     for (i = 1; i < v.length; i++) { if (normCorreo_(v[i][m["correo"]]) === correo) { fila = i + 1; break; } }
     var row = fila ? v[fila - 1].slice() : v[0].map(function () { return ""; });
     function pon(nm, val) { var k = m[nm.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
     pon("Correo", fila ? row[m["correo"]] : correo); pon("Nombre", nombre); pon("Rol", rol); pon("Activo", activo ? "Sí" : "No");
     pon("Teléfono", tel ? "'" + tel : ""); pon("% comisión del asesor", pct === null ? "" : pct);
+    if (c.puesto !== undefined) { pon("Puesto", puesto); }
+    if (c.ingreso !== undefined) { pon("Fecha de ingreso", ingreso ? fecha_(ingreso) : ""); }
     if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
     return { ok: true, nuevo: !fila };
   } finally { lock.releaseLock(); }
+}
+
+/* ======================= Perfiles y fotos ======================= */
+
+/** { correo: "data:image/jpeg;base64,..." } de la pestaña Fotos. */
+function fotos_() {
+  var t = valores_(T_FOT), out = {}, i, c, f;
+  for (i = 1; i < t.v.length; i++) {
+    c = normCorreo_(celda_(t.v[i], t.m, "Correo")); f = String(celda_(t.v[i], t.m, "Foto") || "");
+    if (c && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f)) { out[c] = f; }
+  }
+  return out;
+}
+
+/** Cada quien edita su perfil (teléfono, sobre mí y foto). Dirección edita el de cualquiera, también el puesto y la fecha de ingreso. */
+function perfil_(u, c) {
+  var correo = normCorreo_(c.correo || u.correo);
+  if (correo !== u.correo && u.rol !== "Dirección") { return { ok: false, error: "Solo puedes cambiar tu propio perfil." }; }
+  var foto = c.foto === undefined ? undefined : String(c.foto || "");
+  if (foto && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(foto) || foto.length > 48000)) { return { ok: false, error: "No se pudo usar esa foto. Prueba con otra." }; }
+  if (c.ingreso && !/^\d{4}-\d{2}-\d{2}$/.test(String(c.ingreso))) { return { ok: false, error: "Revisa la fecha de ingreso." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hoja_(T_EQ), m = asegurarCols_(sh, ["Puesto", "Fecha de ingreso", "Sobre mí"]), n = sh.getLastColumn(), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), fila = 0, i;
+    for (i = 1; i < v.length; i++) { if (normCorreo_(v[i][m["correo"]]) === correo) { fila = i + 1; break; } }
+    if (!fila) { return { ok: false, error: "Esa persona no está en el equipo." }; }
+    var row = v[fila - 1].slice();
+    function pon(nm, val) { var k = m[nm.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
+    if (c.tel !== undefined) { var tel = String(c.tel || "").replace(/[^\d+ ]/g, "").slice(0, 20); pon("Teléfono", tel ? "'" + tel : ""); }
+    if (c.sobre !== undefined) { pon("Sobre mí", String(c.sobre || "").slice(0, 400)); }
+    if (u.rol === "Dirección" && c.puesto !== undefined) { pon("Puesto", String(c.puesto || "").replace(/^\s+|\s+$/g, "").slice(0, 80)); }
+    if (u.rol === "Dirección" && c.ingreso !== undefined) { pon("Fecha de ingreso", c.ingreso ? fecha_(c.ingreso) : ""); }
+    sh.getRange(fila, 1, 1, n).setValues([row]);
+    if (foto !== undefined) {
+      var fs = hojaCrear_(T_FOT), ft = fs.getRange(1, 1, Math.max(fs.getLastRow(), 1), 3).getValues(), ff = 0;
+      for (i = 1; i < ft.length; i++) { if (normCorreo_(ft[i][0]) === correo) { ff = i + 1; break; } }
+      if (ff) { fs.getRange(ff, 1, 1, 3).setValues([[correo, foto, new Date()]]); }
+      else if (foto) { fs.appendRow([correo, foto, new Date()]); }
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true };
 }
 
 /* ======================= Citas de proceso ======================= */
@@ -874,7 +950,13 @@ function datos_(u) {
   var todos = prospectos_(), vis = todos.filter(function (it) { return puedeVer_(u, it); }), ahora = new Date();
   var hoyIso = iso_(ahora).slice(0, 10);
   var eq = [], k;
-  for (k in u.equipo) { if (u.equipo.hasOwnProperty(k)) { eq.push({ correo: k, nombre: u.equipo[k].nombre, rol: u.equipo[k].rol }); } }
+  var fotos = fotos_();
+  for (k in u.equipo) {
+    if (u.equipo.hasOwnProperty(k)) {
+      var e = u.equipo[k];
+      eq.push({ correo: k, nombre: e.nombre, rol: e.rol, puesto: e.puesto, tel: e.tel, ingreso: e.ingreso, sobre: e.sobre, foto: fotos[k] || "" });
+    }
+  }
   eq.sort(function (a, b) { return a.nombre < b.nombre ? -1 : 1; });
 
   // métricas del equipo (conteos, sin datos personales)
@@ -922,15 +1004,15 @@ function datos_(u) {
     inv = { casas: inv.casas.map(function (c) { var o = JSON.parse(JSON.stringify(c)); o.pct = null; o.fijo = null; o.comision = null; return o; }), actualizado: inv.actualizado, error: inv.error };
   }
   return {
-    ok: true, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol }, equipo: eq, hoy: hoyIso,
+    ok: true, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol, puesto: u.puesto, foto: fotos[u.correo] || "" }, equipo: eq, hoy: hoyIso,
     listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS },
     prospectos: vis,
     metricas: { semanas: semanas, porEtapa: porEtapa, porEstado: porEstado, pedidas: pedidas, proximas: proximas, total: todos.length,
-      sinAsesor: todos.filter(function (it) { return !it.asesor && it.etapa !== "Perdido" && it.etapa !== "Cerrado"; }).length,
+      sinAsesor: todos.filter(function (it) { return !it.asesor && !it.asesor2 && it.etapa !== "Perdido" && it.etapa !== "Cerrado"; }).length,
       cerrados: cerr, cerradosMes: cerrMes, vistas: vistas, comisiones: u.rol === "Empleado" ? null : cm },
     inventario: inv,
     comisiones: com,
-    miembros: u.rol === "Dirección" ? miembros_() : null,
+    miembros: u.rol === "Dirección" ? miembros_().map(function (x) { x.foto = fotos[x.correo] || ""; return x; }) : null,
     procesos: procesos.filter(function (c) { return puedeVer_(u, c); }),
     clientes: u.rol === "Asesor" ? null : clientesLista_()
   };
