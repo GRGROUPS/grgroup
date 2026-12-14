@@ -864,25 +864,39 @@ function vistas_(dias) {
 /* ======================= Inventario (Excel en Drive) ======================= */
 
 function inventario_(sinCache) {
-  var cache = CacheService.getScriptCache(), n = +(cache.get("inv:n") || 0), i, partes = [];
+  // Se guarda en caché hasta 6 h, pero cada minuto se revisa si el Excel cambió en Drive
+  // (por ejemplo, una casa nueva dada de alta): si cambió, se vuelve a leer.
+  var cache = CacheService.getScriptCache(), n = +(cache.get("inv:n") || 0), i, partes = null, file = null;
   if (!sinCache && n) {
-    var got = cache.getAll(Array.apply(null, Array(n)).map(function (_, j) { return "inv:" + j; }));
+    var got = cache.getAll(Array.apply(null, Array(n)).map(function (_, j) { return "inv:" + j; }).concat(["inv:chk", "inv:ver"]));
+    partes = [];
     for (i = 0; i < n; i++) { if (!got["inv:" + i]) { partes = null; break; } partes.push(got["inv:" + i]); }
-    if (partes) { return JSON.parse(partes.join("")); }
+    if (partes && got["inv:chk"]) { return JSON.parse(partes.join("")); }
+    if (partes) {
+      file = archivoInventario_();
+      if (file && String(file.getLastUpdated().getTime()) === got["inv:ver"]) {
+        cache.put("inv:chk", "1", 60);
+        return JSON.parse(partes.join(""));
+      }
+    }
   }
-  var file;
-  try { file = DriveApp.getFileById(INVENTARIO_ID); } catch (e) {
-    var it = DriveApp.getFilesByName(INVENTARIO_NOMBRE);
-    if (!it.hasNext()) { return { error: "No encontré " + INVENTARIO_NOMBRE + " en tu Drive.", casas: [] }; }
-    file = it.next();
-  }
+  file = file || archivoInventario_();
+  if (!file) { return { error: "No encontré " + INVENTARIO_NOMBRE + " en tu Drive.", casas: [] }; }
   var res = leerXlsx_(file.getBlob());
   res.actualizado = Utilities.formatDate(file.getLastUpdated(), ZONA, "dd/MM/yyyy HH:mm");
   var s = JSON.stringify(res), trozos = {}, k = 0;
   for (i = 0; i < s.length; i += 90000) { trozos["inv:" + k] = s.slice(i, i + 90000); k++; }
   trozos["inv:n"] = String(k);
-  try { cache.putAll(trozos, 600); } catch (e2) {}
+  trozos["inv:ver"] = String(file.getLastUpdated().getTime());
+  try { cache.putAll(trozos, 21600); cache.put("inv:chk", "1", 60); } catch (e2) {}
   return res;
+}
+
+function archivoInventario_() {
+  try { return DriveApp.getFileById(INVENTARIO_ID); } catch (e) {
+    var it = DriveApp.getFilesByName(INVENTARIO_NOMBRE);
+    return it.hasNext() ? it.next() : null;
+  }
 }
 
 function leerXlsx_(blob) {
