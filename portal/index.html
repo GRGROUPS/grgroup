@@ -143,6 +143,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <section id="v-resumen"></section>
     <section id="v-agenda" hidden></section>
     <section id="v-prospectos" hidden></section>
+    <section id="v-clientes" hidden></section>
     <section id="v-inventario" hidden></section>
     <section id="v-comisiones" hidden></section>
     <section id="v-equipo" hidden></section>
@@ -161,7 +162,7 @@ var GOOGLE_CLIENT_ID = "";
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var S = { s: null, d: null, cat: {}, tab: "resumen", filtro: {} };
-  var TABS = [["resumen", "Resumen"], ["agenda", "Agenda"], ["prospectos", "Prospectos"], ["inventario", "Inventario"], ["comisiones", "Comisiones"], ["equipo", "Equipo"]];
+  var TABS = [["resumen", "Resumen"], ["agenda", "Agenda"], ["prospectos", "Prospectos"], ["clientes", "Clientes"], ["inventario", "Inventario"], ["comisiones", "Comisiones"], ["equipo", "Equipo"]];
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
   var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
@@ -267,10 +268,12 @@ var GOOGLE_CLIENT_ID = "";
     TABS.forEach(function (t) {
       if (t[0] === "comisiones" && d.yo.rol === "Empleado") { return; }
       if (t[0] === "equipo" && d.yo.rol !== "Dirección") { return; }
+      if (t[0] === "clientes" && !d.clientes) { return; }
       h += '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + "</button>";
     });
     $("tabsin").innerHTML = h;
     Array.prototype.forEach.call($("tabsin").getElementsByTagName("button"), function (b) { b.onclick = function () { ir(b.getAttribute("data-t")); }; });
+    if (h.indexOf('data-t="' + S.tab + '"') < 0) { S.tab = "resumen"; }
     ir(S.tab, true);
   }
   function ir(t, sinScroll) {
@@ -278,7 +281,7 @@ var GOOGLE_CLIENT_ID = "";
     try { history.replaceState(null, "", "#" + t); } catch (e) {}
     Array.prototype.forEach.call($("tabsin").getElementsByTagName("button"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-t") === t); });
     TABS.forEach(function (x) { $("v-" + x[0]).hidden = x[0] !== t; });
-    ({ resumen: vResumen, agenda: vAgenda, prospectos: vProspectos, inventario: vInventario, comisiones: vComisiones, equipo: vEquipo })[t]();
+    ({ resumen: vResumen, agenda: vAgenda, prospectos: vProspectos, clientes: vClientes, inventario: vInventario, comisiones: vComisiones, equipo: vEquipo })[t]();
     if (!sinScroll) { window.scrollTo(0, 0); }
   }
 
@@ -327,7 +330,7 @@ var GOOGLE_CLIENT_ID = "";
   }
   function vAgenda() {
     var d = S.d, f = S.filtro.ag || "todas", pas = !!S.filtro.agPas, ahora = ahoraIso(), h = "", dia = "";
-    var citas = d.prospectos.filter(function (p) {
+    var citas = d.prospectos.concat(d.procesos || []).filter(function (p) {
       if (!p.cita && !p.visita) { return false; }
       if (f === "mias" && p.asesor !== d.yo.correo) { return false; }
       if (f === "libres" && p.asesor) { return false; }
@@ -336,16 +339,27 @@ var GOOGLE_CLIENT_ID = "";
       return true;
     }).sort(function (a, b) { return (a.cita || "9") < (b.cita || "9") ? -1 : 1; });
     if (pas) { citas.reverse(); }
-    h += "<h1>Agenda de citas</h1><p class=\"sub\">Confirma cada cita, anota cómo fue la visita y deja el siguiente paso.</p>";
+    h += "<h1>Agenda de citas</h1><p class=\"sub\">Visitas y citas de proceso: expediente, firma, cierre, escrituración y entrega.</p>";
     h += '<div class="bar"><select id="agF" aria-label="Qué citas ver"><option value="mias">Mis citas</option>' + (rol() !== "Asesor" ? '<option value="todas">Todas las citas</option>' : '<option value="todas">Mías y sin asesor</option>') +
       '<option value="libres">Sin asesor</option></select><label style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="agP"' + (pas ? " checked" : "") + "> Ver pasadas y canceladas</label>" +
-      '<button class="btn sm" id="agN" style="margin-left:auto">Agregar cita</button></div>';
+      '<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="agN">Agregar visita</button><button class="btn sm" id="agC">Cita de proceso</button></span></div>';
     if (!citas.length) { h += '<div class="card vacio">No hay citas ' + (pas ? "" : "próximas ") + "con este filtro.</div>"; }
     citas.forEach(function (p) {
       var dd = p.cita ? p.cita.slice(0, 10) : "";
       if (dd !== dia) { dia = dd; h += '<div class="dia">' + (dd ? (dd === ahora.slice(0, 10) ? "Hoy, " : "") + fechaLarga(dd) : "Sin día definido") + "</div>"; }
+      if (p.proceso) {
+        h += '<div class="it"><div class="r1"><span class="hora">' + hora(p.cita) + '</span><span class="tag or">' + esc(p.tipo) + '</span><span class="nm">' + esc(p.nombre) + "</span>" + tagEstado(p.estado) +
+          (p.asesor ? '<span class="tag">' + esc(nombreDe(p.asesor)) + "</span>" : '<span class="tag">Sin asesor</span>') + "</div>" +
+          '<div class="mt">' + [p.casa, p.tel, p.lugar].filter(Boolean).map(esc).join(" · ") + "</div>" +
+          (p.notas ? '<div class="mt">Notas: ' + esc(p.notas) + "</div>" : "") +
+          '<div class="acc">' + contacto(p) +
+          (p.estado !== "Confirmada" && p.estado !== "Realizada" ? '<button class="btn sec sm" data-pq="Confirmada" data-pk="' + esc(p.clave) + '">Confirmar</button>' : "") +
+          (p.estado !== "Realizada" ? '<button class="btn sec sm" data-pq="Realizada" data-pk="' + esc(p.clave) + '">Ya se hizo</button>' : "") +
+          '<button class="btn sec sm" data-pe="' + esc(p.clave) + '">Editar</button></div></div>';
+        return;
+      }
       h += '<div class="it"><div class="r1"><span class="hora">' + (p.horaPorAcordar && !p.citaManual ? "Por acordar" : hora(p.cita)) + '</span><span class="nm">' + esc(p.nombre) + "</span>" + tagEstado(p.estado) +
-        (p.asesor ? '<span class="tag">' + esc(nombreDe(p.asesor)) + "</span>" : '<span class="tag or">Sin asesor</span>') + "</div>" +
+        '<span class="tag">Visita</span>' + (p.asesor ? '<span class="tag">' + esc(nombreDe(p.asesor)) + "</span>" : '<span class="tag or">Sin asesor</span>') + "</div>" +
         '<div class="mt">' + esc(p.casa || "Sin casa elegida") + (p.tel ? " · " + esc(p.tel) : "") + "</div>" +
         (p.notas ? '<div class="mt">Notas: ' + esc(p.notas) + "</div>" : "") +
         '<div class="acc">' + contacto(p) +
@@ -358,7 +372,17 @@ var GOOGLE_CLIENT_ID = "";
     $("agF").onchange = function () { S.filtro.ag = this.value; vAgenda(); };
     $("agP").onchange = function () { S.filtro.agPas = this.checked; vAgenda(); };
     $("agN").onclick = function () { nuevoDlg(true); };
+    $("agC").onclick = function () { procesoDlg(null); };
     botones($("v-agenda"));
+    Array.prototype.forEach.call($("v-agenda").querySelectorAll("[data-pq]"), function (b) {
+      b.onclick = function () {
+        var c = buscarProc(b.getAttribute("data-pk"));
+        if (!c) { return; }
+        var o = JSON.parse(JSON.stringify(c)); o.estado = b.getAttribute("data-pq");
+        api(conS({ accion: "cita", campos: o }), function (r) { if (!revisar(r)) { return; } toast("Guardado."); cargar(o.estado === "Realizada" ? function () { procesoDlg(buscarProc(o.clave)); } : null); });
+      };
+    });
+    Array.prototype.forEach.call($("v-agenda").querySelectorAll("[data-pe]"), function (b) { b.onclick = function () { procesoDlg(buscarProc(b.getAttribute("data-pe"))); }; });
   }
   function botones(cont) {
     Array.prototype.forEach.call(cont.querySelectorAll("[data-q]"), function (b) {
@@ -424,6 +448,136 @@ var GOOGLE_CLIENT_ID = "";
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
     $("nN").focus();
+  }
+
+  /* ---------- citas de proceso ---------- */
+  function buscarProc(k) { return (S.d.procesos || []).filter(function (p) { return p.clave === k; })[0]; }
+  function procesoDlg(c) {
+    var d = S.d, nuevo = !c, cl = clientesSimples();
+    c = c || { tipo: "Expediente", cita: "", nombre: "", tel: "", casa: "", asesor: rol() === "Asesor" ? d.yo.correo : "", lugar: "", estado: "Por confirmar", notas: "" };
+    var aseSel = rol() === "Asesor" ? "" : '<label for="kpA">Asesor</label><select id="kpA">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), c.asesor, "Sin asesor") + "</select>";
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (nuevo ? "Cita de proceso" : esc(c.tipo) + " · " + esc(c.nombre)) + '</h2><div class="frm">' +
+      '<div class="row"><div><label for="kpT">Tipo de cita</label><select id="kpT">' + opts(d.listas.tipos || [], c.tipo) + '</select></div><div><label for="kpF">Fecha y hora</label><input type="datetime-local" id="kpF" value="' + esc(c.cita || "") + '"></div></div>' +
+      '<label for="kpN">Cliente</label><input id="kpN" autocomplete="off" list="kpL" value="' + esc(c.nombre) + '">' +
+      (cl.length ? '<datalist id="kpL">' + cl.map(function (x) { return '<option value="' + esc(x.nombre) + '">'; }).join("") + "</datalist>" : "") +
+      '<div class="row"><div><label for="kpTe">Teléfono</label><input id="kpTe" inputmode="tel" value="' + esc(c.tel || "") + '"></div><div><label for="kpC">Casa</label><input id="kpC" list="kpCL" value="' + esc(c.casa || "") + '"></div></div>' +
+      '<datalist id="kpCL">' + (d.inventario.casas || []).map(function (x) { return '<option value="' + esc(x.code + " – " + x.casa) + '">'; }).join("") + "</datalist>" +
+      aseSel +
+      '<div class="row"><div><label for="kpLu">Lugar</label><input id="kpLu" value="' + esc(c.lugar || "") + '" placeholder="Notaría, la casa, la oficina…"></div><div><label for="kpE">Estado</label><select id="kpE">' + opts(d.listas.estados, c.estado) + "</select></div></div>" +
+      '<label for="kpNo">Notas</label><textarea id="kpNo" placeholder="Qué documentos lleva, qué se firmó, qué sigue…">' + esc(c.notas || "") + "</textarea>" +
+      '</div><div class="acc"><button class="btn" id="kpG">Guardar</button><button class="btn sec" id="kpX">Cancelar</button></div>';
+    var dlg = $("dlg");
+    $("kpN").onchange = function () {
+      var x = cl.filter(function (y) { return y.nombre === $("kpN").value; })[0];
+      if (x) { if (!$("kpTe").value && x.tel) { $("kpTe").value = x.tel; } if (!$("kpC").value && x.casa) { $("kpC").value = x.casa; } }
+    };
+    $("dX").onclick = $("kpX").onclick = function () { dlg.close(); };
+    $("kpG").onclick = function () {
+      var o = { clave: nuevo ? "" : c.clave, tipo: $("kpT").value, cita: $("kpF").value, nombre: $("kpN").value, tel: $("kpTe").value, casa: $("kpC").value,
+        asesor: $("kpA") ? $("kpA").value : c.asesor, lugar: $("kpLu").value, estado: $("kpE").value, notas: $("kpNo").value };
+      if (!o.cita) { toast("Pon la fecha y la hora de la cita."); return; }
+      if (!o.nombre.replace(/\s/g, "")) { toast("Escribe el nombre del cliente."); return; }
+      $("kpG").disabled = true;
+      api(conS({ accion: "cita", campos: o }), function (r) { $("kpG").disabled = false; if (!revisar(r)) { return; } dlg.close(); toast("Cita guardada."); cargar(); }, function () { $("kpG").disabled = false; red(); });
+    };
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+  }
+
+  /* ---------- clientes ("Ya soy cliente") ---------- */
+  function baja(s) { return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function colCli(pref) { var e = (S.d.clientes || { enc: [] }).enc; for (var i = 0; i < e.length; i++) { if (baja(e[i].h).indexOf(pref) === 0) { return i; } } return -1; }
+  function clientesSimples() {
+    var c = S.d.clientes;
+    if (!c) { return []; }
+    var iN = colCli("nombre"), iC = colCli("casa (codigo"), iCa = colCli("casa"), iU = colCli("usuario"), vistos = {};
+    return c.filas.map(function (f) {
+      var u = String(f.v[iU] || ""), tel = u.indexOf("@") < 0 ? u : "";
+      return { nombre: String(f.v[iN] || ""), tel: tel, casa: [f.v[iC], iCa >= 0 && iCa !== iC ? f.v[iCa] : ""].filter(Boolean).join(" – ") };
+    }).filter(function (x) { if (!x.nombre || vistos[x.nombre]) { return false; } vistos[x.nombre] = 1; return true; });
+  }
+  function vClientes() {
+    var c = S.d.clientes, q = baja(S.filtro.cq || ""), h = "";
+    var iN = colCli("nombre"), iU = colCli("usuario"), iC = colCli("casa (codigo"), iO = colCli("operacion"), iE = colCli("estatus"), iA = colCli("activo");
+    var filas = c.filas.filter(function (f) { return !q || baja(f.v.join(" ")).indexOf(q) >= 0; });
+    h += '<h1>Clientes</h1><p class="sub">Lo que cada cliente ve al entrar a <b>Ya soy cliente</b> en grgroups.mx. Cambia el estatus, las fechas o el mensaje y lo ve al instante.</p>';
+    h += '<div class="bar"><input id="cQ" placeholder="Buscar por nombre, teléfono o casa" value="' + esc(S.filtro.cq || "") + '" style="flex:1;min-width:200px"><button class="btn sm" id="cR">Registrar cliente</button></div>';
+    if (!filas.length) { h += '<div class="card vacio">' + (c.filas.length ? "Ningún cliente coincide con la búsqueda." : "Todavía no hay clientes registrados.") + "</div>"; }
+    else {
+      h += '<div class="tw"><table><thead><tr><th>Cliente</th><th>Usuario</th><th>Casa</th><th>Estatus</th><th>Acceso</th><th></th></tr></thead><tbody>' + filas.map(function (f) {
+        var act = iA < 0 || !/^\s*no\s*$/i.test(String(f.v[iA]));
+        return "<tr" + (act ? "" : ' style="opacity:.55"') + '><td data-l="Cliente"><b>' + esc(f.v[iN] || "") + "</b>" + (iO >= 0 && f.v[iO] ? " · " + esc(f.v[iO]) : "") + '</td><td data-l="Usuario">' + esc(f.v[iU] || "") +
+          '</td><td data-l="Casa">' + esc(iC >= 0 ? f.v[iC] || "" : "") + '</td><td data-l="Estatus">' + esc(iE >= 0 ? f.v[iE] || "" : "") + '</td><td data-l="Acceso">' + (act ? (f.codigo ? "Activo" : "Activo, usa el código de su otra operación") : "Sin acceso") +
+          '</td><td><button class="btn sec sm" data-cf="' + f.fila + '">Editar</button></td></tr>';
+      }).join("") + "</tbody></table></div>";
+    }
+    h += '<p class="nota">El código de acceso solo se ve una vez, al registrar al cliente o al generar uno nuevo. En la hoja queda cifrado.</p>';
+    $("v-clientes").innerHTML = h;
+    $("cQ").oninput = function () { S.filtro.cq = this.value; var p = this.selectionStart; vClientes(); $("cQ").focus(); try { $("cQ").setSelectionRange(p, p); } catch (e) {} };
+    $("cR").onclick = function () { clienteDlg(null); };
+    Array.prototype.forEach.call($("v-clientes").querySelectorAll("[data-cf]"), function (b) {
+      b.onclick = function () { clienteDlg(c.filas.filter(function (f) { return String(f.fila) === b.getAttribute("data-cf"); })[0]); };
+    });
+  }
+  function clienteDlg(f) {
+    var d = S.d, c = d.clientes, nuevo = !f, h = "", est = (d.listas.estatus || {});
+    var oblig = ["operacion", "nombre", "usuario", "casa (codigo", "estatus"];
+    c.enc.forEach(function (e, i) {
+      var b = baja(e.h), v = f ? f.v[i] : "", id = "cc" + i, lab = esc(e.h) + (nuevo && oblig.some(function (o) { return b.indexOf(o) === 0; }) ? " *" : "");
+      if (nuevo && b === "activo") { return; }
+      h += '<label for="' + id + '">' + lab + "</label>";
+      if (b.indexOf("operacion") === 0) { h += '<select id="' + id + '">' + opts(["Compra", "Renta"], /renta/i.test(v) ? "Renta" : "Compra") + "</select>"; }
+      else if (b === "activo") { h += '<select id="' + id + '">' + opts([["Sí", "Sí, puede entrar"], ["No", "No, sin acceso"]], /^\s*no\s*$/i.test(String(v)) ? "No" : "Sí") + "</select>"; }
+      else if (b.indexOf("estatus") === 0) { h += '<input id="' + id + '" list="ccEst" value="' + esc(v) + '"><datalist id="ccEst">' + (est.compra || []).concat(est.renta || []).filter(function (x, k, a) { return a.indexOf(x) === k; }).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("") + "</datalist>"; }
+      else if (b.indexOf("casa (codigo") === 0) { h += '<input id="' + id + '" list="ccCasa" value="' + esc(v) + '" placeholder="GR-0xx"><datalist id="ccCasa">' + (d.inventario.casas || []).map(function (x) { return '<option value="' + esc(x.code) + '">' + esc(x.casa) + "</option>"; }).join("") + "</datalist>"; }
+      else if (b.indexOf("mensaje") === 0 || b.indexOf("notas") === 0) { h += '<textarea id="' + id + '"' + (b.indexOf("notas") === 0 ? ' placeholder="El cliente no ve esto."' : ' placeholder="El cliente lo ve en su portal."') + ">" + esc(v) + "</textarea>"; }
+      else if (e.t === "fecha") { h += '<input type="date" id="' + id + '" value="' + esc(v) + '">'; }
+      else if (e.t === "dinero") { h += '<input id="' + id + '" inputmode="decimal" value="' + esc(v) + '">'; }
+      else if (e.t === "usuario") { h += '<input id="' + id + '" autocomplete="off" value="' + esc(v) + '" placeholder="Teléfono de 10 dígitos o correo">'; }
+      else { h += '<input id="' + id + '" value="' + esc(v) + '">'; }
+    });
+    var iN = colCli("nombre");
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (nuevo ? "Registrar cliente" : "Editar a " + esc(f.v[iN] || "cliente")) + '</h2>' +
+      (nuevo ? '<p class="nota">Lo marcado con * es obligatorio. Si el usuario ya tiene otra operación, entra con el código que ya tiene.</p>' : "") + '<div class="frm">' + h +
+      (nuevo ? "" : '<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="ccNuevo" style="width:auto"> Generar un código nuevo (si lo perdió)</label>') +
+      '</div><div class="acc"><button class="btn" id="ccG">Guardar</button><button class="btn sec" id="ccX">Cancelar</button></div>';
+    var dlg = $("dlg"), iC = colCli("casa (codigo"), iCa = -1, iP = colCli("precio");
+    c.enc.forEach(function (e, i) { if (baja(e.h) === "casa") { iCa = i; } });
+    if (iC >= 0) {
+      $("cc" + iC).onchange = function () {
+        var x = (d.inventario.casas || []).filter(function (y) { return y.code === $("cc" + iC).value.trim().toUpperCase(); })[0];
+        if (!x) { return; }
+        $("cc" + iC).value = x.code;
+        if (iCa >= 0 && !$("cc" + iCa).value) { $("cc" + iCa).value = x.casa; }
+        if (iP >= 0 && !$("cc" + iP).value && x.precio && !/renta/i.test(x.op)) { $("cc" + iP).value = x.precio; }
+      };
+    }
+    $("dX").onclick = $("ccX").onclick = function () { dlg.close(); };
+    $("ccG").onclick = function () {
+      var vals = {};
+      c.enc.forEach(function (e, i) { if ($("cc" + i)) { vals[e.h] = $("cc" + i).value; } });
+      var falta = c.enc.filter(function (e, i) { var b = baja(e.h); return nuevo && oblig.some(function (o) { return b.indexOf(o) === 0; }) && $("cc" + i) && !$("cc" + i).value.trim(); })[0];
+      if (falta) { toast("Falta: " + falta.h + "."); return; }
+      var o = { valores: vals, fila: nuevo ? "" : f.fila, usuarioAntes: nuevo ? "" : f.v[colCli("usuario")], nuevoCodigo: !!($("ccNuevo") && $("ccNuevo").checked) };
+      $("ccG").disabled = true;
+      api(conS({ accion: "cliente", campos: o }), function (r) {
+        $("ccG").disabled = false;
+        if (!revisar(r)) { return; }
+        dlg.close();
+        if (r.codigo) { codigoDlg(vals[c.enc[iN] ? c.enc[iN].h : ""] || "", r.usuario, r.codigo); }
+        else { toast(r.existente ? "Listo. Es otra operación del mismo cliente: entra con su código de siempre." : "Guardado. El cliente ya lo ve."); }
+        cargar();
+      }, function () { $("ccG").disabled = false; red(); });
+    };
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+  }
+  function codigoDlg(nombre, usuario, codigo) {
+    var txt = "Hola " + String(nombre).split(" ")[0] + ", ya puedes ver tu trámite en grgroups.mx, en la sección Ya soy cliente.\nUsuario: " + usuario + "\nCódigo: " + codigo;
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Datos de acceso</h2><div class="kv"><div>Usuario: <b>' + esc(usuario) + '</b></div><div>Código: <b style="font-size:20px;letter-spacing:2px">' + esc(codigo) + "</b></div></div>" +
+      '<p class="nota">Guárdalo o mándaselo al cliente ahora: en la hoja queda cifrado y ya no se puede volver a ver.</p><div class="acc"><button class="btn" id="cdC">Copiar mensaje para el cliente</button><button class="btn sec" id="cdX">Listo</button></div>';
+    var dlg = $("dlg");
+    $("dX").onclick = $("cdX").onclick = function () { dlg.close(); };
+    $("cdC").onclick = function () { copiar(txt); };
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
 
   /* ---------- prospectos ---------- */

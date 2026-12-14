@@ -42,7 +42,7 @@ var CODIGO_SEG = 10 * 60;           // el código del correo vale 10 minutos
 var MAX_FALLOS = 5;
 var MAX_VISTAS_DIA = 3000;          // tope por casa y por día (evita que alguien infle los números)
 
-var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas";
+var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas", T_CIT = "Citas";
 
 var ENC = {};
 ENC[T_EQ] = ["Correo", "Nombre", "Rol", "Activo", "Teléfono", "% comisión del asesor"];
@@ -52,6 +52,9 @@ ENC[T_SEG] = ["Clave", "Fecha de registro", "Nombre", "Teléfono", "Correo", "Bu
 ENC[T_COM] = ["Fecha de cierre", "Código GR", "Casa", "Cliente", "Operación", "Asesor (correo)", "Precio de cierre",
   "Comisión total GR GROUP", "% para el asesor", "Comisión del asesor", "Pagada", "Fecha de pago", "Notas"];
 ENC[T_VIS] = ["Fecha", "Código GR", "Fichas vistas", "Recorridos 3D abiertos"];
+ENC[T_CIT] = ["Clave", "Fecha y hora", "Tipo", "Cliente", "Teléfono", "Casa (código GR)", "Asesor", "Lugar", "Estado", "Notas", "Creada por", "Actualizado"];
+// Citas de proceso (las visitas siguen en Hoja 1 / Seguimiento).
+var TIPOS_CITA = ["Expediente", "Firma de contrato", "Cierre", "Escrituración", "Entrega", "Otro"];
 
 var ROLES = ["Dirección", "Asesor", "Empleado"];
 var ESTADOS = ["Por confirmar", "Confirmada", "Realizada", "No llegó", "Reagendar", "Cancelada"];
@@ -63,7 +66,7 @@ var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "ag
 
 function configurar() {
   var ss = SpreadsheetApp.openById(HOJA_ID);
-  [T_EQ, T_SEG, T_COM, T_VIS].forEach(function (n) {
+  [T_EQ, T_SEG, T_COM, T_VIS, T_CIT].forEach(function (n) {
     var sh = ss.getSheetByName(n);
     if (!sh) {
       sh = ss.insertSheet(n);
@@ -76,6 +79,8 @@ function configurar() {
   lista_(ss.getSheetByName(T_SEG), "Estado de la cita", ESTADOS);
   lista_(ss.getSheetByName(T_SEG), "Etapa", ETAPAS);
   lista_(ss.getSheetByName(T_COM), "Pagada", ["Sí", "No"]);
+  lista_(ss.getSheetByName(T_CIT), "Tipo", TIPOS_CITA);
+  lista_(ss.getSheetByName(T_CIT), "Estado", ESTADOS);
   secreto_();
   inventario_(true);                       // prueba que el Excel se lee (y pide permiso de Drive)
   MailApp.getRemainingDailyQuota();        // pide permiso de correo
@@ -116,6 +121,8 @@ function doPost(e) {
       case "comision": return json_(conSesion_(p.s, function (u) { return comision_(u, p.campos || {}); }));
       case "pagada": return json_(conSesion_(p.s, function (u) { return pagada_(u, p.fila, p.valor); }));
       case "miembro": return json_(conSesion_(p.s, function (u) { return miembro_(u, p.campos || {}); }));
+      case "cita": return json_(conSesion_(p.s, function (u) { return cita_(u, p.campos || {}); }));
+      case "cliente": return json_(conSesion_(p.s, function (u) { return cliente_(u, p.campos || {}); }));
     }
   } catch (err2) {
     console.error(err2);
@@ -499,6 +506,177 @@ function miembro_(u, c) {
   } finally { lock.releaseLock(); }
 }
 
+/* ======================= Citas de proceso ======================= */
+
+function hojaCrear_(n) {
+  var ss = SpreadsheetApp.openById(HOJA_ID), sh = ss.getSheetByName(n);
+  if (!sh) {
+    sh = ss.insertSheet(n);
+    sh.getRange(1, 1, 1, ENC[n].length).setValues([ENC[n]]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function citas_() {
+  var t = valores_(T_CIT), out = [], i, f;
+  for (i = 1; i < t.v.length; i++) {
+    f = t.v[i];
+    var clave = String(celda_(f, t.m, "Clave") || ""), d = fecha_(celda_(f, t.m, "Fecha y hora"));
+    if (!clave || !d) { continue; }
+    out.push({ clave: clave, proceso: true, cita: iso_(d), tipo: String(celda_(f, t.m, "Tipo") || "Otro"), nombre: String(celda_(f, t.m, "Cliente") || ""),
+      tel: String(celda_(f, t.m, "Teléfono") || "").replace(/^'/, ""), casa: String(celda_(f, t.m, "Casa (código GR)") || ""), asesor: normCorreo_(celda_(f, t.m, "Asesor")),
+      lugar: String(celda_(f, t.m, "Lugar") || ""), estado: String(celda_(f, t.m, "Estado") || "Por confirmar"), notas: String(celda_(f, t.m, "Notas") || "") });
+  }
+  return out;
+}
+
+/** Alta o cambio de una cita de proceso (expediente, cierre, escrituración, entrega...). */
+function cita_(u, c) {
+  var d = fecha_(c.cita), tipo = TIPOS_CITA.indexOf(c.tipo) >= 0 ? c.tipo : "", nombre = String(c.nombre || "").replace(/^\s+|\s+$/g, "").slice(0, 120);
+  var estado = ESTADOS.indexOf(c.estado) >= 0 ? c.estado : "Por confirmar", asesor = normCorreo_(c.asesor);
+  if (!tipo) { return { ok: false, error: "Elige el tipo de cita." }; }
+  if (!d || !/T\d{2}:\d{2}/.test(String(c.cita || ""))) { return { ok: false, error: "Pon la fecha y la hora de la cita." }; }
+  if (!nombre) { return { ok: false, error: "Escribe el nombre del cliente." }; }
+  if (asesor && !u.equipo[asesor]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hojaCrear_(T_CIT), n = sh.getLastColumn(), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), m = mapa_(v[0]), fila = 0, i;
+    if (c.clave) {
+      for (i = 1; i < v.length; i++) { if (String(v[i][m["clave"]]) === String(c.clave)) { fila = i + 1; break; } }
+      if (!fila) { return { ok: false, error: "Esa cita ya no existe. Recarga la página." }; }
+    }
+    var row = fila ? v[fila - 1].slice() : v[0].map(function () { return ""; });
+    if (u.rol === "Asesor") {
+      var antes = fila ? normCorreo_(row[m["asesor"]]) : "";
+      if (antes && antes !== u.correo) { return { ok: false, error: "Esa cita la lleva otro asesor." }; }
+      if (asesor && asesor !== u.correo) { return { ok: false, error: "Solo puedes asignarte citas a ti." }; }
+      if (!fila && !asesor) { asesor = u.correo; }
+    }
+    function pon(nm, val) { var k = m[nm.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
+    pon("Clave", fila ? row[m["clave"]] : "P-" + new Date().getTime() + "-" + Math.floor(Math.random() * 1000));
+    pon("Fecha y hora", d); pon("Tipo", tipo); pon("Cliente", nombre);
+    var tel = String(c.tel || "").replace(/[^\d+ ]/g, "").slice(0, 20);
+    pon("Teléfono", tel ? "'" + tel : ""); pon("Casa (código GR)", String(c.casa || "").slice(0, 160)); pon("Asesor", asesor);
+    pon("Lugar", String(c.lugar || "").slice(0, 200)); pon("Estado", estado); pon("Notas", String(c.notas || "").slice(0, 2000));
+    if (!fila) { pon("Creada por", u.correo); }
+    pon("Actualizado", new Date());
+    if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+/* ======================= Clientes ("Ya soy cliente") ======================= */
+// Usa la misma pestaña y el mismo formato de código que el script de clientes (h1$sal$hash).
+
+var CLI_ESTATUS = { compra: ["Apartado", "En espera de pago de firma de contrato", "Integrando expediente", "Crédito en trámite", "Crédito aprobado", "Firma de escrituras", "Entregada"],
+  renta: ["Apartado", "Firma de contrato", "Entrega de llaves", "En renta", "Renta terminada"] };
+var CLI_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function bajaCli_(s) { return String(s || "").trim().toLowerCase().replace(/[áä]/g, "a").replace(/[éë]/g, "e").replace(/[íï]/g, "i").replace(/[óö]/g, "o").replace(/[úü]/g, "u"); }
+function tipoColCli_(h) {
+  var n = bajaCli_(h);
+  if (n.indexOf("codigo de acceso") === 0) { return "codigo"; }
+  if (n.indexOf("usuario") === 0) { return "usuario"; }
+  if (n.indexOf("fecha") === 0 || n.indexOf("inicio del contrato") === 0 || n.indexOf("fin del contrato") === 0) { return "fecha"; }
+  if (/^(precio|monto|enganche|renta mensual|deposito)/.test(n)) { return "dinero"; }
+  return "texto";
+}
+function usuarioCli_(s) {
+  s = String(s === null || s === undefined ? "" : s).trim().toLowerCase();
+  if (!s) { return ""; }
+  if (s.indexOf("@") < 0) { var d = s.replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; }
+  return s.replace(/\s+/g, "");
+}
+function shaHex_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join("");
+}
+function hashCli_(codigo) {
+  var sal = Utilities.getUuid().replace(/-/g, "").slice(0, 16), x = sal + ":" + codigo, i;
+  for (i = 0; i < 1000; i++) { x = shaHex_(x + ":" + sal); }
+  return "h1$" + sal + "$" + x;
+}
+function codigoCli_() {
+  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid(), Utilities.Charset.UTF_8), c = "", i;
+  for (i = 0; i < 10; i++) { c += CLI_ABC.charAt((b[i] & 255) % 32); }
+  return c;
+}
+
+/** Filas de "Clientes" para el equipo (sin el hash del código). */
+function clientesLista_() {
+  var t = valores_(T_CLI);
+  if (!t.v.length) { return { enc: [], filas: [] }; }
+  var enc = [], idx = [], ic = -1, i, j;
+  for (j = 0; j < t.v[0].length; j++) {
+    var h = String(t.v[0][j] || "").trim();
+    if (!h) { continue; }
+    var tp = tipoColCli_(h);
+    if (tp === "codigo") { ic = j; continue; }
+    enc.push({ h: h, t: tp }); idx.push(j);
+  }
+  var filas = [];
+  for (i = 1; i < t.v.length; i++) {
+    var f = t.v[i], vals = [], vacio = true;
+    for (j = 0; j < idx.length; j++) {
+      var x = f[idx[j]];
+      if (x instanceof Date) { x = Utilities.formatDate(x, ZONA, "yyyy-MM-dd"); }
+      else if (x === null || x === undefined) { x = ""; }
+      else if (typeof x === "string" && x.charAt(0) === "'") { x = x.slice(1); }
+      if (x !== "") { vacio = false; }
+      vals.push(x);
+    }
+    if (vacio) { continue; }
+    filas.push({ fila: i + 1, v: vals, codigo: ic >= 0 && String(f[ic] || "").indexOf("h1$") === 0 });
+  }
+  return { enc: enc, filas: filas };
+}
+
+/** Alta o cambio de un cliente. Solo Dirección y Empleado. */
+function cliente_(u, c) {
+  if (u.rol === "Asesor") { return { ok: false, error: "Los clientes los registra Dirección u oficina." }; }
+  var vals = c.valores || {}, lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hoja_(T_CLI);
+    if (!sh) { return { ok: false, error: "No encontré la pestaña Clientes." }; }
+    var n = sh.getLastColumn(), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), enc = v[0], col = {}, j, fila = 0;
+    for (j = 0; j < enc.length; j++) { if (String(enc[j] || "").trim()) { col[String(enc[j]).trim()] = j; } }
+    var cu = -1, cc = -1, ca = -1;
+    for (j = 0; j < enc.length; j++) { var tp = tipoColCli_(enc[j]); if (tp === "usuario") { cu = j; } if (tp === "codigo") { cc = j; } if (bajaCli_(enc[j]) === "activo") { ca = j; } }
+    if (cu < 0 || cc < 0) { return { ok: false, error: "A la pestaña Clientes le faltan las columnas de usuario o código." }; }
+    if (c.fila) {
+      fila = parseInt(c.fila, 10);
+      if (!(fila >= 2 && fila <= v.length) || usuarioCli_(v[fila - 1][cu]) !== usuarioCli_(c.usuarioAntes)) { return { ok: false, error: "La hoja cambió mientras editabas. Recarga y vuelve a intentarlo." }; }
+    }
+    var row = fila ? v[fila - 1].slice() : enc.map(function () { return ""; }), k;
+    for (k in vals) {
+      if (!vals.hasOwnProperty(k) || col[k] === undefined) { continue; }
+      var t2 = tipoColCli_(k), x = String(vals[k] === null || vals[k] === undefined ? "" : vals[k]).replace(/^\s+|\s+$/g, "").slice(0, 2000);
+      if (t2 === "codigo") { continue; }
+      if (t2 === "fecha") { x = x ? fecha_(x) : ""; if (x === null) { return { ok: false, error: "Revisa la fecha de " + k + "." }; } }
+      else if (t2 === "dinero") { var nn = num_(x); x = x === "" ? "" : (nn === null ? x : nn); }
+      else if (t2 === "usuario") { x = usuarioCli_(x); if (!x) { return { ok: false, error: "El usuario debe ser un teléfono de 10 dígitos o un correo." }; } x = x.indexOf("@") < 0 ? "'" + x : x; }
+      row[col[k]] = x;
+    }
+    var usr = usuarioCli_(row[cu]), op = null, nom = null, est = null;
+    for (j = 0; j < enc.length; j++) {
+      var b = bajaCli_(enc[j]);
+      if (b.indexOf("operacion") === 0) { op = j; } else if (b.indexOf("nombre") === 0) { nom = j; } else if (b.indexOf("estatus") === 0) { est = j; }
+    }
+    if (!usr) { return { ok: false, error: "Pon el usuario del cliente: teléfono de 10 dígitos o correo." }; }
+    if (nom !== null && !String(row[nom] || "").trim()) { return { ok: false, error: "Escribe el nombre del cliente." }; }
+    if (op !== null) { row[op] = /renta/i.test(String(row[op])) ? "Renta" : "Compra"; }
+    if (!fila && est !== null && !String(row[est] || "").trim()) { return { ok: false, error: "Elige el estatus del trámite." }; }
+    if (ca >= 0 && !fila) { row[ca] = "Sí"; }
+    if (ca >= 0 && fila && vals.Activo !== undefined) { row[ca] = /^no$/i.test(String(vals.Activo)) ? "No" : "Sí"; }
+    var existe = false;
+    for (j = 1; j < v.length; j++) { if (j + 1 !== fila && usuarioCli_(v[j][cu]) === usr) { existe = true; break; } }
+    var codigo = "";
+    if ((!fila && !existe) || c.nuevoCodigo) { codigo = codigoCli_(); row[cc] = hashCli_(codigo); }
+    if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
+    return { ok: true, usuario: usr, codigo: codigo, existente: !fila && existe };
+  } finally { lock.releaseLock(); }
+}
+
 /* ======================= Vistas del sitio ======================= */
 
 function vista_(code, tipo) {
@@ -649,6 +827,8 @@ function datos_(u) {
     if (cm) { pedidas[cm] = (pedidas[cm] || 0) + 1; }
     if (it.cita && it.cita >= iso_(ahora) && it.cita <= en7 && it.estado !== "Cancelada") { proximas++; }
   });
+  var procesos = citas_();
+  procesos.forEach(function (c) { if (c.cita >= iso_(ahora) && c.cita <= en7 && c.estado !== "Cancelada") { proximas++; } });
   if (semanas[0] && semanas[0].registros === 0) {
     // semanas antes del primer registro no cuentan como "0"
   }
@@ -672,13 +852,15 @@ function datos_(u) {
   }
   return {
     ok: true, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol }, equipo: eq, hoy: hoyIso,
-    listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES },
+    listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS },
     prospectos: vis,
     metricas: { semanas: semanas, porEtapa: porEtapa, porEstado: porEstado, pedidas: pedidas, proximas: proximas, total: todos.length,
       sinAsesor: todos.filter(function (it) { return !it.asesor && it.etapa !== "Perdido" && it.etapa !== "Cerrado"; }).length,
       cerrados: cerr, cerradosMes: cerrMes, vistas: vistas, comisiones: u.rol === "Empleado" ? null : cm },
     inventario: inv,
     comisiones: com,
-    miembros: u.rol === "Dirección" ? miembros_() : null
+    miembros: u.rol === "Dirección" ? miembros_() : null,
+    procesos: procesos.filter(function (c) { return puedeVer_(u, c); }),
+    clientes: u.rol === "Asesor" ? null : clientesLista_()
   };
 }
