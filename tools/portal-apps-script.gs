@@ -115,6 +115,7 @@ function doPost(e) {
       case "nuevo": return json_(conSesion_(p.s, function (u) { return nuevo_(u, p.campos || {}); }));
       case "comision": return json_(conSesion_(p.s, function (u) { return comision_(u, p.campos || {}); }));
       case "pagada": return json_(conSesion_(p.s, function (u) { return pagada_(u, p.fila, p.valor); }));
+      case "miembro": return json_(conSesion_(p.s, function (u) { return miembro_(u, p.campos || {}); }));
     }
   } catch (err2) {
     console.error(err2);
@@ -457,6 +458,47 @@ function pagada_(u, fila, valor) {
   return { ok: true };
 }
 
+/* ======================= Equipo (alta desde el portal) ======================= */
+
+/** Todas las filas de "Equipo", activas o no (solo para Dirección). */
+function miembros_() {
+  var t = valores_(T_EQ), out = [], i, c;
+  for (i = 1; i < t.v.length; i++) {
+    c = normCorreo_(celda_(t.v[i], t.m, "Correo"));
+    if (!c) { continue; }
+    var act = String(celda_(t.v[i], t.m, "Activo") || "").toLowerCase();
+    out.push({ correo: c, nombre: String(celda_(t.v[i], t.m, "Nombre") || ""), rol: String(celda_(t.v[i], t.m, "Rol") || "Asesor"),
+      activo: act === "sí" || act === "si", tel: String(celda_(t.v[i], t.m, "Teléfono") || ""), pct: num_(celda_(t.v[i], t.m, "% comisión del asesor")) });
+  }
+  out.sort(function (a, b) { return (b.activo - a.activo) || (a.nombre.toLowerCase() < b.nombre.toLowerCase() ? -1 : 1); });
+  return out;
+}
+
+/** Alta o cambio de una persona en "Equipo". Solo Dirección. */
+function miembro_(u, c) {
+  if (u.rol !== "Dirección") { return { ok: false, error: "Solo Dirección da de alta al equipo." }; }
+  var correo = normCorreo_(c.correo), nombre = String(c.nombre || "").replace(/^\s+|\s+$/g, "").slice(0, 80);
+  var rol = ROLES.indexOf(c.rol) >= 0 ? c.rol : "", activo = c.activo !== false;
+  var tel = String(c.tel || "").replace(/[^\d+ ]/g, "").slice(0, 20), pct = num_(c.pct);
+  if (!delDominio_(correo)) { return { ok: false, error: "El correo tiene que ser @" + DOMINIO + " o de Gmail." }; }
+  if (!nombre) { return { ok: false, error: "Escribe el nombre." }; }
+  if (!rol) { return { ok: false, error: "Elige el rol." }; }
+  if (pct !== null && pct > 1) { pct = pct / 100; }
+  if (pct !== null && (pct < 0 || pct > 1)) { return { ok: false, error: "El % de comisión va de 0 a 100." }; }
+  if (correo === u.correo && (!activo || rol !== "Dirección")) { return { ok: false, error: "No puedes quitarte el acceso ni el rol de Dirección a ti mismo." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hoja_(T_EQ), n = sh.getLastColumn(), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), m = mapa_(v[0]), fila = 0, i;
+    for (i = 1; i < v.length; i++) { if (normCorreo_(v[i][m["correo"]]) === correo) { fila = i + 1; break; } }
+    var row = fila ? v[fila - 1].slice() : v[0].map(function () { return ""; });
+    function pon(nm, val) { var k = m[nm.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
+    pon("Correo", fila ? row[m["correo"]] : correo); pon("Nombre", nombre); pon("Rol", rol); pon("Activo", activo ? "Sí" : "No");
+    pon("Teléfono", tel ? "'" + tel : ""); pon("% comisión del asesor", pct === null ? "" : pct);
+    if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
+    return { ok: true, nuevo: !fila };
+  } finally { lock.releaseLock(); }
+}
+
 /* ======================= Vistas del sitio ======================= */
 
 function vista_(code, tipo) {
@@ -636,6 +678,7 @@ function datos_(u) {
       sinAsesor: todos.filter(function (it) { return !it.asesor && it.etapa !== "Perdido" && it.etapa !== "Cerrado"; }).length,
       cerrados: cerr, cerradosMes: cerrMes, vistas: vistas, comisiones: u.rol === "Empleado" ? null : cm },
     inventario: inv,
-    comisiones: com
+    comisiones: com,
+    miembros: u.rol === "Dirección" ? miembros_() : null
   };
 }

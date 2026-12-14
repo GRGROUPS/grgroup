@@ -552,13 +552,45 @@ var GOOGLE_CLIENT_ID = "";
 
   /* ---------- equipo ---------- */
   function vEquipo() {
-    var d = S.d, h = "<h1>Equipo</h1><p class=\"sub\">Quién puede entrar al portal.</p>";
-    h += '<div class="tw"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th class="n">Prospectos activos</th></tr></thead><tbody>' + d.equipo.map(function (e) {
+    var d = S.d, lista = d.miembros || d.equipo.map(function (e) { e.activo = true; return e; });
+    var h = '<h1>Equipo</h1><p class="sub">Quién puede entrar al portal. Da de alta a alguien con su correo @grgroups.mx o de Gmail; le llega un código a ese correo para entrar.</p>';
+    h += '<div class="bar"><button class="btn sm" id="qN">Agregar persona</button></div>';
+    h += '<div class="tw"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acceso</th><th class="n">Prospectos activos</th><th></th></tr></thead><tbody>' + lista.map(function (e, i) {
       var n = d.prospectos.filter(function (p) { return p.asesor === e.correo && p.etapa !== "Cerrado" && p.etapa !== "Perdido"; }).length;
-      return '<tr><td data-l="Nombre"><b>' + esc(e.nombre) + '</b></td><td data-l="Correo">' + esc(e.correo) + '</td><td data-l="Rol">' + esc(e.rol) + '</td><td class="n" data-l="Prospectos activos">' + n + "</td></tr>";
+      return "<tr" + (e.activo ? "" : ' style="opacity:.55"') + '><td data-l="Nombre"><b>' + esc(e.nombre) + '</b></td><td data-l="Correo">' + esc(e.correo) + '</td><td data-l="Rol">' + esc(e.rol) +
+        '</td><td data-l="Acceso">' + (e.activo ? "Activo" : "Sin acceso") + '</td><td class="n" data-l="Prospectos activos">' + n + '</td><td><button class="btn sec sm" data-m="' + i + '">Editar</button></td></tr>';
     }).join("") + "</tbody></table></div>";
-    h += '<p class="nota">Para dar acceso a alguien, agrégalo en la pestaña <b>Equipo</b> de la hoja "Registros GR GROUP" con su correo @grgroups.mx o de Gmail, su rol (Dirección, Asesor o Empleado) y Activo = Sí. Para quitarle el acceso, pon Activo = No: sale del portal en su siguiente movimiento.</p>';
+    h += '<p class="nota">Para quitarle el acceso a alguien, ábrelo y cambia Acceso a "Sin acceso": sale del portal en su siguiente movimiento. Todo se guarda en la pestaña <b>Equipo</b> de la hoja "Registros GR GROUP".</p>';
     $("v-equipo").innerHTML = h;
+    $("qN").onclick = function () { miembroDlg(null); };
+    Array.prototype.forEach.call($("v-equipo").querySelectorAll("[data-m]"), function (b) { b.onclick = function () { miembroDlg(lista[+b.getAttribute("data-m")]); }; });
+  }
+  function miembroDlg(e) {
+    var nuevo = !e, yo = e && e.correo === S.d.yo.correo;
+    e = e || { correo: "", nombre: "", rol: "Asesor", activo: true, tel: "", pct: null };
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (nuevo ? "Agregar persona" : "Editar a " + esc(e.nombre)) + '</h2><div class="frm">' +
+      '<label for="mC">Correo @grgroups.mx o de Gmail</label><input id="mC" type="email" inputmode="email" autocomplete="off" value="' + esc(e.correo) + '"' + (nuevo ? "" : " readonly") + ' placeholder="nombre@grgroups.mx">' +
+      '<label for="mN">Nombre</label><input id="mN" value="' + esc(e.nombre) + '">' +
+      '<div class="row"><div><label for="mR">Rol</label><select id="mR"' + (yo ? " disabled" : "") + ">" + opts(["Asesor", "Empleado", "Dirección"], e.rol) + '</select></div>' +
+      '<div><label for="mA">Acceso</label><select id="mA"' + (yo ? " disabled" : "") + ">" + opts([["si", "Activo"], ["no", "Sin acceso"]], e.activo ? "si" : "no") + "</select></div></div>" +
+      '<div class="row"><div><label for="mT">Teléfono</label><input id="mT" inputmode="tel" value="' + esc(e.tel || "") + '"></div>' +
+      '<div><label for="mP">% de comisión del asesor</label><input id="mP" inputmode="decimal" placeholder="Ej. 40" value="' + (e.pct === null || e.pct === undefined ? "" : esc(String(Math.round(e.pct * 10000) / 100))) + '"></div></div>' +
+      '<p class="nota">Asesor: ve sus prospectos, los que no tienen asesor y sus comisiones. Empleado: agenda, prospectos e inventario, sin comisiones. Dirección: todo.</p>' +
+      '</div><div class="acc"><button class="btn" id="mG">Guardar</button><button class="btn sec" id="mX">Cancelar</button></div>';
+    var dlg = $("dlg");
+    $("dX").onclick = $("mX").onclick = function () { dlg.close(); };
+    $("mG").onclick = function () {
+      var o = { correo: $("mC").value.replace(/^\s+|\s+$/g, "").toLowerCase(), nombre: $("mN").value, rol: $("mR").value, activo: $("mA").value === "si", tel: $("mT").value, pct: $("mP").value };
+      if (!/^[^@\s]+@(grgroups\.mx|gmail\.com|googlemail\.com)$/.test(o.correo)) { toast("El correo tiene que ser @grgroups.mx o de Gmail."); return; }
+      if (!o.nombre.replace(/\s/g, "")) { toast("Escribe el nombre."); return; }
+      $("mG").disabled = true;
+      api(conS({ accion: "miembro", campos: o }), function (r) {
+        $("mG").disabled = false;
+        if (!revisar(r)) { return; }
+        dlg.close(); toast(r.nuevo ? "Listo. Ya puede entrar con su correo." : "Guardado."); cargar();
+      }, function () { $("mG").disabled = false; red(); });
+    };
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
 
   /* ---------- inicio ---------- */
