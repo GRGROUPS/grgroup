@@ -444,7 +444,10 @@ var GOOGLE_CLIENT_ID = "";
       var c = { nombre: $("nN").value, tel: $("nT").value, correo: $("nC").value, busca: $("nB").value, origen: $("nO").value, casa: $("nK").value, cita: $("nCi").value, notas: $("nNo").value };
       if ($("nA")) { c.asesor = $("nA").value; }
       if (conCita && !c.cita) { toast("Elige la fecha y hora de la cita."); return; }
-      api(conS({ accion: "nuevo", campos: c }), function (r) { if (!revisar(r)) { return; } dlg.close(); toast("Guardado."); cargar(); });
+      var bG = $("nG"); if (bG.disabled) { return; }
+      bG.disabled = true; bG.textContent = "Guardando…";
+      var listo = function () { bG.disabled = false; bG.textContent = "Guardar"; };
+      api(conS({ accion: "nuevo", campos: c }), function (r) { if (!revisar(r)) { listo(); return; } dlg.close(); toast("Guardado."); cargar(); }, function () { listo(); red(); });
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
     $("nN").focus();
@@ -667,19 +670,40 @@ var GOOGLE_CLIENT_ID = "";
     }
     if (!d.comisiones.length) { h += '<div class="card vacio">Aún no hay cierres registrados.' + (di ? " Registra el primero con el botón de arriba o en la pestaña Comisiones de la hoja." : "") + "</div>"; }
     else {
-      h += '<div class="tw"><table><thead><tr><th>Fecha</th><th>Casa y cliente</th>' + (di ? "<th>Asesor</th><th class=\"n\">Comisión GR</th>" : "") + '<th class="n">Al asesor</th><th>Pagada</th></tr></thead><tbody>' + d.comisiones.map(function (c) {
+      h += '<div class="tw"><table><thead><tr><th>Fecha</th><th>Casa y cliente</th>' + (di ? "<th>Asesor</th><th class=\"n\">Comisión GR</th>" : "") + '<th class="n">Al asesor</th><th>Pagada</th>' + (di ? "<th></th>" : "") + '</tr></thead><tbody>' + d.comisiones.map(function (c) {
         return '<tr><td data-l="Fecha">' + fechaCorta(c.fecha) + '</td><td data-l="Casa"><b>' + esc(c.code) + "</b> " + esc(c.casa) + '<div class="mt">' + esc(c.cliente) + (c.op ? " · " + esc(c.op) : "") + (c.precio ? " · " + money(c.precio) : "") + "</div></td>" +
           (di ? '<td data-l="Asesor">' + esc(nombreDe(c.asesor) || "—") + '</td><td class="n" data-l="Comisión GR">' + money(c.total) + "</td>" : "") +
           '<td class="n" data-l="Al asesor">' + money(c.monto) + (c.pct ? '<div class="mt">' + pct(c.pct) + "</div>" : "") + "</td>" +
           '<td data-l="Pagada">' + (di ? '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-pg="' + c.fila + '"' + (c.pagada ? " checked" : "") + "> " + (c.pagada ? "Sí" + (c.fechaPago ? ", " + fechaCorta(c.fechaPago) : "") : "No") + "</label>" :
-            (c.pagada ? '<span class="tag ok">Pagada</span>' : '<span class="tag warn">Pendiente</span>')) + "</td></tr>";
+            (c.pagada ? '<span class="tag ok">Pagada</span>' : '<span class="tag warn">Pendiente</span>')) + "</td>" +
+          (di ? '<td><button class="btn sec sm" data-bc="' + c.fila + '" aria-label="Eliminar el cierre de ' + esc(c.code) + " con " + esc(c.cliente) + '">Eliminar</button></td>' : "") + "</tr>";
       }).join("") + "</tbody></table></div>";
     }
     $("v-comisiones").innerHTML = h;
     if ($("cN")) { $("cN").onclick = cierreDlg; }
     Array.prototype.forEach.call($("v-comisiones").querySelectorAll("[data-pg]"), function (b) {
       b.onchange = function () { api(conS({ accion: "pagada", fila: b.getAttribute("data-pg"), valor: b.checked }), function (r) { if (!revisar(r)) { return; } toast("Guardado."); cargar(); }); };
+    });    Array.prototype.forEach.call($("v-comisiones").querySelectorAll("[data-bc]"), function (b) {
+      b.onclick = function () { var f = +b.getAttribute("data-bc"); borrarCierreDlg(S.d.comisiones.filter(function (c) { return c.fila === f; })[0]); };
     });
+  }
+  function borrarCierreDlg(c) {
+    if (!c) { return; }
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>¿Eliminar este cierre?</h2>' +
+      '<div class="kv"><div>Casa: <b>' + esc(c.code) + " " + esc(c.casa) + "</b></div><div>Cliente: <b>" + esc(c.cliente || "—") + "</b></div><div>Fecha: <b>" + fechaCorta(c.fecha) + "</b></div>" +
+      "<div>Comisión GR: <b>" + money(c.total) + "</b> · al asesor <b>" + money(c.monto) + "</b></div><div>Pagada: <b>" + (c.pagada ? "Sí" : "No") + "</b></div></div>" +
+      '<p class="nota">Se borra la fila de la pestaña Comisiones de la hoja. No se puede deshacer desde el portal.</p>' +
+      '<div class="acc"><button class="btn" id="bcG">Eliminar</button><button class="btn sec" id="bcX">Cancelar</button></div>';
+    var dlg = $("dlg");
+    $("dX").onclick = $("bcX").onclick = function () { dlg.close(); };
+    $("bcG").onclick = function () {
+      var bG = $("bcG"); if (bG.disabled) { return; }
+      bG.disabled = true; bG.textContent = "Eliminando…";
+      var listo = function () { bG.disabled = false; bG.textContent = "Eliminar"; };
+      api(conS({ accion: "borrarCierre", fila: c.fila, firma: { code: c.code, cliente: c.cliente, fecha: c.fecha, total: c.total, pagada: c.pagada } }),
+        function (r) { if (!revisar(r)) { listo(); return; } dlg.close(); toast("Cierre eliminado."); cargar(); }, function () { listo(); red(); });
+    };
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
   function cierreDlg() {
     var d = S.d;
@@ -699,7 +723,10 @@ var GOOGLE_CLIENT_ID = "";
     $("kG").onclick = function () {
       var c = (d.inventario.casas || []).filter(function (x) { return x.code === $("kK").value; })[0];
       var o = { fecha: $("kF").value, op: $("kO").value, code: $("kK").value, casa: c ? c.casa : "", cliente: $("kC").value, asesor: $("kA").value, precio: $("kP").value, total: $("kT").value, pct: $("kPc").value, notas: $("kN").value };
-      api(conS({ accion: "comision", campos: o }), function (r) { if (!revisar(r)) { return; } dlg.close(); toast("Cierre registrado."); cargar(); });
+      var bG = $("kG"); if (bG.disabled) { return; }
+      bG.disabled = true; bG.textContent = "Guardando…";
+      var listo = function () { bG.disabled = false; bG.textContent = "Guardar"; };
+      api(conS({ accion: "comision", campos: o }), function (r) { if (!revisar(r)) { listo(); return; } dlg.close(); toast("Cierre registrado."); cargar(); }, function () { listo(); red(); });
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }

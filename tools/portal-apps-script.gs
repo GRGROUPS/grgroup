@@ -120,6 +120,7 @@ function doPost(e) {
       case "nuevo": return json_(conSesion_(p.s, function (u) { return nuevo_(u, p.campos || {}); }));
       case "comision": return json_(conSesion_(p.s, function (u) { return comision_(u, p.campos || {}); }));
       case "pagada": return json_(conSesion_(p.s, function (u) { return pagada_(u, p.fila, p.valor); }));
+      case "borrarCierre": return json_(conSesion_(p.s, function (u) { return borrarCierre_(u, p.fila, p.firma || {}); }));
       case "miembro": return json_(conSesion_(p.s, function (u) { return miembro_(u, p.campos || {}); }));
       case "cita": return json_(conSesion_(p.s, function (u) { return cita_(u, p.campos || {}); }));
       case "cliente": return json_(conSesion_(p.s, function (u) { return cliente_(u, p.campos || {}); }));
@@ -438,8 +439,12 @@ function comision_(u, c) {
   if (a && !u.equipo[a]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; }
   if (pct === null && a && u.equipo[a].pct !== null) { pct = u.equipo[a].pct; }
   if (pct !== null && pct > 1) { pct = pct / 100; }
+  // Si el mismo cierre llega dos veces en menos de 2 minutos (doble clic), se guarda una sola vez.
+  var huella = "cm:" + shaHex_([c.fecha, String(c.code || ""), String(c.cliente || "").trim().toLowerCase(), a, total, precio, pct].join("|"));
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
+    var cache = CacheService.getScriptCache();
+    if (cache.get(huella)) { return { ok: true, repetido: true }; }
     var sh = hoja_(T_COM), m = mapa_(sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]), row = ENC[T_COM].map(function () { return ""; }), n = sh.getLastColumn();
     row = []; for (var k = 0; k < n; k++) { row.push(""); }
     function pon(nm, val) { var i = m[nm.toLowerCase()]; if (i !== undefined) { row[i] = val; } }
@@ -450,6 +455,27 @@ function comision_(u, c) {
     pon("Comisión del asesor", total !== null && pct !== null ? Math.round(total * pct * 100) / 100 : "");
     pon("Pagada", "No"); pon("Notas", String(c.notas || "").slice(0, 500));
     sh.appendRow(row);
+    cache.put(huella, "1", 120);
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+
+/** Borra un cierre de la pestaña Comisiones. Solo Dirección, y solo si la fila sigue siendo el mismo cierre que se vio en el portal. */
+function borrarCierre_(u, fila, firma) {
+  if (u.rol !== "Dirección") { return { ok: false, error: "Solo Dirección borra cierres." }; }
+  fila = parseInt(fila, 10);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hoja_(T_COM);
+    if (!(fila >= 2 && fila <= sh.getLastRow())) { return { ok: false, error: "Ese cierre ya no existe. Recarga el portal." }; }
+    var m = mapa_(sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]), f = sh.getRange(fila, 1, 1, sh.getLastColumn()).getValues()[0];
+    var igual = String(celda_(f, m, "Código GR")) === String(firma.code || "") &&
+      String(celda_(f, m, "Cliente")) === String(firma.cliente || "") &&
+      iso_(fecha_(celda_(f, m, "Fecha de cierre"))).slice(0, 10) === String(firma.fecha || "") &&
+      num_(celda_(f, m, "Comisión total GR GROUP")) === num_(firma.total) &&
+      /^s[ií]/i.test(String(celda_(f, m, "Pagada"))) === (firma.pagada === true || firma.pagada === "true");
+    if (!igual) { return { ok: false, error: "La hoja cambió desde que abriste el portal. Recarga e intenta de nuevo." }; }
+    sh.deleteRow(fila);
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
