@@ -678,7 +678,44 @@ var GOOGLE_CLIENT_ID = "";
   }
   function sinAcento(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
   /** Casas del inventario que hoy le quedan a la búsqueda (misma operación, disponible, precio, recámaras y zona). */
-  function casasPara(b) {
+  var CRED = [["fov", /fovissste/], ["cof", /cofinavit/], ["inf", /infonavit/], ["ban", /banc/], ["con", /contado|recurso(s)? propio|efectivo/]];
+  var CRED_N = { fov: "Fovissste", cof: "Cofinavit", inf: "Infonavit", ban: "crédito bancario", con: "contado" };
+  /** Qué formas de pago pide el cliente: ["inf"], ["ban","inf"]… Vacío = no lo sabe, no filtra. */
+  function credCliente(t) {
+    t = sinAcento(t);
+    var l = CRED.filter(function (x) { return x[1].test(t); }).map(function (x) { return x[0]; });
+    if (l.indexOf("cof") >= 0 && l.indexOf("inf") >= 0) { l.splice(l.indexOf("inf"), 1); }
+    return l;
+  }
+  /** ¿La casa acepta esa forma de pago? "si", "no" o "?" (el inventario no lo dice claro). */
+  function aceptaCred(txt, k) {
+    var t = sinAcento(txt);
+    if (k === "con") { return "si"; }
+    if (!t || /por confirmar|no especificado|no aplica/.test(t) && !/cualquier|todos/.test(t)) { return "?"; }
+    if (/solo (de )?contado|no se aceptan creditos|sin credito/.test(t)) { return "no"; }
+    if (new RegExp("no " + { fov: "fovissste", cof: "cofinavit", inf: "infonavit", ban: "banc" }[k]).test(t)) { return "no"; }
+    if (/cualquier credito|todos los creditos|acepta todos/.test(t)) { return "si"; }
+    if (k === "cof" && /cofinavit/.test(t)) { return "si"; }
+    if (k === "inf" && /infonavit/.test(t) && !/^solo cofinavit/.test(t)) { return "si"; }
+    if (k === "ban" && /banc/.test(t)) { return "si"; }
+    if (k === "fov" && /fovissste/.test(t)) { return "si"; }
+    if (/^se aceptan creditos\.?$/.test(t)) { return "?"; }
+    if (k === "cof" && /infonavit/.test(t) && /banc/.test(t)) { return "?"; }
+    return /infonavit|fovissste|cofinavit|banc|solo/.test(t) ? "no" : "?";
+  }
+  /** Casas que le quedan: si = confirmado que aceptan su crédito; duda = todo encaja pero el inventario no dice si aceptan su crédito. */
+  function cruce(b) {
+    var out = { si: [], duda: [] }, ks = b.op === "Renta" ? [] : credCliente(b.credito);
+    casasBase(b).forEach(function (c) {
+      if (!ks.length) { out.si.push(c); return; }
+      var r = ks.map(function (k) { return aceptaCred(c.credito, k); });
+      if (r.indexOf("si") >= 0) { out.si.push(c); } else if (r.indexOf("?") >= 0) { out.duda.push(c); }
+    });
+    return out;
+  }
+  function casasPara(b) { return cruce(b).si; }
+  function credTexto(b) { return credCliente(b.credito).map(function (k) { return CRED_N[k]; }).join(" o "); }
+  function casasBase(b) {
     var zonas = sinAcento(b.zona).split(/[,;\/]| o | y /).map(function (z) { return z.replace(/^\s+|\s+$/g, ""); }).filter(function (z) { return z.length > 2; });
     return ((S.d.inventario || {}).casas || []).filter(function (c) {
       if (!/dispon/i.test(c.estatus || "")) { return false; }
@@ -709,14 +746,15 @@ var GOOGLE_CLIENT_ID = "";
       '<button class="btn sm" id="bN">Nueva búsqueda</button></div>';
     if (!lista.length) { h += '<div class="card vacio">' + (todas.length ? "No hay búsquedas con este filtro." : "Aún no hay búsquedas. Cuando a un cliente no le quede ninguna casa, ábrele una aquí o desde su prospecto.") + "</div>"; }
     h += '<div class="lista">' + lista.map(function (b, i) {
-      var cs = abiertaBus(b) ? casasPara(b) : [], dd = diasDesde(b.fecha);
+      var cr = abiertaBus(b) ? cruce(b) : { si: [], duda: [] }, cs = cr.si, dd = diasDesde(b.fecha);
       var quiere = [b.op === "Renta" ? "Renta" : "Compra", b.zona, b.pres ? "hasta " + money(b.pres) + (b.op === "Renta" ? " al mes" : "") : "", b.rec ? b.rec + "+ rec." : "", b.credito].filter(Boolean).join(" · ");
       return '<div class="it"><div class="r1"><span class="nm"><span class="folio">' + esc(b.folio) + "</span> " + esc(b.nombre) + "</span>" + tagBus(b.estado) +
         (b.asesor ? '<span class="tag">' + esc(nombreDe(b.asesor)) + "</span>" : '<span class="tag or">Sin asesor</span>') +
         '<span class="mt">' + (dd === 0 ? "Abierta hoy" : dd === 1 ? "Abierta hace 1 día" : "Abierta hace " + dd + " días") + "</span></div>" +
         '<div class="mt">' + esc(quiere) + "</div>" + (b.busca ? '<div class="mt">' + esc(b.busca) + "</div>" : "") +
         (b.enviadas ? '<div class="mt">Casas enviadas: <b style="color:var(--ink)">' + esc(b.enviadas) + "</b></div>" : "") +
-        (abiertaBus(b) ? '<div class="mt">' + (cs.length ? '<a href="#" data-bc="' + i + '"><b style="color:var(--ok, #1a7f4b)">' + (cs.length === 1 ? "Ya le queda 1 casa del inventario" : "Ya le quedan " + cs.length + " casas del inventario") + "</b></a>" : "Todavía no le queda ninguna casa del inventario.") + "</div>" : "") +
+        (abiertaBus(b) ? '<div class="mt">' + (cs.length ? '<a href="#" data-bc="' + i + '"><b style="color:var(--ok, #1a7f4b)">' + (cs.length === 1 ? "Ya le queda 1 casa del inventario" : "Ya le quedan " + cs.length + " casas del inventario") + "</b></a>" : "Todavía no le queda ninguna casa del inventario.") +
+          (cr.duda.length ? ' <a href="#" data-bc="' + i + '">' + (cr.duda.length === 1 ? "1 más" : cr.duda.length + " más") + " si aceptan " + esc(credTexto(b)) + " (falta confirmarlo)</a>" : "") + "</div>" : "") +
         '<div class="acc">' + contacto(b) + '<button class="btn sec sm" data-be="' + i + '">Abrir</button>' + (puedeBorrarBus(b) ? '<button class="btn sec sm" data-bd="' + i + '">Eliminar</button>' : "") + "</div></div>";
     }).join("") + "</div>";
     $("v-busquedas").innerHTML = h;
@@ -747,11 +785,13 @@ var GOOGLE_CLIENT_ID = "";
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
   function casasDlg(b) {
-    var cs = casasPara(b), dlg = $("dlg");
-    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Casas para ' + esc(b.nombre) + '</h2><p class="sub">Disponibles hoy en el inventario con lo que pide (' + esc(b.folio) + ').</p><div class="lista">' + cs.map(function (c, i) {
+    var cr = cruce(b), cs = cr.si.concat(cr.duda), dlg = $("dlg"), ct = credTexto(b);
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Casas para ' + esc(b.nombre) + '</h2><p class="sub">Disponibles hoy en el inventario con lo que pide (' + esc(b.folio) + (ct ? ", con " + esc(ct) : "") + ').</p><div class="lista">' + cs.map(function (c, i) {
       var cat = S.cat[c.code];
       return '<div class="it"><div class="r1"><span class="nm">' + esc(c.code) + " " + esc(c.casa) + '</span><span class="mt">' + money(c.precio) + (/renta/i.test(c.op) ? " al mes" : "") + "</span></div>" +
-        '<div class="mt">' + esc([c.zona, c.rec && c.rec + " rec.", c.banos && c.banos + " baños"].filter(Boolean).join(" · ")) + '</div><div class="acc">' +
+        '<div class="mt">' + esc([c.zona, c.rec && c.rec + " rec.", c.banos && c.banos + " baños"].filter(Boolean).join(" · ")) + "</div>" +
+        (c.credito ? '<div class="mt">Crédito: ' + esc(c.credito) + "</div>" : "") +
+        (i >= cr.si.length ? '<div class="mt"><span class="tag warn">Falta confirmar si acepta ' + esc(ct) + "</span></div>" : "") + '<div class="acc">' +
         (cat && cat.status === "Disponible" ? '<a class="btn sec sm" target="_blank" href="../casa/' + esc(c.code) + '/">Ficha web</a>' : "") +
         (c.ficha ? '<button class="btn sec sm" data-cf="' + i + '">Copiar ficha</button>' : "") + "</div></div>";
     }).join("") + '</div><div class="acc"><button class="btn sec" id="cC">Cerrar</button></div>';
