@@ -1455,6 +1455,38 @@ var GOOGLE_CLIENT_ID = "";
     }, function () { fin("No hubo conexión. Intenta de nuevo."); });
     }
   }
+  /** Borrar una casa del inventario (pruebas o altas por error). Solo Dirección; hay que escribir el código para confirmar. */
+  function borrarCasaDlg(c) {
+    if (!c) { return; }
+    var dlg = $("dlg"), cat = S.cat[c.code];
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>¿Borrar ' + esc(c.code) + " del inventario?</h2>" +
+      '<div class="kv"><div>Casa: <b>' + esc(c.casa || "—") + "</b></div><div>Zona: <b>" + esc(c.zona || "—") + "</b></div><div>Precio: <b>" + (c.precio ? money(c.precio) : "—") + "</b></div><div>Estatus: <b>" + esc(c.estatus || "—") + "</b></div>" +
+      (c.comparte ? "<div>La comparte: <b>" + esc(c.comparte) + "</b></div>" : "") + "<div>En la web: <b>" + (cat ? "Sí, se quita del catálogo" : "No") + "</b></div></div>" +
+      '<p class="nota">Se quita su renglón del Excel del inventario' + (c.comparte ? " (y el de Nuevas alianzas si lo agregó el portal)" : "") + (cat ? " y se quita de la web en unos minutos" : "") +
+      '. Antes de borrar, el portal guarda todos sus datos en la pestaña Casas borradas de la hoja de registros y deja fija la versión actual del Excel en Drive. El código ' + esc(c.code) + ' no se vuelve a usar. Si la casa solo se vendió o rentó, mejor cámbiale el estatus.</p>' +
+      '<label class="chk" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="boF"> También mandar su carpeta de fotos de Drive a la papelera (se puede recuperar 30 días)</label>' +
+      '<label for="boC">Para confirmar, escribe <b>' + esc(c.code) + '</b></label><input id="boC" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + esc(c.code) + '">' +
+      '<div class="acc"><button class="btn" id="boG" disabled style="background:var(--bad)">Borrar ' + esc(c.code) + '</button><button class="btn sec" id="boX">Cancelar</button></div>';
+    var bG = $("boG"), conf = $("boC");
+    $("dX").onclick = $("boX").onclick = function () { dlg.close(); };
+    conf.oninput = function () { bG.disabled = conf.value.replace(/\s+/g, "").toUpperCase() !== c.code; };
+    bG.onclick = function () {
+      if (bG.disabled) { return; }
+      bG.disabled = true; bG.textContent = "Borrando…"; conf.disabled = true;
+      var listo = function () { bG.disabled = false; conf.disabled = false; bG.textContent = "Borrar " + c.code; };
+      api(conS({ accion: "borrarCasa", code: c.code, confirma: conf.value, fotos: $("boF").checked }), function (r) {
+        if (!revisar(r)) { listo(); return; }
+        if (r.inventario && S.d) { S.d.inventario = r.inventario; guardarLocal(); }
+        dlg.close();
+        var m = c.code + " se borró del inventario.";
+        if (cat) { m += r.web === "publicando" ? " Sale de la web en unos 2 minutos." : " Sale de la web en la próxima revisión."; }
+        if (r.fotos === "papelera") { m += " Sus fotos están en la papelera de Drive."; } else if (r.fotos === "error") { m += " Las fotos no se pudieron mandar a la papelera; bórralas en Drive."; }
+        toast(m); repintar(["inventario", "busquedas", "resumen"]);
+      }, function () { listo(); red(); }, 120000);
+    };
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+    setTimeout(function () { conf.focus(); }, 30);
+  }
   function vInventario() {
     var d = S.d, inv = d.inventario || { casas: [] }, q = (S.filtro.iq || "").toLowerCase(), es = S.filtro.ie || "disp", di = d.yo.rol === "Dirección", h = "";
     if (inv.cargando && !(inv.casas || []).length) { $("v-inventario").innerHTML = '<h1>Inventario</h1><div class="card vacio">Cargando el inventario del Excel…</div>'; return; }
@@ -1499,7 +1531,8 @@ var GOOGLE_CLIENT_ID = "";
         (cat && cat.tour ? '<a class="btn sec sm" target="_blank" href="../recorrido/' + esc(c.code) + '/">3D</a>' : "") +
         (c.ficha ? '<button class="btn sec sm" data-cf="' + i + '">Copiar ficha</button>' : "") +
         (c.descripcion ? '<button class="btn sec sm" data-cd="' + i + '">Copiar anuncio</button>' : "") +
-        '<button class="btn sec sm" data-zf="' + i + '">Descargar imágenes</button>' + "</div></td></tr>";
+        '<button class="btn sec sm" data-zf="' + i + '">Descargar imágenes</button>' +
+        (di ? '<button class="btn sec sm" data-bo="' + i + '" style="color:var(--bad)">Borrar</button>' : "") + "</div></td></tr>";
     }).join("") + "</tbody></table></div>";
     if (!lista.length) { h += '<p class="vacio">No hay casas con este filtro.</p>'; }
     if (!di) { h += '<p class="nota">Los porcentajes de comisión de cada alianza solo los ve Dirección.</p>'; }
@@ -1515,6 +1548,7 @@ var GOOGLE_CLIENT_ID = "";
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-cd]"), function (b) { b.onclick = function () { copiar(lista[+b.getAttribute("data-cd")].descripcion); }; });
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-ed]"), function (b) { b.onclick = function () { casaDlg(lista[+b.getAttribute("data-ed")]); }; });
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-zf]"), function (b) { b.onclick = function () { bajarFotos(lista[+b.getAttribute("data-zf")], b); }; });
+    Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-bo]"), function (b) { b.onclick = function () { borrarCasaDlg(lista[+b.getAttribute("data-bo")]); }; });
     if ($("iN")) { $("iN").onclick = function () { casaDlg(null); }; }
   }
 

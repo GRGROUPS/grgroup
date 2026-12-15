@@ -18,6 +18,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.parse
@@ -181,13 +182,28 @@ def main():
         return
     src, m, data = leer_data()
     por_code = {h["code"]: h for h in data}
-    tocadas, nuevas_fotos = [], set()
+    tocadas, nuevas_fotos, quitadas = [], set(), []
     for c in cambios:
         code = str(c.get("code", "")).upper()
         if not CODE.match(code):
             print(f"{c['id']}: código no válido, lo salto")
             continue
         h = por_code.get(code)
+        if (c.get("cambios") or {}).get("quitar"):   # casa borrada del inventario desde el portal
+            if h:
+                data.remove(h)
+                del por_code[code]
+                if code in tocadas:
+                    tocadas.remove(code)
+                quitadas.append(code)
+                if not solo_ver:
+                    shutil.rmtree(os.path.join(ROOT, "fotos", code), ignore_errors=True)   # queda en el historial de git
+                    estado["drive"] = {k: v for k, v in estado["drive"].items() if not v.startswith(f"fotos/{code}/")}
+                print(f"{c['id']}: {code} quitada de la web")
+            else:
+                print(f"{c['id']}: {code} se borró del inventario y no estaba en la web")
+            estado["ultimo"] = c["id"]
+            continue
         if not h:
             if not c.get("publicar"):
                 print(f"{c['id']}: {code} no está en la web y no se pidió publicarla; lo salto")
@@ -216,7 +232,7 @@ def main():
             tocadas.append(code)
         estado["ultimo"] = c["id"]
     if solo_ver:
-        print("Casas que cambiarían:", ", ".join(tocadas) or "ninguna")
+        print("Casas que cambiarían:", ", ".join(tocadas) or "ninguna", "| que se quitarían:", ", ".join(quitadas) or "ninguna")
         return
     for code in tocadas:   # mismo orden de llaves que las demás casas; las que no se tocaron quedan igual
         h = por_code[code]
@@ -230,8 +246,8 @@ def main():
     os.makedirs(os.path.dirname(ESTADO), exist_ok=True)
     json.dump(estado, open(ESTADO, "w", encoding="utf-8"), ensure_ascii=False, indent=1, sort_keys=True)
     fijar_version_3d()
-    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build.py"), "--og"] + sorted(nuevas_fotos), check=True, cwd=ROOT)
-    print("Publicadas:", ", ".join(tocadas))
+    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build.py"), "--og"] + sorted(c for c in nuevas_fotos if c in por_code), check=True, cwd=ROOT)
+    print("Publicadas:", ", ".join(tocadas) or "ninguna", "| Quitadas:", ", ".join(quitadas) or "ninguna")
 
 
 if __name__ == "__main__":

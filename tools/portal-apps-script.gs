@@ -179,6 +179,7 @@ function doPost(e) {
       case "fotoCasa": return json_(conSesion_(p.s, function (u) { return fotoCasa_(u, p.campos || {}); }));
       case "casaDetalle": return json_(conSesion_(p.s, function (u) { return casaDetalle_(u, p.code); }));
       case "fotosCasa": return json_(conSesion_(p.s, function (u) { return fotosCarpeta_(u, p.code); }));
+      case "borrarCasa": return json_(conSesion_(p.s, function (u) { return borrarCasa_(u, p.code, p.confirma, !!p.fotos); }));
       case "fotoBytes": return json_(conSesion_(p.s, function (u) { return fotoBytes_(u, p.id); }));
       case "borrarPizarron": return json_(conSesion_(p.s, function (u) { return borrarPizarron_(u, p.id); }));
     }
@@ -1354,7 +1355,8 @@ function leerXlsx_(blob) {
 // Lo que va al catálogo web (fotos, su orden y los datos públicos) se anota en la pestaña "Catálogo web" de la hoja;
 // el sitio lo toma de ahí y lo publica solo (tools/sync_portal.py en GitHub).
 
-var T_WEB = "Catálogo web", T_FCA = "Fotos casas";
+var T_WEB = "Catálogo web", T_FCA = "Fotos casas", T_BOR = "Casas borradas";
+ENC[T_BOR] = ["Fecha", "Código GR", "Casa", "Borrada por", "Datos del Excel", "Web", "Fotos"];
 ENC[T_WEB] = ["ID", "Fecha", "Código GR", "Publicar", "Cambios", "Fotos", "Por"];
 ENC[T_FCA] = ["Código GR", "ID de Drive", "Archivo", "Miniatura", "Subida por", "Fecha"];
 var MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -1470,10 +1472,10 @@ function subirInventario_(id, blob) {
   if (r.getResponseCode() >= 300) { throw new Error("Drive no aceptó el Excel: " + r.getResponseCode() + " " + r.getContentText().slice(0, 300)); }
 }
 /** Una vez al día, la versión de antes de guardar queda marcada para que Drive no la borre (respaldo). */
-function respaldoInventario_(id) {
+function respaldoInventario_(id, siempre) {
   try {
     var p = PropertiesService.getScriptProperties(), hoy = Utilities.formatDate(new Date(), ZONA, "yyyy-MM-dd");
-    if (p.getProperty("inv:respaldo") === hoy) { return; }
+    if (!siempre && p.getProperty("inv:respaldo") === hoy) { return; }
     if (typeof Drive !== "undefined" && Drive.Files && Drive.Revisions) {
       var g = Drive.Files.get(id, { fields: "headRevisionId", supportsAllDrives: true });
       if (g && g.headRevisionId) { Drive.Revisions.update({ keepForever: true }, id, g.headRevisionId); p.setProperty("inv:respaldo", hoy); }
@@ -1889,12 +1891,17 @@ function casaWeb_(u, c) {
   }
   var publicar = !!c.publicar;
   if (!publicar && !Object.keys(cam).length && !fotos) { return { ok: true, sinCambios: true }; }
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var id = anotarWeb_(u, code, publicar, cam, fotos);
+  return { ok: true, id: id, web: publicarWeb_() };
+}
+/** Agrega un renglón W-xxxx a "Catálogo web" (solo se agregan renglones; nunca se cambian los que ya están). */
+function anotarWeb_(u, code, publicar, cam, fotos) {
+  var lock = LockService.getScriptLock(), id; lock.waitLock(20000);
   try {
     var sh = hojaCrear_(T_WEB), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), Math.max(sh.getLastColumn(), 1)).getValues(), m = mapa_(v[0]), i, mx = 0;
     for (i = 1; i < v.length; i++) { mx = Math.max(mx, numW_(v[i][m["id"]])); }
     var props = PropertiesService.getScriptProperties(); mx = Math.max(mx, +props.getProperty("web:max") || 0);
-    var id = "W-" + ("000" + (mx + 1)).slice(-Math.max(4, String(mx + 1).length));
+    id = "W-" + ("000" + (mx + 1)).slice(-Math.max(4, String(mx + 1).length));
     props.setProperty("web:max", String(mx + 1));
     var row = v[0].map(function () { return ""; });
     function pon(nm, val) { var j = m[nm.toLowerCase()]; if (j !== undefined) { row[j] = val; } }
@@ -1902,7 +1909,135 @@ function casaWeb_(u, c) {
     pon("Cambios", JSON.stringify(cam)); pon("Fotos", fotos ? JSON.stringify(fotos) : ""); pon("Por", u.correo);
     sh.appendRow(row);
   } finally { lock.releaseLock(); }
-  return { ok: true, id: id, web: publicarWeb_() };
+  return id;
+}
+
+/**
+ * Borra una casa del inventario (para pruebas o casas dadas de alta por error). Solo Dirección, y hay que escribir el código para confirmar.
+ * Antes de tocar nada guarda su renglón completo en la pestaña "Casas borradas" de la hoja de registros y deja fija la versión
+ * actual del Excel en Drive. Quita su renglón del Excel, la quita del catálogo web y, si se pide, manda su carpeta de fotos a la
+ * papelera de Drive (ahí se puede recuperar 30 días). El código no se vuelve a usar.
+ */
+function borrarCasa_(u, code, confirma, conFotos) {
+  if (u.rol !== "Dirección") { return { ok: false, error: "Solo Dirección puede borrar casas del inventario." }; }
+  code = String(code || "").toUpperCase();
+  if (!/^GR-\d{3,4}$/.test(code)) { return { ok: false, error: "Código no válido." }; }
+  if (String(confirma || "").replace(/\s+/g, "").toUpperCase() !== code) { return { ok: false, error: "Para borrarla escribe el código " + code + " tal cual." }; }
+  var usada = [T_COM, T_CLI].filter(function (n) {
+    var t = valores_(n), re = new RegExp("(^|[^\\d])" + code.replace("-", "\\-") + "(?!\\d)", "i");
+    return t.v.slice(1).some(function (r) { return r.some(function (x) { return re.test(String(x)); }); });
+  });
+  if (usada.length) { return { ok: false, error: code + " tiene " + (usada[0] === T_COM ? "un cierre registrado en Comisiones" : "un cliente en Ya soy cliente") + ". Mejor cámbiale el estatus en lugar de borrarla." }; }
+  var lock = LockService.getScriptLock(), leido, res; lock.waitLock(30000);
+  try {
+    var file = archivoInventario_();
+    if (!file) { return { ok: false, error: "No encontré el Excel del inventario en Drive." }; }
+    var intento, partes, antes;
+    for (intento = 0; intento < 2; intento++) {
+      antes = file.getLastUpdated().getTime();
+      partes = xlsxAbrir_(file.getBlob());
+      res = invQuitar_(partes.txt, code);
+      if (res.error) { return { ok: false, error: res.error }; }
+      if (archivoInventario_().getLastUpdated().getTime() === antes) { break; }
+      if (intento === 1) { return { ok: false, error: "El Excel se está cambiando en este momento. Intenta de nuevo en un minuto." }; }
+    }
+    // respaldo: el renglón completo en la hoja de registros y la versión actual del Excel fija en Drive
+    hojaCrear_(T_BOR).appendRow([new Date(), code, res.casa, u.correo, JSON.stringify(res.datos), "", ""]);
+    respaldoInventario_(file.getId(), true);
+    var blob = xlsxCerrar_(partes, res.cambiadas);
+    subirInventario_(file.getId(), blob);
+    leido = leerXlsx_(blob);
+    if ((leido.casas || []).some(function (x) { return x.code === code; })) { return { ok: false, error: "Guardé el Excel pero " + code + " sigue ahí. Ábrelo en Drive para revisar." }; }
+    leido.actualizado = Utilities.formatDate(new Date(), ZONA, "dd/MM/yyyy HH:mm");
+    var cache = CacheService.getScriptCache(); ["inv:n", "inv:chk", "fcok:" + code, "fcd:" + code, "fcn:" + code].forEach(function (k) { cache.remove(k); });
+  } finally { lock.releaseLock(); }
+  anotarWeb_(u, code, false, { quitar: true }, null);   // la web la quita en la siguiente publicación (si no estaba, no pasa nada)
+  var web = publicarWeb_(), fotos = "no";
+  if (conFotos) {
+    try { var dir = carpetaFotos_(code, false); if (dir) { dir.setTrashed(true); fotos = "papelera"; } else { fotos = "sin carpeta"; } }
+    catch (e) { console.warn("No pude mandar las fotos a la papelera: " + e); fotos = "error"; }
+  }
+  return { ok: true, code: code, web: web, fotos: fotos, alianza: !!res.alianza, inventario: invPara_(u, leido) };
+}
+
+/** Quita el renglón de la casa en la pestaña Inventario (y su renglón en Nuevas alianzas si lo agregó el portal), subiendo lo de abajo. */
+function invQuitar_(txt, code) {
+  var ruta = rutaHoja_(txt, /inventario/i);
+  if (!ruta || !txt[ruta]) { return { error: "No encontré la pestaña Inventario en el Excel." }; }
+  var sst = compartidos_(txt), h = partirHoja_(txt[ruta]), i, k, enc = -1, cols = {}, nombres = {};
+  if (!h) { return { error: "No pude leer la pestaña Inventario." }; }
+  for (i = 0; i < h.filas.length && i < 30 && enc < 0; i++) {
+    var v = valoresFila_(h.filas[i], sst);
+    for (k in v) { if (v.hasOwnProperty(k) && norm_(v[k]) === "código") { enc = i; } }
+    if (enc >= 0) { for (k in v) { if (v.hasOwnProperty(k) && v[k] !== "") { cols[norm_(v[k])] = +k; nombres[k] = String(v[k]); } } }
+  }
+  if (enc < 0 || !cols["código"]) { return { error: "No encontré la fila de encabezados (Código, Casa…) del inventario." }; }
+  var esta = -1;
+  for (i = enc + 1; i < h.filas.length; i++) { if (String(valoresFila_(h.filas[i], sst)[cols["código"]] || "").toUpperCase() === code) { if (esta >= 0) { return { error: code + " aparece dos veces en el Excel; bórrala desde el Excel." }; } esta = i; } }
+  if (esta < 0) { return { error: "No encontré " + code + " en el Excel del inventario." }; }
+  var ok = sePuedeMover_(txt, ruta, h);
+  if (ok) { return { error: ok }; }
+  var f = h.filas[esta], val = valoresFila_(f, sst), datos = {};
+  for (k in val) { if (val.hasOwnProperty(k) && val[k] !== "") { datos[nombres[k] || colLetra_(+k)] = val[k]; } }
+  if (/<mergeCell\b[^>]*ref="[A-Z]+(\d+):[A-Z]+(\d+)"/.test(h.despues) && (h.despues.match(/<mergeCell\b[^>]*ref="[A-Z]+\d+:[A-Z]+\d+"/g) || []).some(function (mc) { var n = mc.match(/(\d+):[A-Z]+(\d+)/); return +n[1] <= f.r && +n[2] >= f.r; })) {
+    return { error: "El renglón de " + code + " tiene celdas combinadas; bórrala desde el Excel." };
+  }
+  var cambiadas = {};
+  h.filas.splice(esta, 1);
+  bajarFilas_(h, f.r + 1, -1);
+  cambiadas[ruta] = unirHoja_(h);
+  // su renglón en "Nuevas alianzas del dia", solo si lo agregó el portal: "Casa (GR-xxx)" y canal "Portal GR GROUP"
+  var al = alianzaQuitar_(txt, sst, code);
+  if (al.error) { return al; }
+  if (al.ruta) { cambiadas[al.ruta] = al.xml; }
+  sinCalcChain_(txt, cambiadas);
+  recalcular_(txt, cambiadas);
+  return { cambiadas: cambiadas, datos: datos, casa: String(val[cols["casa"]] || ""), alianza: !!al.ruta };
+}
+/** null si se pueden recorrer renglones de esta hoja; si no, el motivo. */
+function sePuedeMover_(txt, ruta, h) {
+  if (/<tableParts|<drawing\b|<legacyDrawing/.test(h.despues)) { return "La pestaña tiene tablas o dibujos; no la moví. Borra la casa desde el Excel."; }
+  var nombre = nombreHoja_(txt, ruta);
+  var re = new RegExp("[>(,=&+\\-*/ ]'?" + (nombre ? nombre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "inventario") + "'?!", "i"), otras = false;
+  Object.keys(txt).forEach(function (n) { if (n !== ruta && /^xl\/worksheets\/[^/]+\.xml$/.test(n) && /<f\b/.test(txt[n]) && (txt[n].match(/<f\b[^>]*>[^<]*<\/f>/g) || []).some(function (x) { return re.test(">" + xmlDes_(x.replace(/<[^>]+>/g, ""))); })) { otras = true; } });
+  if ((txt["xl/workbook.xml"].match(/<definedName\b[^>]*>[^<]*<\/definedName>/g) || []).some(function (x) { return re.test(">" + xmlDes_(x.replace(/<[^>]+>/g, ""))); })) { otras = true; }
+  return otras ? "Otras pestañas apuntan a renglones de esta pestaña; no la moví. Borra la casa desde el Excel." : null;
+}
+function nombreHoja_(txt, ruta) {
+  var wb = txt["xl/workbook.xml"] || "", rels = (txt["xl/_rels/workbook.xml.rels"] || "").match(/<Relationship\b[^>]*>/g) || [], m, re2 = /<sheet\b[^>]*>/g;
+  while ((m = re2.exec(wb))) {
+    var id = attr_(m[0], "r:id"), rel = rels.filter(function (t) { return attr_(t, "Id") === id; })[0];
+    if (rel && "xl/" + String(attr_(rel, "Target") || "").replace(/^\/?(xl\/)?/, "") === ruta) { return xmlDes_(attr_(m[0], "name") || ""); }
+  }
+  return null;
+}
+function sinCalcChain_(txt, cambiadas) {
+  if (!txt["xl/calcChain.xml"]) { return; }
+  cambiadas["xl/calcChain.xml"] = null;
+  cambiadas["xl/_rels/workbook.xml.rels"] = txt["xl/_rels/workbook.xml.rels"].replace(/<Relationship\b[^>]*calcChain[^>]*\/>/g, "");
+  cambiadas["[Content_Types].xml"] = txt["[Content_Types].xml"].replace(/<Override\b[^>]*calcChain[^>]*\/>/g, "");
+}
+function alianzaQuitar_(txt, sst, code) {
+  var ruta = rutaHoja_(txt, /alianzas/i);
+  if (!ruta || !txt[ruta]) { return {}; }
+  var h = partirHoja_(txt[ruta]), enc = -1, cols = {}, i, k, esta = -1;
+  if (!h) { return {}; }
+  for (i = 0; i < h.filas.length && i < 30 && enc < 0; i++) {
+    var v = valoresFila_(h.filas[i], sst);
+    for (k in v) { if (v.hasOwnProperty(k) && norm_(v[k]) === "fecha") { enc = i; } }
+    if (enc >= 0) { for (k in v) { if (v.hasOwnProperty(k) && v[k] !== "") { cols[norm_(v[k])] = +k; } } }
+  }
+  if (enc < 0 || !cols["casa"] || !cols["canal"]) { return {}; }
+  for (i = enc + 1; i < h.filas.length; i++) {
+    var vv = valoresFila_(h.filas[i], sst);
+    if (String(vv[cols["canal"]] || "") === "Portal GR GROUP" && String(vv[cols["casa"]] || "").toUpperCase().indexOf("(" + code + ")") >= 0) { esta = i; }
+  }
+  if (esta < 0) { return {}; }
+  if (sePuedeMover_(txt, ruta, h)) { return {}; }   // si no se puede recorrer, se deja ese renglón como está
+  var r = h.filas[esta].r;
+  h.filas.splice(esta, 1);
+  bajarFilas_(h, r + 1, -1);
+  return { ruta: ruta, xml: unirHoja_(h) };
 }
 
 /**
