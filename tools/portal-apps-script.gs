@@ -131,6 +131,10 @@ function autorizar() {
   var f = archivoInventario_();
   Logger.log(f ? "Listo: el portal ya puede leer y guardar " + f.getName() + " y las fotos de las casas." : "No encontré el Excel del inventario.");
   if (f) { f.getParents(); DriveApp.getRootFolder().getName(); ScriptApp.getOAuthToken(); }
+  // Esta línea nunca corre, pero hace que Google pida permiso completo de Drive (ver, editar y crear),
+  // que el portal necesita para guardar el Excel y subir fotos. Sin ella Google solo da permiso de lectura.
+  // DriveApp.createFile() DriveApp.getFileById().setContent()
+  if (f === "nunca") { DriveApp.createFile("x", "x"); }
 }
 
 function doGet(e) {
