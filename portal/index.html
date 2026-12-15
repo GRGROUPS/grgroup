@@ -121,6 +121,9 @@ dialog::backdrop { background: rgba(24,27,46,.45); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
 th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); font-weight: 700; }
+button.ord { all: unset; cursor: pointer; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+button.ord:hover, button.ord:focus-visible { color: var(--ink); text-decoration: underline; }
+th[aria-sort="ascending"] button.ord, th[aria-sort="descending"] button.ord { color: var(--or2); }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
 .nota { font-size: 13.5px; color: var(--mut); margin-top: 10px; }
@@ -1463,12 +1466,29 @@ var GOOGLE_CLIENT_ID = "";
       if (q && (c.code + " " + c.casa + " " + c.zona + " " + c.comparte).toLowerCase().indexOf(q) < 0) { return false; }
       return true;
     });
+    // Orden: por código GR, precio o monto de comisión (la comisión solo la ve Dirección); lo vacío siempre al final
+    var io = S.filtro.io || "code"; if (!di && /com$/.test(io)) { io = "code"; }
+    var campo = io.replace("-", ""), baja = io.charAt(0) === "-";
+    function valor(c) {
+      if (campo === "precio") { return typeof c.precio === "number" ? c.precio : null; }
+      if (campo === "com") { return typeof c.comision === "number" ? c.comision : null; }
+      var m = String(c.code || "").match(/\d+/); return m ? +m[0] : null;
+    }
+    lista = lista.map(function (c, k) { return { c: c, k: k, v: valor(c) }; }).sort(function (a, b) {
+      if (a.v === null || b.v === null) { return a.v === b.v ? a.k - b.k : (a.v === null ? 1 : -1); }
+      return a.v === b.v ? a.k - b.k : (baja ? b.v - a.v : a.v - b.v);
+    }).map(function (x) { return x.c; });
+    function th(txt, key, cls) {
+      var on = campo === key, flecha = on ? (baja ? " ↓" : " ↑") : "";
+      return '<th' + (cls ? ' class="' + cls + '"' : "") + ' aria-sort="' + (on ? (baja ? "descending" : "ascending") : "none") + '"><button class="ord" data-io="' + key + '" title="Ordenar por ' + txt.toLowerCase() + '">' + txt + flecha + "</button></th>";
+    }
     h += "<h1>Inventario</h1><p class=\"sub\">Del Excel del inventario" + (inv.actualizado ? " (actualizado " + esc(inv.actualizado) + ")" : "") + ". Copia la ficha para mandársela a un cliente" + (puedeInv() ? ", o agrega y edita casas con sus fotos" : "") + ".</p>";
     if (inv.error) { h += '<div class="card vacio">' + esc(inv.error) + "</div>"; }
     h += '<div class="bar"><input type="search" id="iQ" placeholder="Buscar código, zona o asesor aliado" value="' + esc(S.filtro.iq || "") + '"><select id="iE" aria-label="Estatus">' +
       opts([["disp", "Disponibles"], ["comp", "Casas compartidas"], ["fuera", "Vendidas, rentadas o apartadas"], ["todas", "Todas"]], es) + "</select>" +
+      '<select id="iO" aria-label="Ordenar">' + opts([["code", "Código GR (1 → 99)"], ["-code", "Código GR (99 → 1)"], ["precio", "Precio: menor a mayor"], ["-precio", "Precio: mayor a menor"]].concat(di ? [["-com", "Comisión: mayor a menor"], ["com", "Comisión: menor a mayor"]] : []), io) + "</select>" +
       (puedeInv() ? '<button class="btn sm" id="iN" style="margin-left:auto">Nueva casa</button>' : "") + "</div>";
-    h += '<div class="tw"><table><thead><tr><th>Casa</th><th class="n">Precio</th><th>Estatus</th><th>La comparte</th>' + (di ? '<th class="n">Comisión</th>' : "") + "<th></th></tr></thead><tbody>" + lista.map(function (c, i) {
+    h += '<div class="tw"><table><thead><tr>' + th("Casa", "code") + th("Precio", "precio", "n") + "<th>Estatus</th><th>La comparte</th>" + (di ? th("Comisión", "com", "n") : "") + "<th></th></tr></thead><tbody>" + lista.map(function (c, i) {
       var cat = S.cat[c.code], st = c.estatus || "", stc = /dispon/i.test(st) ? "ok" : (/apart/i.test(st) ? "warn" : "bad"), com = "";
       if (di) { com = c.comision !== null ? money(c.comision) : ""; if (c.pct !== null) { com += (com ? "<br>" : "") + '<span class="mt">' + pct(c.pct) + "</span>"; } else if (c.fijo !== null) { com += '<br><span class="mt">monto fijo</span>'; } }
       return "<tr><td data-l=\"Casa\"><b>" + esc(c.code) + "</b> " + esc(c.casa) + '<div class="mt">' + esc(c.zona) + (c.rec ? " · " + esc(c.rec) + " rec." : "") + (c.banos ? " · " + esc(c.banos) + " baños" : "") + "</div></td>" +
@@ -1486,6 +1506,11 @@ var GOOGLE_CLIENT_ID = "";
     $("v-inventario").innerHTML = h;
     var qq = $("iQ"); qq.oninput = function () { S.filtro.iq = qq.value; clearTimeout(qq.t); qq.t = setTimeout(function () { vInventario(); var n = $("iQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
     $("iE").onchange = function () { S.filtro.ie = this.value; vInventario(); };
+    $("iO").onchange = function () { S.filtro.io = this.value; vInventario(); };
+    Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-io]"), function (b) { b.onclick = function () {
+      var k = b.getAttribute("data-io");   // primer clic: código de menor a mayor; precio y comisión de mayor a menor. Otro clic invierte.
+      S.filtro.io = campo === k ? (baja ? k : "-" + k) : (k === "code" ? k : "-" + k); vInventario();
+    }; });
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-cf]"), function (b) { b.onclick = function () { copiar(lista[+b.getAttribute("data-cf")].ficha); }; });
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-cd]"), function (b) { b.onclick = function () { copiar(lista[+b.getAttribute("data-cd")].descripcion); }; });
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-ed]"), function (b) { b.onclick = function () { casaDlg(lista[+b.getAttribute("data-ed")]); }; });
