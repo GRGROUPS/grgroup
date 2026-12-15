@@ -834,7 +834,7 @@ function pizarronFilas_() {
     out.push({ id: id, tipo: TIPOS_PIZ.indexOf(tipo) >= 0 ? tipo : "Tarea", titulo: String(celda_(f, t.m, "Título") || ""),
       detalle: String(celda_(f, t.m, "Detalle") || ""), asignado: /^todos$/i.test(asg) || !asg ? "Todos" : normCorreo_(asg),
       estado: ESTADOS_PIZ.indexOf(est) >= 0 ? est : "Por hacer", limite: lim ? iso_(lim).slice(0, 10) : "",
-      metrica: METRICAS_PIZ.hasOwnProperty(met) ? met : "", periodo: /semana/i.test(String(celda_(f, t.m, "Periodo"))) ? "Semana" : "Mes",
+      metrica: METRICAS_PIZ.hasOwnProperty(met) ? met : "", periodo: periodoPiz_(celda_(f, t.m, "Periodo")),
       objetivo: num_(celda_(f, t.m, "Objetivo")), avance: num_(celda_(f, t.m, "Avance")) || 0, puntos: Math.max(0, Math.round(num_(celda_(f, t.m, "Puntos")) || 0)),
       hechoPor: normCorreo_(celda_(f, t.m, "Completado por")), hechoEl: comp ? iso_(comp) : "",
       creadoPor: normCorreo_(celda_(f, t.m, "Creado por")), actPor: String(celda_(f, t.m, "Actualizado por") || "") });
@@ -842,7 +842,14 @@ function pizarronFilas_() {
   return out;
 }
 
+/** Semana, Mes o Año; lo que no se reconoce queda como Mes (así se leían las metas viejas). */
+function periodoPiz_(v) {
+  v = String(v || "");
+  return /semana/i.test(v) ? "Semana" : /a[ñn]o|anual/i.test(v) ? "Año" : "Mes";
+}
+
 function inicioPeriodo_(periodo, hoyIso) {
+  if (periodo === "Año") { return hoyIso.slice(0, 4) + "-01-01"; }
   if (periodo === "Semana") {
     var d = fecha_(hoyIso), dow = (+Utilities.formatDate(d, ZONA, "u")) - 1;
     return iso_(new Date(d.getTime() - dow * 86400000)).slice(0, 10);
@@ -939,7 +946,7 @@ function pizarron_(u, c) {
       var ptsN = c.puntos === "" || c.puntos === undefined || c.puntos === null ? 0 : num_(c.puntos);
       if (ptsN === null || ptsN < 0 || ptsN > 1000) { return { ok: false, error: "Los puntos van de 0 a 1000." }; }
       pon("Tipo", tipo); pon("Título", titulo); pon("Detalle", String(c.detalle || "").slice(0, 1000)); pon("Asignado", asg);
-      pon("Fecha límite", lim || ""); pon("Métrica", met); pon("Periodo", c.periodo === "Semana" ? "Semana" : "Mes");
+      pon("Fecha límite", lim || ""); pon("Métrica", met); pon("Periodo", periodoPiz_(c.periodo));
       pon("Objetivo", tipo === "Meta" ? obj : ""); pon("Puntos", tipo === "Meta" || !dir ? "" : Math.round(ptsN));   // los puntos los pone Dirección
     }
     if (c.avance !== undefined && c.avance !== null && c.avance !== "" && String(lee("Tipo")) === "Meta" && !String(lee("Métrica"))) {

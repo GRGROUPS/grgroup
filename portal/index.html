@@ -626,7 +626,7 @@ var GOOGLE_CLIENT_ID = "";
   function puedeMoverPiz(it) { return esDir() || it.asignado === yo() || it.asignado === "Todos" || it.creadoPor === yo(); }
   function puedeRegresar(it) { return esDir() || it.hechoPor === yo() || it.creadoPor === yo(); }
   function metaTxt(it) {
-    var mt = (S.d.listas.metricas || {})[it.metrica] || "avance", per = it.periodo === "Semana" ? "esta semana" : "este mes";
+    var mt = (S.d.listas.metricas || {})[it.metrica] || "avance", per = it.periodo === "Semana" ? "esta semana" : it.periodo === "Año" ? "este año" : "este mes";
     return it.metrica ? mt.toLowerCase() + " " + per : "avance que se registra a mano";
   }
   function pctMeta(it) { if (it.oculto) { return it.pct || 0; } return it.objetivo ? Math.round((it.avance || 0) / it.objetivo * 100) : 0; }
@@ -785,7 +785,7 @@ var GOOGLE_CLIENT_ID = "";
         '<label for="zD">Detalle (opcional)</label><textarea id="zD" maxlength="1000">' + esc(it.detalle) + "</textarea>";
       if (meta) {
         h += '<div class="row"><div><label for="zM">Cómo se mide</label><select id="zM">' + opts(Object.keys(d.listas.metricas || {}).filter(Boolean).map(function (k) { return [k, d.listas.metricas[k] + " (sola)"]; }).concat([["", "Avance a mano"]]), it.metrica) + "</select></div>" +
-          '<div><label for="zP">Periodo</label><select id="zP">' + opts([["Mes", "Este mes"], ["Semana", "Esta semana"]], it.periodo) + "</select></div></div>" +
+          '<div><label for="zP">Periodo</label><select id="zP">' + opts([["Mes", "Este mes"], ["Semana", "Esta semana"], ["Año", "Este año"]], it.periodo) + "</select></div></div>" +
           '<div class="row"><div><label for="zO">Meta (cifra)</label><input id="zO" inputmode="numeric" value="' + esc(it.objetivo === null ? "" : it.objetivo) + '" placeholder="20"></div>' +
           '<div id="zAvW"><label for="zAv">Avance</label><input id="zAv" inputmode="decimal" value="' + esc(it.avance || 0) + '"></div></div>';
       }
