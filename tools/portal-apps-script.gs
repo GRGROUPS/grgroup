@@ -126,7 +126,10 @@ function secreto_() {
 
 /* ======================= Entrada web ======================= */
 
-function doGet() { return json_({ ok: true, servicio: "GR GROUP portal" }); }
+function doGet(e) {
+  // Lectura pública para el sitio: cambios del catálogo web y fotos de casas subidas desde el portal (nada privado).
+  try { return json_(webGet_((e && e.parameter) || {})); } catch (err) { console.error(err); return json_({ ok: false, error: "No disponible." }); }
+}
 
 function doPost(e) {
   var p = {};
@@ -152,6 +155,10 @@ function doPost(e) {
       case "busqueda": return json_(conSesion_(p.s, function (u) { return busqueda_(u, p.campos || {}); }));
       case "borrarBusqueda": return json_(conSesion_(p.s, function (u) { return borrarBusqueda_(u, p.folio); }));
       case "pizarron": return json_(conSesion_(p.s, function (u) { return pizarron_(u, p.campos || {}); }));
+      case "casa": return json_(conSesion_(p.s, function (u) { return casa_(u, { code: p.code, seccion: p.seccion, campos: p.campos || {} }); }));
+      case "casaWeb": return json_(conSesion_(p.s, function (u) { return casaWeb_(u, p.campos || {}); }));
+      case "fotoCasa": return json_(conSesion_(p.s, function (u) { return fotoCasa_(u, p.campos || {}); }));
+      case "casaDetalle": return json_(conSesion_(p.s, function (u) { return casaDetalle_(u, p.code); }));
       case "borrarPizarron": return json_(conSesion_(p.s, function (u) { return borrarPizarron_(u, p.id); }));
     }
   } catch (err2) {
@@ -1286,7 +1293,7 @@ function leerXlsx_(blob) {
       t = t ? t.getValue() : "";
       if (t === "s" && v) { val = compartidos[+v.getText()] || ""; }
       else if (t === "inlineStr") { var is = c.getChild("is", ns), tt = is ? is.getChild("t", ns) : null; val = tt ? tt.getText() : ""; }
-      else if (v) { val = t === "str" || t === "b" ? v.getText() : (isNaN(+v.getText()) ? v.getText() : +v.getText()); }
+      else if (v && v.getText() !== "") { val = t === "str" || t === "b" ? v.getText() : (isNaN(+v.getText()) ? v.getText() : +v.getText()); }
       f[col - 1] = val;
     });
     filas.push(f);
@@ -1305,11 +1312,549 @@ function leerXlsx_(blob) {
       code: code, casa: String(g(f, "casa")), zona: String(g(f, "zona")), op: String(g(f, "operación")), precio: num_(g(f, "precio (mxn)")),
       rec: String(g(f, "recámaras")), banos: String(g(f, "baños")), constr: String(g(f, "construcción m²")), terr: String(g(f, "terreno m²")),
       credito: String(g(f, "crédito")), comparte: String(g(f, "quién la comparte")), pct: num_(g(f, "% comisión iñaki")),
-      fijo: num_(g(f, "monto fijo comisión")), comision: num_(g(f, "comisión estimada")), estatus: String(g(f, "estatus") || ""),
+      fijo: num_(g(f, "monto fijo comisión")), comision: comisionCasa_(num_(g(f, "comisión estimada")), num_(g(f, "precio (mxn)")), num_(g(f, "% comisión iñaki")), num_(g(f, "monto fijo comisión"))), estatus: String(g(f, "estatus") || ""),
       notas: String(g(f, "notas")), ficha: String(g(f, "ficha para clientes")), descripcion: String(g(f, "descripción para publicar"))
     });
   }
   return { casas: casas };
+}
+
+/* ======================= Inventario: alta y cambios desde el portal ======================= */
+// Dirección y Empleado dan de alta casas y cambian sus datos; los porcentajes y montos de comisión solo Dirección.
+// El Excel del inventario se edita en su lugar (mismo archivo en Drive): se cambian solo las celdas de esa casa y,
+// si la casa es nueva, se agrega su fila en su sección (y en "Nuevas alianzas del dia" si es compartida).
+// Todo lo demás del archivo (otras pestañas, formatos, filas) queda igual. Drive guarda las versiones anteriores
+// y una vez al día se marca la versión de antes de guardar para que no se borre.
+// Lo que va al catálogo web (fotos, su orden y los datos públicos) se anota en la pestaña "Catálogo web" de la hoja;
+// el sitio lo toma de ahí y lo publica solo (tools/sync_portal.py en GitHub).
+
+var T_WEB = "Catálogo web", T_FCA = "Fotos casas";
+ENC[T_WEB] = ["ID", "Fecha", "Código GR", "Publicar", "Cambios", "Fotos", "Por"];
+ENC[T_FCA] = ["Código GR", "ID de Drive", "Archivo", "Miniatura", "Subida por", "Fecha"];
+var MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+// [clave, encabezado del Excel (minúsculas), tipo]: n = número, x = número si es solo número (si no, texto), t = texto
+var CAMPOS_INV = [["casa", "casa", "t"], ["zona", "zona", "t"], ["op", "operación", "t"], ["precio", "precio (mxn)", "n"],
+  ["rec", "recámaras", "x"], ["banos", "baños", "x"], ["constr", "construcción m²", "x"], ["terr", "terreno m²", "x"],
+  ["credito", "crédito", "t"], ["comparte", "quién la comparte", "t"], ["pct", "% comisión iñaki", "n"], ["fijo", "monto fijo comisión", "n"],
+  ["estatus", "estatus", "t"], ["notas", "notas", "t"], ["ficha", "ficha para clientes", "t"], ["descripcion", "descripción para publicar", "t"]];
+var CAMPOS_WEB = { name: "t", corto: "t", zona: "t", op: "t", precio: "n", precioNota: "t", rec: "t", banos: "n", constr: "n", terr: "n",
+  credito: "t", creditos: "l", destacados: "l", status: "t", tipo: "t" };
+
+function puedeInv_(u) { return u.rol === "Dirección" || u.rol === "Empleado"; }
+
+/** Alta o cambio de una casa en el Excel del inventario. c = { code (vacío si es nueva), seccion: "propia"|"compartida", campos: {...} } */
+function casa_(u, c) {
+  if (!puedeInv_(u)) { return { ok: false, error: "Solo Dirección y oficina dan de alta o cambian casas." }; }
+  var code = String(c.code || "").toUpperCase(), nueva = !code, campos = {}, k, i, err = "";
+  if (!nueva && !/^GR-\d{3,4}$/.test(code)) { return { ok: false, error: "Código no válido." }; }
+  for (i = 0; i < CAMPOS_INV.length; i++) {
+    k = CAMPOS_INV[i][0];
+    if (!(c.campos || {}).hasOwnProperty(k)) { continue; }
+    if ((k === "pct" || k === "fijo") && u.rol !== "Dirección") { continue; }
+    var v = c.campos[k];
+    if (CAMPOS_INV[i][2] === "n") {
+      v = v === "" || v === null || v === undefined ? "" : num_(v);
+      if (v === null || (v !== "" && v < 0)) { err = "Revisa " + CAMPOS_INV[i][1] + "."; break; }
+      if (k === "pct" && v !== "" && v > 1) { v = v / 100; }      // 2 -> 2 % (0.02)
+    } else {
+      v = String(v === null || v === undefined ? "" : v).replace(/\r\n?/g, "\n").replace(/^\s+|\s+$/g, "").slice(0, k === "descripcion" || k === "notas" ? 4000 : 400);
+    }
+    campos[k] = v;
+  }
+  if (err) { return { ok: false, error: err }; }
+  if (campos.hasOwnProperty("op") && campos.op && ["Venta", "Renta"].indexOf(campos.op) < 0) { return { ok: false, error: "La operación es Venta o Renta." }; }
+  if (nueva) {
+    if (!campos.casa) { return { ok: false, error: "Escribe el nombre de la casa." }; }
+    if (!campos.zona) { return { ok: false, error: "Escribe la zona." }; }
+    if (!campos.op) { return { ok: false, error: "Elige venta o renta." }; }
+    if (!campos.precio) { return { ok: false, error: "Escribe el precio." }; }
+    if (!campos.estatus) { campos.estatus = "Disponible"; }
+    if (c.seccion === "compartida" && !campos.comparte) { return { ok: false, error: "Escribe quién la comparte." }; }
+  } else if (!Object.keys(campos).length) { return { ok: true, code: code, sinCambios: true }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var file = archivoInventario_();
+    if (!file) { return { ok: false, error: "No encontré el Excel del inventario en Drive." }; }
+    var intento, res, partes, antes;
+    for (intento = 0; intento < 2; intento++) {
+      antes = file.getLastUpdated().getTime();
+      partes = xlsxAbrir_(file.getBlob());
+      var mx = +PropertiesService.getScriptProperties().getProperty("inv:max") || 0;
+      res = invEscribir_(partes.txt, { code: code, nueva: nueva, seccion: c.seccion === "compartida" ? "compartida" : "propia", campos: campos, hoy: serialHoy_(), minimo: mx });
+      if (res.error) { return { ok: false, error: res.error }; }
+      if (archivoInventario_().getLastUpdated().getTime() === antes) { break; }   // nadie lo cambió mientras tanto
+      if (intento === 1) { return { ok: false, error: "El Excel se está cambiando en este momento. Intenta de nuevo en un minuto." }; }
+    }
+    var blob = xlsxCerrar_(partes, res.cambiadas);
+    respaldoInventario_(file.getId());
+    subirInventario_(file.getId(), blob);
+    if (nueva) { PropertiesService.getScriptProperties().setProperty("inv:max", String(+res.code.replace(/\D/g, ""))); }
+    var leido = leerXlsx_(blob);
+    var ok = (leido.casas || []).filter(function (x) { return x.code === res.code; })[0];
+    if (!ok) { return { ok: false, error: "Guardé el Excel pero no encontré la casa al revisarlo. Ábrelo en Drive para revisar." }; }
+    leido.actualizado = Utilities.formatDate(new Date(), ZONA, "dd/MM/yyyy HH:mm");
+    var cache = CacheService.getScriptCache(); cache.remove("inv:n"); cache.remove("inv:chk");
+    return { ok: true, code: res.code, nueva: nueva, inventario: invPara_(u, leido) };
+  } finally { lock.releaseLock(); }
+}
+
+function serialHoy_() {
+  var s = Utilities.formatDate(new Date(), ZONA, "yyyy-MM-dd").split("-");
+  return Math.round((Date.UTC(+s[0], +s[1] - 1, +s[2]) - Date.UTC(1899, 11, 30)) / 86400000);
+}
+
+/** Partes del .xlsx: texto de los XML (para editarlos) y los archivos tal cual (para volver a armarlo sin tocarlos). */
+function xlsxAbrir_(blob) {
+  blob.setContentType("application/zip");
+  var out = { orden: [], blobs: {}, txt: {} };
+  Utilities.unzip(blob).forEach(function (b) {
+    var n = b.getName(); out.orden.push(n); out.blobs[n] = b;
+    if (/\.(xml|rels)$/i.test(n)) { out.txt[n] = b.getDataAsString("UTF-8"); }
+  });
+  return out;
+}
+/** Vuelve a armar el .xlsx: los XML cambiados se escriben en ASCII (acentos y emojis como &#...;), los demás van igual. */
+function xlsxCerrar_(partes, cambiadas) {
+  var blobs = [];
+  partes.orden.forEach(function (n) {
+    if (cambiadas.hasOwnProperty(n)) {
+      if (cambiadas[n] === null) { return; }       // parte quitada (calcChain)
+      var s = cambiadas[n].replace(/[^\x00-\x7f]/g, function (ch, i, all) {
+        var cp = all.codePointAt(i);
+        if (cp >= 0xdc00 && cp <= 0xdfff) { return ""; }     // segunda mitad de un emoji: ya se escribió con la primera
+        return "&#" + cp + ";";
+      });
+      blobs.push(Utilities.newBlob(s, "application/xml", n));
+    } else { blobs.push(partes.blobs[n]); }
+  });
+  var z = Utilities.zip(blobs, INVENTARIO_NOMBRE);
+  z.setContentType(MIME_XLSX);
+  return z;
+}
+function subirInventario_(id, blob) {
+  var r = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media&supportsAllDrives=true", {
+    method: "patch", contentType: MIME_XLSX, payload: blob.getBytes(), muteHttpExceptions: true,
+    headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() } });
+  if (r.getResponseCode() >= 300) { throw new Error("Drive no aceptó el Excel: " + r.getResponseCode() + " " + r.getContentText().slice(0, 300)); }
+}
+/** Una vez al día, la versión de antes de guardar queda marcada para que Drive no la borre (respaldo). */
+function respaldoInventario_(id) {
+  try {
+    var p = PropertiesService.getScriptProperties(), hoy = Utilities.formatDate(new Date(), ZONA, "yyyy-MM-dd");
+    if (p.getProperty("inv:respaldo") === hoy) { return; }
+    var h = { Authorization: "Bearer " + ScriptApp.getOAuthToken() };
+    var f = JSON.parse(UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + id + "?fields=headRevisionId&supportsAllDrives=true", { headers: h, muteHttpExceptions: true }).getContentText());
+    if (!f.headRevisionId) { return; }
+    var r = UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + id + "/revisions/" + f.headRevisionId, {
+      method: "patch", contentType: "application/json", payload: JSON.stringify({ keepForever: true }), headers: h, muteHttpExceptions: true });
+    if (r.getResponseCode() < 300) { p.setProperty("inv:respaldo", hoy); }
+  } catch (e) { console.error(e); }
+}
+
+/* ---- edición del XML del Excel (solo texto; se cambian únicamente las celdas de la casa) ---- */
+
+function xmlEsc_(s) { return String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function xmlDes_(s) {
+  return String(s).replace(/&#x([0-9a-f]+);/gi, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(+d); })
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+}
+function colNum_(l) { var n = 0, i; for (i = 0; i < l.length; i++) { n = n * 26 + (l.charCodeAt(i) - 64); } return n; }
+function colLetra_(n) { var s = ""; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+function attr_(tag, n) { var m = tag.match(new RegExp("\\s" + n + '="([^"]*)"')); return m ? m[1] : null; }
+
+/** Ruta del XML de una pestaña por su nombre. */
+function rutaHoja_(txt, re) {
+  var wb = txt["xl/workbook.xml"], rels = txt["xl/_rels/workbook.xml.rels"] || "", m, rid = null, primera = null, re2 = /<sheet\b[^>]*>/g;
+  while ((m = re2.exec(wb))) {
+    var nombre = xmlDes_(attr_(m[0], "name") || ""), id = attr_(m[0], "r:id");
+    if (!primera) { primera = id; }
+    if (re.test(nombre)) { rid = id; break; }
+  }
+  if (!rid) { return null; }
+  var r = new RegExp('<Relationship\\b[^>]*Id="' + rid + '"[^>]*>'), t = (rels.match(r) || [""])[0], tg = attr_(t, "Target");
+  if (!tg) { return null; }
+  return tg.charAt(0) === "/" ? tg.slice(1) : "xl/" + tg.replace(/^\.\//, "");
+}
+function compartidos_(txt) {
+  var s = txt["xl/sharedStrings.xml"], out = [], m, re = /<si>([\s\S]*?)<\/si>|<si\/>/g;
+  if (!s) { return out; }
+  while ((m = re.exec(s))) { out.push(textoNodos_(m[1] || "")); }
+  return out;
+}
+function textoNodos_(x) { var t = "", m, re = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g; while ((m = re.exec(x))) { t += xmlDes_(m[1]); } return t; }
+
+/** Hoja partida en filas: { antes, filas: [{r, xml}], despues } */
+function partirHoja_(xml) {
+  var a = xml.indexOf("<sheetData"), b = xml.indexOf("</sheetData>"), filas = [], m, re = /<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g;
+  if (a < 0) { return null; }
+  if (b < 0) { // <sheetData/>
+    var fin = xml.indexOf(">", a) + 1;
+    return { antes: xml.slice(0, a) + "<sheetData>", filas: [], despues: "</sheetData>" + xml.slice(fin) };
+  }
+  var ini = xml.indexOf(">", a) + 1, cuerpo = xml.slice(ini, b);
+  while ((m = re.exec(cuerpo))) { filas.push({ r: +attr_(m[0].match(/^<row\b[^>]*>/)[0], "r"), xml: m[0] }); }
+  return { antes: xml.slice(0, ini), filas: filas, despues: xml.slice(b) };
+}
+function unirHoja_(h) { return h.antes + h.filas.map(function (f) { return f.xml; }).join("") + h.despues; }
+function celdas_(rowXml) {
+  var out = [], m, re = /<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g, cuerpo = rowXml.replace(/^<row\b[^>]*>/, "");
+  while ((m = re.exec(cuerpo))) { var tag = m[0].match(/^<c\b[^>]*>/)[0], ref = attr_(tag, "r") || ""; out.push({ col: colNum_(ref.replace(/\d+/g, "")), xml: m[0], tag: tag }); }
+  return out;
+}
+function valorCelda_(c, sst) {
+  var t = attr_(c.tag, "t") || "", v = (c.xml.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+  if (t === "inlineStr") { return textoNodos_((c.xml.match(/<is>([\s\S]*?)<\/is>/) || [])[1] || ""); }
+  if (v === undefined || v === "") { return ""; }
+  if (t === "s") { return sst[+v] || ""; }
+  if (t === "str" || t === "e") { return xmlDes_(v); }
+  return isNaN(+v) ? xmlDes_(v) : +v;
+}
+function valoresFila_(f, sst) { var o = {}; celdas_(f.xml).forEach(function (c) { o[c.col] = valorCelda_(c, sst); }); return o; }
+function filaVacia_(f, sst) { var v = valoresFila_(f, sst), k; for (k in v) { if (v.hasOwnProperty(k) && v[k] !== "") { return false; } } return true; }
+function norm_(s) { return String(s || "").replace(/^\s+|\s+$/g, "").toLowerCase(); }
+
+/** Celda nueva: texto (inline), número o vacía, con el estilo s que ya tenía. */
+function celdaXml_(ref, s, v, tipo) {
+  var st = s !== null && s !== undefined ? ' s="' + s + '"' : "";
+  if (v === "" || v === null || v === undefined) { return '<c r="' + ref + '"' + st + "/>"; }
+  var esNum = typeof v === "number" || (tipo === "x" && /^\d+(\.\d+)?$/.test(String(v)));
+  if (tipo === "n" || esNum) { return '<c r="' + ref + '"' + st + ' t="n"><v>' + (+v) + "</v></c>"; }
+  return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc_(v) + "</t></is></c>";
+}
+/** Pone (o cambia) celdas en una fila, en orden de columna. cambios = { col: xmlDeCelda } */
+function ponerCeldas_(rowXml, cambios) {
+  var cab = rowXml.match(/^<row\b[^>]*?(\/?)>/), cs = celdas_(rowXml), col, hechas = {};
+  var cuerpo = cs.map(function (c) { if (cambios.hasOwnProperty(c.col)) { hechas[c.col] = 1; return cambios[c.col]; } return c.xml; });
+  var cols = cs.map(function (c) { return c.col; });
+  for (col in cambios) {
+    if (!cambios.hasOwnProperty(col) || hechas[col]) { continue; }
+    var n = +col, j = 0;
+    while (j < cols.length && cols[j] < n) { j++; }
+    cols.splice(j, 0, n); cuerpo.splice(j, 0, cambios[col]);
+  }
+  var apertura = cab[1] ? cab[0].replace(/\s*\/>$/, ">") : cab[0];
+  return apertura + cuerpo.join("") + "</row>";
+}
+/** Mueve una referencia (A5, $B$7, A5:R1000) si su fila es >= desde. */
+function moverRef_(ref, desde, n) {
+  return String(ref).replace(/(\$?[A-Z]{1,3})(\$?)(\d+)/g, function (all, c, d, r) { return +r >= desde ? c + d + (+r + n) : all; });
+}
+/** Mueve las referencias de una fórmula de esta hoja (no toca textos entre comillas ni otras hojas). */
+function moverFormula_(f, desde, n) {
+  return String(f).split('"').map(function (seg, i) {
+    if (i % 2) { return seg; }
+    return seg.replace(/((?:'[^']+'|[A-Za-z_][\w.]*)!)?(\$?[A-Z]{1,3}\$?)(\d+)(?![\w(])/g, function (all, hoja, c, r, pos, todo) {
+      var prev = pos > 0 ? todo.charAt(pos - 1) : "";
+      if (/[A-Za-z0-9_.$]/.test(prev)) { return all; }
+      if (hoja && !/inventario/i.test(hoja)) { return all; }
+      return +r >= desde ? (hoja || "") + c + (+r + n) : all;
+    });
+  }).join('"');
+}
+/** Recorre n filas hacia abajo todo lo que está desde la fila "desde" (filas, celdas, fórmulas y rangos de la hoja). */
+function bajarFilas_(h, desde, n) {
+  h.filas.forEach(function (f) {
+    if (f.r < desde) { return; }
+    f.r += n;
+    f.xml = f.xml.replace(/^<row\b[^>]*>/, function (t) { return t.replace(/\sr="\d+"/, ' r="' + f.r + '"'); })
+      .replace(/(<c\b[^>]*\sr=")([A-Z]+)(\d+)"/g, function (all, a, c, r) { return a + c + (+r >= desde ? +r + n : r) + '"'; })
+      .replace(/(<f\b[^>]*>)([\s\S]*?)(<\/f>)/g, function (all, a, x, b) { return a.replace(/\sref="([^"]*)"/, function (q, rr) { return ' ref="' + moverRef_(rr, desde, n) + '"'; }) + xmlEsc_(moverFormula_(xmlDes_(x), desde, n)).replace(/&quot;/g, '"') + b; })
+      .replace(/(<f\b[^>]*\sref=")([^"]*)("[^>]*\/>)/g, function (all, a, rr, b) { return a + moverRef_(rr, desde, n) + b; });
+  });
+  // fórmulas compartidas que empiezan arriba y siguen abajo
+  h.filas.forEach(function (f) {
+    if (f.r >= desde) { return; }
+    f.xml = f.xml.replace(/(<f\b[^>]*\sref=")([^"]*)(")/g, function (all, a, rr, b) { return a + moverRef_(rr, desde, n) + b; });
+  });
+  function rangos(s) {
+    return s.replace(/\s(ref|sqref|activeCell|topLeftCell)="([^"]*)"/g, function (all, k, v) { return " " + k + '="' + moverRef_(v, desde, n) + '"'; })
+      .replace(/(<formula>)([\s\S]*?)(<\/formula>)/g, function (all, a, x, b) { return a + xmlEsc_(moverFormula_(xmlDes_(x), desde, n)).replace(/&quot;/g, '"') + b; });
+  }
+  h.antes = rangos(h.antes); h.despues = rangos(h.despues);
+}
+function insertarFila_(h, fila) {
+  var j = 0;
+  while (j < h.filas.length && h.filas[j].r < fila.r) { j++; }
+  if (j < h.filas.length && h.filas[j].r === fila.r) { h.filas[j] = fila; } else { h.filas.splice(j, 0, fila); }
+}
+/** Fila nueva con el formato de otra (mismas columnas y estilos), con los valores dados por columna. */
+function filaComo_(tpl, r, valores, tipos) {
+  var cab = tpl.xml.match(/^<row\b[^>]*?\/?>/)[0].replace(/\s*\/>$/, ">").replace(/\sr="\d+"/, ' r="' + r + '"');
+  var cs = celdas_(tpl.xml), hechas = {}, partes = [];
+  cs.forEach(function (c) {
+    var ref = colLetra_(c.col) + r, s = attr_(c.tag, "s"), f = c.xml.match(/<f\b[^>]*>([\s\S]*?)<\/f>/);
+    hechas[c.col] = 1;
+    if (valores.hasOwnProperty(c.col)) { partes.push(celdaXml_(ref, s, valores[c.col], tipos[c.col])); return; }
+    if (f && !/\st="shared"/.test(c.xml.match(/<f\b[^>]*>/)[0])) {
+      var nf = xmlDes_(f[1]).split('"').map(function (seg, i) { return i % 2 ? seg : seg.replace(/(\$?[A-Z]{1,3})(\$?)(\d+)(?![\w(])/g, function (all, cc, d, rr) { return +rr === tpl.r ? cc + d + r : all; }); }).join('"');
+      partes.push('<c r="' + ref + '"' + (s !== null ? ' s="' + s + '"' : "") + "><f>" + xmlEsc_(nf).replace(/&quot;/g, '"') + "</f><v></v></c>");
+      return;
+    }
+    partes.push('<c r="' + ref + '"' + (s !== null ? ' s="' + s + '"' : "") + "/>");
+  });
+  Object.keys(valores).forEach(function (col) { if (!hechas[col] && valores[col] !== "") { partes.push(celdaXml_(colLetra_(+col) + r, null, valores[col], tipos[col])); } });
+  partes.sort(function (a, b) { return colNum_(a.match(/r="([A-Z]+)/)[1]) - colNum_(b.match(/r="([A-Z]+)/)[1]); });
+  return { r: r, xml: cab + partes.join("") + "</row>" };
+}
+/** Quita el resultado guardado de las fórmulas de una fila cambiada (se vuelve a calcular al abrir el Excel). */
+function sinValorFormulas_(rowXml) {
+  return rowXml.replace(/(<c\b[^>]*>)(<f\b[^>]*(?:\/>|>[\s\S]*?<\/f>))<v>[\s\S]*?<\/v>/g, "$1$2<v></v>");
+}
+/** Que Excel recalcule todo al abrir el archivo (las fórmulas de las filas cambiadas no traen resultado). */
+function recalcular_(txt, cambiadas) {
+  var wb = cambiadas["xl/workbook.xml"] || txt["xl/workbook.xml"], nuevo;
+  if (/<calcPr\b[^>]*fullCalcOnLoad="1"/.test(wb)) { return; }
+  if (/<calcPr\b/.test(wb)) { nuevo = wb.replace(/<calcPr\b([^>]*?)(\/?)>/, function (all, a, c) { return "<calcPr" + a.replace(/\sfullCalcOnLoad="[^"]*"/, "") + ' fullCalcOnLoad="1"' + c + ">"; }); }
+  else { nuevo = wb.replace(/(<\/sheets>(?:\s*<definedNames>[\s\S]*?<\/definedNames>)?)/, '$1<calcPr fullCalcOnLoad="1"/>'); }
+  if (nuevo !== wb) { cambiadas["xl/workbook.xml"] = nuevo; }
+}
+function dimension_(h) {
+  var ult = h.filas.length ? h.filas[h.filas.length - 1].r : 1;
+  h.antes = h.antes.replace(/(<dimension\s+ref="[A-Z]+\d+:[A-Z]+)(\d+)(")/, function (all, a, r, b) { return +r < ult ? a + ult + b : all; });
+}
+
+/** Aplica la casa en el XML. op = { code, nueva, seccion, campos, hoy, minimo }. Devuelve { code, cambiadas } o { error }. */
+function invEscribir_(txt, op) {
+  var ruta = rutaHoja_(txt, /inventario/i);
+  if (!ruta || !txt[ruta]) { return { error: "No encontré la pestaña Inventario en el Excel." }; }
+  var sst = compartidos_(txt), h = partirHoja_(txt[ruta]), i, j;
+  if (!h) { return { error: "No pude leer la pestaña Inventario." }; }
+  var enc = -1, cols = {};
+  for (i = 0; i < h.filas.length && i < 30 && enc < 0; i++) {
+    var v = valoresFila_(h.filas[i], sst), k;
+    for (k in v) { if (v.hasOwnProperty(k) && norm_(v[k]) === "código") { enc = i; } }
+    if (enc >= 0) { for (k in v) { if (v.hasOwnProperty(k) && v[k] !== "") { cols[norm_(v[k])] = +k; } } }
+  }
+  if (enc < 0 || !cols["código"]) { return { error: "No encontré la fila de encabezados (Código, Casa…) del inventario." }; }
+  var cCod = cols["código"], cCasa = cols["casa"], tipos = {}, valores = {};
+  CAMPOS_INV.forEach(function (x) { if (cols[x[1]] && op.campos.hasOwnProperty(x[0])) { valores[cols[x[1]]] = op.campos[x[0]]; tipos[cols[x[1]]] = x[2]; } });
+  var cambiadas = {}, code = op.code;
+  // filas de casas (código GR) y encabezados de sección
+  var casas = [], secComp = -1;
+  for (i = enc + 1; i < h.filas.length; i++) {
+    var vv = valoresFila_(h.filas[i], sst), cod = String(vv[cCod] || "");
+    if (/^GR-\d+/i.test(cod)) { casas.push({ i: i, r: h.filas[i].r, code: cod.toUpperCase() }); }
+    else if (secComp < 0 && /compartidas/i.test(String(vv[cCasa] || "") + String(vv[cCod] || ""))) { secComp = h.filas[i].r; }
+  }
+  if (!op.nueva) {
+    var esta = casas.filter(function (x) { return x.code === code; })[0];
+    if (!esta) { return { error: "No encontré " + code + " en el inventario." }; }
+    var f = h.filas[esta.i], ant = valoresFila_(f, sst), cs = celdas_(f.xml), est = {}, cam = {}, estiloB = null;
+    cs.forEach(function (c) { est[c.col] = attr_(c.tag, "s"); if (c.col === cCasa) { estiloB = attr_(c.tag, "s"); } });
+    for (j in valores) {
+      if (!valores.hasOwnProperty(j)) { continue; }
+      var a = ant[j] === undefined ? "" : ant[j], b = valores[j];
+      if (String(a) === String(b) || (a !== "" && b !== "" && !isNaN(+a) && !isNaN(+b) && +a === +b)) { continue; }
+      cam[j] = celdaXml_(colLetra_(+j) + f.r, est.hasOwnProperty(j) ? est[j] : estiloB, b, tipos[j]);
+    }
+    if (!Object.keys(cam).length) { return { code: code, cambiadas: {} }; }
+    f.xml = sinValorFormulas_(ponerCeldas_(f.xml, cam));
+    cambiadas[ruta] = unirHoja_(h);
+    recalcular_(txt, cambiadas);
+    return { code: code, cambiadas: cambiadas };
+  }
+  // casa nueva: código = el número más alto de todo el archivo + 1 (nunca se reusa)
+  var mx = op.minimo || 0;
+  Object.keys(txt).forEach(function (n) {
+    if (!/^xl\/(worksheets\/[^/]+|sharedStrings)\.xml$/.test(n)) { return; }
+    var m2, re = /GR-(\d{3})(?!\d)/g;
+    while ((m2 = re.exec(txt[n]))) { if (+m2[1] > mx) { mx = +m2[1]; } }
+  });
+  code = "GR-" + ("00" + (mx + 1)).slice(-Math.max(3, String(mx + 1).length));
+  valores[cCod] = code; tipos[cCod] = "t";
+  var propias = casas.filter(function (x) { return secComp < 0 || x.r < secComp; }), comp = casas.filter(function (x) { return secComp >= 0 && x.r > secComp; });
+  var tpl, pos;
+  if (op.seccion === "compartida" && comp.length) { tpl = h.filas[comp[comp.length - 1].i]; pos = tpl.r + 1; }
+  else if (op.seccion === "compartida" && casas.length) { tpl = h.filas[casas[casas.length - 1].i]; pos = tpl.r + 1; }
+  else if (propias.length) { tpl = h.filas[propias[propias.length - 1].i]; pos = tpl.r + 1; }
+  else if (casas.length) { tpl = h.filas[casas[0].i]; pos = tpl.r; }
+  else { return { error: "El inventario no tiene casas para copiar el formato." }; }
+  var siguiente = h.filas.filter(function (x) { return x.r === pos; })[0];
+  if (!(siguiente && filaVacia_(siguiente, sst))) {
+    // hay que abrir un renglón: solo si la hoja no tiene tablas ni dibujos que se descuadren
+    if (/<tableParts|<drawing\b|<legacyDrawing/.test(h.despues)) { return { error: "La pestaña Inventario tiene tablas o dibujos; no la moví. Agrega la casa desde el Excel." }; }
+    var otras = false;
+    Object.keys(txt).forEach(function (n) { if (n !== ruta && /^xl\/worksheets\/[^/]+\.xml$/.test(n) && /<f\b[^>]*>[^<]*inventario[^<]*!/i.test(txt[n])) { otras = true; } });
+    if (/<definedName\b[^>]*>[^<]*inventario[^<]*!/i.test(txt["xl/workbook.xml"])) { otras = true; }
+    if (otras) { return { error: "Otras pestañas apuntan a filas del inventario; no lo moví. Agrega la casa desde el Excel." }; }
+    bajarFilas_(h, pos, 1);
+    if (txt["xl/calcChain.xml"]) {
+      cambiadas["xl/calcChain.xml"] = null;
+      cambiadas["xl/_rels/workbook.xml.rels"] = txt["xl/_rels/workbook.xml.rels"].replace(/<Relationship\b[^>]*calcChain[^>]*\/>/g, "");
+      cambiadas["[Content_Types].xml"] = txt["[Content_Types].xml"].replace(/<Override\b[^>]*calcChain[^>]*\/>/g, "");
+    }
+  }
+  insertarFila_(h, filaComo_(tpl, pos, valores, tipos));
+  dimension_(h);
+  cambiadas[ruta] = unirHoja_(h);
+  if (op.seccion === "compartida") {
+    var al = alianzaNueva_(txt, sst, code, op);
+    if (al.error) { return al; }
+    if (al.ruta) { cambiadas[al.ruta] = al.xml; }
+  }
+  recalcular_(txt, cambiadas);
+  return { code: code, cambiadas: cambiadas };
+}
+
+/** Agrega la casa compartida al final de "Nuevas alianzas del dia" con el formato de la última fila. */
+function alianzaNueva_(txt, sst, code, op) {
+  var ruta = rutaHoja_(txt, /alianzas/i);
+  if (!ruta || !txt[ruta]) { return {}; }
+  var h = partirHoja_(txt[ruta]), enc = -1, cols = {}, i, k;
+  for (i = 0; i < h.filas.length && i < 30 && enc < 0; i++) {
+    var v = valoresFila_(h.filas[i], sst);
+    for (k in v) { if (v.hasOwnProperty(k) && norm_(v[k]) === "fecha") { enc = i; } }
+    if (enc >= 0) { for (k in v) { if (v.hasOwnProperty(k) && v[k] !== "") { cols[norm_(v[k])] = +k; } } }
+  }
+  if (enc < 0) { return {}; }
+  var ult = -1;
+  for (i = enc + 1; i < h.filas.length; i++) { if (!filaVacia_(h.filas[i], sst)) { ult = i; } }
+  var tpl = ult >= 0 ? h.filas[ult] : h.filas[enc], r = tpl.r + 1, c = op.campos, val = {}, tipos = {};
+  function pon(nombre, x, t) { if (cols[nombre]) { val[cols[nombre]] = x === undefined ? "" : x; tipos[cols[nombre]] = t; } }
+  pon("fecha", op.hoy, "n"); pon("asesor / inmobiliaria", c.comparte, "t"); pon("casa", (c.casa || "") + " (" + code + ")", "t");
+  pon("zona", c.zona, "t"); pon("precio (mxn)", c.precio, "n"); pon("recámaras", c.rec, "x"); pon("baños", c.banos, "x");
+  pon("construcción m²", c.constr, "x"); pon("terreno m²", c.terr, "x"); pon("crédito", c.credito, "t"); pon("% comisión iñaki", c.pct, "n");
+  pon("canal", "Portal GR GROUP", "t"); pon("pendientes / notas", c.notas, "t");
+  var siguiente = h.filas.filter(function (x) { return x.r === r; })[0];
+  if (siguiente && !filaVacia_(siguiente, sst)) { return { error: "No pude agregarla a Nuevas alianzas del día." }; }
+  insertarFila_(h, filaComo_(tpl, r, val, tipos));
+  dimension_(h);
+  return { ruta: ruta, xml: unirHoja_(h) };
+}
+
+/* ---- fotos de las casas (Drive: carpeta "fotos casas" junto al Excel) ---- */
+
+function carpetaFotos_(code, crear) {
+  var file = archivoInventario_(), padres = file.getParents(), base = padres.hasNext() ? padres.next() : DriveApp.getRootFolder();
+  var it = base.getFoldersByName("fotos casas"), fc = it.hasNext() ? it.next() : (crear ? base.createFolder("fotos casas") : null);
+  if (!fc) { return null; }
+  var it2 = fc.getFolders();   // las carpetas se llaman "GR-045" o "GR-045 Real Solare Cantabria"
+  while (it2.hasNext()) { var d = it2.next(), nm = d.getName(); if (nm === code || nm.indexOf(code + " ") === 0) { return d; } }
+  return crear ? fc.createFolder(code) : null;
+}
+/** Sube una foto (JPEG ya achicado en el teléfono) a fotos casas/GR-xxx como 01.jpg, 02.jpg… */
+function fotoCasa_(u, c) {
+  if (!puedeInv_(u)) { return { ok: false, error: "Solo Dirección y oficina suben fotos de casas." }; }
+  var code = String(c.code || "").toUpperCase(), data = String(c.data || "").replace(/^data:image\/\w+;base64,/, ""), mini = String(c.mini || "");
+  if (!/^GR-\d{3,4}$/.test(code)) { return { ok: false, error: "Código no válido." }; }
+  if (!data || data.length > 8000000) { return { ok: false, error: "La foto está vacía o es muy grande." }; }
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mini) || mini.length > 40000) { mini = ""; }
+  var inv = inventario_(false);
+  if (!(inv.casas || []).some(function (x) { return x.code === code; })) {
+    inv = inventario_(true);
+    if (!(inv.casas || []).some(function (x) { return x.code === code; })) { return { ok: false, error: code + " no está en el inventario." }; }
+  }
+  var bytes;
+  try { bytes = Utilities.base64Decode(data); } catch (e) { return { ok: false, error: "La foto no se pudo leer." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var dir = carpetaFotos_(code, true), n = 0, it = dir.getFiles();
+    while (it.hasNext()) { var nm = it.next().getName(), mm = nm.match(/^(\d+)\./); if (mm && +mm[1] > n) { n = +mm[1]; } }
+    var nombre = ("0" + (n + 1)).slice(-Math.max(2, String(n + 1).length)) + ".jpg";
+    var f = dir.createFile(Utilities.newBlob(bytes, "image/jpeg", nombre));
+    hojaCrear_(T_FCA).appendRow([code, f.getId(), nombre, mini, u.correo, new Date()]);
+    return { ok: true, id: f.getId(), archivo: nombre, mini: mini };
+  } finally { lock.releaseLock(); }
+}
+function fotosDeCasa_(code) {
+  var t = valores_(T_FCA), out = [], i;
+  for (i = 1; i < t.v.length; i++) {
+    if (String(celda_(t.v[i], t.m, "Código GR")).toUpperCase() !== code) { continue; }
+    out.push({ id: String(celda_(t.v[i], t.m, "ID de Drive")), archivo: String(celda_(t.v[i], t.m, "Archivo")), mini: String(celda_(t.v[i], t.m, "Miniatura") || "") });
+  }
+  return out;
+}
+function cambiosWeb_(filtro) {
+  var t = valores_(T_WEB), out = [], i;
+  for (i = 1; i < t.v.length; i++) {
+    var r = t.v[i], id = String(celda_(r, t.m, "ID"));
+    if (!/^W-\d+$/.test(id) || !filtro(r, t.m, id)) { continue; }
+    var cam = {}, fot = null;
+    try { cam = JSON.parse(String(celda_(r, t.m, "Cambios") || "{}")); } catch (e) {}
+    try { fot = String(celda_(r, t.m, "Fotos") || "") ? JSON.parse(String(celda_(r, t.m, "Fotos"))) : null; } catch (e2) {}
+    out.push({ id: id, fecha: texto_(celda_(r, t.m, "Fecha")), code: String(celda_(r, t.m, "Código GR")).toUpperCase(),
+      publicar: String(celda_(r, t.m, "Publicar")) === "Sí", cambios: cam, fotos: fot });
+  }
+  return out;
+}
+/** Lo que se ve al abrir una casa en el editor: sus fotos subidas desde el portal y sus cambios para la web. */
+function casaDetalle_(u, code) {
+  code = String(code || "").toUpperCase();
+  if (!/^GR-\d{3,4}$/.test(code)) { return { ok: false, error: "Código no válido." }; }
+  return { ok: true, code: code, fotos: fotosDeCasa_(code), web: cambiosWeb_(function (r, m) { return String(celda_(r, m, "Código GR")).toUpperCase() === code; }) };
+}
+function numW_(id) { return +(String(id).match(/^W-(\d+)$/) || [])[1] || 0; }
+/** Anota en "Catálogo web" lo que cambia en la web de una casa (datos públicos, fotos y su orden). */
+function casaWeb_(u, c) {
+  if (!puedeInv_(u)) { return { ok: false, error: "Solo Dirección y oficina cambian el catálogo web." }; }
+  var code = String(c.code || "").toUpperCase(), cam = {}, k, fotos = null;
+  if (!/^GR-\d{3,4}$/.test(code)) { return { ok: false, error: "Código no válido." }; }
+  for (k in (c.cambios || {})) {
+    if (!c.cambios.hasOwnProperty(k) || !CAMPOS_WEB.hasOwnProperty(k)) { continue; }
+    var v = c.cambios[k], t = CAMPOS_WEB[k];
+    if (t === "n") { v = v === "" || v === null ? null : num_(v); if (v !== null && (v < 0 || v > 1e10)) { return { ok: false, error: "Revisa " + k + "." }; } }
+    else if (t === "l") { v = (Array.isArray(v) ? v : []).map(function (x) { return String(x).replace(/^\s+|\s+$/g, "").slice(0, 160); }).filter(Boolean).slice(0, 12); }
+    else { v = v === null ? null : String(v).replace(/^\s+|\s+$/g, "").slice(0, 300); }
+    cam[k] = v;
+  }
+  if (cam.op && ["Venta", "Renta"].indexOf(cam.op) < 0) { return { ok: false, error: "La operación es Venta o Renta." }; }
+  if (cam.status && ["Disponible", "Apartada", "Vendida"].indexOf(cam.status) < 0) { return { ok: false, error: "El estatus web es Disponible, Apartada o Vendida." }; }
+  if (cam.tipo && ["Casa", "Departamento", "Oficina", "Terreno", "Local"].indexOf(cam.tipo) < 0) { return { ok: false, error: "Revisa el tipo." }; }
+  if (cam.creditos) { cam.creditos = cam.creditos.filter(function (x) { return ["infonavit", "fovissste", "banco"].indexOf(x) >= 0; }); }
+  if (Array.isArray(c.fotos)) {
+    var mias = {}; fotosDeCasa_(code).forEach(function (f) { mias[f.id] = 1; });
+    var re = new RegExp("^fotos/" + code + "/[\\w.-]+\\.(jpe?g|png|webp)$", "i");
+    fotos = [];
+    for (k = 0; k < c.fotos.length && k < 40; k++) {
+      var x = String(c.fotos[k]);
+      if (re.test(x) || (/^drive:[\w-]{10,}$/.test(x) && mias[x.slice(6)])) { if (fotos.indexOf(x) < 0) { fotos.push(x); } }
+      else { return { ok: false, error: "Hay una foto que no es de esta casa. Recarga y vuelve a intentar." }; }
+    }
+  }
+  var publicar = !!c.publicar;
+  if (!publicar && !Object.keys(cam).length && !fotos) { return { ok: true, sinCambios: true }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hojaCrear_(T_WEB), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), Math.max(sh.getLastColumn(), 1)).getValues(), m = mapa_(v[0]), i, mx = 0;
+    for (i = 1; i < v.length; i++) { mx = Math.max(mx, numW_(v[i][m["id"]])); }
+    var props = PropertiesService.getScriptProperties(); mx = Math.max(mx, +props.getProperty("web:max") || 0);
+    var id = "W-" + ("000" + (mx + 1)).slice(-Math.max(4, String(mx + 1).length));
+    props.setProperty("web:max", String(mx + 1));
+    var row = v[0].map(function () { return ""; });
+    function pon(nm, val) { var j = m[nm.toLowerCase()]; if (j !== undefined) { row[j] = val; } }
+    pon("ID", id); pon("Fecha", new Date()); pon("Código GR", code); pon("Publicar", publicar ? "Sí" : "No");
+    pon("Cambios", JSON.stringify(cam)); pon("Fotos", fotos ? JSON.stringify(fotos) : ""); pon("Por", u.correo);
+    sh.appendRow(row);
+    return { ok: true, id: id };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---- lectura pública para el sitio (solo datos públicos del catálogo) ---- */
+function webGet_(q) {
+  if (q.accion === "catalogoWeb") {
+    var desde = numW_(q.desde || "W-0");
+    return { ok: true, cambios: cambiosWeb_(function (r, m, id) { return numW_(id) > desde; }) };
+  }
+  if (q.accion === "fotoWeb") {
+    var id = String(q.id || ""), t = valores_(T_FCA), i;
+    if (!/^[\w-]{10,}$/.test(id)) { return { ok: false, error: "id" }; }
+    for (i = 1; i < t.v.length; i++) {
+      if (String(celda_(t.v[i], t.m, "ID de Drive")) === id) {
+        var b = DriveApp.getFileById(id).getBlob();
+        return { ok: true, code: String(celda_(t.v[i], t.m, "Código GR")), b64: Utilities.base64Encode(b.getBytes()) };
+      }
+    }
+    return { ok: false, error: "No está en la lista de fotos." };
+  }
+  return { ok: true, servicio: "GR GROUP portal" };
+}
+
+/** La fórmula "Comisión estimada" del Excel (precio × % o el monto fijo) viene sin valor guardado: se calcula igual. */
+function comisionCasa_(guardada, precio, pct, fijo) {
+  if (guardada !== null) { return guardada; }
+  if (pct !== null && precio !== null) { return Math.round(precio * pct * 100) / 100; }
+  return fijo;
 }
 
 /* ======================= Datos para la página ======================= */

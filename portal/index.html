@@ -218,6 +218,31 @@ h2.sec { margin: 22px 0 10px; }
   .vbars { gap: 4px; } .vlab { gap: 4px; } .vlab span { font-size: 11px; }
   .tw table thead { display: none; } .tw table, .tw tbody, .tw tr, .tw td { display: block; width: 100%; } .tw tr { border-bottom: 1px solid var(--line); padding: 8px 0; } .tw td { border: 0; padding: 3px 12px; text-align: left !important; } .tw td[data-l]:before { content: attr(data-l) ": "; color: var(--mut); font-weight: 600; }
 }
+/* editor de casas (Inventario) */
+dialog.ancho { width: min(820px, calc(100% - 24px)); }
+.ced h3 { font-size: 15px; margin: 22px 0 2px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ced h3:first-of-type { border-top: 0; padding-top: 0; margin-top: 8px; }
+.ced .ayuda { color: var(--mut); font-size: 13.5px; margin: 2px 0 0; }
+.ced .ops { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 4px; }
+.ced .ops label { display: flex; align-items: center; gap: 8px; font-weight: 500; margin: 6px 0 0; cursor: pointer; }
+.ced .ops input { width: 20px; min-height: 20px; height: 20px; margin: 0; accent-color: var(--or); }
+.ced .sw { display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 12px 0 0; cursor: pointer; }
+.ced .sw input { width: 22px; min-height: 22px; height: 22px; margin: 0; accent-color: var(--or); }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; margin-top: 10px; }
+.ft { position: relative; border-radius: 10px; overflow: hidden; background: #eef0f6; aspect-ratio: 4 / 3; border: 2px solid transparent; }
+.ft img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ft.drag { opacity: .45; } .ft.sobre { border-color: var(--or); }
+.ft .por { position: absolute; left: 6px; top: 6px; background: var(--or); color: #fff; font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+.ft .nv { position: absolute; right: 6px; top: 6px; background: rgba(24,27,46,.78); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
+.ft .fb { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 4px; padding: 5px; background: linear-gradient(transparent, rgba(24,27,46,.7)); }
+.ft .fb button { width: 34px; height: 30px; border: 0; border-radius: 7px; background: rgba(255,255,255,.94); color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; line-height: 1; }
+.ft .fb button:disabled { opacity: .35; cursor: default; }
+.ft .fb .q { color: var(--bad); }
+.fadd { display: flex; align-items: center; justify-content: center; text-align: center; border: 2px dashed #c6cad6; border-radius: 10px; aspect-ratio: 4 / 3; color: var(--mut); font-weight: 600; font-size: 14px; cursor: pointer; background: #fff; padding: 6px; }
+.fadd:hover { border-color: var(--or); color: var(--or2); }
+.ced textarea.gen { min-height: 210px; font-size: 14px; line-height: 1.45; }
+.ced .pend { background: #fdf0db; color: #7a4600; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; margin-top: 10px; }
+.ced .prog { font-size: 13.5px; color: var(--mut); align-self: center; }
 </style>
 </head>
 <body>
@@ -1366,10 +1391,11 @@ var GOOGLE_CLIENT_ID = "";
       if (q && (c.code + " " + c.casa + " " + c.zona + " " + c.comparte).toLowerCase().indexOf(q) < 0) { return false; }
       return true;
     });
-    h += "<h1>Inventario</h1><p class=\"sub\">Del Excel del inventario" + (inv.actualizado ? " (actualizado " + esc(inv.actualizado) + ")" : "") + ". Copia la ficha para mandársela a un cliente.</p>";
+    h += "<h1>Inventario</h1><p class=\"sub\">Del Excel del inventario" + (inv.actualizado ? " (actualizado " + esc(inv.actualizado) + ")" : "") + ". Copia la ficha para mandársela a un cliente" + (puedeInv() ? ", o agrega y edita casas con sus fotos" : "") + ".</p>";
     if (inv.error) { h += '<div class="card vacio">' + esc(inv.error) + "</div>"; }
     h += '<div class="bar"><input type="search" id="iQ" placeholder="Buscar código, zona o asesor aliado" value="' + esc(S.filtro.iq || "") + '"><select id="iE" aria-label="Estatus">' +
-      opts([["disp", "Disponibles"], ["comp", "Casas compartidas"], ["fuera", "Vendidas, rentadas o apartadas"], ["todas", "Todas"]], es) + "</select></div>";
+      opts([["disp", "Disponibles"], ["comp", "Casas compartidas"], ["fuera", "Vendidas, rentadas o apartadas"], ["todas", "Todas"]], es) + "</select>" +
+      (puedeInv() ? '<button class="btn sm" id="iN" style="margin-left:auto">Nueva casa</button>' : "") + "</div>";
     h += '<div class="tw"><table><thead><tr><th>Casa</th><th class="n">Precio</th><th>Estatus</th><th>La comparte</th>' + (di ? '<th class="n">Comisión</th>' : "") + "<th></th></tr></thead><tbody>" + lista.map(function (c, i) {
       var cat = S.cat[c.code], st = c.estatus || "", stc = /dispon/i.test(st) ? "ok" : (/apart/i.test(st) ? "warn" : "bad"), com = "";
       if (di) { com = c.comision !== null ? money(c.comision) : ""; if (c.pct !== null) { com += (com ? "<br>" : "") + '<span class="mt">' + pct(c.pct) + "</span>"; } else if (c.fijo !== null) { com += '<br><span class="mt">monto fijo</span>'; } }
@@ -1377,7 +1403,7 @@ var GOOGLE_CLIENT_ID = "";
         '<td class="n" data-l="Precio">' + money(c.precio) + (/renta/i.test(c.op) ? '<div class="mt">al mes</div>' : "") + "</td>" +
         '<td data-l="Estatus"><span class="tag ' + stc + '">' + esc(st || "—") + "</span></td>" +
         '<td data-l="La comparte">' + esc(c.comparte || "Propia") + "</td>" + (di ? '<td class="n" data-l="Comisión">' + (com || "—") + "</td>" : "") +
-        '<td><div class="acc" style="margin:0">' + (cat && cat.status === "Disponible" ? '<a class="btn sec sm" target="_blank" href="../casa/' + esc(c.code) + '/">Ficha web</a>' : "") +
+        '<td><div class="acc" style="margin:0">' + (puedeInv() ? '<button class="btn sm" data-ed="' + i + '">Editar</button>' : "") + (cat && cat.status === "Disponible" ? '<a class="btn sec sm" target="_blank" href="../casa/' + esc(c.code) + '/">Ficha web</a>' : "") +
         (cat && cat.tour ? '<a class="btn sec sm" target="_blank" href="../recorrido/' + esc(c.code) + '/">3D</a>' : "") +
         (c.ficha ? '<button class="btn sec sm" data-cf="' + i + '">Copiar ficha</button>' : "") +
         (c.descripcion ? '<button class="btn sec sm" data-cd="' + i + '">Copiar anuncio</button>' : "") + "</div></td></tr>";
@@ -1389,7 +1415,319 @@ var GOOGLE_CLIENT_ID = "";
     $("iE").onchange = function () { S.filtro.ie = this.value; vInventario(); };
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-cf]"), function (b) { b.onclick = function () { copiar(lista[+b.getAttribute("data-cf")].ficha); }; });
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-cd]"), function (b) { b.onclick = function () { copiar(lista[+b.getAttribute("data-cd")].descripcion); }; });
+    Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-ed]"), function (b) { b.onclick = function () { casaDlg(lista[+b.getAttribute("data-ed")]); }; });
+    if ($("iN")) { $("iN").onclick = function () { casaDlg(null); }; }
   }
+
+  /* ---------- alta y cambios de casas (Inventario > Nueva casa / Editar) ---------- */
+  function puedeInv() { return rol() === "Dirección" || rol() === "Empleado"; }
+  var CIUDADES = ["Querétaro", "Corregidora", "El Marqués", "Huimilpan", "San Juan del Río", "Pedro Escobedo", "Colón", "Tequisquiapan", "Ezequiel Montes", "Amealco", "Cadereyta", "Apaseo el Grande", "Celaya"];
+  function partesZona(z) {
+    var t = String(z || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, ""), l = t.split(/\s*,\s*/).filter(Boolean), ciudad = "Querétaro", i;
+    for (i = l.length - 1; i > 0; i--) { if (CIUDADES.some(function (c) { return quitaAcentos(c) === quitaAcentos(l[i]); })) { ciudad = l[i]; l.splice(i, 1); break; } }
+    var paren = (String(z || "").match(/\(([^)]*)\)/) || [])[1] || "";
+    return { lugar: l.join(", "), corto: (l[0] || "").replace(/^(fracc\.?|fraccionamiento|col\.?|colonia)\s+/i, ""), ciudad: ciudad, ref: paren };
+  }
+  function quitaAcentos(t) { return String(t || "").toLowerCase().normalize ? String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") : String(t || "").toLowerCase(); }
+  function numCampo(x) { var t = String(x === null || x === undefined ? "" : x).replace(/[$,\s]/g, ""); return t !== "" && !isNaN(+t) ? +t : null; }
+  function nBanos(b) {
+    var n = numCampo(b); if (n === null) { return b ? String(b) + " baños" : ""; }
+    var e = Math.floor(n), m = n - e >= 0.5;
+    if (!m) { return e + (e === 1 ? " baño" : " baños"); }
+    return e ? e + (e === 1 ? " baño completo" : " baños completos") + " y medio baño" : "Medio baño";
+  }
+  function nRec(r) { var n = numCampo(r); if (n === null) { return r ? String(r) + " recámaras" : ""; } return n + (n === 1 ? " recámara" : " recámaras"); }
+  function creditoTxt(v) {
+    var t = String(v.credito || "").replace(/^\s+|\s+$/g, "").replace(/\.$/, "");
+    if (t && !/confirmar|preguntar|no sé|nose/i.test(t)) {
+      if (/^acepta/i.test(t)) { return "A" + t.slice(1); }
+      return "Acepta " + (/^(infonavit|fovissste|cofinavit)/i.test(t) ? "crédito " + t : t.charAt(0).toLowerCase() + t.slice(1));
+    }
+    var l = (v.creditos || []).map(function (c) { return { infonavit: "Infonavit", fovissste: "Fovissste", banco: "bancario" }[c]; }).filter(Boolean);
+    if (!l.length) { return ""; }
+    return "Acepta crédito " + (l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0]);
+  }
+  /** Descripción para Marketplace al estilo de GR GROUP y ficha para clientes, solo con los datos que hay (no inventa nada). */
+  function generarTextos(v) {
+    var z = partesZona(v.zona), renta = /renta/i.test(v.op), depto = /depart/i.test(v.tipo), desde = /desde/i.test(v.precioNota || ""), dests = v.destacados || [];
+    var todo = (v.casa + " " + dests.join(" ") + " " + (v.precioNota || "")).toLowerCase(), l = [];
+    var tipo = depto ? "DEPARTAMENTO" : (v.tipo === "Oficina" ? "OFICINA" : (v.tipo === "Terreno" ? "TERRENO" : (v.tipo === "Local" ? "LOCAL" : "CASA")));
+    if (tipo === "CASA" && /\b(casa nueva|nueva|preventa|estrenar)\b/.test(todo)) { tipo = "CASA NUEVA"; }
+    if (/remate/.test(todo)) { l.push("🔥 ¡REMATE DE OPORTUNIDAD! 🔥"); }
+    l.push("🏡 " + tipo + " EN " + (renta ? "RENTA" : "VENTA") + " – " + (z.corto || "").toUpperCase() + ", " + z.ciudad.toUpperCase());
+    if (z.lugar) { l.push("📍 " + z.lugar + (z.ref ? ", " + z.ref : "")); }
+    var nota = String(v.precioNota || "").replace(/^\s+|\s+$/g, "");
+    if (v.precio) { l.push("💰 " + (desde ? "Desde " : "") + money(v.precio) + (renta ? " / mes" : "") + (nota && !desde ? " (" + nota.charAt(0).toLowerCase() + nota.slice(1) + ")" : "")); }
+    var t = numCampo(v.terr), c = numCampo(v.constr), m2 = [];
+    if (t) { m2.push("Terreno: " + t + " m²"); } if (c) { m2.push("Construcción: " + c + " m²"); }
+    if (m2.length) { l.push("📐 " + m2.join(" | ")); }
+    var dtxt = dests.join(" ").toLowerCase();
+    if (v.rec && !/rec[aá]mara|habitaci/.test(dtxt)) { l.push("✅ " + nRec(v.rec)); }
+    if (v.banos && !/baño/.test(dtxt)) { l.push("✅ " + nBanos(v.banos)); }
+    dests.forEach(function (x) { x = String(x).replace(/^[\s•✅🔒-]+/, ""); if (x) { l.push((/vigilancia|seguridad|caseta|acceso controlado|privada|reja|circuito cerrado/i.test(x) ? "🔒 " : "✅ ") + x); } });
+    var cr = creditoTxt(v); if (cr && !/cr[eé]dito|infonavit|fovissste|banc/i.test(dtxt)) { l.push("✅ " + cr); }
+    l.push("📅 ¡Agenda tu visita y conócela!", "📲 Escríbenos, con gusto le atendemos.", "GR GROUP – Tu hogar ahora 🏠");
+    var art = depto ? "el departamento" : (v.tipo === "Oficina" ? "la oficina" : (v.tipo === "Terreno" ? "el terreno" : (v.tipo === "Local" ? "el local" : "la casa")));
+    var partes = [];
+    if (v.rec) { partes.push(nRec(v.rec)); } if (v.banos) { partes.push(nBanos(v.banos).toLowerCase()); }
+    var ficha = "Claro, " + art + " está en " + (z.corto || z.lugar || "Querétaro") + (z.ref ? ", " + z.ref : "") + "." +
+      (partes.length ? " Tiene " + (partes.length > 1 ? partes.slice(0, -1).join(", ") + " y " + partes[partes.length - 1] : partes[0]) : "") +
+      (v.precio ? (partes.length ? ", en " : " Está en ") + (desde ? "desde " : "") + money(v.precio) + (renta ? " al mes" : "") : "") + "." +
+      (cr ? " " + cr.replace(/\.$/, "") + "." : "") + " 👍🏽";
+    return { descripcion: l.join("\n"), ficha: ficha.replace(/\.\./g, ".") };
+  }
+  function webDeInventario(c) {
+    var z = partesZona(c.zona), st = String(c.estatus || "");
+    return { name: c.casa || "", corto: String(c.casa || "").replace(/^(casa|departamento|depto\.?)\s+(nueva\s+)?(en\s+)?/i, "").replace(/\s*\([^)]*\)\s*/g, " ").split(",")[0].replace(/^\s+|\s+$/g, "") || z.corto, zona: c.zona || "", op: /renta/i.test(c.op) ? "Renta" : "Venta",
+      precio: c.precio, precioNota: "", rec: c.rec === null || c.rec === undefined ? "" : String(c.rec), banos: numCampo(c.banos), constr: numCampo(c.constr), terr: numCampo(c.terr), credito: c.credito || "",
+      creditos: ["infonavit", "fovissste", "banco"].filter(function (k) { return new RegExp({ infonavit: "infonavit|cualquier", fovissste: "fovissste|cualquier", banco: "banc|cualquier" }[k], "i").test(c.credito || ""); }),
+      destacados: [], status: /apart/i.test(st) ? "Apartada" : (/vend|rent/i.test(st) ? "Vendida" : "Disponible"), tipo: /depart/i.test(c.casa) ? "Departamento" : "Casa", fotos: [] };
+  }
+  function leerJson(url, ok) {
+    var x = new XMLHttpRequest(); x.open("GET", url, true); x.timeout = 15000;
+    x.onload = function () { var r = null; try { r = JSON.parse(x.responseText); } catch (e) {} ok(x.status === 200 ? r : null); };
+    x.onerror = x.ontimeout = function () { ok(null); }; x.send();
+  }
+  /** Achica una foto a 1600 px (JPEG) y hace su miniatura de 320 px, en el teléfono, antes de subirla. */
+  function prepararFoto(file, ok, mal) {
+    if (!file || !/^image\//.test(file.type)) { mal("“" + (file && file.name || "archivo") + "” no es una imagen."); return; }
+    var url = (window.URL || window.webkitURL).createObjectURL(file), img = new Image();
+    img.onerror = function () { mal("No se pudo abrir “" + file.name + "”. Prueba con JPG o PNG (en iPhone, compártela como JPG)."); };
+    img.onload = function () {
+      function hacer(max, q) {
+        var k = Math.min(1, max / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+        return cv.toDataURL("image/jpeg", q);
+      }
+      var data = hacer(1600, 0.82), mini = hacer(320, 0.7);
+      if (data.length > 7800000) { data = hacer(1280, 0.7); }
+      if (mini.length > 40000) { mini = hacer(240, 0.6); }
+      (window.URL || window.webkitURL).revokeObjectURL(url);
+      ok(data, mini);
+    };
+    img.src = url;
+  }
+  function casaDlg(c) {
+    var nuevo = !c, di = rol() === "Dirección", dlg = $("dlg"), cat = c ? S.cat[c.code] : null, det = null, ultimo = "W-0000", guardando = false;
+    c = c || { code: "", casa: "", zona: "", op: "Venta", precio: null, rec: "", banos: "", constr: "", terr: "", credito: "", comparte: "", pct: null, fijo: null, estatus: "Disponible", notas: "", ficha: "", descripcion: "" };
+    var base = cat ? JSON.parse(JSON.stringify(cat)) : webDeInventario(c), web = JSON.parse(JSON.stringify(base)), enWeb = !!cat, fotos = [], fotosBase = "[]", pendiente = 0;
+    function src(ref) {
+      if (/^drive:/.test(ref)) { var f = det && det.fotos.filter(function (x) { return "drive:" + x.id === ref; })[0]; return f && f.mini ? f.mini : ""; }
+      return "../" + ref;
+    }
+    function ponerFotos(l) { fotos = (l || []).map(function (r) { return { ref: r, src: src(r) }; }); fotosBase = JSON.stringify(l || []); }
+    if (enWeb) { ponerFotos(base.fotos || []); }
+    var sinFotosWeb = enWeb && !(base.fotos instanceof Array);   // catálogo viejo en caché: no se tocan sus fotos
+    function v(id) { var e = $(id); return e ? e.value : ""; }
+    function campoTxt(id, lbl, val, extra) { return '<div><label for="' + id + '">' + lbl + '</label><input id="' + id + '" value="' + esc(val === null || val === undefined ? "" : val) + '"' + (extra || "") + "></div>"; }
+    var h = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (nuevo ? "Nueva casa" : esc(c.code) + " · " + esc(c.casa)) + "</h2>" +
+      '<p class="sub" style="margin-bottom:0">' + (nuevo ? "Se agrega al Excel del inventario con su código GR, y a la web si dejas marcada la opción." : "Los cambios se guardan en el Excel del inventario y, si está en la web, también ahí.") + "</p>" +
+      '<div class="frm ced"><h3>Datos del inventario</h3>' +
+      (nuevo ? '<div class="ops" role="radiogroup" aria-label="Tipo de casa"><label><input type="radio" name="ceS" value="propia" checked> Propia (la anuncia GR GROUP)</label><label><input type="radio" name="ceS" value="compartida"> Compartida por otro asesor</label></div>' : "") +
+      '<label for="ceCa">Nombre de la casa</label><input id="ceCa" value="' + esc(c.casa) + '" placeholder="Casa en La Pradera">' +
+      '<div class="row">' + campoTxt("ceZo", "Zona", c.zona, ' placeholder="Fracc. La Pradera, Querétaro"') +
+      '<div><label for="ceOp">Operación</label><select id="ceOp">' + opts(["Venta", "Renta"], /renta/i.test(c.op) ? "Renta" : "Venta") + "</select></div></div>" +
+      '<div class="row">' + campoTxt("cePr", "Precio (MXN)", c.precio === null ? "" : c.precio, ' inputmode="numeric" placeholder="1700000"') +
+      campoTxt("ceEs", "Estatus", c.estatus || "Disponible", ' list="ceEsL"') + '<datalist id="ceEsL">' + ["Disponible", "Disponible (preventa)", "Apartada", "Vendida", "Rentada"].map(function (x) { return '<option value="' + x + '">'; }).join("") + "</datalist></div>" +
+      '<div class="row">' + campoTxt("ceRe", "Recámaras", c.rec, ' inputmode="decimal"') + campoTxt("ceBa", "Baños", c.banos, ' inputmode="decimal" placeholder="1.5 = uno y medio"') + "</div>" +
+      '<div class="row">' + campoTxt("ceCo", "Construcción m²", c.constr, ' inputmode="decimal"') + campoTxt("ceTe", "Terreno m²", c.terr, ' inputmode="decimal"') + "</div>" +
+      '<label for="ceCr">Crédito</label><input id="ceCr" list="ceCrL" value="' + esc(c.credito) + '" placeholder="Infonavit, bancario o recurso propio"><datalist id="ceCrL">' + ["Cualquier crédito o recurso propio", "Infonavit, bancario o recurso propio", "Infonavit y crédito bancario", "Solo contado", "Por confirmar"].map(function (x) { return '<option value="' + x + '">'; }).join("") + "</datalist>" +
+      '<div id="ceCompW"' + (nuevo || c.comparte ? "" : "") + '><label for="ceCm">Quién la comparte</label><input id="ceCm" value="' + esc(c.comparte) + '" placeholder="' + (nuevo ? "Nombre del asesor e inmobiliaria" : "Propia") + '"></div>' +
+      (di ? '<div class="row">' + campoTxt("cePc", "% comisión (ej. 2.5)", c.pct === null ? "" : Math.round(c.pct * 10000) / 100, ' inputmode="decimal"') + campoTxt("ceFi", "Monto fijo de comisión", c.fijo === null ? "" : c.fijo, ' inputmode="numeric" placeholder="Si no es por porcentaje"') + "</div>" : "") +
+      '<label for="ceNo">Notas (solo para el equipo)</label><textarea id="ceNo" placeholder="Llaves, dueño, lo que falta confirmar…">' + esc(c.notas) + "</textarea>" +
+      "<h3>Catálogo web</h3>" +
+      '<label class="sw"><input type="checkbox" id="ceWeb"' + (enWeb || nuevo ? " checked" : "") + (enWeb ? " disabled" : "") + "> " + (enWeb ? "Está en grgroups.mx" : "Mostrarla en grgroups.mx") + "</label>" +
+      (enWeb ? '<p class="ayuda">Para quitarla de la web, cambia su estatus en la web a Vendida.</p>' : '<p class="ayuda">Sale en la web unos minutos después de guardar.</p>') +
+      '<div id="ceWebF"><div class="row">' + campoTxt("ceWc", "Nombre en la web", web.corto, ' placeholder="La Pradera"') +
+      '<div><label for="ceWt">Tipo</label><select id="ceWt">' + opts(["Casa", "Departamento", "Oficina", "Terreno", "Local"], web.tipo || "Casa") + "</select></div></div>" +
+      '<div class="row">' + campoTxt("ceWz", "Zona en la web (sin dirección exacta)", web.zona) +
+      '<div><label for="ceWs">Estatus en la web</label><select id="ceWs">' + opts(["Disponible", "Apartada", "Vendida"], web.status || "Disponible") + "</select></div></div>" +
+      '<div class="row">' + campoTxt("ceWn", "Nota del precio", web.precioNota, ' list="ceWnL" placeholder="Precio a tratar"') + '<datalist id="ceWnL">' + ["Precio a tratar", "Precio negociable", "Precio desde", "Más gastos notariales", "Incluye mantenimiento"].map(function (x) { return '<option value="' + x + '">'; }).join("") + "</datalist>" +
+      campoTxt("ceWr", "Crédito en la web", web.credito) + "</div>" +
+      '<label>Créditos que acepta</label><div class="ops">' + [["infonavit", "Infonavit"], ["fovissste", "Fovissste"], ["banco", "Bancario"]].map(function (k) { return '<label><input type="checkbox" data-cr="' + k[0] + '"' + ((web.creditos || []).indexOf(k[0]) >= 0 ? " checked" : "") + "> " + k[1] + "</label>"; }).join("") + "</div>" +
+      '<label for="ceWd">Lo que destaca (uno por renglón)</label><textarea id="ceWd" placeholder="Dentro de privada&#10;Cocina integral&#10;1 estacionamiento">' + esc((web.destacados || []).join("\n")) + "</textarea>" +
+      '<h3>Fotos</h3><p class="ayuda">La primera es la portada. Muévelas con las flechas' + ("ontouchstart" in window ? "" : " o arrastrándolas") + '.</p><div id="cePend"></div><div class="fgrid" id="ceFg"></div>' +
+      '<input type="file" id="ceFile" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></div>' +
+      '<h3>Descripción para Marketplace</h3><p class="ayuda">Se arma con los datos de arriba, sin inventar nada. Revísala y ajústala antes de publicar.</p>' +
+      '<div class="acc" style="margin-top:8px"><button class="btn sec sm" id="ceGen">Generar descripción</button><button class="btn sec sm" id="ceCpD">Copiar anuncio</button><button class="btn sec sm" id="ceCpF">Copiar ficha</button></div>' +
+      '<label for="ceDe">Anuncio</label><textarea class="gen" id="ceDe">' + esc(c.descripcion) + "</textarea>" +
+      '<label for="ceFc">Ficha para clientes</label><textarea id="ceFc">' + esc(c.ficha) + "</textarea>" +
+      '</div><div class="acc"><button class="btn" id="ceG">' + (nuevo ? "Agregar casa" : "Guardar") + '</button><button class="btn sec" id="ceX">Cancelar</button><span class="prog" id="ceP"></span></div>';
+    $("dlgIn").innerHTML = h;
+    dlg.className = "ancho";
+    function cerrar() { if (guardando) { toast("Espera a que termine de guardar."); return; } dlg.close(); }
+    dlg.onclose = function () { dlg.className = ""; dlg.onclose = null; dlg.oncancel = null; };
+    dlg.oncancel = function (e) { if (guardando) { e.preventDefault(); toast("Espera a que termine de guardar."); } };
+    $("dX").onclick = $("ceX").onclick = cerrar;
+    function seccion() { var r = document.querySelector('input[name="ceS"]:checked'); return r ? r.value : (c.comparte && !/^propia$/i.test(c.comparte) ? "compartida" : "propia"); }
+    function verWeb() { $("ceWebF").style.display = $("ceWeb").checked ? "" : "none"; }
+    function verComp() { if (nuevo) { $("ceCompW").style.display = seccion() === "compartida" ? "" : "none"; } }
+    $("ceWeb").onchange = verWeb; verWeb(); verComp();
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="ceS"]'), function (r) { r.onchange = verComp; });
+    $("ceEs").onchange = function () { var st = this.value; $("ceWs").value = /apart/i.test(st) ? "Apartada" : (/vend|rent/i.test(st) ? "Vendida" : "Disponible"); };
+    if (nuevo) {   // en una casa nueva, lo de la web se llena solo mientras escribes (se puede cambiar)
+      $("ceCa").oninput = function () { if (!$("ceWc").getAttribute("data-t")) { $("ceWc").value = webDeInventario({ casa: this.value }).corto; } if (/depart/i.test(this.value)) { $("ceWt").value = "Departamento"; } };
+      $("ceZo").oninput = function () { if (!$("ceWz").getAttribute("data-t")) { $("ceWz").value = this.value; } };
+      $("ceCr").oninput = function () {
+        if (!$("ceWr").getAttribute("data-t")) { $("ceWr").value = this.value; }
+        var w = webDeInventario({ credito: this.value });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-cr]"), function (x) { x.checked = w.creditos.indexOf(x.getAttribute("data-cr")) >= 0; });
+      };
+      ["ceWc", "ceWz", "ceWr"].forEach(function (id) { $(id).addEventListener("input", function () { this.setAttribute("data-t", "1"); }); });
+    }
+    /* --- fotos --- */
+    var arr = null;
+    function pintarFotos() {
+      var g = $("ceFg"); if (!g) { return; }
+      if (sinFotosWeb) { g.innerHTML = '<p class="ayuda">Recarga la página para ver y acomodar las fotos de esta casa.</p>'; return; }
+      g.innerHTML = fotos.map(function (f, i) {
+        return '<div class="ft" draggable="true" data-i="' + i + '">' + (f.src ? '<img alt="Foto ' + (i + 1) + '" src="' + esc(f.src) + '">' : "") + (i === 0 ? '<span class="por">Portada</span>' : "") + (f.data ? '<span class="nv">Nueva</span>' : "") +
+          '<div class="fb"><button type="button" data-m="-1" aria-label="Mover a la izquierda"' + (i === 0 ? " disabled" : "") + '>‹</button><button type="button" class="q" data-q aria-label="Quitar foto">✕</button><button type="button" data-m="1" aria-label="Mover a la derecha"' + (i === fotos.length - 1 ? " disabled" : "") + ">›</button></div></div>";
+      }).join("") + '<label class="fadd" for="ceFile">+ Agregar fotos</label>';
+      Array.prototype.forEach.call(g.querySelectorAll(".ft"), function (el) {
+        var i = +el.getAttribute("data-i");
+        Array.prototype.forEach.call(el.querySelectorAll("[data-m]"), function (b) { b.onclick = function () { var j = i + +b.getAttribute("data-m"); if (j < 0 || j >= fotos.length) { return; } var t = fotos[i]; fotos[i] = fotos[j]; fotos[j] = t; pintarFotos(); }; });
+        el.querySelector("[data-q]").onclick = function () { fotos.splice(i, 1); pintarFotos(); };
+        el.ondragstart = function (e) { arr = i; el.classList.add("drag"); try { e.dataTransfer.setData("text/plain", String(i)); e.dataTransfer.effectAllowed = "move"; } catch (x) {} };
+        el.ondragend = function () { arr = null; el.classList.remove("drag"); };
+        el.ondragover = function (e) { if (arr !== null) { e.preventDefault(); el.classList.add("sobre"); } };
+        el.ondragleave = function () { el.classList.remove("sobre"); };
+        el.ondrop = function (e) { e.preventDefault(); if (arr === null || arr === i) { return; } var f = fotos.splice(arr, 1)[0]; fotos.splice(i, 0, f); arr = null; pintarFotos(); };
+      });
+    }
+    $("ceFile").onchange = function () {
+      var files = Array.prototype.slice.call(this.files || []), k = 0, inp = this;
+      if (fotos.length + files.length > 40) { toast("Máximo 40 fotos por casa."); files = files.slice(0, Math.max(0, 40 - fotos.length)); }
+      $("ceP").textContent = files.length ? "Preparando fotos…" : "";
+      (function sig() {
+        if (k >= files.length) { $("ceP").textContent = ""; inp.value = ""; pintarFotos(); return; }
+        prepararFoto(files[k++], function (data, mini) { fotos.push({ ref: null, src: data, data: data, mini: mini }); pintarFotos(); sig(); }, function (m) { toast(m); sig(); });
+      })();
+    };
+    pintarFotos();
+    if (!nuevo) {   // fotos subidas desde el portal y cambios que aún no salen en la web
+      $("cePend").innerHTML = '<p class="ayuda">Cargando fotos…</p>';
+      var listos = 0, alListo = function () {
+        if (++listos < 2) { return; }
+        $("cePend").innerHTML = "";
+        if (!det) { $("cePend").innerHTML = '<div class="pend">No se pudieron revisar los cambios recientes de esta casa. Lo que guardes ahora queda encima.</div>'; return; }
+        det.web.forEach(function (w) {
+          if (numW(w.id) <= numW(ultimo)) { return; }
+          pendiente++;
+          if (w.publicar) { enWeb = true; }
+          for (var k in w.cambios) { if (w.cambios.hasOwnProperty(k)) { base[k] = w.cambios[k]; } }
+          if (w.fotos) { base.fotos = w.fotos; }
+        });
+        if (pendiente) {
+          $("cePend").innerHTML = '<div class="pend">Hay cambios guardados que todavía no salen en la web; tardan unos minutos. Aquí ya los ves.</div>';
+          web = JSON.parse(JSON.stringify(base));
+          $("ceWc").value = web.corto || ""; $("ceWt").value = web.tipo || "Casa"; $("ceWz").value = web.zona || ""; $("ceWs").value = web.status || "Disponible";
+          $("ceWn").value = web.precioNota || ""; $("ceWr").value = web.credito || ""; $("ceWd").value = (web.destacados || []).join("\n");
+          Array.prototype.forEach.call(document.querySelectorAll("[data-cr]"), function (x) { x.checked = (web.creditos || []).indexOf(x.getAttribute("data-cr")) >= 0; });
+          if (enWeb) { $("ceWeb").checked = true; $("ceWeb").disabled = true; verWeb(); }
+        }
+        if (!fotos.some(function (f) { return f.data; })) { ponerFotos(base.fotos || []); }
+        pintarFotos();
+      };
+      api(conS({ accion: "casaDetalle", code: c.code }), function (r) { if (r.ok) { det = r; } else if (r.salir) { revisar(r); } alListo(); }, alListo, 60000);
+      leerJson("sync.json?v=" + Math.floor(Date.now() / 60000), function (r) { if (r && r.ultimo) { ultimo = r.ultimo; } alListo(); });
+    }
+    /* --- descripción --- */
+    function datos() {
+      return { casa: v("ceCa"), zona: v("ceWz") || v("ceZo"), op: v("ceOp"), precio: numTxt(v("cePr")), rec: v("ceRe"), banos: v("ceBa"), constr: v("ceCo"), terr: v("ceTe"),
+        credito: v("ceWr") || v("ceCr"), creditos: Array.prototype.filter.call(document.querySelectorAll("[data-cr]"), function (x) { return x.checked; }).map(function (x) { return x.getAttribute("data-cr"); }),
+        destacados: v("ceWd").split("\n").map(function (x) { return x.replace(/^\s+|\s+$/g, ""); }).filter(Boolean), precioNota: v("ceWn"), tipo: v("ceWt") };
+    }
+    $("ceGen").onclick = function () {
+      var d = datos();
+      if (!d.zona || !d.precio) { toast("Llena al menos la zona y el precio."); return; }
+      var t = generarTextos(d);
+      if (($("ceDe").value && $("ceDe").value !== t.descripcion) || ($("ceFc").value && $("ceFc").value !== t.ficha)) { if (!confirm("¿Reemplazar el anuncio y la ficha que ya tiene?")) { return; } }
+      $("ceDe").value = t.descripcion; $("ceFc").value = t.ficha;
+      toast("Listo. Revísala y guarda para dejarla en el Excel.");
+    };
+    $("ceCpD").onclick = function () { if (v("ceDe")) { copiar(v("ceDe")); } else { toast("Primero genera o escribe el anuncio."); } };
+    $("ceCpF").onclick = function () { if (v("ceFc")) { copiar(v("ceFc")); } else { toast("Primero genera o escribe la ficha."); } };
+    /* --- guardar: Excel → fotos → web --- */
+    $("ceG").onclick = function () {
+      if (guardando) { return; }
+      var precio = numTxt(v("cePr")), inv = { casa: v("ceCa"), zona: v("ceZo"), op: v("ceOp"), precio: precio === "" ? "" : precio, rec: v("ceRe"), banos: v("ceBa"), constr: v("ceCo"), terr: v("ceTe"),
+        credito: v("ceCr"), comparte: v("ceCm"), estatus: v("ceEs"), notas: v("ceNo"), ficha: v("ceFc"), descripcion: v("ceDe") }, k;
+      if (di) { var p = numCampo(v("cePc")); inv.pct = p === null ? "" : p / 100; var fj = numCampo(v("ceFi")); inv.fijo = fj === null ? "" : fj; }
+      if (!inv.casa.replace(/\s/g, "") || !inv.zona.replace(/\s/g, "") || !precio) { toast("Falta el nombre, la zona o el precio."); return; }
+      if (nuevo && seccion() === "compartida" && !inv.comparte.replace(/\s/g, "")) { toast("Escribe quién la comparte."); return; }
+      if (nuevo && seccion() === "propia" && !inv.comparte) { inv.comparte = "Propia"; }
+      var cambiosInv = {};
+      if (nuevo) { cambiosInv = inv; }
+      else {
+        for (k in inv) {
+          if (!inv.hasOwnProperty(k)) { continue; }
+          var antes = k === "pct" ? (c.pct === null ? "" : c.pct) : (c[k] === null || c[k] === undefined ? "" : c[k]);
+          if (String(antes) !== String(inv[k])) { cambiosInv[k] = inv[k]; }
+        }
+      }
+      var publicar = $("ceWeb").checked, d = datos(), w = {
+        corto: v("ceWc") || webDeInventario(inv).corto, zona: v("ceWz") || inv.zona, op: inv.op, precio: precio, precioNota: v("ceWn"), rec: inv.rec === "" ? "" : String(inv.rec),
+        banos: numCampo(inv.banos), constr: numCampo(inv.constr), terr: numCampo(inv.terr), credito: v("ceWr"), creditos: d.creditos, destacados: d.destacados, status: v("ceWs"), tipo: v("ceWt") }, camWeb = {};
+      if (!enWeb && publicar) {
+        camWeb = w; camWeb.name = (w.tipo === "Departamento" ? "Departamento en " : (w.tipo === "Casa" ? "Casa en " : w.tipo + " en ")) + w.corto;
+      } else if (enWeb) {
+        // números y estatus: pasan a la web si cambiaron aquí; lo demás, si es distinto de lo que tiene la web
+        var deInv = { op: "op", precio: "precio", rec: "rec", banos: "banos", constr: "constr", terr: "terr" };
+        for (k in w) {
+          if (!w.hasOwnProperty(k)) { continue; }
+          var b = base[k] === undefined || base[k] === null ? (/^(creditos|destacados)$/.test(k) ? [] : "") : base[k], x = w[k] === null ? "" : w[k];
+          if (deInv[k] && !cambiosInv.hasOwnProperty(k === "precio" ? "precio" : k)) { continue; }
+          if (JSON.stringify(b) !== JSON.stringify(x) && String(b) !== String(x)) { camWeb[k] = w[k]; }
+        }
+      }
+      var subir = fotos.filter(function (f) { return f.data; });
+      if (!nuevo && !Object.keys(cambiosInv).length && !Object.keys(camWeb).length && !subir.length && JSON.stringify(fotos.map(function (f) { return f.ref; })) === fotosBase && !(publicar && !enWeb)) { dlg.close(); toast("No hubo cambios."); return; }
+      guardando = true;
+      var bG = $("ceG"), P = $("ceP"); bG.disabled = true; bG.textContent = "Guardando…";
+      function fallo(m) { guardando = false; bG.disabled = false; bG.textContent = nuevo && !c.code ? "Agregar casa" : "Guardar"; P.textContent = ""; if (m) { toast(m); } }
+      function paso3() {   // catálogo web
+        if (!publicar && !enWeb) { listo(); return; }
+        var refs = fotos.map(function (f) { return f.ref; }), o = { code: c.code, publicar: !enWeb && publicar, cambios: camWeb };
+        if (JSON.stringify(refs) !== fotosBase || (!enWeb && publicar)) { o.fotos = refs; }
+        P.textContent = "Actualizando la web…";
+        api(conS({ accion: "casaWeb", campos: o }), function (r) {
+          if (!revisar(r)) { fallo(); return; }
+          enWeb = enWeb || o.publicar; fotosBase = JSON.stringify(refs); camWeb = {}; listo(true);
+        }, function () { fallo("No hubo conexión al actualizar la web. Lo del Excel y las fotos ya quedó; vuelve a darle Guardar."); }, 60000);
+      }
+      function paso2() {   // fotos nuevas a Drive, una por una
+        var pend = fotos.filter(function (f) { return f.data; }), n = 0, total = pend.length;
+        (function sig() {
+          var f = pend[n]; if (!f) { paso3(); return; }
+          P.textContent = "Subiendo foto " + (n + 1) + " de " + total + "…";
+          api(conS({ accion: "fotoCasa", campos: { code: c.code, data: f.data, mini: f.mini } }), function (r) {
+            if (!revisar(r)) { fallo(); return; }
+            f.ref = "drive:" + r.id; f.src = f.mini || f.src; f.data = null; f.mini = null;
+            if (det) { det.fotos.push({ id: r.id, archivo: r.archivo, mini: r.mini }); }
+            n++; sig();
+          }, function () { pintarFotos(); fallo("Se cortó la conexión subiendo fotos (" + n + " de " + total + " subidas). Vuelve a darle Guardar para seguir."); }, 120000);
+        })();
+      }
+      function listo(conWeb) {
+        guardando = false; dlg.close();
+        toast(nuevo ? c.code + " agregada al inventario" + (conWeb ? "; sale en la web en unos minutos." : ".") : "Guardado" + (conWeb ? "; la web se actualiza en unos minutos." : "."));
+      }
+      if (!Object.keys(cambiosInv).length || (nuevo && c.code)) { paso2(); return; }
+      P.textContent = "Guardando en el Excel…";
+      api(conS({ accion: "casa", code: nuevo ? "" : c.code, seccion: nuevo ? seccion() : "", campos: cambiosInv }), function (r) {
+        if (!revisar(r)) { fallo(); return; }
+        if (r.inventario && S.d) { S.d.inventario = r.inventario; guardarLocal(); repintar(["inventario", "busquedas", "resumen"]); }
+        if (nuevo) { c.code = r.code; c.casa = inv.casa; $("dlgIn").querySelector("h2").textContent = "Nueva casa · " + r.code; }
+        else { for (k in cambiosInv) { if (cambiosInv.hasOwnProperty(k)) { c[k] = cambiosInv[k]; } } }
+        cambiosInv = {};
+        paso2();
+      }, function () { fallo("No hubo conexión. No se guardó nada; intenta de nuevo."); }, 120000);
+    };
+    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+  }
+  function numW(id) { var m = String(id || "").match(/^W-(\d+)$/); return m ? +m[1] : 0; }
 
   /* ---------- comisiones ---------- */
   function nombresCierre(c) {

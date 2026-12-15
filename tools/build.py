@@ -361,8 +361,11 @@ def main():
         open(ip, "w", encoding="utf-8").write(nuevo)
     # catálogo público (todas las casas, también vendidas) para el portal del equipo
     todas = json.loads(re.search(r"var DATA\s*=\s*(\[.*?\]);\n", nuevo, re.S).group(1))
-    cat = [{"code": h["code"], "corto": h.get("corto") or h["name"], "name": h["name"], "op": h.get("op"), "precio": h.get("precio"),
-            "zona": h.get("zona"), "status": h.get("status"), "tour": tiene_recorrido(h["code"])} for h in todas]
+    # también lleva los datos que se editan desde el portal (Inventario > Editar) para llenar el formulario
+    web = ("tipo", "precioNota", "rec", "banos", "constr", "terr", "credito", "creditos", "destacados", "fotos", "orden")
+    cat = [dict({"code": h["code"], "corto": h.get("corto") or h["name"], "name": h["name"], "op": h.get("op"), "precio": h.get("precio"),
+                 "zona": h.get("zona"), "status": h.get("status"), "tour": tiene_recorrido(h["code"])},
+                **{k: h.get(k) for k in web}) for h in todas]
     os.makedirs(os.path.join(ROOT, "portal"), exist_ok=True)
     open(os.path.join(ROOT, "portal", "catalogo.json"), "w", encoding="utf-8").write(json.dumps(cat, ensure_ascii=False, separators=(",", ":")) + "\n")
     hoy = datetime.date.today().isoformat()

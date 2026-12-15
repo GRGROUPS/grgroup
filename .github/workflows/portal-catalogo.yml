@@ -1,0 +1,55 @@
+# Publica en el catálogo web (grgroups.mx) las casas, datos y fotos que se cambian desde el portal del equipo.
+# Revisa cada 10 minutos; también se puede correr a mano en la pestaña Actions > "Portal → catálogo web" > Run workflow.
+name: Portal → catálogo web
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: portal-catalogo
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Pillow
+        run: pip install --quiet pillow
+
+      - name: Traer cambios del portal
+        run: python3 tools/sync_portal.py
+
+      - name: Publicar si hubo cambios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nada que publicar."
+            exit 0
+          fi
+          git -c user.name="GR GROUP portal" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Catálogo: cambios desde el portal ($(python3 -c 'import json;print(json.load(open("portal/sync.json"))["ultimo"])'))"
+          ok=""
+          for i in 1 2 3; do
+            if git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"; then ok=1; break; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          # si no se pudo (alguien cambió lo mismo al mismo tiempo), no se pierde nada: la próxima vuelta lo vuelve a aplicar
+          [ -n "$ok" ] || { echo "No se pudo publicar esta vez; se reintenta en la próxima vuelta."; exit 1; }
+          # los empujes hechos por Actions a veces no arrancan solos la publicación de GitHub Pages
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null 2>&1 || true
