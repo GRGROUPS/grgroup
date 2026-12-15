@@ -118,6 +118,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
 .nota { font-size: 13.5px; color: var(--mut); margin-top: 10px; }
 .cargando { text-align: center; color: var(--mut); padding: 60px 0; }
+.sync { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 15px; z-index: 50; display: none; max-width: calc(100% - 24px); }
 @media (max-width: 640px) {
   .top img { height: 32px; } .top .tt { display: none; } h1 { font-size: 22px; } .top .yo .av { width: 34px; height: 34px; font-size: 13px; }
@@ -153,6 +154,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="err" id="lgErr"></div><div class="msg" id="lgMsg"></div>
   </section>
   <div class="cargando" id="cargando">Cargando…</div>
+  <div class="sync" id="sync" hidden>Actualizando…</div>
   <div id="vistas" hidden>
     <section id="v-resumen"></section>
     <section id="v-agenda" hidden></section>
@@ -204,9 +206,9 @@ var GOOGLE_CLIENT_ID = "";
   function ahoraIso() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function rol() { return S.d.yo.rol; }
 
-  function api(o, ok, fail) {
+  function api(o, ok, fail, ms) {
     var x = new XMLHttpRequest();
-    x.open("POST", PORTAL_API, true); x.timeout = 45000;
+    x.open("POST", PORTAL_API, true); x.timeout = ms || 45000;
     x.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
     x.onload = function () { var r = null; try { r = JSON.parse(x.responseText); } catch (e) {} if (r) { ok(r); } else { (fail || red)(); } };
     x.onerror = x.ontimeout = function () { (fail || red)(); };
@@ -265,18 +267,56 @@ var GOOGLE_CLIENT_ID = "";
   function empezar(s) { S.s = s; try { localStorage.setItem("grgp_s", s); } catch (e) {} $("login").hidden = true; $("cargando").hidden = false; cargar(); }
   function salir(silencioso) {
     if (S.s && !silencioso) { api({ accion: "salir", s: S.s }, function () {}, function () {}); }
-    S.s = null; S.d = null; try { localStorage.removeItem("grgp_s"); } catch (e) {}
+    S.s = null; S.d = null; try { localStorage.removeItem("grgp_s"); localStorage.removeItem("grgp_d"); } catch (e) {}
     $("lgPaso2").hidden = true; $("lgPaso1").hidden = false; $("lgCod").value = ""; showErr("");
     verLogin();
   }
   $("salir").onclick = function (e) { e.preventDefault(); salir(false); };
 
-  function cargar(cb) {
+  /* Carga rápida: al abrir se muestra al instante lo último que se vio en este teléfono (solo lectura)
+     y en seguida se actualiza desde la hoja, que siempre es la fuente de verdad. */
+  function guardarLocal() { try { localStorage.setItem("grgp_d", JSON.stringify({ s: S.s, d: S.d })); } catch (e) { try { localStorage.removeItem("grgp_d"); } catch (e2) {} } }
+  function leerLocal() { try { var o = JSON.parse(localStorage.getItem("grgp_d") || "null"); return o && o.s === S.s && o.d && o.d.yo ? o.d : null; } catch (e) { return null; } }
+  function dlgAbierto() { var g = $("dlg"); return g && g.hasAttribute("open"); }
+  function repintar(soloTabs) {
+    if (!S.d) { return; }
+    if (dlgAbierto()) { clearTimeout(repintar.t); repintar.t = setTimeout(function () { repintar(soloTabs); }, 1500); return; }
+    var a = document.activeElement;
+    if (a && a.type === "search" && $("vistas").contains(a)) { clearTimeout(repintar.t); repintar.t = setTimeout(function () { repintar(soloTabs); }, 1500); return; }
+    if (soloTabs && soloTabs.indexOf(S.tab) < 0) { return; }
+    pintar();
+  }
+  function sync(on) { $("sync").hidden = !on; }
+  function cargar(cb, intento) {
+    if (!S.d && !intento) { var loc = leerLocal(); if (loc) { S.d = loc; pintar(); } }
+    var conLocal = !!S.d;
+    sync(true);
     api(conS({ accion: "datos" }), function (r) {
+      sync(false);
       if (r.salir) { salir(true); showErr(r.error); return; }
-      if (!r.ok) { $("cargando").textContent = r.error || "No se pudo cargar el portal."; return; }
-      S.d = r; pintar(); if (cb) { cb(); }
-    }, function () { $("cargando").textContent = "No hubo conexión. Recarga la página para intentar de nuevo."; });
+      if (!r.ok) { if (conLocal) { toast(r.error || "No se pudo actualizar el portal."); } else { $("cargando").textContent = r.error || "No se pudo cargar el portal."; } return; }
+      // Mientras el inventario se revisa aparte, se queda el que ya se tenía.
+      if (r.inventario && r.inventario.cargando && S.d && S.d.inventario && (S.d.inventario.casas || []).length) { r.inventario = S.d.inventario; }
+      S.d = r; guardarLocal();
+      if (conLocal) { repintar(); } else { pintar(); }
+      if (r.invRevisar) { pedirInventario(); }
+      if (cb) { cb(); }
+    }, function () {
+      if (!intento) { setTimeout(function () { cargar(cb, 1); }, 1500); return; }
+      sync(false);
+      if (conLocal) { toast("No se pudo actualizar. Ves lo último que cargó; revisa tu internet."); }
+      else { $("cargando").innerHTML = 'No hubo conexión. <a href="#" id="reintentar">Intentar de nuevo</a>'; $("reintentar").onclick = function (e) { e.preventDefault(); $("cargando").textContent = "Cargando…"; cargar(cb); }; }
+    }, 90000);
+  }
+  function pedirInventario() {
+    if (pedirInventario.va) { return; }
+    pedirInventario.va = true;
+    api(conS({ accion: "inventario" }), function (r) {
+      pedirInventario.va = false;
+      if (!r.ok || !r.inventario || !S.d) { return; }
+      S.d.inventario = r.inventario; guardarLocal();
+      repintar(["inventario", "busquedas", "resumen"]);
+    }, function () { pedirInventario.va = false; }, 120000);
   }
   function catalogo() {
     var x = new XMLHttpRequest();
@@ -853,6 +893,7 @@ var GOOGLE_CLIENT_ID = "";
   }
   function vInventario() {
     var d = S.d, inv = d.inventario || { casas: [] }, q = (S.filtro.iq || "").toLowerCase(), es = S.filtro.ie || "disp", di = d.yo.rol === "Dirección", h = "";
+    if (inv.cargando && !(inv.casas || []).length) { $("v-inventario").innerHTML = '<h1>Inventario</h1><div class="card vacio">Cargando el inventario del Excel…</div>'; return; }
     var lista = (inv.casas || []).filter(function (c) {
       var st = (c.estatus || "").toLowerCase();
       if (es === "disp" && !/dispon/.test(st)) { return false; }

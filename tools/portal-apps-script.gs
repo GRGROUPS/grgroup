@@ -72,8 +72,12 @@ var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "ag
 
 /* ======================= Configuración ======================= */
 
+// La hoja se abre una sola vez por llamada (abrirla es de lo más lento en Apps Script).
+var SS_ = null;
+function ss_() { return SS_ || (SS_ = SpreadsheetApp.openById(HOJA_ID)); }
+
 function configurar() {
-  var ss = SpreadsheetApp.openById(HOJA_ID);
+  var ss = ss_();
   [T_EQ, T_SEG, T_COM, T_VIS, T_CIT].forEach(function (n) {
     var sh = ss.getSheetByName(n);
     if (!sh) {
@@ -124,6 +128,7 @@ function doPost(e) {
       case "google": return json_(entrarGoogle_(p.credential));
       case "salir": if (p.s) { CacheService.getScriptCache().remove("s:" + String(p.s)); } return json_({ ok: true });
       case "datos": return json_(conSesion_(p.s, datos_));
+      case "inventario": return json_(conSesion_(p.s, function (u) { return { ok: true, inventario: invPara_(u, inventario_(false)) }; }));
       case "guardar": return json_(conSesion_(p.s, function (u) { return guardar_(u, p.clave, p.campos || {}); }));
       case "nuevo": return json_(conSesion_(p.s, function (u) { return nuevo_(u, p.campos || {}); }));
       case "comision": return json_(conSesion_(p.s, function (u) { return comision_(u, p.campos || {}); }));
@@ -162,7 +167,7 @@ function delDominio_(c) {
 
 /** Equipo activo: { correo: {correo, nombre, rol, tel, pct} } */
 function equipo_() {
-  var sh = SpreadsheetApp.openById(HOJA_ID).getSheetByName(T_EQ), out = {};
+  var sh = ss_().getSheetByName(T_EQ), out = {};
   if (!sh || sh.getLastRow() < 2) { return out; }
   var v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), m = mapa_(v[0]), i, c, act, rol;
   for (i = 1; i < v.length; i++) {
@@ -256,7 +261,7 @@ function mapa_(fila) {
   for (i = 0; i < fila.length; i++) { m[String(fila[i]).replace(/^\s+|\s+$/g, "").toLowerCase()] = i; }
   return m;
 }
-function hoja_(n) { return SpreadsheetApp.openById(HOJA_ID).getSheetByName(n); }
+function hoja_(n) { return ss_().getSheetByName(n); }
 function valores_(n) {
   var sh = hoja_(n);
   if (!sh || sh.getLastRow() < 1) { return { sh: sh, v: [], m: {} }; }
@@ -659,7 +664,7 @@ function perfil_(u, c) {
 /* ======================= Citas de proceso ======================= */
 
 function hojaCrear_(n) {
-  var ss = SpreadsheetApp.openById(HOJA_ID), sh = ss.getSheetByName(n);
+  var ss = ss_(), sh = ss.getSheetByName(n);
   if (!sh) {
     sh = ss.insertSheet(n);
     sh.getRange(1, 1, 1, ENC[n].length).setValues([ENC[n]]).setFontWeight("bold");
@@ -788,7 +793,7 @@ function borrarBusqueda_(u, folio) {
   if (!/^B-\d+$/.test(folio)) { return { ok: false, error: "Falta la búsqueda." }; }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var sh = SpreadsheetApp.openById(HOJA_ID).getSheetByName(T_BUS);
+    var sh = ss_().getSheetByName(T_BUS);
     if (!sh) { return { ok: false, error: "Esa búsqueda ya no existe. Recarga el portal." }; }
     var v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), sh.getLastColumn()).getValues(), m = mapa_(v[0]), i;
     for (i = 1; i < v.length; i++) {
@@ -985,6 +990,20 @@ function inventario_(sinCache) {
   return res;
 }
 
+/** Inventario ya guardado en caché, sin tocar Drive (puede tener hasta unos minutos). null si no hay. */
+function inventarioGuardado_() {
+  var cache = CacheService.getScriptCache(), n = +(cache.get("inv:n") || 0), i, partes = [];
+  if (!n) { return null; }
+  var got = cache.getAll(Array.apply(null, Array(n)).map(function (_, j) { return "inv:" + j; }).concat(["inv:chk"]));
+  for (i = 0; i < n; i++) { if (!got["inv:" + i]) { return null; } partes.push(got["inv:" + i]); }
+  try { var r = JSON.parse(partes.join("")); r.revisar = !got["inv:chk"]; return r; } catch (e) { return null; }
+}
+/** Sin porcentajes ni comisiones para quien no es Dirección. */
+function invPara_(u, inv) {
+  if (!inv || u.rol === "Dirección") { return inv; }
+  return { casas: (inv.casas || []).map(function (c) { var o = JSON.parse(JSON.stringify(c)); o.pct = null; o.fijo = null; o.comision = null; return o; }), actualizado: inv.actualizado, error: inv.error };
+}
+
 function archivoInventario_() {
   try { return DriveApp.getFileById(INVENTARIO_ID); } catch (e) {
     var it = DriveApp.getFilesByName(INVENTARIO_NOMBRE);
@@ -1106,10 +1125,11 @@ function datos_(u) {
     if (c.fecha.slice(0, 7) === mesIso) { cm.mes += c.total || 0; cm.mesAsesores += c.monto || 0; }
     if (!c.pagada) { cm.porPagar += c.monto || 0; }
   });
-  var inv = inventario_(false), vistas = vistas_(30), bus = busquedas_();
-  if (u.rol !== "Dirección") {
-    inv = { casas: inv.casas.map(function (c) { var o = JSON.parse(JSON.stringify(c)); o.pct = null; o.fijo = null; o.comision = null; return o; }), actualizado: inv.actualizado, error: inv.error };
-  }
+  // El inventario no frena la carga: va el que está en caché y, si hace falta revisar el Excel,
+  // la página lo pide aparte (acción "inventario") mientras ya se ve todo lo demás.
+  var guardado = inventarioGuardado_(), invRevisar = !guardado || guardado.revisar;
+  var inv = invPara_(u, guardado || { casas: [], cargando: true }), vistas = vistas_(30), bus = busquedas_();
+  if (inv) { delete inv.revisar; }
   return {
     ok: true, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol, puesto: u.puesto, foto: fotos[u.correo] || "" }, equipo: eq, hoy: hoyIso,
     listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS, busqueda: ESTADOS_BUS },
@@ -1118,7 +1138,7 @@ function datos_(u) {
       sinAsesor: todos.filter(function (it) { return !it.asesor && !it.asesor2 && it.etapa !== "Perdido" && it.etapa !== "Cerrado"; }).length,
       cerrados: cerr, cerradosMes: cerrMes, vistas: vistas, comisiones: u.rol === "Empleado" ? null : cm,
       busquedas: bus.filter(abiertaBus_).length },
-    inventario: inv,
+    inventario: inv, invRevisar: invRevisar,
     comisiones: com,
     miembros: u.rol === "Dirección" ? miembros_().map(function (x) { x.foto = fotos[x.correo] || ""; return x; }) : null,
     procesos: procesos.filter(function (c) { return puedeVer_(u, c); }),
