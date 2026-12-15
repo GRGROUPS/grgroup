@@ -14,6 +14,7 @@
  *   - "Clientes"     operaciones cerradas (las mismas de "Ya soy cliente")
  *   - "Comisiones"   cierres y lo que le toca a cada asesor
  *   - "Vistas"       fichas y recorridos 3D vistos en el sitio, por día
+ *   - "Pizarrón"     tareas, misiones con puntos y metas (se crea sola con la primera tarjeta)
  *   - inventario-gr-group.xlsx (tu Excel en Drive): estatus, quién comparte y % de comisión
  *
  * Roles (columna "Rol" de "Equipo"):
@@ -42,7 +43,7 @@ var CODIGO_SEG = 10 * 60;           // el código del correo vale 10 minutos
 var MAX_FALLOS = 5;
 var MAX_VISTAS_DIA = 3000;          // tope por casa y por día (evita que alguien infle los números)
 
-var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas", T_CIT = "Citas", T_FOT = "Fotos", T_BUS = "Búsquedas";
+var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas", T_CIT = "Citas", T_FOT = "Fotos", T_BUS = "Búsquedas", T_PIZ = "Pizarrón";
 
 var ENC = {};
 ENC[T_EQ] = ["Correo", "Nombre", "Rol", "Activo", "Teléfono", "% comisión del asesor", "Puesto", "Fecha de ingreso", "Sobre mí"];
@@ -62,6 +63,13 @@ ENC[T_BUS] = ["Folio", "Fecha", "Cliente", "Teléfono", "Correo", "Operación", 
 // Búsquedas ("tickets"): clientes que no encajan con ninguna casa del inventario. Cada uno lleva un folio (B-0001)
 // y sigue abierto hasta que se le encuentra casa o se cierra.
 var ESTADOS_BUS = ["Abierto", "Buscando", "Opciones enviadas", "Encontró casa", "Cerrado sin casa"];
+ENC[T_PIZ] = ["ID", "Tipo", "Título", "Detalle", "Asignado", "Estado", "Fecha límite", "Métrica", "Periodo", "Objetivo", "Avance",
+  "Puntos", "Completado por", "Completado", "Creado por", "Actualizado por", "Actualizado"];
+// Pizarrón: tareas (cada quien las suyas), misiones con puntos y metas del equipo o de una persona (las ponen Dirección).
+var TIPOS_PIZ = ["Tarea", "Misión", "Meta"];
+var ESTADOS_PIZ = ["Por hacer", "En curso", "Hecho"];
+var METRICAS_PIZ = { "": "Avance a mano", registros: "Prospectos registrados", citas: "Citas agendadas", cierres: "Cierres registrados",
+  comision: "Comisión cerrada", busquedas: "Búsquedas resueltas" };
 var TIPOS_CITA = ["Expediente", "Firma de contrato", "Cierre", "Escrituración", "Entrega", "Otro"];
 
 var ROLES = ["Dirección", "Asesor", "Empleado"];
@@ -140,6 +148,8 @@ function doPost(e) {
       case "cliente": return json_(conSesion_(p.s, function (u) { return cliente_(u, p.campos || {}); }));
       case "busqueda": return json_(conSesion_(p.s, function (u) { return busqueda_(u, p.campos || {}); }));
       case "borrarBusqueda": return json_(conSesion_(p.s, function (u) { return borrarBusqueda_(u, p.folio); }));
+      case "pizarron": return json_(conSesion_(p.s, function (u) { return pizarron_(u, p.campos || {}); }));
+      case "borrarPizarron": return json_(conSesion_(p.s, function (u) { return borrarPizarron_(u, p.id); }));
     }
   } catch (err2) {
     console.error(err2);
@@ -736,7 +746,8 @@ function busquedas_() {
       credito: String(celda_(f, t.m, "Crédito") || ""), busca: String(celda_(f, t.m, "Qué busca") || ""), asesor: normCorreo_(celda_(f, t.m, "Asesor")),
       estado: ESTADOS_BUS.indexOf(est) >= 0 ? est : "Abierto", enviadas: String(celda_(f, t.m, "Casas enviadas") || ""),
       notas: String(celda_(f, t.m, "Notas") || ""), prospecto: String(celda_(f, t.m, "Prospecto") || ""),
-      actPor: String(celda_(f, t.m, "Actualizado por") || ""), act: texto_(celda_(f, t.m, "Actualizado")) });
+      actPor: String(celda_(f, t.m, "Actualizado por") || ""), act: texto_(celda_(f, t.m, "Actualizado")),
+      actIso: iso_(fecha_(celda_(f, t.m, "Actualizado"))) });
   }
   out.sort(function (a, b) { return a.folio < b.folio ? 1 : -1; });
   return out;
@@ -804,6 +815,167 @@ function borrarBusqueda_(u, folio) {
       return { ok: true };
     }
     return { ok: false, error: "Esa búsqueda ya no existe. Recarga el portal." };
+  } finally { lock.releaseLock(); }
+}
+
+/* ======================= Pizarrón (tareas, misiones y metas) ======================= */
+// Se guarda en la pestaña "Pizarrón" (se crea sola con la primera tarjeta). Solo se agregan o cambian filas por su ID;
+// nunca se reescribe otra pestaña. Las metas con métrica se calculan solas con los datos de la hoja.
+
+function pizarronFilas_() {
+  var t = valores_(T_PIZ), out = [], i, f;
+  for (i = 1; i < t.v.length; i++) {
+    f = t.v[i];
+    var id = String(celda_(f, t.m, "ID") || "");
+    if (!/^Z-\d+/.test(id)) { continue; }
+    var tipo = String(celda_(f, t.m, "Tipo") || "Tarea"), est = String(celda_(f, t.m, "Estado") || "Por hacer");
+    var lim = fecha_(celda_(f, t.m, "Fecha límite")), comp = fecha_(celda_(f, t.m, "Completado")), met = String(celda_(f, t.m, "Métrica") || "");
+    var asg = String(celda_(f, t.m, "Asignado") || "").replace(/^\s+|\s+$/g, "");
+    out.push({ id: id, tipo: TIPOS_PIZ.indexOf(tipo) >= 0 ? tipo : "Tarea", titulo: String(celda_(f, t.m, "Título") || ""),
+      detalle: String(celda_(f, t.m, "Detalle") || ""), asignado: /^todos$/i.test(asg) || !asg ? "Todos" : normCorreo_(asg),
+      estado: ESTADOS_PIZ.indexOf(est) >= 0 ? est : "Por hacer", limite: lim ? iso_(lim).slice(0, 10) : "",
+      metrica: METRICAS_PIZ.hasOwnProperty(met) ? met : "", periodo: /semana/i.test(String(celda_(f, t.m, "Periodo"))) ? "Semana" : "Mes",
+      objetivo: num_(celda_(f, t.m, "Objetivo")), avance: num_(celda_(f, t.m, "Avance")) || 0, puntos: Math.max(0, Math.round(num_(celda_(f, t.m, "Puntos")) || 0)),
+      hechoPor: normCorreo_(celda_(f, t.m, "Completado por")), hechoEl: comp ? iso_(comp) : "",
+      creadoPor: normCorreo_(celda_(f, t.m, "Creado por")), actPor: String(celda_(f, t.m, "Actualizado por") || "") });
+  }
+  return out;
+}
+
+function inicioPeriodo_(periodo, hoyIso) {
+  if (periodo === "Semana") {
+    var d = fecha_(hoyIso), dow = (+Utilities.formatDate(d, ZONA, "u")) - 1;
+    return iso_(new Date(d.getTime() - dow * 86400000)).slice(0, 10);
+  }
+  return hoyIso.slice(0, 8) + "01";
+}
+
+/** Avance de una meta con métrica automática. ctx trae los datos que ya leyó datos_ (no se vuelve a abrir nada). */
+function avanceMeta_(it, ctx) {
+  var desde = inicioPeriodo_(it.periodo, ctx.hoy), quien = it.asignado === "Todos" ? "" : it.asignado, n = 0;
+  function de(p) { return !quien || p.asesor === quien || p.asesor2 === quien; }
+  if (it.metrica === "registros" || it.metrica === "citas") {
+    ctx.prospectos.forEach(function (p) {
+      if ((p.registro || "").slice(0, 10) < desde || !de(p)) { return; }
+      if (it.metrica === "citas" && !p.cita && !p.visita) { return; }
+      n++;
+    });
+  } else if (it.metrica === "cierres" || it.metrica === "comision") {
+    ctx.comisiones().forEach(function (c) {
+      if (!c.fecha || c.fecha < desde) { return; }
+      var mia = quien ? c.asesores.filter(function (x) { return x.correo === quien; })[0] : null;
+      if (quien && !mia) { return; }
+      n += it.metrica === "cierres" ? 1 : ((quien ? mia.monto : c.total) || 0);
+    });
+  } else if (it.metrica === "busquedas") {
+    ctx.busquedas.forEach(function (b) {
+      if (b.estado === "Encontró casa" && (b.actIso || "").slice(0, 10) >= desde && (!quien || b.asesor === quien)) { n++; }
+    });
+  }
+  return Math.round(n * 100) / 100;
+}
+
+function puedeVerPiz_(u, it) {
+  return u.rol === "Dirección" || it.asignado === "Todos" || it.asignado === u.correo || it.creadoPor === u.correo;
+}
+
+/** Lo que ve cada quien del pizarrón, con el avance de las metas y la tabla de puntos del mes. */
+function pizarronPara_(u, ctx) {
+  var filas = pizarronFilas_(), mes = ctx.hoy.slice(0, 7), pts = {};
+  filas.forEach(function (it) {
+    if (it.estado === "Hecho" && it.hechoPor && it.puntos && it.hechoEl.slice(0, 7) === mes) {
+      var x = pts[it.hechoPor] || (pts[it.hechoPor] = { correo: it.hechoPor, puntos: 0, hechas: 0 });
+      x.puntos += it.puntos; x.hechas++;
+    }
+  });
+  var tabla = Object.keys(pts).map(function (k) { return pts[k]; }).sort(function (a, b) { return b.puntos - a.puntos || b.hechas - a.hechas; });
+  var items = filas.filter(function (it) { return puedeVerPiz_(u, it); }).map(function (it) {
+    if (it.tipo === "Meta" && it.metrica) {
+      it.avance = avanceMeta_(it, ctx);
+      // Las metas de dinero del equipo solo muestran el porcentaje a quien no ve comisiones del equipo.
+      if (it.metrica === "comision" && u.rol !== "Dirección" && it.asignado !== u.correo) {
+        it.pct = it.objetivo ? Math.round(it.avance / it.objetivo * 1000) / 10 : null; it.avance = null; it.objetivo = null; it.oculto = true;
+      }
+    }
+    return it;
+  });
+  return { items: items, puntos: tabla };
+}
+
+/** Alta o cambio de una tarjeta del pizarrón. */
+function pizarron_(u, c) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hojaCrear_(T_PIZ), m0 = asegurarCols_(sh, ENC[T_PIZ]), n = sh.getLastColumn();
+    var v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), m = mapa_(v[0]), fila = 0, i;
+    if (c.id) {
+      for (i = 1; i < v.length; i++) { if (String(v[i][m["id"]]) === String(c.id)) { fila = i + 1; break; } }
+      if (!fila) { return { ok: false, error: "Esa tarjeta ya no existe. Recarga el portal." }; }
+    }
+    var row = fila ? v[fila - 1].slice() : v[0].map(function () { return ""; });
+    function lee(nm) { var k = m[nm.toLowerCase()]; return k === undefined ? "" : row[k]; }
+    function pon(nm, val) { var k = m[nm.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
+    var dir = u.rol === "Dirección", antesAsg = fila ? (/^todos$/i.test(String(lee("Asignado"))) || !String(lee("Asignado")) ? "Todos" : normCorreo_(lee("Asignado"))) : "";
+    var creador = fila ? normCorreo_(lee("Creado por")) : u.correo, antesEst = fila ? String(lee("Estado") || "Por hacer") : "";
+    var esMia = antesAsg === u.correo || antesAsg === "Todos";
+    var completoYo = normCorreo_(lee("Completado por")) === u.correo;
+    var editaTodo = dir || (creador === u.correo && (!fila || String(lee("Tipo")) === "Tarea"));
+    if (fila && !editaTodo && !esMia) { return { ok: false, error: "Esa tarjeta es de otra persona." }; }
+    var estado = ESTADOS_PIZ.indexOf(c.estado) >= 0 ? c.estado : (antesEst || "Por hacer");
+    if (antesEst === "Hecho" && estado !== "Hecho" && !dir && !completoYo && creador !== u.correo) { return { ok: false, error: "Solo quien la completó o Dirección puede regresarla." }; }
+    if (editaTodo && !c.soloEstado) {
+      var tipo = TIPOS_PIZ.indexOf(c.tipo) >= 0 ? c.tipo : "Tarea", titulo = String(c.titulo || "").replace(/^\s+|\s+$/g, "").slice(0, 120);
+      if (!dir && tipo !== "Tarea") { return { ok: false, error: "Las misiones y metas las pone Dirección." }; }
+      if (titulo.length < 2) { return { ok: false, error: "Escribe el título." }; }
+      var asg = String(c.asignado || "").toLowerCase() === "todos" ? "Todos" : normCorreo_(c.asignado);
+      if (!asg) { asg = dir ? "Todos" : u.correo; }
+      if (asg !== "Todos" && !u.equipo[asg]) { return { ok: false, error: "Esa persona no está activa en el portal." }; }
+      if (!dir && asg !== u.correo) { return { ok: false, error: "Solo puedes ponerte tareas a ti. Dirección asigna a otros." }; }
+      var lim = c.limite ? fecha_(String(c.limite).slice(0, 10)) : null;
+      if (c.limite && !lim) { return { ok: false, error: "Revisa la fecha límite." }; }
+      var met = tipo === "Meta" && METRICAS_PIZ.hasOwnProperty(c.metrica || "") ? (c.metrica || "") : "";
+      var obj = c.objetivo === "" || c.objetivo === null || c.objetivo === undefined ? null : num_(c.objetivo);
+      if (tipo === "Meta" && (!obj || obj <= 0)) { return { ok: false, error: "Pon la cifra de la meta." }; }
+      var ptsN = c.puntos === "" || c.puntos === undefined || c.puntos === null ? 0 : num_(c.puntos);
+      if (ptsN === null || ptsN < 0 || ptsN > 1000) { return { ok: false, error: "Los puntos van de 0 a 1000." }; }
+      pon("Tipo", tipo); pon("Título", titulo); pon("Detalle", String(c.detalle || "").slice(0, 1000)); pon("Asignado", asg);
+      pon("Fecha límite", lim || ""); pon("Métrica", met); pon("Periodo", c.periodo === "Semana" ? "Semana" : "Mes");
+      pon("Objetivo", tipo === "Meta" ? obj : ""); pon("Puntos", tipo === "Meta" || !dir ? "" : Math.round(ptsN));   // los puntos los pone Dirección
+    }
+    if (c.avance !== undefined && c.avance !== null && c.avance !== "" && String(lee("Tipo")) === "Meta" && !String(lee("Métrica"))) {
+      if (!dir && antesAsg !== u.correo) { return { ok: false, error: "El avance de esta meta lo pone Dirección." }; }
+      var av = num_(c.avance);
+      if (av === null || av < 0) { return { ok: false, error: "Revisa el avance." }; }
+      pon("Avance", av);
+    }
+    pon("Estado", estado);
+    if (estado === "Hecho" && antesEst !== "Hecho") { pon("Completado por", u.correo); pon("Completado", new Date()); }
+    if (estado !== "Hecho") { pon("Completado por", ""); pon("Completado", ""); }
+    var id = fila ? String(lee("ID")) : "Z-" + new Date().getTime() + "-" + Math.floor(Math.random() * 1000);
+    pon("ID", id);
+    if (!fila) { pon("Creado por", u.correo); }
+    pon("Actualizado por", u.nombre || u.correo); pon("Actualizado", new Date());
+    if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
+    return { ok: true, id: id };
+  } finally { lock.releaseLock(); }
+}
+
+/** Borra una tarjeta por su ID. Solo Dirección o quien la creó. */
+function borrarPizarron_(u, id) {
+  id = String(id || "");
+  if (!/^Z-\d+/.test(id)) { return { ok: false, error: "Falta la tarjeta." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = ss_().getSheetByName(T_PIZ);
+    if (!sh) { return { ok: false, error: "Esa tarjeta ya no existe. Recarga el portal." }; }
+    var v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), sh.getLastColumn()).getValues(), m = mapa_(v[0]), i;
+    for (i = 1; i < v.length; i++) {
+      if (String(v[i][m["id"]]) !== id) { continue; }
+      if (u.rol !== "Dirección" && normCorreo_(v[i][m["creado por"]]) !== u.correo) { return { ok: false, error: "Solo quien la creó o Dirección puede borrarla." }; }
+      sh.deleteRow(i + 1);
+      return { ok: true };
+    }
+    return { ok: false, error: "Esa tarjeta ya no existe. Recarga el portal." };
   } finally { lock.releaseLock(); }
 }
 
@@ -1088,15 +1260,16 @@ function datos_(u) {
   // métricas del equipo (conteos, sin datos personales)
   var semanas = [], lunes = new Date(fecha_(hoyIso).getTime()), dow = (+Utilities.formatDate(ahora, ZONA, "u")) - 1, s, i;
   lunes = new Date(lunes.getTime() - dow * 86400000);
-  for (i = 7; i >= 0; i--) {
+  for (i = 11; i >= 0; i--) {
     s = new Date(lunes.getTime() - i * 7 * 86400000);
     semanas.push({ desde: iso_(s).slice(0, 10), etiqueta: Utilities.formatDate(s, ZONA, "d") + " " + MESES[+Utilities.formatDate(s, ZONA, "M") - 1].slice(0, 3), registros: 0, citas: 0 });
   }
-  var porEtapa = {}, porEstado = {}, pedidas = {}, proximas = 0, en7 = iso_(new Date(ahora.getTime() + 7 * 86400000));
+  var porEtapa = {}, porEstado = {}, porOrigen = {}, pedidas = {}, proximas = 0, en7 = iso_(new Date(ahora.getTime() + 7 * 86400000));
   todos.forEach(function (it) {
     var d = (it.registro || "").slice(0, 10), j;
     for (j = semanas.length - 1; j >= 0; j--) { if (d >= semanas[j].desde) { semanas[j].registros++; if (it.cita || it.visita) { semanas[j].citas++; } break; } }
     porEtapa[it.etapa] = (porEtapa[it.etapa] || 0) + 1;
+    var org = it.origen || "Otro"; porOrigen[org] = (porOrigen[org] || 0) + 1;
     if (it.estado) { porEstado[it.estado] = (porEstado[it.estado] || 0) + 1; }
     var cm = (it.casa.match(/GR-\d{3}/) || [])[0];
     if (cm) { pedidas[cm] = (pedidas[cm] || 0) + 1; }
@@ -1115,26 +1288,38 @@ function datos_(u) {
     var fc = fecha_(celda_(cli.v[i], cli.m, "Fecha de compra")) || fecha_(celda_(cli.v[i], cli.m, "Fecha de apartado"));
     if (fc && iso_(fc).slice(0, 7) === mesIso) { cerrMes++; }
   }
-  var com = u.rol === "Empleado" ? [] : comisiones_().filter(function (c) { return u.rol === "Dirección" || c.asesores.some(function (x) { return x.correo === u.correo; }); });
+  // Los cierres se leen una sola vez (y solo si hacen falta) para comisiones y metas del pizarrón.
+  var comLeidas = null, comTodas = function () { return comLeidas || (comLeidas = comisiones_()); }, bus = busquedas_();
+  var piz = pizarronPara_(u, { hoy: hoyIso, prospectos: todos, comisiones: comTodas, busquedas: bus });
+  var com = u.rol === "Empleado" ? [] : comTodas().filter(function (c) { return u.rol === "Dirección" || c.asesores.some(function (x) { return x.correo === u.correo; }); });
   if (u.rol !== "Dirección") {
     // Cada asesor ve como suyo solo su parte del cierre.
     com.forEach(function (c) { var mia = c.asesores.filter(function (x) { return x.correo === u.correo; })[0]; c.montoCierre = c.monto; c.monto = mia ? mia.monto : null; c.miParte = mia ? mia.parte : null; });
   }
-  var cm = { mes: 0, mesAsesores: 0, porPagar: 0 };
+  var cm = { mes: 0, mesAsesores: 0, porPagar: 0, meses: [] }, porMes = {}, dm = fecha_(hoyIso);
+  for (i = 5; i >= 0; i--) {
+    var mi = (+Utilities.formatDate(dm, ZONA, "M") - 1) - i, ai = +Utilities.formatDate(dm, ZONA, "yyyy");
+    while (mi < 0) { mi += 12; ai--; }
+    var km = ai + "-" + ("0" + (mi + 1)).slice(-2);
+    porMes[km] = { mes: km, etiqueta: MESES[mi].slice(0, 3), total: 0, asesores: 0, cierres: 0 }; cm.meses.push(porMes[km]);
+  }
   com.forEach(function (c) {
+    var pm = porMes[(c.fecha || "").slice(0, 7)];
+    if (pm) { pm.total += c.total || 0; pm.asesores += c.monto || 0; pm.cierres++; }
     if (c.fecha.slice(0, 7) === mesIso) { cm.mes += c.total || 0; cm.mesAsesores += c.monto || 0; }
     if (!c.pagada) { cm.porPagar += c.monto || 0; }
   });
   // El inventario no frena la carga: va el que está en caché y, si hace falta revisar el Excel,
   // la página lo pide aparte (acción "inventario") mientras ya se ve todo lo demás.
   var guardado = inventarioGuardado_(), invRevisar = !guardado || guardado.revisar;
-  var inv = invPara_(u, guardado || { casas: [], cargando: true }), vistas = vistas_(30), bus = busquedas_();
+  var inv = invPara_(u, guardado || { casas: [], cargando: true }), vistas = vistas_(30);
   if (inv) { delete inv.revisar; }
   return {
     ok: true, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol, puesto: u.puesto, foto: fotos[u.correo] || "" }, equipo: eq, hoy: hoyIso,
-    listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS, busqueda: ESTADOS_BUS },
+    listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS, busqueda: ESTADOS_BUS,
+      pizTipos: TIPOS_PIZ, pizEstados: ESTADOS_PIZ, metricas: METRICAS_PIZ },
     prospectos: vis,
-    metricas: { semanas: semanas, porEtapa: porEtapa, porEstado: porEstado, pedidas: pedidas, proximas: proximas, total: todos.length,
+    metricas: { semanas: semanas, porEtapa: porEtapa, porEstado: porEstado, porOrigen: porOrigen, pedidas: pedidas, proximas: proximas, total: todos.length,
       sinAsesor: todos.filter(function (it) { return !it.asesor && !it.asesor2 && it.etapa !== "Perdido" && it.etapa !== "Cerrado"; }).length,
       cerrados: cerr, cerradosMes: cerrMes, vistas: vistas, comisiones: u.rol === "Empleado" ? null : cm,
       busquedas: bus.filter(abiertaBus_).length },
@@ -1143,6 +1328,7 @@ function datos_(u) {
     miembros: u.rol === "Dirección" ? miembros_().map(function (x) { x.foto = fotos[x.correo] || ""; return x; }) : null,
     procesos: procesos.filter(function (c) { return puedeVer_(u, c); }),
     busquedas: bus.filter(function (b) { return puedeVer_(u, b); }),
+    pizarron: piz,
     clientes: u.rol === "Asesor" ? null : clientesLista_()
   };
 }
