@@ -64,8 +64,11 @@ ENC[T_BUS] = ["Folio", "Fecha", "Cliente", "Teléfono", "Correo", "Operación", 
 // y sigue abierto hasta que se le encuentra casa o se cierra.
 var ESTADOS_BUS = ["Abierto", "Buscando", "Opciones enviadas", "Encontró casa", "Cerrado sin casa"];
 ENC[T_PIZ] = ["ID", "Tipo", "Título", "Detalle", "Asignado", "Estado", "Fecha límite", "Métrica", "Periodo", "Objetivo", "Avance",
-  "Puntos", "Completado por", "Completado", "Creado por", "Actualizado por", "Actualizado"];
+  "Puntos", "Completado por", "Completado", "Creado por", "Actualizado por", "Actualizado", "Prospecto"];
 // Pizarrón: tareas (cada quien las suyas), misiones con puntos y metas del equipo o de una persona (las ponen Dirección).
+// El "Próximo paso" de cada prospecto sale solo como tarea de seguimiento con su fecha; se guarda como fila (con la
+// clave en "Prospecto") hasta que alguien la mueve. Si el paso o su fecha cambian, sale una tarjeta nueva y la vieja
+// sin terminar se oculta; nunca se borra nada.
 var TIPOS_PIZ = ["Tarea", "Misión", "Meta"];
 var ESTADOS_PIZ = ["Por hacer", "En curso", "Hecho"];
 var METRICAS_PIZ = { "": "Avance a mano", registros: "Prospectos registrados", citas: "Citas agendadas", cierres: "Cierres registrados",
@@ -837,7 +840,8 @@ function pizarronFilas_() {
       metrica: METRICAS_PIZ.hasOwnProperty(met) ? met : "", periodo: periodoPiz_(celda_(f, t.m, "Periodo")),
       objetivo: num_(celda_(f, t.m, "Objetivo")), avance: num_(celda_(f, t.m, "Avance")) || 0, puntos: Math.max(0, Math.round(num_(celda_(f, t.m, "Puntos")) || 0)),
       hechoPor: normCorreo_(celda_(f, t.m, "Completado por")), hechoEl: comp ? iso_(comp) : "",
-      creadoPor: normCorreo_(celda_(f, t.m, "Creado por")), actPor: String(celda_(f, t.m, "Actualizado por") || "") });
+      creadoPor: normCorreo_(celda_(f, t.m, "Creado por")), actPor: String(celda_(f, t.m, "Actualizado por") || ""),
+      prospecto: String(celda_(f, t.m, "Prospecto") || "") });
   }
   return out;
 }
@@ -882,6 +886,19 @@ function avanceMeta_(it, ctx) {
   return Math.round(n * 100) / 100;
 }
 
+/** Título con el que el próximo paso de un prospecto llega al pizarrón. */
+function tituloSeg_(p) { return String(p.proximo || "").replace(/^\s+|\s+$/g, "").slice(0, 120); }
+function pasoVivo_(p) { return !!tituloSeg_(p) && p.etapa !== "Perdido"; }
+/** La fila del pizarrón que corresponde al próximo paso actual del prospecto (mismo texto y misma fecha), si existe. */
+function filaSeg_(filas, p) {
+  var t = tituloSeg_(p), f = p.proximoFecha || "";
+  return filas.filter(function (it) { return it.prospecto === p.clave && it.titulo === t && it.limite === f; })[0] || null;
+}
+function datosSeg_(it, p) {
+  it.tipo = "Tarea"; it.detalle = "Seguimiento de " + p.nombre; it.asignado = p.asesor || "Todos"; it.tambien = p.asesor2 || "";
+  it.puntos = 0; it.seg = true; it.prospecto = p.clave; return it;
+}
+
 function puedeVerPiz_(u, it) {
   return u.rol === "Dirección" || it.asignado === "Todos" || it.asignado === u.correo || it.creadoPor === u.correo;
 }
@@ -896,7 +913,23 @@ function pizarronPara_(u, ctx) {
     }
   });
   var tabla = Object.keys(pts).map(function (k) { return pts[k]; }).sort(function (a, b) { return b.puntos - a.puntos || b.hechas - a.hechas; });
-  var items = filas.filter(function (it) { return puedeVerPiz_(u, it); }).map(function (it) {
+  // Seguimiento: el próximo paso de cada prospecto que esta persona puede ver.
+  var prosp = {}, segs = [];
+  (ctx.prospectos || []).forEach(function (p) { prosp[p.clave] = p; });
+  filas = filas.filter(function (it) {
+    if (!it.prospecto) { return true; }
+    var p = prosp[it.prospecto];
+    if (!p || !puedeVer_(u, p)) { return false; }
+    var vigente = pasoVivo_(p) && filaSeg_([it], p);
+    if (!vigente && it.estado !== "Hecho") { return false; }   // paso viejo que ya cambió: se oculta, no se borra
+    datosSeg_(it, p); return true;
+  });
+  (ctx.prospectos || []).forEach(function (p) {
+    if (!pasoVivo_(p) || !puedeVer_(u, p) || filaSeg_(filas, p)) { return; }
+    segs.push(datosSeg_({ id: "S-" + p.clave, titulo: tituloSeg_(p), estado: "Por hacer", limite: p.proximoFecha || "", metrica: "", periodo: "Mes",
+      objetivo: null, avance: 0, hechoPor: "", hechoEl: "", creadoPor: "", actPor: "" }, p));
+  });
+  var items = filas.filter(function (it) { return it.prospecto || puedeVerPiz_(u, it); }).concat(segs).map(function (it) {
     if (it.tipo === "Meta" && it.metrica) {
       it.avance = avanceMeta_(it, ctx);
       // Las metas de dinero del equipo solo muestran el porcentaje a quien no ve comisiones del equipo.
@@ -915,13 +948,42 @@ function pizarron_(u, c) {
   try {
     var sh = hojaCrear_(T_PIZ), m0 = asegurarCols_(sh, ENC[T_PIZ]), n = sh.getLastColumn();
     var v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), m = mapa_(v[0]), fila = 0, i;
-    if (c.id) {
+    if (c.id && !/^S-/.test(String(c.id))) {
       for (i = 1; i < v.length; i++) { if (String(v[i][m["id"]]) === String(c.id)) { fila = i + 1; break; } }
       if (!fila) { return { ok: false, error: "Esa tarjeta ya no existe. Recarga el portal." }; }
     }
     var row = fila ? v[fila - 1].slice() : v[0].map(function () { return ""; });
     function lee(nm) { var k = m[nm.toLowerCase()]; return k === undefined ? "" : row[k]; }
     function pon(nm, val) { var k = m[nm.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
+    // Tareas de seguimiento (próximo paso de un prospecto): solo se mueven de columna; el texto y la fecha se cambian en el prospecto.
+    var claveSeg = /^S-/.test(String(c.id || "")) ? String(c.id).slice(2) : (fila ? String(lee("Prospecto") || "") : "");
+    if (claveSeg) {
+      if (!c.soloEstado) { return { ok: false, error: "Este pendiente es el próximo paso de un prospecto: cámbialo desde el prospecto." }; }
+      var p = prospectos_().filter(function (x) { return x.clave === claveSeg; })[0];
+      if (!p || !puedeVer_(u, p)) { return { ok: false, error: "Ese prospecto ya no está a tu cargo. Recarga el portal." }; }
+      if (ESTADOS_PIZ.indexOf(c.estado) < 0) { return { ok: false, error: "Elige una columna." }; }
+      if (!fila) {
+        if (!pasoVivo_(p)) { return { ok: false, error: "Ese próximo paso ya cambió. Recarga el portal." }; }
+        // Si ya hay fila para este mismo paso (doble clic, otra pestaña), se usa esa en lugar de crear otra.
+        var tS = tituloSeg_(p), fS = p.proximoFecha || "";
+        for (i = 1; i < v.length; i++) {
+          var lim0 = fecha_(v[i][m["fecha límite"]]);
+          if (String(v[i][m["prospecto"]]) === claveSeg && String(v[i][m["título"]]) === tS && (lim0 ? iso_(lim0).slice(0, 10) : "") === fS) { fila = i + 1; row = v[i].slice(); break; }
+        }
+        if (!fila) {
+          pon("Tipo", "Tarea"); pon("Título", tS); pon("Detalle", "Seguimiento de " + p.nombre); pon("Asignado", p.asesor || "Todos");
+          pon("Fecha límite", fS ? fecha_(fS) : ""); pon("Prospecto", claveSeg); pon("Creado por", u.correo);
+          pon("ID", "Z-" + new Date().getTime() + "-" + Math.floor(Math.random() * 1000));
+        }
+      }
+      var ant = String(lee("Estado") || "Por hacer");
+      pon("Estado", c.estado);
+      if (c.estado === "Hecho" && ant !== "Hecho") { pon("Completado por", u.correo); pon("Completado", new Date()); }
+      if (c.estado !== "Hecho") { pon("Completado por", ""); pon("Completado", ""); }
+      pon("Actualizado por", u.nombre || u.correo); pon("Actualizado", new Date());
+      if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
+      return { ok: true, id: String(lee("ID")) };
+    }
     var dir = u.rol === "Dirección", antesAsg = fila ? (/^todos$/i.test(String(lee("Asignado"))) || !String(lee("Asignado")) ? "Todos" : normCorreo_(lee("Asignado"))) : "";
     var creador = fila ? normCorreo_(lee("Creado por")) : u.correo, antesEst = fila ? String(lee("Estado") || "Por hacer") : "";
     var esMia = antesAsg === u.correo || antesAsg === "Todos";
@@ -978,6 +1040,7 @@ function borrarPizarron_(u, id) {
     var v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), sh.getLastColumn()).getValues(), m = mapa_(v[0]), i;
     for (i = 1; i < v.length; i++) {
       if (String(v[i][m["id"]]) !== id) { continue; }
+      if (m["prospecto"] !== undefined && String(v[i][m["prospecto"]])) { return { ok: false, error: "Este pendiente es el próximo paso de un prospecto: bórralo o cámbialo desde el prospecto." }; }
       if (u.rol !== "Dirección" && normCorreo_(v[i][m["creado por"]]) !== u.correo) { return { ok: false, error: "Solo quien la creó o Dirección puede borrarla." }; }
       sh.deleteRow(i + 1);
       return { ok: true };

@@ -200,7 +200,7 @@ h2.sec { margin: 22px 0 10px; }
 .mv { display: inline-flex; gap: 4px; }
 .ic { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 12px; color: var(--ink); }
 .ic:hover { background: #eef0f6; } .ic.fin { color: #06602f; border-color: #bfe3cb; background: #ecf8f0; font-size: 15px; font-weight: 800; }
-.tag.mis { background: #ffe9dc; color: #9a3c00; } .tag.pts { background: #fff3d1; color: #6b4600; }
+.tag.mis { background: #ffe9dc; color: #9a3c00; } .tag.seg { background: #e3efff; color: #134f97; } .tag.pts { background: #fff3d1; color: #6b4600; }
 .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .rank li { display: grid; grid-template-columns: 20px 30px 1fr auto; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; }
 .rank li.yo { background: #fff4ec; }
@@ -622,9 +622,11 @@ var GOOGLE_CLIENT_ID = "";
   function piz() { return S.d.pizarron || null; }
   function yo() { return S.d.yo.correo; }
   function esDir() { return rol() === "Dirección"; }
-  function puedeEditarPiz(it) { return esDir() || (it.creadoPor === yo() && it.tipo === "Tarea"); }
-  function puedeMoverPiz(it) { return esDir() || it.asignado === yo() || it.asignado === "Todos" || it.creadoPor === yo(); }
-  function puedeRegresar(it) { return esDir() || it.hechoPor === yo() || it.creadoPor === yo(); }
+  // Las tareas de seguimiento (it.seg) son el próximo paso de un prospecto: las mueve quien ve el prospecto y se editan desde él.
+  function puedeEditarPiz(it) { return !it.seg && (esDir() || (it.creadoPor === yo() && it.tipo === "Tarea")); }
+  function puedeMoverPiz(it) { return !!it.seg || esDir() || it.asignado === yo() || it.asignado === "Todos" || it.creadoPor === yo(); }
+  function puedeRegresar(it) { return !!it.seg || esDir() || it.hechoPor === yo() || it.creadoPor === yo(); }
+  function esMia(it) { return it.asignado === yo() || it.tambien === yo(); }
   function metaTxt(it) {
     var mt = (S.d.listas.metricas || {})[it.metrica] || "avance", per = it.periodo === "Semana" ? "esta semana" : it.periodo === "Año" ? "este año" : "este mes";
     return it.metrica ? mt.toLowerCase() + " " + per : "avance que se registra a mano";
@@ -638,6 +640,7 @@ var GOOGLE_CLIENT_ID = "";
       '<text x="32" y="37" text-anchor="middle" class="anit"' + (p >= 100 ? ' style="font-size:12px"' : "") + ">" + Math.round(p) + "%</text></svg>";
   }
   function quienPiz(it) {
+    if (it.seg && it.asignado === "Todos") { return '<span class="quien"><span class="av xs" aria-hidden="true">?</span>Sin asesor</span>'; }
     if (it.asignado === "Todos") { return '<span class="quien"><span class="av xs" aria-hidden="true">GR</span>Todo el equipo</span>'; }
     var p = persona(it.asignado) || { nombre: nombreDe(it.asignado) };
     return '<span class="quien">' + avatar(p, "xs") + esc((p.nombre || "").split(" ")[0]) + "</span>";
@@ -656,7 +659,7 @@ var GOOGLE_CLIENT_ID = "";
   function tarjetaTarea(it) {
     var mov = puedeMoverPiz(it) && (it.estado !== "Hecho" || puedeRegresar(it)), i = COLS.indexOf(it.estado);
     return '<article class="tk' + (it.tipo === "Misión" ? " mis" : "") + (it.estado === "Hecho" ? " hecho" : "") + '" data-id="' + esc(it.id) + '"' + (mov ? ' draggable="true"' : "") + ">" +
-      '<button type="button" class="tkb" data-pz="' + esc(it.id) + '"><span class="r1">' + (it.tipo === "Misión" ? '<span class="tag mis">Misión</span>' : "") +
+      '<button type="button" class="tkb" data-pz="' + esc(it.id) + '"' + (it.seg ? ' title="Abrir el prospecto"' : "") + '><span class="r1">' + (it.tipo === "Misión" ? '<span class="tag mis">Misión</span>' : "") + (it.seg ? '<span class="tag seg">Seguimiento</span>' : "") +
       (it.puntos ? '<span class="tag pts"><span aria-hidden="true">★</span> ' + it.puntos + " pts</span>" : "") + venceTag(it) + "</span>" +
       "<b>" + esc(it.titulo) + "</b>" + (it.detalle ? '<span class="dt">' + esc(it.detalle) + "</span>" : "") + "</button>" +
       '<div class="pie">' + (it.estado === "Hecho" && it.hechoPor ? '<span class="mt"><span aria-hidden="true">✓</span> ' + esc(nombreDe(it.hechoPor).split(" ")[0]) + (it.hechoEl ? " · " + fechaCorta(it.hechoEl).replace(/ \d{4}$/, "") : "") + "</span>" : quienPiz(it)) +
@@ -678,7 +681,7 @@ var GOOGLE_CLIENT_ID = "";
     var pz = piz();
     if (!pz) { return '<h2>Pizarrón</h2><p class="vacio">El pizarrón de metas y tareas aparece en cuanto se actualice el script del portal.</p>'; }
     var metas = pz.items.filter(function (x) { return x.tipo === "Meta" && (x.asignado === "Todos" || x.asignado === yo()); }).slice(0, 3);
-    var mias = pz.items.filter(function (x) { return x.tipo !== "Meta" && x.estado !== "Hecho" && (x.asignado === yo() || x.asignado === "Todos"); })
+    var mias = pz.items.filter(function (x) { return x.tipo !== "Meta" && x.estado !== "Hecho" && (esMia(x) || (x.asignado === "Todos" && !x.seg)); })
       .sort(function (a, b) { return (a.limite || "9") < (b.limite || "9") ? -1 : 1; });
     var h = '<div class="ch"><h2>Metas y pendientes</h2><button type="button" class="lnk" data-go="tab:pizarron">Abrir pizarrón</button></div>';
     h += metas.length ? '<div class="mlist">' + metas.map(function (it) {
@@ -701,11 +704,12 @@ var GOOGLE_CLIENT_ID = "";
     h += '<div class="rapido"><button class="btn sm" data-nuevo="Tarea">Nueva tarea</button>' + (esDir() ? '<button class="btn sec sm" data-nuevo="Misión">Nueva misión</button><button class="btn sec sm" data-nuevo="Meta">Nueva meta</button>' : "") + "</div></div>";
     var ver = pz.items.filter(function (it) {
       if (!f) { return true; }
-      if (f === "_mias") { return it.asignado === yo() || it.creadoPor === yo(); }
-      return it.asignado === f;
+      if (f === "_mias") { return esMia(it) || it.creadoPor === yo(); }
+      if (f === "_seg") { return !!it.seg; }
+      return it.asignado === f || it.tambien === f;
     });
     if (esDir() || d.equipo.length) {
-      h += '<div class="bar"><select id="pzF" aria-label="De quién">' + opts([["", "Todo el equipo"], ["_mias", "Solo lo mío"]].concat(d.equipo.map(function (e) { return [e.correo, e.nombre]; })), f) + "</select>" +
+      h += '<div class="bar"><select id="pzF" aria-label="De quién">' + opts([["", "Todo el equipo"], ["_mias", "Solo lo mío"], ["_seg", "Seguimiento de prospectos"]].concat(d.equipo.map(function (e) { return [e.correo, e.nombre]; })), f) + "</select>" +
         '<span class="mt">Arrastra las tarjetas entre columnas o usa las flechas.</span></div>';
     }
     var metas = ver.filter(function (x) { return x.tipo === "Meta"; });
@@ -740,7 +744,9 @@ var GOOGLE_CLIENT_ID = "";
   }
   function pizBotones(raiz) {
     Array.prototype.forEach.call(raiz.querySelectorAll("[data-nuevo]"), function (b) { b.onclick = function () { pizDlg(null, b.getAttribute("data-nuevo")); }; });
-    Array.prototype.forEach.call(raiz.querySelectorAll("[data-pz]"), function (b) { b.onclick = function () { var it = buscaPiz(b.getAttribute("data-pz")); if (it) { pizDlg(it); } }; });
+    Array.prototype.forEach.call(raiz.querySelectorAll("[data-pz]"), function (b) {
+      b.onclick = function () { var it = buscaPiz(b.getAttribute("data-pz")); if (!it) { return; } if (it.seg && buscar(it.prospecto)) { editar(it.prospecto); } else { pizDlg(it); } };
+    });
     Array.prototype.forEach.call(raiz.querySelectorAll("[data-mv]"), function (b) { b.onclick = function (e) { e.stopPropagation(); moverPiz(b.getAttribute("data-mv"), b.getAttribute("data-a")); }; });
   }
   function buscaPiz(id) { return ((piz() || {}).items || []).filter(function (x) { return x.id === id; })[0] || null; }
@@ -767,6 +773,7 @@ var GOOGLE_CLIENT_ID = "";
     repintarPiz();
     api(conS({ accion: "pizarron", campos: { id: id, estado: est, soloEstado: true } }), function (r) {
       if (!revisar(r)) { aplica(antes.estado, antes.hechoPor, antes.hechoEl); repintarPiz(); return; }
+      if (r.id && r.id !== it.id) { it.id = r.id; repintarPiz(); }   // el seguimiento ya quedó guardado como fila
       guardarLocal();
       if (est === "Hecho") { toast(it.puntos ? "Listo. Sumas " + it.puntos + " puntos." : "Listo, marcada como hecha."); }
     }, function () { aplica(antes.estado, antes.hechoPor, antes.hechoEl); repintarPiz(); red(); });
@@ -911,6 +918,11 @@ var GOOGLE_CLIENT_ID = "";
     Array.prototype.forEach.call(cont.querySelectorAll("[data-e]"), function (b) { b.onclick = function () { editar(b.getAttribute("data-e")); }; });
   }
   function buscar(k) { return S.d.prospectos.filter(function (p) { return p.clave === k; })[0]; }
+  /* El próximo paso de este prospecto ya se marcó como hecho en el pizarrón (mismo texto y fecha). */
+  function pasoHecho(p) {
+    var t = String(p.proximo || "").replace(/^\s+|\s+$/g, "").slice(0, 120);
+    return ((piz() || {}).items || []).some(function (x) { return x.seg && x.prospecto === p.clave && x.estado === "Hecho" && x.titulo === t && (x.limite || "") === (p.proximoFecha || ""); });
+  }
   function guardar(k, c, despues) {
     api(conS({ accion: "guardar", clave: k, campos: c }), function (r) { if (!revisar(r)) { return; } toast("Guardado."); cargar(despues); });
   }
@@ -939,6 +951,7 @@ var GOOGLE_CLIENT_ID = "";
       '<label for="eCi">Fecha y hora de la cita</label><input type="datetime-local" id="eCi" value="' + esc(p.cita || "") + '">' +
       '<label for="eNo">Notas de la visita</label><textarea id="eNo" placeholder="Cómo fue la visita, qué le gustó, qué le faltó…">' + esc(p.notas || "") + "</textarea>" +
       '<div class="row"><div><label for="ePr">Próximo paso</label><input id="ePr" value="' + esc(p.proximo || "") + '" placeholder="Mandarle opciones en Juriquilla"></div><div><label for="ePf">Para cuándo</label><input type="date" id="ePf" value="' + esc(p.proximoFecha || "") + '"></div></div>' +
+      (piz() ? '<p class="nota">El próximo paso sale solo como tarea en el Pizarrón, con esta fecha.' + (pasoHecho(p) ? " Ya está marcado como hecho." : "") + "</p>" : "") +
       '</div><div class="acc"><button class="btn" id="eG">Guardar</button><button class="btn sec" id="eC">Cancelar</button></div>';
     var dlg = $("dlg");
     $("dX").onclick = $("eC").onclick = function () { dlg.close(); };
@@ -1141,7 +1154,7 @@ var GOOGLE_CLIENT_ID = "";
         (tk ? '<span class="tag bus" title="Ticket de búsqueda de casa">Búsqueda ' + esc(tk.folio) + "</span>" : "") +
         '<span class="mt">' + esc(p.origen) + " · " + fechaCorta(p.registro) + "</span></div>" +
         '<div class="mt">' + esc([p.busca, p.casa, p.pres && "Presupuesto " + p.pres, p.pago].filter(Boolean).join(" · ")) + "</div>" +
-        (p.proximo ? '<div class="mt">Próximo paso: <b style="color:var(--ink)">' + esc(p.proximo) + "</b>" + (p.proximoFecha ? " · " + fechaCorta(p.proximoFecha) : "") + "</div>" : "") +
+        (p.proximo ? '<div class="mt">Próximo paso: <b style="color:var(--ink)">' + esc(p.proximo) + "</b>" + (p.proximoFecha ? " · " + fechaCorta(p.proximoFecha) : "") + (pasoHecho(p) ? ' <span class="tag ok"><span aria-hidden="true">✓</span> Hecho</span>' : "") + "</div>" : "") +
         '<div class="acc">' + contacto(p) + (!p.asesor && rol() === "Asesor" ? '<button class="btn sec sm" data-t="' + esc(p.clave) + '">Tomarlo</button>' : "") + '<button class="btn sec sm" data-e="' + esc(p.clave) + '">Abrir</button></div></div>';
     }).join("") + "</div>";
     $("v-prospectos").innerHTML = h;
