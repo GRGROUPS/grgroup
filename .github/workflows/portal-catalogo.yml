@@ -1,10 +1,10 @@
 # Publica en el catálogo web (grgroups.mx) las casas, datos y fotos que se cambian desde el portal del equipo.
-# Revisa cada 10 minutos; también se puede correr a mano en la pestaña Actions > "Portal → catálogo web" > Run workflow.
+# Revisa cada 10 minutos (minutos 7, 17, 27…, para no caer en la hora en punto, cuando GitHub se satura); también se puede correr a mano en la pestaña Actions > "Portal → catálogo web" > Run workflow.
 name: Portal → catálogo web
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7-59/10 * * * *"
   workflow_dispatch:
 
 permissions:
