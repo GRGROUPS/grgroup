@@ -1380,6 +1380,78 @@ var GOOGLE_CLIENT_ID = "";
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast("Copiado. Ya lo puedes pegar en WhatsApp."); }, function () { prompt("Copia el texto:", t); }); }
     else { prompt("Copia el texto:", t); }
   }
+  /* Zip sin compresión (las fotos JPEG ya vienen comprimidas), armado en el navegador. */
+  var CRC_T = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) { c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; } t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xFFFFFFFF, i; for (i = 0; i < b.length; i++) { c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); } return (c ^ 0xFFFFFFFF) >>> 0; }
+  function hacerZip(files) {
+    var partes = [], central = [], off = 0, tam = 0, enc = new TextEncoder(), d = new Date();
+    var hora = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dia = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length, h = new DataView(new ArrayBuffer(30)), cd = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, hora, true); h.setUint16(12, dia, true);
+      h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      partes.push(h.buffer, nm, f.data);
+      cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true); cd.setUint16(10, 0, true); cd.setUint16(12, hora, true); cd.setUint16(14, dia, true);
+      cd.setUint32(16, crc, true); cd.setUint32(20, sz, true); cd.setUint32(24, sz, true); cd.setUint16(28, nm.length, true); cd.setUint32(42, off, true);
+      central.push(cd.buffer, nm); tam += 46 + nm.length; off += 30 + nm.length + sz;
+    });
+    var e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, tam, true); e.setUint32(16, off, true);
+    return new Blob(partes.concat(central, [e.buffer]), { type: "application/zip" });
+  }
+  function nombreArchivo(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w .-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60); }
+  /** Descarga en un zip las fotos de una casa: las de la web si ya está publicada, si no las de su carpeta en Drive. */
+  function bajarFotos(c, btn) {
+    if (btn.disabled) { return; }
+    var cat = S.cat[c.code], lbl = btn.textContent, base = nombreArchivo(c.code + " " + (c.casa || "")), res = [], total = 0, hechas = 0, falla = "";
+    btn.disabled = true;
+    function fin(m) { btn.disabled = false; btn.textContent = lbl; if (m) { toast(m); } }
+    function pinta() { btn.textContent = "Bajando " + hechas + " de " + total + "…"; }
+    function armar(otraVez) {
+      var files = res.filter(Boolean);
+      if (!files.length && otraVez) { otraVez(); return; }
+      if (!files.length) { fin(falla || "Esta casa no tiene fotos todavía."); return; }
+      var a = document.createElement("a"), url = URL.createObjectURL(hacerZip(files));
+      a.href = url; a.download = base + ".zip"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      fin(files.length + " fotos de " + c.code + " en " + base + ".zip" + (files.length < total ? " (" + (total - files.length) + " no se pudieron bajar)" : "") + ".");
+    }
+    function enParalelo(n, uno, otraVez) {
+      var sig = 0, activos = 0; total = n; hechas = 0; res = []; pinta();
+      (function lanzar() {
+        while (activos < 4 && sig < n) { (function (k) { activos++; uno(k, function () { activos--; hechas++; pinta(); lanzar(); }); })(sig++); }
+        if (!activos && sig >= n) { armar(otraVez); }
+      })();
+    }
+    function nombre(k, ext) { return base + "/" + c.code + "-" + ("0" + (k + 1)).slice(-2) + "." + ext; }
+    if (cat && cat.fotos && cat.fotos.length) {
+      var fs = cat.fotos;
+      enParalelo(fs.length, function (k, listo) {
+        fetch("../" + fs[k]).then(function (r) { if (!r.ok) { throw 0; } return r.arrayBuffer(); })
+          .then(function (b) { res[k] = { name: nombre(k, (fs[k].split(".").pop() || "jpg").toLowerCase()), data: new Uint8Array(b) }; listo(); }, function () { listo(); });
+      }, deDrive);   // si la web no las dio, se buscan en Drive
+      return;
+    }
+    deDrive();
+    function deDrive() {
+    btn.textContent = "Buscando fotos…";
+    api(conS({ accion: "fotosCasa", code: c.code }), function (r) {
+      if (!revisar(r)) { fin(); return; }
+      var fs = r.fotos || [];
+      if (!fs.length) { fin("Esta casa no tiene fotos todavía."); return; }
+      enParalelo(fs.length, function (k, listo) {
+        api(conS({ accion: "fotoBytes", id: fs[k].id }), function (x) {
+          if (x.ok) {
+            var bin = atob(x.b64), arr = new Uint8Array(bin.length), j;
+            for (j = 0; j < bin.length; j++) { arr[j] = bin.charCodeAt(j); }
+            res[k] = { name: nombre(k, (String(x.nombre).split(".").pop() || "jpg").toLowerCase()), data: arr };
+          } else if (!falla) { falla = x.error || ""; }
+          listo();
+        }, function () { listo(); }, 120000);
+      });
+    }, function () { fin("No hubo conexión. Intenta de nuevo."); });
+    }
+  }
   function vInventario() {
     var d = S.d, inv = d.inventario || { casas: [] }, q = (S.filtro.iq || "").toLowerCase(), es = S.filtro.ie || "disp", di = d.yo.rol === "Dirección", h = "";
     if (inv.cargando && !(inv.casas || []).length) { $("v-inventario").innerHTML = '<h1>Inventario</h1><div class="card vacio">Cargando el inventario del Excel…</div>'; return; }
@@ -1406,7 +1478,8 @@ var GOOGLE_CLIENT_ID = "";
         '<td><div class="acc" style="margin:0">' + (puedeInv() ? '<button class="btn sm" data-ed="' + i + '">Editar</button>' : "") + (cat && cat.status === "Disponible" ? '<a class="btn sec sm" target="_blank" href="../casa/' + esc(c.code) + '/">Ficha web</a>' : "") +
         (cat && cat.tour ? '<a class="btn sec sm" target="_blank" href="../recorrido/' + esc(c.code) + '/">3D</a>' : "") +
         (c.ficha ? '<button class="btn sec sm" data-cf="' + i + '">Copiar ficha</button>' : "") +
-        (c.descripcion ? '<button class="btn sec sm" data-cd="' + i + '">Copiar anuncio</button>' : "") + "</div></td></tr>";
+        (c.descripcion ? '<button class="btn sec sm" data-cd="' + i + '">Copiar anuncio</button>' : "") +
+        '<button class="btn sec sm" data-zf="' + i + '">Descargar imágenes</button>' + "</div></td></tr>";
     }).join("") + "</tbody></table></div>";
     if (!lista.length) { h += '<p class="vacio">No hay casas con este filtro.</p>'; }
     if (!di) { h += '<p class="nota">Los porcentajes de comisión de cada alianza solo los ve Dirección.</p>'; }
@@ -1416,6 +1489,7 @@ var GOOGLE_CLIENT_ID = "";
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-cf]"), function (b) { b.onclick = function () { copiar(lista[+b.getAttribute("data-cf")].ficha); }; });
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-cd]"), function (b) { b.onclick = function () { copiar(lista[+b.getAttribute("data-cd")].descripcion); }; });
     Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-ed]"), function (b) { b.onclick = function () { casaDlg(lista[+b.getAttribute("data-ed")]); }; });
+    Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-zf]"), function (b) { b.onclick = function () { bajarFotos(lista[+b.getAttribute("data-zf")], b); }; });
     if ($("iN")) { $("iN").onclick = function () { casaDlg(null); }; }
   }
 
@@ -1710,18 +1784,30 @@ var GOOGLE_CLIENT_ID = "";
           enWeb = enWeb || o.publicar; fotosBase = JSON.stringify(refs); camWeb = {}; listo(r.web === "publicando" ? 2 : 1);
         }, function () { fallo("No hubo conexión al actualizar la web. Lo del Excel y las fotos ya quedó; vuelve a darle Guardar."); }, 60000);
       }
-      function paso2() {   // fotos nuevas a Drive, una por una
-        var pend = fotos.filter(function (f) { return f.data; }), n = 0, total = pend.length;
-        (function sig() {
-          var f = pend[n]; if (!f) { paso3(); return; }
-          P.textContent = "Subiendo foto " + (n + 1) + " de " + total + "…";
+      function paso2() {   // fotos nuevas a Drive, varias a la vez
+        var pend = fotos.filter(function (f) { return f.data; }), total = pend.length, hechas = 0, sig = 0, activos = 0, malo = null, corte = false;
+        if (!total) { paso3(); return; }
+        function pinta() { P.textContent = "Subiendo fotos: " + hechas + " de " + total + "…"; }
+        function lanzar() {
+          while (!malo && !corte && activos < 4 && sig < total) { subir(pend[sig++]); }
+          if (activos) { return; }
+          if (malo) { pintarFotos(); okCasa(malo); }
+          else if (corte) { pintarFotos(); fallo("Se cortó la conexión subiendo fotos (" + hechas + " de " + total + " subidas). Vuelve a darle Guardar para seguir con las que faltan."); }
+          else { paso3(); }
+        }
+        function subir(f) {
+          activos++;
           api(conS({ accion: "fotoCasa", campos: { code: c.code, data: f.data, mini: f.mini } }), function (r) {
-            if (!okCasa(r)) { return; }
-            f.ref = "drive:" + r.id; f.src = f.mini || f.src; f.data = null; f.mini = null;
-            if (det) { det.fotos.push({ id: r.id, archivo: r.archivo, mini: r.mini }); }
-            n++; sig();
-          }, function () { pintarFotos(); fallo("Se cortó la conexión subiendo fotos (" + n + " de " + total + " subidas). Vuelve a darle Guardar para seguir."); }, 120000);
-        })();
+            activos--;
+            if (r.ok) {
+              f.ref = "drive:" + r.id; f.src = f.mini || f.src; f.data = null; f.mini = null;
+              if (det) { det.fotos.push({ id: r.id, archivo: r.archivo, mini: r.mini }); }
+              hechas++; pinta();
+            } else if (!malo) { malo = r; }
+            lanzar();
+          }, function () { activos--; corte = true; lanzar(); }, 120000);
+        }
+        pinta(); lanzar();
       }
       function listo(conWeb) {
         guardando = false; dlg.close();

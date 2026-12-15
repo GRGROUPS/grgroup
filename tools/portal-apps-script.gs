@@ -178,6 +178,8 @@ function doPost(e) {
       case "casaWeb": return json_(conSesion_(p.s, function (u) { return casaWeb_(u, p.campos || {}); }));
       case "fotoCasa": return json_(conSesion_(p.s, function (u) { return fotoCasa_(u, p.campos || {}); }));
       case "casaDetalle": return json_(conSesion_(p.s, function (u) { return casaDetalle_(u, p.code); }));
+      case "fotosCasa": return json_(conSesion_(p.s, function (u) { return fotosCarpeta_(u, p.code); }));
+      case "fotoBytes": return json_(conSesion_(p.s, function (u) { return fotoBytes_(u, p.id); }));
       case "borrarPizarron": return json_(conSesion_(p.s, function (u) { return borrarPizarron_(u, p.id); }));
     }
   } catch (err2) {
@@ -1775,22 +1777,60 @@ function fotoCasa_(u, c) {
   if (!/^GR-\d{3,4}$/.test(code)) { return { ok: false, error: "Código no válido." }; }
   if (!data || data.length > 8000000) { return { ok: false, error: "La foto está vacía o es muy grande." }; }
   if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mini) || mini.length > 40000) { mini = ""; }
-  var inv = inventario_(false);
-  if (!(inv.casas || []).some(function (x) { return x.code === code; })) {
-    inv = inventario_(true);
-    if (!(inv.casas || []).some(function (x) { return x.code === code; })) { return { ok: false, error: code + " no está en el inventario." }; }
+  // Para subir varias fotos a la vez: lo que ya se revisó de esta casa (que exista, su carpeta y su último número)
+  // se recuerda unos minutos, y dentro del candado solo se aparta el nombre; la foto se guarda fuera del candado.
+  var cache = CacheService.getScriptCache();
+  if (!cache.get("fcok:" + code)) {
+    var inv = inventario_(false);
+    if (!(inv.casas || []).some(function (x) { return x.code === code; })) {
+      inv = inventario_(true);
+      if (!(inv.casas || []).some(function (x) { return x.code === code; })) { return { ok: false, error: code + " no está en el inventario." }; }
+    }
+    cache.put("fcok:" + code, "1", 1800);
   }
   var bytes;
   try { bytes = Utilities.base64Decode(data); } catch (e) { return { ok: false, error: "La foto no se pudo leer." }; }
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  var dir = null, nombre, lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    var dir = carpetaFotos_(code, true), n = 0, it = dir.getFiles();
-    while (it.hasNext()) { var nm = it.next().getName(), mm = nm.match(/^(\d+)\./); if (mm && +mm[1] > n) { n = +mm[1]; } }
-    var nombre = ("0" + (n + 1)).slice(-Math.max(2, String(n + 1).length)) + ".jpg";
-    var f = dir.createFile(Utilities.newBlob(bytes, "image/jpeg", nombre));
-    hojaCrear_(T_FCA).appendRow([code, f.getId(), nombre, mini, u.correo, new Date()]);
-    return { ok: true, id: f.getId(), archivo: nombre, mini: mini };
+    var did = cache.get("fcd:" + code);
+    if (did) { try { dir = DriveApp.getFolderById(did); if (dir.isTrashed()) { dir = null; } } catch (e1) { dir = null; } }
+    if (!dir) { dir = carpetaFotos_(code, true); cache.put("fcd:" + code, dir.getId(), 21600); cache.remove("fcn:" + code); }
+    var n = cache.get("fcn:" + code);
+    if (n === null) {
+      n = 0; var it = dir.getFiles();
+      while (it.hasNext()) { var nm = it.next().getName(), mm = nm.match(/^(\d+)\./); if (mm && +mm[1] > n) { n = +mm[1]; } }
+    }
+    n = +n + 1; cache.put("fcn:" + code, String(n), 21600);
+    nombre = ("0" + n).slice(-Math.max(2, String(n).length)) + ".jpg";
   } finally { lock.releaseLock(); }
+  var f = dir.createFile(Utilities.newBlob(bytes, "image/jpeg", nombre));
+  hojaCrear_(T_FCA).appendRow([code, f.getId(), nombre, mini, u.correo, new Date()]);
+  return { ok: true, id: f.getId(), archivo: nombre, mini: mini };
+}
+/** Fotos que hay en Drive (fotos casas/GR-xxx) de una casa, para descargarlas en zip desde el inventario. */
+function fotosCarpeta_(u, code) {
+  code = String(code || "").toUpperCase();
+  if (!/^GR-\d{3,4}$/.test(code)) { return { ok: false, error: "Código no válido." }; }
+  var dir = carpetaFotos_(code, false), out = [];
+  if (!dir) { return { ok: true, fotos: [] }; }
+  var it = dir.getFiles();
+  while (it.hasNext()) { var f = it.next(); if (/^image\//.test(f.getMimeType())) { out.push({ id: f.getId(), nombre: f.getName(), tam: f.getSize() }); } }
+  out.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, "es", { numeric: true }); });
+  return { ok: true, fotos: out.slice(0, 80) };
+}
+/** Una foto del inventario (solo de las carpetas de fotos casas), en base64 para armar el zip. */
+function fotoBytes_(u, id) {
+  id = String(id || "");
+  if (!/^[\w-]{10,}$/.test(id)) { return { ok: false, error: "Foto no válida." }; }
+  var f; try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, error: "No encontré la foto." }; }
+  var bien = false, ps = f.getParents();
+  while (ps.hasNext()) {
+    var d = ps.next(); if (!/^GR-\d{3,4}( |$)/.test(d.getName())) { continue; }
+    var pp = d.getParents(); while (pp.hasNext()) { if (pp.next().getName() === "fotos casas") { bien = true; } }
+  }
+  if (!bien || !/^image\//.test(f.getMimeType())) { return { ok: false, error: "Esa foto no es del inventario." }; }
+  if (f.getSize() > 30000000) { return { ok: false, error: "La foto " + f.getName() + " pesa demasiado para el zip." }; }
+  return { ok: true, nombre: f.getName(), tipo: f.getMimeType(), b64: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 function fotosDeCasa_(code) {
   var t = valores_(T_FCA), out = [], i;
