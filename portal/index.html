@@ -1672,7 +1672,8 @@ var GOOGLE_CLIENT_ID = "";
         corto: v("ceWc") || webDeInventario(inv).corto, zona: v("ceWz") || inv.zona, op: inv.op, precio: precio, precioNota: v("ceWn"), rec: inv.rec === "" ? "" : String(inv.rec),
         banos: numCampo(inv.banos), constr: numCampo(inv.constr), terr: numCampo(inv.terr), credito: v("ceWr"), creditos: d.creditos, destacados: d.destacados, status: v("ceWs"), tipo: v("ceWt") }, camWeb = {};
       if (!enWeb && publicar) {
-        camWeb = w; camWeb.name = (w.tipo === "Departamento" ? "Departamento en " : (w.tipo === "Casa" ? "Casa en " : w.tipo + " en ")) + w.corto;
+        camWeb = w; var relW = /^(por|cerca de|junto a|a un lado de|frente a|atrás de|detrás de|a \d+ (min|minutos|cuadras?|km))\b/i.test(w.corto);
+        camWeb.name = (w.tipo === "Departamento" ? "Departamento" : (w.tipo || "Casa")) + (relW ? " " + w.corto.charAt(0).toLowerCase() + w.corto.slice(1) : " en " + w.corto);
       } else if (enWeb) {
         // números y estatus: pasan a la web si cambiaron aquí; lo demás, si es distinto de lo que tiene la web
         var deInv = { op: "op", precio: "precio", rec: "rec", banos: "banos", constr: "constr", terr: "terr" };
