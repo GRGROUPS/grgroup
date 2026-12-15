@@ -1707,7 +1707,7 @@ var GOOGLE_CLIENT_ID = "";
         P.textContent = "Actualizando la web…";
         api(conS({ accion: "casaWeb", campos: o }), function (r) {
           if (!okCasa(r)) { return; }
-          enWeb = enWeb || o.publicar; fotosBase = JSON.stringify(refs); camWeb = {}; listo(true);
+          enWeb = enWeb || o.publicar; fotosBase = JSON.stringify(refs); camWeb = {}; listo(r.web === "publicando" ? 2 : 1);
         }, function () { fallo("No hubo conexión al actualizar la web. Lo del Excel y las fotos ya quedó; vuelve a darle Guardar."); }, 60000);
       }
       function paso2() {   // fotos nuevas a Drive, una por una
@@ -1725,7 +1725,8 @@ var GOOGLE_CLIENT_ID = "";
       }
       function listo(conWeb) {
         guardando = false; dlg.close();
-        toast(nuevo ? c.code + " agregada al inventario" + (conWeb ? "; sale en la web en unos minutos." : ".") : "Guardado" + (conWeb ? "; la web se actualiza en unos minutos." : "."));
+        var w = conWeb === 2 ? "; ya se está publicando en la web, sale en unos 2 minutos." : conWeb ? "; sale en la web en la próxima revisión." : ".";
+        toast(nuevo ? c.code + " agregada al inventario" + w : "Guardado" + w);
       }
       if (!Object.keys(cambiosInv).length || (nuevo && c.code)) { paso2(); return; }
       P.textContent = "Guardando en el Excel…";

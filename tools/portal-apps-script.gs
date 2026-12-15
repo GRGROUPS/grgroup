@@ -1861,8 +1861,35 @@ function casaWeb_(u, c) {
     pon("ID", id); pon("Fecha", new Date()); pon("Código GR", code); pon("Publicar", publicar ? "Sí" : "No");
     pon("Cambios", JSON.stringify(cam)); pon("Fotos", fotos ? JSON.stringify(fotos) : ""); pon("Por", u.correo);
     sh.appendRow(row);
-    return { ok: true, id: id };
   } finally { lock.releaseLock(); }
+  return { ok: true, id: id, web: publicarWeb_() };
+}
+
+/**
+ * Le avisa a GitHub que publique ya en el catálogo web lo que se acaba de guardar (corre "Portal → catálogo web").
+ * Usa la llave GITHUB_TOKEN de Propiedades del script (Configuración del proyecto); sin llave, la web espera a la revisión programada.
+ * Devuelve "publicando", "sin llave" o "error".
+ */
+var GH_WORKFLOW = "https://api.github.com/repos/GRGROUPS/grgroup/actions/workflows/portal-catalogo.yml/dispatches";
+function publicarWeb_() {
+  var t = String(PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN") || "").replace(/\s+/g, "");
+  if (!t) { return "sin llave"; }
+  try {
+    var r = UrlFetchApp.fetch(GH_WORKFLOW, { method: "post", contentType: "application/json", muteHttpExceptions: true,
+      headers: { Authorization: "Bearer " + t, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      payload: JSON.stringify({ ref: "main" }) });
+    var c = r.getResponseCode();
+    if (c === 204) { return "publicando"; }
+    console.warn("GitHub no aceptó publicar (" + c + "): " + String(r.getContentText()).slice(0, 300));
+  } catch (e) { console.warn("No se pudo avisar a GitHub: " + e); }
+  return "error";
+}
+/** Ejecútala en el editor después de poner la llave, para probar que GitHub la acepta. */
+function probarWeb() {
+  var r = publicarWeb_();
+  if (r === "publicando") { Logger.log("Listo: GitHub aceptó la llave. Las casas que guardes en el portal se publican solas en la web en unos 2 minutos."); }
+  else if (r === "sin llave") { Logger.log("Falta la llave: en Configuración del proyecto → Propiedades del script agrega GITHUB_TOKEN con la llave de GitHub."); }
+  else { Logger.log("GitHub no aceptó la llave. Revisa que sea para el repositorio grgroup, con permiso de Actions en Lectura y escritura, y que no haya caducado. El detalle está en el registro de arriba."); }
 }
 
 /* ---- lectura pública para el sitio (solo datos públicos del catálogo) ---- */
