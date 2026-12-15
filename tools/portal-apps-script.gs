@@ -128,12 +128,20 @@ function secreto_() {
 
 /** Córrela una vez desde el editor (Ejecutar) si Google pide permisos nuevos: no cambia nada, solo deja autorizado el acceso a Drive. */
 function autorizar() {
+  // Si a la autorización le falta un permiso (p. ej. editar en Drive), Google abre aquí la ventana para darlo.
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   var f = archivoInventario_();
-  Logger.log(f ? "Listo: el portal ya puede leer y guardar " + f.getName() + " y las fotos de las casas." : "No encontré el Excel del inventario.");
-  if (f) { f.getParents(); DriveApp.getRootFolder().getName(); ScriptApp.getOAuthToken(); }
-  // Esta línea nunca corre, pero hace que Google pida permiso completo de Drive (ver, editar y crear),
-  // que el portal necesita para guardar el Excel y subir fotos. Sin ella Google solo da permiso de lectura.
-  // DriveApp.createFile() DriveApp.getFileById().setContent()
+  if (!f) { Logger.log("No encontré el Excel del inventario."); return; }
+  f.getParents(); DriveApp.getRootFolder().getName();
+  // Prueba real de escritura sin cambiar nada: un ajuste vacío al Excel (no toca su contenido).
+  try {
+    if (typeof Drive !== "undefined" && Drive.Files && Drive.Files.update) { Drive.Files.update({}, f.getId(), null, { supportsAllDrives: true, fields: "id" }); }
+  } catch (e) {
+    Logger.log("FALTA PERMISO: Google todavía no deja editar en Drive (" + e.message + "). Quita el acceso de este proyecto en tu Cuenta de Google → Seguridad → Apps de terceros con acceso, y vuelve a ejecutar autorizar marcando TODAS las casillas.");
+    throw e;
+  }
+  Logger.log("Listo: el portal ya puede leer y guardar " + f.getName() + " y las fotos de las casas.");
+  // Esta línea nunca corre, pero hace que Google pida permiso completo de Drive (ver, editar y crear).
   if (f === "nunca") { DriveApp.createFile("x", "x"); }
 }
 

@@ -1695,7 +1695,7 @@ var GOOGLE_CLIENT_ID = "";
         if (m === "Solicitud no válida.") { m = "El script de Google todavía no tiene esta función. Pega la versión nueva del script (Implementar → Gestionar implementaciones → lápiz → Nueva versión → Implementar) y vuelve a darle Guardar."; }
         else if (/^No pudimos cargar el portal/.test(m)) { m = "Google tuvo un error al guardar. No se guardó nada de este paso; intenta de nuevo en un minuto."; }
         else if (/has not been used|is disabled|accessNotConfigured|SERVICE_DISABLED/i.test(m)) { m = "Falta activar Drive API en el script de Google. En el editor, a la izquierda en Servicios dale +, elige Drive API y Agregar; luego Implementar → Gestionar implementaciones → lápiz → Nueva versión → Implementar, y vuelve a darle Guardar aquí. (Google dijo: " + m.replace(/^Google no pudo guardar:\s*/, "") + ")"; }
-        else if (r.permiso) { m = "Google no dejó guardar en Drive. Abre el script, arriba elige la función autorizar, dale Ejecutar y acepta los permisos; luego vuelve a darle Guardar aquí. (Google dijo: " + m.replace(/^Google no pudo guardar:\s*/, "") + ")"; }
+        else if (r.permiso) { m = "Google no dejó guardar en Drive. Quita el acceso del proyecto en tu Cuenta de Google → Seguridad → Apps de terceros con acceso; luego abre el script, elige la función autorizar, dale Ejecutar y marca todas las casillas; haz Nueva versión y vuelve a darle Guardar aquí. (Google dijo: " + m.replace(/^Google no pudo guardar:\s*/, "") + ")"; }
         fallo(m + (c.code && nuevo ? " La casa ya quedó en el Excel como " + c.code + "." : ""));
         return false;
       }
