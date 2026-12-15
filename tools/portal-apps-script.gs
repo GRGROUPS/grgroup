@@ -1448,6 +1448,12 @@ function xlsxCerrar_(partes, cambiadas) {
   return z;
 }
 function subirInventario_(id, blob) {
+  // Primero con el servicio avanzado Drive (Servicios → Drive API); si no está, con la API directa.
+  if (typeof Drive !== "undefined" && Drive.Files && Drive.Files.update) {
+    blob.setContentType(MIME_XLSX);
+    Drive.Files.update({}, id, blob, { supportsAllDrives: true });
+    return;
+  }
   var r = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media&supportsAllDrives=true", {
     method: "patch", contentType: MIME_XLSX, payload: blob.getBytes(), muteHttpExceptions: true,
     headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() } });
@@ -1458,6 +1464,11 @@ function respaldoInventario_(id) {
   try {
     var p = PropertiesService.getScriptProperties(), hoy = Utilities.formatDate(new Date(), ZONA, "yyyy-MM-dd");
     if (p.getProperty("inv:respaldo") === hoy) { return; }
+    if (typeof Drive !== "undefined" && Drive.Files && Drive.Revisions) {
+      var g = Drive.Files.get(id, { fields: "headRevisionId", supportsAllDrives: true });
+      if (g && g.headRevisionId) { Drive.Revisions.update({ keepForever: true }, id, g.headRevisionId); p.setProperty("inv:respaldo", hoy); }
+      return;
+    }
     var h = { Authorization: "Bearer " + ScriptApp.getOAuthToken() };
     var f = JSON.parse(UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + id + "?fields=headRevisionId&supportsAllDrives=true", { headers: h, muteHttpExceptions: true }).getContentText());
     if (!f.headRevisionId) { return; }
