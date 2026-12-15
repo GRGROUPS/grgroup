@@ -1470,7 +1470,8 @@ var GOOGLE_CLIENT_ID = "";
     var art = depto ? "el departamento" : (v.tipo === "Oficina" ? "la oficina" : (v.tipo === "Terreno" ? "el terreno" : (v.tipo === "Local" ? "el local" : "la casa")));
     var partes = [];
     if (v.rec) { partes.push(nRec(v.rec)); } if (v.banos) { partes.push(nBanos(v.banos).toLowerCase()); }
-    var ficha = "Claro, " + art + " está en " + (z.corto || z.lugar || "Querétaro") + (z.ref ? ", " + z.ref : "") + "." +
+    var donde = z.corto || z.lugar || "Querétaro", rel = /^(por|cerca de|junto a|a un lado de|frente a|atrás de|detrás de|a \d+ (min|minutos|cuadras?|km))\b/i.test(donde);
+    var ficha = "Claro, " + art + " está " + (rel ? donde.charAt(0).toLowerCase() + donde.slice(1) : "en " + donde) + (z.ref ? ", " + z.ref : "") + "." +
       (partes.length ? " Tiene " + (partes.length > 1 ? partes.slice(0, -1).join(", ") + " y " + partes[partes.length - 1] : partes[0]) : "") +
       (v.precio ? (partes.length ? ", en " : " Está en ") + (desde ? "desde " : "") + money(v.precio) + (renta ? " al mes" : "") : "") + "." +
       (cr ? " " + cr.replace(/\.$/, "") + "." : "") + " 👍🏽";
@@ -1693,6 +1694,7 @@ var GOOGLE_CLIENT_ID = "";
         var m = r.error || "No se pudo guardar.";
         if (m === "Solicitud no válida.") { m = "El script de Google todavía no tiene esta función. Pega la versión nueva del script (Implementar → Gestionar implementaciones → lápiz → Nueva versión → Implementar) y vuelve a darle Guardar."; }
         else if (/^No pudimos cargar el portal/.test(m)) { m = "Google tuvo un error al guardar. No se guardó nada de este paso; intenta de nuevo en un minuto."; }
+        else if (r.permiso) { m = "A Google le falta tu permiso para guardar en Drive. Abre el script, arriba elige la función autorizar, dale Ejecutar y acepta los permisos; luego vuelve a darle Guardar aquí."; }
         fallo(m + (c.code && nuevo ? " La casa ya quedó en el Excel como " + c.code + "." : ""));
         return false;
       }

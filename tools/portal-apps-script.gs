@@ -126,6 +126,13 @@ function secreto_() {
 
 /* ======================= Entrada web ======================= */
 
+/** Córrela una vez desde el editor (Ejecutar) si Google pide permisos nuevos: no cambia nada, solo deja autorizado el acceso a Drive. */
+function autorizar() {
+  var f = archivoInventario_();
+  Logger.log(f ? "Listo: el portal ya puede leer y guardar " + f.getName() + " y las fotos de las casas." : "No encontré el Excel del inventario.");
+  if (f) { f.getParents(); DriveApp.getRootFolder().getName(); ScriptApp.getOAuthToken(); }
+}
+
 function doGet(e) {
   // Lectura pública para el sitio: cambios del catálogo web y fotos de casas subidas desde el portal (nada privado).
   try { return json_(webGet_((e && e.parameter) || {})); } catch (err) { console.error(err); return json_({ ok: false, error: "No disponible." }); }
@@ -163,6 +170,11 @@ function doPost(e) {
     }
   } catch (err2) {
     console.error(err2);
+    if (/^(casa|casaWeb|fotoCasa|casaDetalle)$/.test(String(p.accion))) {   // en casas se dice qué pasó, para poder arreglarlo
+      var msg = String((err2 && err2.message) || err2).slice(0, 300);
+      var permiso = /permiso|permission|authoriz|autoriza|insufficient|scope|403/i.test(msg);
+      return json_({ ok: false, permiso: permiso, error: "Google no pudo guardar: " + msg });
+    }
     return json_({ ok: false, error: "No pudimos cargar el portal. Intenta en unos minutos." });
   }
   return json_({ ok: false, error: "Solicitud no válida." });
