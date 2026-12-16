@@ -1352,10 +1352,10 @@ var GOOGLE_CLIENT_ID = "";
     } else if (Notification.permission === "denied") {
       h += '<p class="vacio">Los avisos están bloqueados para el portal en este navegador. Actívalos en la configuración del sitio (el candado junto a la dirección) y vuelve aquí.</p>';
     } else if (Notification.permission === "granted" && act) {
-      h += '<p><span class="tag ok"><span aria-hidden="true">✓</span> Activos</span> Te avisamos de tus citas una hora antes, de prospectos nuevos sin asesor y de los que te asignen.</p>' +
+      h += '<p><span class="tag ok"><span aria-hidden="true">✓</span> Activos</span> Te avisamos de tus citas una hora antes, de prospectos nuevos sin asesor y cuando te agregan a una cita, visita, cierre, búsqueda o tarea.</p>' +
         '<div class="acc" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="pPr">Mandarme uno de prueba</button><button class="btn sec sm" id="pOff">Apagar aquí</button></div>';
     } else {
-      h += '<p class="vacio" style="padding-top:0">Te avisa en el celular o la compu de tus citas una hora antes, de prospectos nuevos sin asesor y de los que te asignen, aunque el portal esté cerrado.</p><button class="btn sm" id="pOn">Activar avisos aquí</button>';
+      h += '<p class="vacio" style="padding-top:0">Te avisa en el celular o la compu de tus citas una hora antes, de prospectos nuevos sin asesor y cuando te agregan a una cita, visita, cierre, búsqueda o tarea, aunque el portal esté cerrado.</p><button class="btn sm" id="pOn">Activar avisos aquí</button>';
     }
     if (!instalada()) {
       if (instalar) { h += '<div class="dia">App</div><button class="btn sec sm" id="pInst">Instalar el portal como app</button>'; }
