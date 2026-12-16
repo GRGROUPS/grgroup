@@ -107,6 +107,11 @@ button.stat:hover { border-color: var(--line2); box-shadow: 0 6px 18px rgba(24,2
 .it .mt { color: var(--mut); font-size: 14px; }
 .it .acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .tag { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--soft); color: var(--ink); white-space: nowrap; }
+/* Nada se sale de la pantalla: las listas de una columna no crecen más que su contenedor, las etiquetas largas y el texto hacen salto de línea. */
+.grid, .lista, .it, .kv, .mlist, .pend, .acciones, .emb, .hbars, .gres, .md .it { grid-template-columns: minmax(0, 1fr); }
+.it > *, .card > *, .tk > *, .meta > * { min-width: 0; }
+.tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; vertical-align: middle; border-radius: 12px; }
+.it .mt, .it .nm, .kv, .kv b, .tk, .meta { overflow-wrap: anywhere; }
 .tag.ok { background: var(--okB); color: var(--okT); }
 .tag.warn { background: var(--warnB); color: var(--warnT); }
 .tag.bad { background: var(--badB); color: var(--badT); }
