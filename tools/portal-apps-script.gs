@@ -2541,7 +2541,68 @@ function avisosPush() {
     if (p.asesor || p.asesor2 || (p.registro || "") < desde || p.etapa === "Cerrado" || p.etapa === "Perdido") { return; }
     una("np|" + p.clave, function () { return enviarPush_(avisar, "Prospecto nuevo sin asesor", p.nombre + (p.busca ? " · " + p.busca : "") + (p.casa ? " · " + p.casa : ""), "prospectos"); });
   });
+  try { env += avisosBusquedas_(eq, props, todo); } catch (e) {}
   return { ok: true, enviados: env };
+}
+
+/* Casa nueva para una búsqueda: mismo cruce que la pantalla (operación, disponible, precio, recámaras, zona y crédito).
+   La primera vez que ve una búsqueda solo anota qué casas ya le quedaban, para no avisar de golpe de las de siempre. */
+function sinAcento_(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+var CRED_ = [["fov", /fovissste/], ["cof", /cofinavit/], ["inf", /infonavit/], ["ban", /banc/], ["con", /contado|recurso(s)? propio|efectivo/]];
+function credCliente_(t) {
+  t = sinAcento_(t);
+  var l = CRED_.filter(function (x) { return x[1].test(t); }).map(function (x) { return x[0]; });
+  if (l.indexOf("cof") >= 0 && l.indexOf("inf") >= 0) { l.splice(l.indexOf("inf"), 1); }
+  return l;
+}
+function aceptaCred_(txt, k) {
+  var t = sinAcento_(txt);
+  if (k === "con") { return "si"; }
+  if (!t || /por confirmar|no especificado|no aplica/.test(t) && !/cualquier|todos/.test(t)) { return "?"; }
+  if (/solo (de )?contado|no se aceptan creditos|sin credito/.test(t)) { return "no"; }
+  if (new RegExp("no " + { fov: "fovissste", cof: "cofinavit", inf: "infonavit", ban: "banc" }[k]).test(t)) { return "no"; }
+  if (/cualquier credito|todos los creditos|acepta todos/.test(t)) { return "si"; }
+  if (k === "cof" && /cofinavit/.test(t)) { return "si"; }
+  if (k === "inf" && /infonavit/.test(t) && !/^solo cofinavit/.test(t)) { return "si"; }
+  if (k === "ban" && /banc/.test(t)) { return "si"; }
+  if (k === "fov" && /fovissste/.test(t)) { return "si"; }
+  if (/^se aceptan creditos\.?$/.test(t)) { return "?"; }
+  if (k === "cof" && /infonavit/.test(t) && /banc/.test(t)) { return "?"; }
+  return /infonavit|fovissste|cofinavit|banc|solo/.test(t) ? "no" : "?";
+}
+/** Casas que hoy le quedan a la búsqueda (las confirmadas, sin las de crédito en duda). */
+function casasBusqueda_(b, casas) {
+  var zonas = sinAcento_(b.zona).split(/[,;\/]| o | y /).map(function (z) { return z.replace(/^\s+|\s+$/g, ""); }).filter(function (z) { return z.length > 2; });
+  var ks = b.op === "Renta" ? [] : credCliente_(b.credito);
+  return casas.filter(function (c) {
+    if (!/dispon/i.test(c.estatus || "")) { return false; }
+    if ((b.op === "Renta") !== /renta/i.test(c.op || "")) { return false; }
+    if (b.pres && c.precio && c.precio > b.pres * 1.05) { return false; }
+    if (b.rec && parseInt(c.rec, 10) && parseInt(c.rec, 10) < b.rec) { return false; }
+    if (zonas.length) { var cz = sinAcento_(c.zona + " " + c.casa); if (!zonas.some(function (z) { return cz.indexOf(z) >= 0; })) { return false; } }
+    if (!ks.length) { return true; }
+    return ks.some(function (k) { return aceptaCred_(c.credito, k) === "si"; });
+  });
+}
+function avisosBusquedas_(eq, props, todo) {
+  var inv = inventario_(false), casas = (inv && inv.casas) || [], env = 0, vivas = {};
+  if (!casas.length) { return 0; }
+  var dir = Object.keys(eq).filter(function (c) { return eq[c].rol === "Dirección"; });
+  busquedas_().forEach(function (b) {
+    if (!abiertaBus_(b)) { return; }
+    var llave = "bc:" + b.folio, antes = todo[llave] === undefined ? null : String(todo[llave]).split(",").filter(Boolean);
+    vivas[llave] = 1;
+    var hoy = casasBusqueda_(b, casas), codes = hoy.map(function (c) { return c.code; });
+    var nuevas = antes === null ? [] : hoy.filter(function (c) { return antes.indexOf(c.code) < 0; });
+    if (antes === null || codes.join(",") !== antes.join(",")) { props.setProperty(llave, codes.join(",").slice(0, 8000)); }
+    if (!nuevas.length) { return; }
+    var a = b.asesor && eq[b.asesor] ? [b.asesor] : dir;
+    if (!a.length) { return; }
+    var c0 = nuevas[0], resto = nuevas.length > 1 ? " y " + (nuevas.length - 1) + " más" : "";
+    env += enviarPush_(a, "Casa nueva para " + b.nombre, c0.code + " · " + c0.casa + resto + " le queda a " + b.folio + ". Toca para verla.", "busquedas");
+  });
+  for (var k in todo) { if (todo.hasOwnProperty(k) && k.indexOf("bc:") === 0 && !vivas[k]) { props.deleteProperty(k); } }   // búsquedas cerradas
+  return env;
 }
 
 /** Avisa a quien le asignan o comparten un prospecto (que no sea quien lo hizo). */
