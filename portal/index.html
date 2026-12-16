@@ -500,6 +500,17 @@ body.lgsolido .topin > a:first-child, body.lgsolido .top .busG, body.lgsolido .t
   body.lg.lgsolido .bnav .agua, body.lg.lgsolido .bnav .toque, body.lg.lgsolido .bnav .destello { display: none; }
   body.lgsolido.conbnav .top { background: var(--bg); }
 }
+/* barra pegada abajo (como el catálogo): casi al borde, solo libra la rayita de inicio del iPhone; el + va a su lado, en la misma línea */
+:root { --bb: max(8px, calc(env(safe-area-inset-bottom) - 16px)); }
+@media (max-width: 760px) {
+  body.lg .bnav:not([hidden]) { bottom: var(--bb); left: 10px; right: auto; width: calc(100% - 88px); }
+  body.lg .fab:not([hidden]) { width: 64px; height: 64px; right: 10px; bottom: var(--bb); }
+  body.lg .bnav.mini:not([hidden]) { width: 66px; }
+  body.lg #bnav.mini + .fab { transform: none; }
+  body.lg.conbnav main { padding-bottom: calc(var(--bb) + 92px); }
+  body.lg.conbnav .toast { bottom: calc(var(--bb) + 76px); }
+}
+@media (max-width: 380px) { body.lg .bnav button { font-size: 9.5px; letter-spacing: -.02em; padding-left: 0; padding-right: 0; } }
 @media (prefers-reduced-transparency: reduce) { .topin > a:first-child, .top .busG, .top .avw, body.lg .bnav:not([hidden]), html.osc body.lg .bnav:not([hidden]) { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { body.lg .bnav:not([hidden]) { background: rgba(255,255,255,.96); } html.osc body.lg .bnav:not([hidden]) { background: rgba(24,27,38,.96); } .topin > a:first-child, .top .busG, .top .avw { background: var(--card); } }
 </style>
