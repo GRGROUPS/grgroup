@@ -247,12 +247,11 @@ h2.sec { margin: 22px 0 10px; }
 .busG kbd { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; background: var(--card); }
 .top .busG + .yo { margin-left: 0; }
 /* foto de perfil del encabezado: círculo con burbuja de vidrio (borde fino y brillo suave arriba) */
-.avw { position: relative; display: inline-flex; flex: none; border-radius: 50%; box-shadow: 0 2px 8px rgba(24,27,46,.16); }
+.avw { position: relative; display: inline-flex; flex: none; border-radius: 50%; padding: 3px; }
 .avw .av { display: flex; }
-.avw:after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+.avw:after { content: ""; position: absolute; inset: 3px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(110% 65% at 50% -5%, rgba(255,255,255,.34), rgba(255,255,255,.08) 45%, rgba(255,255,255,0) 60%), radial-gradient(60% 35% at 50% 108%, rgba(255,255,255,.16), rgba(255,255,255,0) 70%);
   box-shadow: inset 0 0 0 1px rgba(24,27,46,.14), inset 0 1px 1.5px rgba(255,255,255,.55), inset 0 -1px 2px rgba(255,255,255,.18); }
-html.osc .avw { box-shadow: 0 3px 10px rgba(0,0,0,.45); }
 html.osc .avw:after { background: radial-gradient(110% 65% at 50% -5%, rgba(255,255,255,.2), rgba(255,255,255,.04) 45%, rgba(255,255,255,0) 60%), radial-gradient(60% 35% at 50% 108%, rgba(255,255,255,.1), rgba(255,255,255,0) 70%);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 1px rgba(255,255,255,.28); }
 html.osc .avw span.av { background: rgba(255,255,255,.07); color: #f1f2f7; }
@@ -404,7 +403,7 @@ html.osc { color-scheme: dark; --ink: #e8eaf2; --mut: #a4a9bc; --bg: #0e1017; --
   --lnk: #ff9e63; --warn: #f0b45a; --bad: #ff8a80; --okT: #78d9a0; --okB: rgba(52,170,100,.17); --okL: rgba(120,217,160,.35); --okS: rgba(52,170,100,.12); --badT: #ffa59d; --badB: rgba(255,105,95,.15);
   --warnT: #f2c672; --warnB: rgba(240,170,60,.15); --orT: #ffae80; --orB: rgba(253,102,23,.18); --orS: rgba(253,102,23,.10); --busT: #b7c3ff; --busB: rgba(120,140,255,.18); --segT: #9fc8ff; --segB: rgba(80,150,255,.17);
   --ptsT: #f2d077; --ptsB: rgba(255,200,60,.14); --chipT: #abcaff; --chipB: rgba(80,140,255,.15); --chipL: rgba(120,165,255,.35); --grid: #272c39; --col: #12141c; --colOn: #1b2640; --av: #2a2f3e; --ring: #2a2f3e; }
-html.osc .topin > a:first-child img { background: #fff; border-radius: 8px; padding: 3px 6px; }
+html.osc .topin > a:first-child img { content: url("logo-oscuro.svg"); }   /* logo con letras claras para el vidrio oscuro */
 html.osc .toast, html.osc .sync, html.osc .tip { background: #2c3143; color: #f1f2f7; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
 html.osc .stat, html.osc .it, html.osc .tk, html.osc .meta, html.osc .card { box-shadow: none; }
 html.osc button.stat:hover, html.osc .meta:hover, html.osc .it:hover { box-shadow: 0 6px 18px rgba(0,0,0,.35); }
@@ -433,6 +432,31 @@ html.osc .fadd { background: transparent; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { html.osc body.lg .bnav:not([hidden]) { background: rgba(24,27,38,.96); } }
 @media (prefers-reduced-transparency: reduce) { html.osc body.lg .bnav:not([hidden]) { background: var(--card); } }
+
+/* ---------- encabezado con botones de vidrio (como iOS 26): mismo acomodo, solo cambia el estilo ---------- */
+:root { --gl: rgba(255,255,255,.62); --gl-sh: inset 0 0 0 .5px rgba(255,255,255,.95), inset 0 1px 1.5px rgba(255,255,255,.9), inset 0 -1px 2px rgba(255,255,255,.35), 0 0 0 .5px rgba(24,27,46,.1), 0 6px 18px rgba(24,27,46,.12); --top1: rgba(242,243,247,.94); --top2: rgba(242,243,247,.6); }
+html.osc { --gl: rgba(46,48,58,.56); --gl-sh: inset 0 0 0 .5px rgba(255,255,255,.17), inset 0 1px 1px rgba(255,255,255,.22), inset 0 -1px 2px rgba(255,255,255,.05), 0 0 0 .5px rgba(0,0,0,.45), 0 8px 22px rgba(0,0,0,.45); --top1: rgba(14,16,23,.94); --top2: rgba(14,16,23,.6); }
+.topin > a:first-child, .top .busG, .top .avw { border: 0; color: var(--ink);
+  background: radial-gradient(120% 60% at 50% 0%, rgba(255,255,255,.2), rgba(255,255,255,0) 62%), linear-gradient(var(--gl), var(--gl));
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); box-shadow: var(--gl-sh); }
+.topin > a:first-child { display: inline-flex; align-items: center; padding: 4px 14px; border-radius: 999px; flex: none; }
+.top .busG { border-radius: 999px; min-height: 46px; padding: 0 16px; }
+.top .busG:hover { color: var(--ink); filter: brightness(1.04); }
+.top .busG:active, .topin > a:first-child:active, .top .avw:active { transform: scale(.94); }
+.top .busG kbd { background: transparent; }
+.top .temaB { width: 46px; padding: 0; justify-content: center; border-radius: 50%; }
+@media (max-width: 760px) {
+  .top img { height: 34px; }
+  .topin > a:first-child { padding: 6px 14px; }
+  .top .busG { width: 46px; height: 46px; padding: 0; justify-content: center; border-radius: 50%; }
+  .top .busG svg { width: 21px; height: 21px; }
+  .top .yo .avw .av { width: 40px; height: 40px; }
+  /* el encabezado flota: el contenido pasa por debajo, se ve atenuado y los botones lo desenfocan */
+  body.conbnav .top { background: linear-gradient(180deg, var(--top1) 0%, var(--top1) 40%, var(--top2) 72%, rgba(0,0,0,0) 100%); border-bottom: 0; }
+  body.conbnav .topin { padding-bottom: 16px; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .topin > a:first-child, .top .busG, .top .avw { background: var(--card); } }
+@media (prefers-reduced-transparency: reduce) { .topin > a:first-child, .top .busG, .top .avw { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } body.conbnav .top { background: var(--bg); } }
 </style>
 </head>
 <body>
