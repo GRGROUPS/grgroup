@@ -695,8 +695,9 @@ function comision_(u, c) {
     sh.appendRow(row);
     cache.put(huella, "1", 120);
   } finally { lock.releaseLock(); }
-  avisar_(lista.map(function (x) { return x.correo; }), u, "Cierre registrado a tu nombre",
-    [String(c.code || "").slice(0, 12), String(c.cliente || "").slice(0, 80)].filter(Boolean).join(" · ") + ". Toca para ver tu comisión.", "comisiones");
+  var cuerpoK = [String(c.code || "").slice(0, 12), String(c.cliente || "").slice(0, 80)].filter(Boolean).join(" · ") || "Cierre";
+  var avK = avisar_(lista.map(function (x) { return x.correo; }), u, "Cierre registrado a tu nombre", cuerpoK + ". Toca para ver tu comisión.", "comisiones");
+  avisoYo_(u, vistos[u.correo] ? "Cierre registrado a tu nombre" : "Cierre registrado", cuerpoK, "comisiones", avK);
   return { ok: true };
 }
 
@@ -905,8 +906,10 @@ function cita_(u, c) {
     if (fila) { sh.getRange(fila, 1, 1, row.length).setValues([row]); } else { sh.appendRow(row); }
     var nuevos = [it.asesor, it.asesor2].filter(function (x) { return x && x !== viejo.asesor && x !== viejo.asesor2; });
     var siguen = [it.asesor, it.asesor2].filter(function (x) { return x && nuevos.indexOf(x) < 0; }), cuando = fechaAviso_(iso_(d));
-    avisar_(nuevos, u, "Te agregaron a una cita", tipo + " · " + nombre + " · " + cuando, "agenda");
-    if (fila && viejo.cita && fechaAviso_(viejo.cita) !== cuando) { avisar_(siguen, u, "Cambió la cita", tipo + " · " + nombre + " · " + cuando, "agenda"); }
+    var cuerpoC = tipo + " · " + nombre + " · " + cuando, cambioC = fila && viejo.cita && fechaAviso_(viejo.cita) !== cuando;
+    var avC = avisar_(nuevos, u, "Te agregaron a una cita", cuerpoC, "agenda");
+    if (cambioC) { avC = avC.concat(avisar_(siguen, u, "Cambió la cita", cuerpoC, "agenda")); }
+    if (!fila || cambioC || avC.length) { avisoYo_(u, !fila ? "Cita agendada" : cambioC ? "Cambió la cita" : "Agregaste a alguien a la cita", cuerpoC, "agenda", avC); }
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
@@ -975,7 +978,7 @@ function busqueda_(u, c) {
     var asesorAntes = fila ? normCorreo_(v[fila - 1][m["asesor"]]) : "";
     pon("Actualizado por", u.nombre || u.correo); pon("Actualizado", new Date());
     if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
-    if (asesor && asesor !== asesorAntes) { avisar_([asesor], u, "Te asignaron una búsqueda", folio + " · " + nombre, "busquedas"); }
+    if (asesor && asesor !== asesorAntes) { avisoYo_(u, asesor === u.correo ? "Búsqueda a tu nombre" : "Búsqueda asignada", folio + " · " + nombre, "busquedas", avisar_([asesor], u, "Te asignaron una búsqueda", folio + " · " + nombre, "busquedas")); }
     return { ok: true, folio: folio };
   } finally { lock.releaseLock(); }
 }
@@ -1221,8 +1224,9 @@ function pizarron_(u, c) {
     if (!fila || asgFin !== antesAsg) {
       var tp = String(lee("Tipo") || "Tarea"), nomT = tp === "Meta" ? "meta" : tp === "Misión" ? "misión" : "tarea";
       var cuerpoT = String(lee("Título")) + (num_(lee("Puntos")) ? " · " + num_(lee("Puntos")) + " puntos" : "");
-      if (asgFin === "Todos") { avisar_(Object.keys(u.equipo || {}), u, (nomT === "tarea" ? "Nueva tarea" : "Nueva " + nomT) + " para todo el equipo", cuerpoT, "pizarron"); }
-      else { avisar_([asgFin], u, "Te asignaron una " + nomT, cuerpoT, "pizarron"); }
+      var tTodos = (nomT === "tarea" ? "Nueva tarea" : "Nueva " + nomT) + " para todo el equipo";
+      if (asgFin === "Todos") { avisoYo_(u, tTodos, cuerpoT, "pizarron", avisar_(Object.keys(u.equipo || {}), u, tTodos, cuerpoT, "pizarron")); }
+      else { avisoYo_(u, asgFin === u.correo ? (nomT === "tarea" ? "Nueva tarea" : "Nueva " + nomT) + " a tu nombre" : (nomT === "tarea" ? "Tarea asignada" : nomT === "misión" ? "Misión asignada" : "Meta asignada"), cuerpoT, "pizarron", avisar_([asgFin], u, "Te asignaron una " + nomT, cuerpoT, "pizarron")); }
     }
     return { ok: true, id: id };
   } finally { lock.releaseLock(); }
@@ -2760,10 +2764,15 @@ function avisosBusquedas_(eq, props, todo) {
 
 /** Manda un aviso a cada persona de la lista menos a quien hizo el cambio (sin repetir). Nunca rompe el guardado. */
 function avisar_(correos, u, titulo, cuerpo, ancla) {
-  try {
-    var n = (correos || []).filter(function (x, i, l) { return x && x !== "Todos" && x !== u.correo && l.indexOf(x) === i; });
-    if (n.length) { enviarPush_(n, titulo, cuerpo, ancla); }
-  } catch (e) {}
+  var n = (correos || []).filter(function (x, i, l) { return x && x !== "Todos" && x !== u.correo && l.indexOf(x) === i; });
+  try { if (n.length) { enviarPush_(n, titulo, cuerpo, ancla); } } catch (e) {}
+  return n;
+}
+/** El aviso para quien hizo el cambio: lo mismo, con a quién más se le avisó. Uno solo por cambio. */
+function avisoYo_(u, titulo, cuerpo, ancla, avisados) {
+  var a = (avisados || []).filter(function (x, i, l) { return x && x !== u.correo && l.indexOf(x) === i; }), nom = function (x) { return String(((u.equipo || {})[x] || {}).nombre || x).split(" ")[0]; };
+  var txt = !a.length ? "" : a.length > 3 ? " · Avisé a " + a.length + " personas del equipo" : " · Avisé a " + (a.length === 1 ? nom(a[0]) : a.slice(0, -1).map(nom).join(", ") + " y " + nom(a[a.length - 1]));
+  try { enviarPush_([u.correo], titulo, cuerpo + txt, ancla); } catch (e) {}
 }
 function fechaAviso_(x) { return String(x || "").slice(0, 16).replace("T", " "); }
 
@@ -2772,9 +2781,12 @@ function avisarAsignado_(it, u, antes, citaAntes) {
   var dentro = [it.asesor, it.asesor2].filter(Boolean), nuevos = dentro.filter(function (x) { return antes.indexOf(x) < 0; });
   var cita = it.citaManual && it.cita ? fechaAviso_(it.cita) : "", detalle = it.nombre + (it.casa ? " · " + it.casa : "");
   if (cita) {
-    avisar_(nuevos, u, "Te agregaron a una visita", detalle + " · " + cita, "agenda");
-    if (cita !== fechaAviso_(citaAntes)) { avisar_(dentro.filter(function (x) { return nuevos.indexOf(x) < 0; }), u, citaAntes ? "Cambió la visita" : "Visita agendada", detalle + " · " + cita, "agenda"); }
-  } else {
-    avisar_(nuevos, u, "Te asignaron un prospecto", it.nombre + (it.busca ? " · " + it.busca : "") + (it.casa ? " · " + it.casa : ""), "prospectos");
+    var cambio = cita !== fechaAviso_(citaAntes), tYo = !cambio ? "Agregaste a alguien a la visita" : citaAntes ? "Cambió la visita" : "Visita agendada";
+    var av = avisar_(nuevos, u, "Te agregaron a una visita", detalle + " · " + cita, "agenda");
+    if (cambio) { av = av.concat(avisar_(dentro.filter(function (x) { return nuevos.indexOf(x) < 0; }), u, tYo, detalle + " · " + cita, "agenda")); }
+    if (cambio || av.length) { avisoYo_(u, tYo, detalle + " · " + cita, "agenda", av); }
+  } else if (nuevos.length) {
+    var cuerpoP = it.nombre + (it.busca ? " · " + it.busca : "") + (it.casa ? " · " + it.casa : "");
+    avisoYo_(u, nuevos.indexOf(u.correo) >= 0 && nuevos.length === 1 ? "Prospecto a tu nombre" : "Prospecto asignado", cuerpoP, "prospectos", avisar_(nuevos, u, "Te asignaron un prospecto", cuerpoP, "prospectos"));
   }
 }
