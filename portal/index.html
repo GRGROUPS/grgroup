@@ -146,6 +146,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
 .nota { font-size: 13.5px; color: var(--mut); margin-top: 10px; }
 .cargando { text-align: center; color: var(--mut); padding: 60px 0; }
+.toast .desh { margin-left: 14px; background: none; border: 0; padding: 6px 4px; min-height: 36px; color: #ffb27f; font-weight: 800; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .sync { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 15px; z-index: 50; display: none; max-width: calc(100% - 24px); }
 
@@ -528,7 +529,16 @@ var GOOGLE_CLIENT_ID = "";
   function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function money(n) { return n === null || n === undefined || n === "" || isNaN(n) ? "—" : "$" + Math.round(n).toLocaleString("en-US"); }
   function pct(p) { if (p === null || p === undefined || p === "") { return ""; } if (p < 1) { p = p * 100; } return (Math.round(p * 100) / 100) + "%"; }
-  function toast(t) { var e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = "none"; }, 3200); }
+  /* Aviso de abajo. Si trae "deshacer", muestra el botón Deshacer unos segundos y al tocarlo regresa el cambio. */
+  function toast(t, deshacer) {
+    var e = $("toast"); e.textContent = t;
+    if (deshacer) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "desh"; b.textContent = "Deshacer";
+      b.onclick = function () { clearTimeout(toast.t); e.style.display = "none"; deshacer(); };
+      e.appendChild(b);
+    }
+    e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = "none"; }, deshacer ? 7000 : 3200);
+  }
   function fechaLarga(iso) { if (!iso) { return ""; } var d = new Date(iso.slice(0, 10) + "T12:00:00"); return DIAS[d.getDay()] + " " + d.getDate() + " de " + MESES[d.getMonth()]; }
   function fechaCorta(iso) { if (!iso) { return ""; } var d = new Date(iso.slice(0, 10) + "T12:00:00"); return d.getDate() + " " + MESES[d.getMonth()].slice(0, 3) + " " + d.getFullYear(); }
   function hora(iso) { if (!iso || iso.length < 16) { return ""; } var h = +iso.slice(11, 13), m = iso.slice(14, 16); return (h % 12 || 12) + ":" + m + (h < 12 ? " am" : " pm"); }
@@ -1245,7 +1255,7 @@ var GOOGLE_CLIENT_ID = "";
     botones($("v-midia"));
     pizBotones($("v-midia"));
     Array.prototype.forEach.call($("v-midia").querySelectorAll("[data-mpe]"), function (b) { b.onclick = function () { procesoDlg(buscarProc(b.getAttribute("data-mpe"))); }; });
-    Array.prototype.forEach.call($("v-midia").querySelectorAll("[data-tm]"), function (b) { b.onclick = function () { guardar(b.getAttribute("data-tm"), { asesor: S.d.yo.correo }); }; });
+    Array.prototype.forEach.call($("v-midia").querySelectorAll("[data-tm]"), function (b) { b.onclick = function () { guardar(b.getAttribute("data-tm"), { asesor: S.d.yo.correo }, null, "Ya es tuyo."); }; });
     Array.prototype.forEach.call($("v-midia").querySelectorAll("[data-mb]"), function (b) { b.onclick = function () { busquedaDlg(m.bus[+b.getAttribute("data-mb")]); }; });
     $("mdCorreo").onchange = function () {
       var c = this, v = c.checked; c.disabled = true;
@@ -1455,7 +1465,7 @@ var GOOGLE_CLIENT_ID = "";
     pz.puntos = pz.puntos.filter(function (y) { return y.puntos > 0; }).sort(function (a, b) { return b.puntos - a.puntos || b.hechas - a.hechas; });
   }
   /* Mover una tarjeta: se ve al instante y se guarda en la hoja; si no se guarda, regresa a donde estaba. */
-  function moverPiz(id, est) {
+  function moverPiz(id, est, esDeshacer) {
     var it = buscaPiz(id);
     if (!it || COLS.indexOf(est) < 0 || it.estado === est) { return; }
     if (!puedeMoverPiz(it)) { toast("Esa tarjeta es de otra persona."); return; }
@@ -1472,7 +1482,9 @@ var GOOGLE_CLIENT_ID = "";
       if (!revisar(r)) { aplica(antes.estado, antes.hechoPor, antes.hechoEl); repintarPiz(); return; }
       if (r.id && r.id !== it.id) { it.id = r.id; repintarPiz(); }   // el seguimiento ya quedó guardado como fila
       guardarLocal();
-      if (est === "Hecho") { toast(it.puntos ? "Listo. Sumas " + it.puntos + " puntos." : "Listo, marcada como hecha."); }
+      if (esDeshacer) { toast("Listo, regresó a " + est.toLowerCase() + "."); return; }
+      var t = est === "Hecho" ? (it.puntos ? "Listo. Sumas " + it.puntos + " puntos." : "Listo, marcada como hecha.") : "Movida a " + est.toLowerCase() + ".";
+      toast(t, function () { moverPiz(it.id, antes.estado, true); });
     }, function () { aplica(antes.estado, antes.hechoPor, antes.hechoEl); repintarPiz(); red(); });
   }
   function repintarPiz() { if (S.tab === "pizarron") { vPizarron(); } else if (S.tab === "resumen") { vResumen(); } else if (S.tab === "midia") { vMiDia(); } }
@@ -1599,7 +1611,12 @@ var GOOGLE_CLIENT_ID = "";
         var c = buscarProc(b.getAttribute("data-pk"));
         if (!c) { return; }
         var o = JSON.parse(JSON.stringify(c)); o.estado = b.getAttribute("data-pq");
-        api(conS({ accion: "cita", campos: o }), function (r) { if (!revisar(r)) { return; } toast("Guardado."); cargar(o.estado === "Realizada" ? function () { procesoDlg(buscarProc(o.clave)); } : null); });
+        var orig = JSON.parse(JSON.stringify(c));
+        api(conS({ accion: "cita", campos: o }), function (r) {
+          if (!revisar(r)) { return; }
+          toast("Cita: " + o.estado.toLowerCase() + ".", function () { api(conS({ accion: "cita", campos: orig }), function (r2) { if (!revisar(r2)) { return; } toast("Listo, quedó como estaba."); cargar(); }); });
+          cargar(o.estado === "Realizada" ? function () { procesoDlg(buscarProc(o.clave)); } : null);
+        });
       };
     });
     Array.prototype.forEach.call($("v-agenda").querySelectorAll("[data-pe]"), function (b) { b.onclick = function () { procesoDlg(buscarProc(b.getAttribute("data-pe"))); }; });
@@ -1609,7 +1626,7 @@ var GOOGLE_CLIENT_ID = "";
       b.onclick = function () {
         var k = b.getAttribute("data-k"), q = b.getAttribute("data-q"), c = { estado: q };
         if (q === "Realizada") { var p = buscar(k); if (p && ["Nuevo", "Contactado", "Cita agendada"].indexOf(p.etapa) >= 0) { c.etapa = "Visitó"; } }
-        guardar(k, c, q === "Realizada" ? function () { editar(k); } : null);
+        guardar(k, c, q === "Realizada" ? function () { editar(k); } : null, "Cita: " + q.toLowerCase() + ".");
       };
     });
     Array.prototype.forEach.call(cont.querySelectorAll("[data-e]"), function (b) { b.onclick = function () { editar(b.getAttribute("data-e")); }; });
@@ -1620,8 +1637,17 @@ var GOOGLE_CLIENT_ID = "";
     var t = String(p.proximo || "").replace(/^\s+|\s+$/g, "").slice(0, 120);
     return ((piz() || {}).items || []).some(function (x) { return x.seg && x.prospecto === p.clave && x.estado === "Hecho" && x.titulo === t && (x.limite || "") === (p.proximoFecha || ""); });
   }
-  function guardar(k, c, despues) {
-    api(conS({ accion: "guardar", clave: k, campos: c }), function (r) { if (!revisar(r)) { return; } toast("Guardado."); cargar(despues); });
+  function guardar(k, c, despues, msj) {
+    // Para los cambios de un toque, guarda cómo estaba lo que se cambia y ofrece deshacerlo.
+    var p = msj !== false ? buscar(k) : null, antes = null;
+    if (p) { antes = {}; Object.keys(c).forEach(function (x) { antes[x] = p[x] === undefined || p[x] === null ? "" : p[x]; }); }
+    api(conS({ accion: "guardar", clave: k, campos: c }), function (r) {
+      if (!revisar(r)) { return; }
+      toast(msj || "Guardado.", antes ? function () {
+        api(conS({ accion: "guardar", clave: k, campos: antes }), function (r2) { if (!revisar(r2)) { return; } toast("Listo, quedó como estaba."); cargar(); });
+      } : null);
+      cargar(despues);
+    });
   }
 
   /* ---------- editar prospecto ---------- */
@@ -1653,9 +1679,9 @@ var GOOGLE_CLIENT_ID = "";
     var dlg = $("dlg");
     $("dX").onclick = $("eC").onclick = function () { dlg.close(); };
     $("eBus").onclick = function () { dlg.close(); busquedaDlg(tk || desdeProspecto(p)); };
-    if ($("eTomar")) { $("eTomar").onclick = function () { dlg.close(); guardar(k, { asesor: yo.correo }); }; }
-    if ($("eSoltar")) { $("eSoltar").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor: "" }); }; }
-    if ($("eSalir2")) { $("eSalir2").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor2: "" }); }; }
+    if ($("eTomar")) { $("eTomar").onclick = function () { dlg.close(); guardar(k, { asesor: yo.correo }, null, "Ya es tuyo."); }; }
+    if ($("eSoltar")) { $("eSoltar").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor: "" }, null, "Lo soltaste."); }; }
+    if ($("eSalir2")) { $("eSalir2").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor2: "" }, null, false); }; }
     $("eG").onclick = function () {
       var c = { etapa: $("eEt").value, estado: $("eEs").value, notas: $("eNo").value, proximo: $("ePr").value, proximoFecha: $("ePf").value };
       if ($("eCi").value !== (p.cita || "")) { c.cita = $("eCi").value; }
@@ -1664,7 +1690,7 @@ var GOOGLE_CLIENT_ID = "";
         c.asesor2 = $("eAse2").value;
         if (c.asesor2 && c.asesor2 === (c.asesor !== undefined ? c.asesor : p.asesor)) { toast("Elige a otro asesor para compartirlo."); return; }
       }
-      dlg.close(); guardar(k, c);
+      dlg.close(); guardar(k, c, null, false);
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
@@ -1861,7 +1887,7 @@ var GOOGLE_CLIENT_ID = "";
     if ($("pO")) { $("pO").onclick = function () { S.filtro.po = ""; vProspectos(); }; }
     $("pN").onclick = function () { nuevoDlg(false); };
     botones($("v-prospectos"));
-    Array.prototype.forEach.call($("v-prospectos").querySelectorAll("[data-t]"), function (b) { b.onclick = function () { guardar(b.getAttribute("data-t"), { asesor: S.d.yo.correo }); }; });
+    Array.prototype.forEach.call($("v-prospectos").querySelectorAll("[data-t]"), function (b) { b.onclick = function () { guardar(b.getAttribute("data-t"), { asesor: S.d.yo.correo }, null, "Ya es tuyo."); }; });
   }
 
   /* ---------- búsquedas (tickets) ---------- */
@@ -2646,7 +2672,14 @@ var GOOGLE_CLIENT_ID = "";
     $("v-comisiones").innerHTML = h;
     if ($("cN")) { $("cN").onclick = cierreDlg; }
     Array.prototype.forEach.call($("v-comisiones").querySelectorAll("[data-pg]"), function (b) {
-      b.onchange = function () { api(conS({ accion: "pagada", fila: b.getAttribute("data-pg"), valor: b.checked }), function (r) { if (!revisar(r)) { return; } toast("Guardado."); cargar(); }); };
+      b.onchange = function () {
+        var fila = b.getAttribute("data-pg"), v = b.checked;
+        api(conS({ accion: "pagada", fila: fila, valor: v }), function (r) {
+          if (!revisar(r)) { return; }
+          toast(v ? "Marcada como pagada." : "Guardado.", v ? function () { api(conS({ accion: "pagada", fila: fila, valor: false }), function (r2) { if (!revisar(r2)) { return; } toast("Listo, quedó como pendiente."); cargar(); }); } : null);
+          cargar();
+        });
+      };
     });    Array.prototype.forEach.call($("v-comisiones").querySelectorAll("[data-bc]"), function (b) {
       b.onclick = function () { var f = +b.getAttribute("data-bc"); borrarCierreDlg(S.d.comisiones.filter(function (c) { return c.fila === f; })[0]); };
     });
