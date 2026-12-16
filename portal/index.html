@@ -1946,9 +1946,11 @@ var GOOGLE_CLIENT_ID = "";
       '<label for="eNo">Notas de la visita</label><textarea id="eNo" placeholder="Cómo fue la visita, qué le gustó, qué le faltó…">' + esc(p.notas || "") + "</textarea>" +
       '<div class="row"><div><label for="ePr">Próximo paso</label><input id="ePr" value="' + esc(p.proximo || "") + '" placeholder="Mandarle opciones en Juriquilla"></div><div><label for="ePf">Para cuándo</label><input type="date" id="ePf" value="' + esc(p.proximoFecha || "") + '"></div></div>' +
       (piz() ? '<p class="nota">El próximo paso sale solo como tarea en el Pizarrón, con esta fecha.' + (pasoHecho(p) ? " Ya está marcado como hecho." : "") + "</p>" : "") +
-      '</div><div class="acc"><button class="btn" id="eG">Guardar</button><button class="btn sec" id="eC">Cancelar</button></div>';
+      '</div><div class="acc"><button class="btn" id="eG">Guardar</button><button class="btn sec" id="eC">Cancelar</button>' +
+      (p.cita && (rol() !== "Asesor" || p.asesor === yo.correo) ? '<button class="btn sec" id="eBo" style="color:var(--bad);margin-left:auto">Borrar cita</button>' : "") + "</div>";
     var dlg = $("dlg");
     $("dX").onclick = $("eC").onclick = function () { dlg.close(); };
+    if ($("eBo")) { $("eBo").onclick = function () { borrarCitaDlg(p, false); }; }
     $("eBus").onclick = function () { dlg.close(); busquedaDlg(tk || desdeProspecto(p)); };
     if ($("eTomar")) { $("eTomar").onclick = function () { dlg.close(); guardar(k, { asesor: yo.correo }, null, "Ya es tuyo."); }; }
     if ($("eSoltar")) { $("eSoltar").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor: "" }, null, "Lo soltaste."); }; }
@@ -2019,8 +2021,10 @@ var GOOGLE_CLIENT_ID = "";
       aseSel +
       '<div class="row"><div><label for="kpLu">Lugar</label><input id="kpLu" value="' + esc(c.lugar || "") + '" placeholder="Notaría, la casa, la oficina…"></div><div><label for="kpE">Estado</label><select id="kpE">' + opts(d.listas.estados, c.estado) + "</select></div></div>" +
       '<label for="kpNo">Notas</label><textarea id="kpNo" placeholder="Qué documentos lleva, qué se firmó, qué sigue…">' + esc(c.notas || "") + "</textarea>" +
-      '</div><div class="acc"><button class="btn" id="kpG">Guardar</button><button class="btn sec" id="kpX">Cancelar</button></div>';
+      '</div><div class="acc"><button class="btn" id="kpG">Guardar</button><button class="btn sec" id="kpX">Cancelar</button>' +
+      (!nuevo && (rol() !== "Asesor" || c.asesor === yo) ? '<button class="btn sec" id="kpBo" style="color:var(--bad);margin-left:auto">Borrar cita</button>' : "") + "</div>";
     var dlg = $("dlg");
+    if ($("kpBo")) { $("kpBo").onclick = function () { borrarCitaDlg(c, true); }; }
     $("kpN").onchange = function () {
       var x = cl.filter(function (y) { return y.nombre === $("kpN").value; })[0];
       if (x) { if (!$("kpTe").value && x.tel) { $("kpTe").value = x.tel; } if (!$("kpC").value && x.casa) { $("kpC").value = x.casa; } }
@@ -2039,6 +2043,32 @@ var GOOGLE_CLIENT_ID = "";
       api(conS({ accion: "cita", campos: o }), function (r) { $("kpG").disabled = false; if (!revisar(r)) { return; } dlg.close(); toast("Cita guardada."); cargar(); }, function () { $("kpG").disabled = false; red(); });
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+  }
+
+  /* Borrar una cita por si se agendó por error: se confirma y queda unos segundos para deshacerlo. */
+  function borrarCitaDlg(x, proceso) {
+    var dlg = $("dlg"), titulo = proceso ? x.tipo + " con " + x.nombre : "Visita de " + x.nombre;
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>¿Borrar esta cita?</h2>' +
+      '<div class="kv"><div><b>' + esc(titulo) + "</b></div><div>Fecha: <b>" + esc(x.horaPorAcordar && !x.citaManual ? "Por acordar" : fechaCorta(x.cita) + " " + hora(x.cita)) + "</b></div>" +
+      (x.casa ? "<div>Casa: <b>" + esc(x.casa) + "</b></div>" : "") + (asesoresDe(x).length ? "<div>Asesor: <b>" + esc(asesoresDe(x).map(nombreDe).join(" y ")) + "</b></div>" : "") + "</div>" +
+      '<p class="nota">' + (proceso ? "Se quita de la agenda, de Mi día y del calendario." : "Se quita la cita de la agenda, de Mi día y del calendario. El prospecto y sus notas se quedan.") +
+      " Tendrás unos segundos para deshacerlo. Si la cita sí existió y solo no se hizo, mejor cámbiale el estado a Cancelada o No llegó.</p>" +
+      '<div class="acc"><button class="btn" id="bcG" style="background:#b3261e">Borrar cita</button><button class="btn sec" id="bcX">Cancelar</button></div>';
+    $("dX").onclick = $("bcX").onclick = function () { dlg.close(); };
+    $("bcG").onclick = function () {
+      var bG = $("bcG"); if (bG.disabled) { return; }
+      bG.disabled = true; bG.textContent = "Borrando…";
+      api(conS({ accion: "borrarCita", campos: { clave: x.clave, proceso: !!proceso } }), function (r) {
+        if (!revisar(r)) { bG.disabled = false; bG.textContent = "Borrar cita"; return; }
+        dlg.close();
+        var key = r.deshacer;
+        toast("Se borró la cita.", key ? function () {
+          api(conS({ accion: "restaurarCita", key: key }), function (r2) { if (!revisar(r2)) { return; } toast("Listo, la cita volvió."); cargar(); }, function () { red(); });
+        } : null);
+        cargar();
+      }, function () { bG.disabled = false; bG.textContent = "Borrar cita"; red(); });
+    };
+    if (!dlg.open) { if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); } }
   }
 
   /* ---------- clientes ("Ya soy cliente") ---------- */

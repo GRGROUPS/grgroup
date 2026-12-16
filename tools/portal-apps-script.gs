@@ -177,6 +177,8 @@ function doPost(e) {
       case "borrarCliente": return json_(conSesion_(p.s, function (u) { return borrarCliente_(u, p.fila, p.firma || {}); }));
       case "restaurarCliente": return json_(conSesion_(p.s, function (u) { return restaurarCliente_(u, p.key); }));
       case "borrarCierre": return json_(conSesion_(p.s, function (u) { return borrarCierre_(u, p.fila, p.firma || {}); }));
+      case "borrarCita": return json_(conSesion_(p.s, function (u) { return borrarCita_(u, p.campos || {}); }));
+      case "restaurarCita": return json_(conSesion_(p.s, function (u) { return restaurarCita_(u, p.key); }));
       case "miembro": return json_(conSesion_(p.s, function (u) { return miembro_(u, p.campos || {}); }));
       case "cita": return json_(conSesion_(p.s, function (u) { return cita_(u, p.campos || {}); }));
       case "perfil": return json_(conSesion_(p.s, function (u) { return perfil_(u, p.campos || {}); }));
@@ -474,8 +476,9 @@ function prospectos_() {
     it.parte = it.asesor2 ? leerParte_(celda_(v, seg.m, "Reparto entre asesores")) : "";
     it.externo = String(celda_(v, seg.m, "Asesor externo") || "");
     it.extCom = it.externo ? (EXT_COM.indexOf(String(celda_(v, seg.m, "Comisión del externo"))) >= 0 ? String(celda_(v, seg.m, "Comisión del externo")) : "Sin comisión") : "";
-    if (cita) { it.cita = iso_(fecha_(cita)); it.citaManual = true; }
-    it.estado = String(celda_(v, seg.m, "Estado de la cita") || it.estado);
+    if (/^\s*sin cita\s*$/i.test(String(cita))) { it.cita = ""; it.citaManual = false; it.sinCita = true; }   // la borraron desde el portal
+    else if (cita) { it.cita = iso_(fecha_(cita)); it.citaManual = true; }
+    it.estado = String(celda_(v, seg.m, "Estado de la cita") || (it.sinCita ? "" : it.estado));
     it.etapa = String(celda_(v, seg.m, "Etapa") || it.etapa);
     it.notas = String(celda_(v, seg.m, "Notas de la visita") || "");
     it.proximo = String(celda_(v, seg.m, "Próximo paso") || "");
@@ -552,7 +555,7 @@ function guardar_(u, clave, c) {
     limpiarExtras_(it);
     if (c.estado !== undefined) { if (c.estado && ESTADOS.indexOf(c.estado) < 0) { return { ok: false, error: "Estado no válido." }; } it.estado = c.estado; }
     if (c.etapa !== undefined) { if (ETAPAS.indexOf(c.etapa) < 0) { return { ok: false, error: "Etapa no válida." }; } it.etapa = c.etapa; }
-    if (c.cita !== undefined) { it.cita = String(c.cita || ""); it.citaManual = !!c.cita; }
+    if (c.cita !== undefined) { it.cita = String(c.cita || ""); it.citaManual = !!c.cita; if (c.cita) { it.sinCita = false; } }
     if (c.notas !== undefined) { it.notas = String(c.notas).slice(0, 2000); }
     if (c.proximo !== undefined) { it.proximo = String(c.proximo).slice(0, 300); }
     if (c.proximoFecha !== undefined) { it.proximoFecha = String(c.proximoFecha || "").slice(0, 10); }
@@ -574,7 +577,7 @@ function escribirSeg_(it, u) {
   pon("Busca", it.busca || ""); pon("Casa de interés", it.casa || ""); pon("Origen", it.origen || "");
   pon("Asesor", it.asesor || ""); pon("Asesor compartido", it.asesor2 || "");
   pon("Reparto entre asesores", repartoTxt_(it)); pon("Asesor externo", it.externo || ""); pon("Comisión del externo", it.externo ? it.extCom || "Sin comisión" : "");
-  pon("Fecha y hora de la cita", it.citaManual && it.cita ? fecha_(it.cita) : "");
+  pon("Fecha y hora de la cita", it.citaManual && it.cita ? fecha_(it.cita) : it.sinCita ? "Sin cita" : "");
   pon("Estado de la cita", it.estado || ""); pon("Etapa", it.etapa || "");
   pon("Notas de la visita", it.notas || ""); pon("Próximo paso", it.proximo || "");
   pon("Fecha del próximo paso", it.proximoFecha ? fecha_(it.proximoFecha) : "");
@@ -910,6 +913,76 @@ function cita_(u, c) {
     var avC = avisar_(nuevos, u, "Te agregaron a una cita", cuerpoC, "agenda");
     if (cambioC) { avC = avC.concat(avisar_(siguen, u, "Cambió la cita", cuerpoC, "agenda")); }
     if (!fila || cambioC || avC.length) { avisoYo_(u, !fila ? "Cita agendada" : cambioC ? "Cambió la cita" : "Agregaste a alguien a la cita", cuerpoC, "agenda", avC); }
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+/* ======================= Borrar citas ======================= */
+// Por si se agenda algo por error. Una cita de proceso se quita de la pestaña Citas; la cita de una visita se quita del prospecto
+// (el prospecto y su historial se quedan). Lo borrado se guarda 10 minutos para poder deshacerlo.
+function borrarCita_(u, c) {
+  var clave = String(c.clave || "");
+  if (!clave) { return { ok: false, error: "Falta la cita." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var key = "citaBorrada:" + Utilities.getUuid().replace(/-/g, ""), guardado;
+    if (c.proceso) {
+      var sh = hoja_(T_CIT);
+      if (!sh || sh.getLastRow() < 2) { return { ok: false, error: "Esa cita ya no existe. Recarga el portal." }; }
+      var n = sh.getLastColumn(), v = sh.getRange(1, 1, sh.getLastRow(), n).getValues(), m = mapa_(v[0]), fila = 0, i;
+      for (i = 1; i < v.length; i++) { if (String(v[i][m["clave"]]) === clave) { fila = i + 1; break; } }
+      if (!fila) { return { ok: false, error: "Esa cita ya no existe. Recarga el portal." }; }
+      var f = v[fila - 1], lleva = normCorreo_(f[m["asesor"]]), creo = m["creada por"] === undefined ? "" : normCorreo_(f[m["creada por"]]);
+      if (u.rol === "Asesor" && lleva !== u.correo && !(creo === u.correo && !lleva)) { return { ok: false, error: "Solo quien lleva la cita o Dirección la puede borrar." }; }
+      guardado = { proceso: true, clave: clave, fila: fila, n: n, enc: v[0], v: f.map(function (x) { return x instanceof Date ? { d: x.getTime() } : x; }), por: u.correo };
+      try { CacheService.getScriptCache().put(key, JSON.stringify(guardado), 600); } catch (e) { key = ""; }
+      sh.deleteRow(fila);
+      return { ok: true, deshacer: key };
+    }
+    var it = prospectos_().filter(function (x) { return x.clave === clave; })[0];
+    if (!it) { return { ok: false, error: "Ese prospecto ya no existe. Recarga el portal." }; }
+    if (!puedeVer_(u, it) || (u.rol === "Asesor" && it.asesor !== u.correo)) { return { ok: false, error: "Solo quien lleva el prospecto o Dirección borra su cita." }; }
+    if (!it.cita) { return { ok: false, error: "Ese prospecto ya no tiene cita." }; }
+    guardado = { proceso: false, clave: clave, antes: { cita: it.cita, citaManual: !!it.citaManual, sinCita: !!it.sinCita, estado: it.estado || "", etapa: it.etapa || "" }, por: u.correo };
+    try { CacheService.getScriptCache().put(key, JSON.stringify(guardado), 600); } catch (e2) { key = ""; }
+    it.cita = ""; it.citaManual = false; it.sinCita = true; it.estado = "";
+    if (it.etapa === "Cita agendada") { it.etapa = "Contactado"; }
+    escribirSeg_(it, u);
+    return { ok: true, deshacer: key };
+  } finally { lock.releaseLock(); }
+}
+
+/** Deshace un borrado de cita reciente. Solo quien la borró o Dirección. */
+function restaurarCita_(u, key) {
+  key = String(key || "");
+  if (key.indexOf("citaBorrada:") !== 0) { return { ok: false, error: "Ya no se puede deshacer." }; }
+  var cache = CacheService.getScriptCache(), s = cache.get(key);
+  if (!s) { return { ok: false, error: "Ya pasó mucho tiempo para deshacer. Vuelve a agendar la cita." }; }
+  var o = JSON.parse(s);
+  if (o.por !== u.correo && u.rol !== "Dirección") { return { ok: false, error: "Solo quien la borró puede deshacerlo." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (o.proceso) {
+      var sh = hojaCrear_(T_CIT), n = Math.max(sh.getLastColumn(), o.n), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), n).getValues(), m = mapa_(v[0]), i;
+      for (i = 1; i < v.length; i++) { if (String(v[i][m["clave"]]) === o.clave) { cache.remove(key); return { ok: true }; } }
+      // Se acomoda por el nombre de la columna, por si alguien movió columnas en estos minutos.
+      var row = v[0].map(function () { return ""; });
+      o.enc.forEach(function (h, j) {
+        var k = m[String(h).toLowerCase()]; if (k === undefined) { return; }
+        var x = o.v[j];
+        if (x && typeof x === "object" && x.d !== undefined) { x = new Date(x.d); }
+        else if (typeof x === "string" && /^tel/i.test(String(h)) && x !== "" && x.charAt(0) !== "'") { x = "'" + x; }
+        row[k] = x;
+      });
+      var pos = Math.min(o.fila, sh.getLastRow() + 1);
+      if (pos <= sh.getLastRow()) { sh.insertRowBefore(pos); sh.getRange(pos, 1, 1, row.length).setValues([row]); } else { sh.appendRow(row); }
+    } else {
+      var it = prospectos_().filter(function (x) { return x.clave === o.clave; })[0];
+      if (!it) { return { ok: false, error: "Ese prospecto ya no existe." }; }
+      it.cita = o.antes.cita; it.citaManual = o.antes.citaManual; it.sinCita = o.antes.sinCita; it.estado = o.antes.estado; it.etapa = o.antes.etapa;
+      escribirSeg_(it, u);
+    }
+    cache.remove(key);
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
