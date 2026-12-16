@@ -288,6 +288,47 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
 }
 @keyframes hoja { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } }
+/* iPhone: barra de abajo estilo Liquid Glass (vidrio translúcido flotante, lente que se desliza, se encoge al bajar) */
+@media (max-width: 760px) {
+  body.lg .bnav:not([hidden]) { display: flex; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 24px); height: 64px; padding: 5px; gap: 0; border-radius: 32px; align-items: stretch; border: 0; isolation: isolate;
+    background: rgba(250,251,255,.52); -webkit-backdrop-filter: blur(16px) saturate(185%) brightness(1.06); backdrop-filter: blur(16px) saturate(185%) brightness(1.06);
+    box-shadow: 0 12px 34px rgba(24,27,46,.16), 0 2px 6px rgba(24,27,46,.08), inset 0 0 0 .5px rgba(255,255,255,.75), inset 0 1px 1px rgba(255,255,255,.9), inset 0 -1px 1px rgba(255,255,255,.35);
+    transition: width .42s cubic-bezier(.32,.72,0,1), border-radius .42s, box-shadow .3s; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden; }
+  /* brillo especular: luz arriba a la izquierda y un reflejo suave abajo, como el borde de un vidrio */
+  body.lg .bnav:before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+    background: linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 68%, rgba(255,255,255,.22) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 1.2px; }
+  body.lg .bnav button { flex: 1 1 0; min-width: 0; align-content: center; position: relative; z-index: 1; padding: 7px 2px 6px; border-radius: 26px; color: #3b3f52; font-size: 10.5px; font-weight: 600; letter-spacing: -.01em;
+    transition: color .25s, opacity .25s, transform .3s cubic-bezier(.34,1.56,.64,1), flex-grow .42s cubic-bezier(.32,.72,0,1); }
+  body.lg .bnav button span { white-space: nowrap; overflow: hidden; max-width: 100%; max-height: 16px; transition: opacity .2s, max-height .3s; }
+  body.lg .bnav button[aria-selected="true"] { color: var(--or2); }
+  body.lg .bnav button:active { transform: none; }
+  /* la lente: cápsula de vidrio más clara detrás de la pestaña activa */
+  body.lg .lente { position: absolute; top: 5px; bottom: 5px; left: 0; width: 60px; border-radius: 26px; z-index: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.5)); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.9), inset 0 1px 2px rgba(255,255,255,.95), 0 1px 4px rgba(24,27,46,.08);
+    transform: translate3d(var(--lx, 0px), 0, 0) scale(var(--ls, 1), var(--ls2, 1)); transform-origin: center; will-change: transform;
+    transition: transform .5s cubic-bezier(.34,1.45,.55,1), width .5s cubic-bezier(.34,1.45,.55,1), box-shadow .25s, background .25s; }
+  /* al tocar o arrastrar, la lente se levanta: crece, brilla y deja ver el contenido de abajo */
+  body.lg .bnav.toca .lente { --ls: 1.12; --ls2: 1.12; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.22)); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.95), inset 0 1px 3px #fff, 0 6px 18px rgba(24,27,46,.18); }
+  body.lg .bnav.arrastra .lente { transition: transform .12s ease-out, width .5s, box-shadow .25s, background .25s; }
+  body.lg .bnav.estira .lente { --ls: 1.18; --ls2: .9; }
+  /* al bajar en la página la barra se encoge a una cápsula con la sección actual; al subir o tocarla vuelve */
+  body.lg .bnav.mini { width: 66px; border-radius: 30px; cursor: pointer; }
+  body.lg .bnav.mini button:not([aria-selected="true"]) { flex-grow: 0; opacity: 0; pointer-events: none; padding-left: 0; padding-right: 0; }
+  body.lg .bnav.mini button span { opacity: 0; }
+  body.lg .bnav.mini button[aria-selected="true"] span { max-height: 0; }
+  body.lg .bnav.mini .lente { opacity: 0; }
+  body.lg .fab:not([hidden]) { width: 54px; height: 54px; border-radius: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); right: 12px;
+    background: rgba(253,102,23,.86); -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
+    box-shadow: 0 10px 26px rgba(253,102,23,.38), inset 0 1px 1px rgba(255,255,255,.55), inset 0 0 0 .5px rgba(255,255,255,.35); transition: transform .42s cubic-bezier(.32,.72,0,1), box-shadow .3s; }
+  body.lg .fab:active { transform: scale(1.1); }
+  body.lg #bnav.mini + .fab { transform: translateY(71px); }
+  body.lg.conbnav main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+  body.lg.conbnav .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { body.lg .bnav:not([hidden]) { background: rgba(255,255,255,.96); } }
+@media (prefers-reduced-transparency: reduce) { body.lg .bnav:not([hidden]) { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } body.lg .fab:not([hidden]) { background: var(--or); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { body.lg .bnav.toca .lente, body.lg .bnav.estira .lente { --ls: 1; --ls2: 1; } }
 /* editor de casas (Inventario) */
 dialog.ancho { width: min(820px, calc(100% - 24px)); }
 .ced h3 { font-size: 15px; margin: 22px 0 2px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -558,7 +599,7 @@ var GOOGLE_CLIENT_ID = "";
     });
     $("tabsin").innerHTML = h;
     Array.prototype.forEach.call($("tabsin").getElementsByTagName("button"), function (b) { b.onclick = function () { ir(b.getAttribute("data-t")); }; });
-    pintarBnav();
+    if (vidrio) { vidrio.iniciar(); } pintarBnav();
     $("busG").hidden = false; $("fab").hidden = false; document.body.classList.add("conbnav");
     if (!S.tab) { S.tab = d.yo.rol === "Dirección" ? "resumen" : "midia"; }
     if (h.indexOf('data-t="' + S.tab + '"') < 0) { S.tab = "midia"; }
@@ -693,14 +734,78 @@ var GOOGLE_CLIENT_ID = "";
   function pintarBnav() {
     var h = principales().map(function (t) { return '<button type="button" data-b="' + t + '">' + iconoTab(t) + "<span>" + esc(nombreTab(t)) + "</span></button>"; }).join("");
     h += '<button type="button" data-b="_mas"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Más</span></button>';
-    $("bnav").innerHTML = h; $("bnav").hidden = false;
-    Array.prototype.forEach.call($("bnav").querySelectorAll("[data-b]"), function (b) { b.onclick = function () { var t = b.getAttribute("data-b"); if (t === "_mas") { masDlg(); } else { ir(t); } }; });
+    $("bnav").innerHTML = '<span class="lente" aria-hidden="true"></span>' + h; $("bnav").hidden = false;
+    Array.prototype.forEach.call($("bnav").querySelectorAll("[data-b]"), function (b) { b.onclick = function (e) {
+      if (vidrio && vidrio.suelta) { vidrio.suelta = false; return; }
+      if (vidrio && $("bnav").classList.contains("mini")) { e.stopPropagation(); vidrio.mini(false); return; }
+      var t = b.getAttribute("data-b"); if (t === "_mas") { masDlg(); } else { ir(t); }
+    }; });
     marcarBnav(S.tab);
   }
   function marcarBnav(t) {
     var p = principales();
     Array.prototype.forEach.call($("bnav").querySelectorAll("[data-b]"), function (b) { var x = b.getAttribute("data-b"); b.setAttribute("aria-selected", x === t || (x === "_mas" && p.indexOf(t) < 0)); });
+    if (vidrio) { vidrio.lente(); }
   }
+  /* Vidrio líquido (solo iPhone/iPad): lente que se desliza con rebote, se estira al moverse, se puede arrastrar
+     con el dedo, y la barra se encoge al bajar en la página. Respeta "reducir movimiento". */
+  var vidrio = (function () {
+    var o = { on: false, suelta: false }, nav = function () { return $("bnav"); }, quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function sel() { return nav().querySelector('[data-b][aria-selected="true"]'); }
+    function poner(x, w) { var l = nav().querySelector(".lente"); if (!l) { return; } l.style.setProperty("--lx", Math.round(x) + "px"); l.style.width = Math.round(w) + "px"; }
+    o.lente = function () {
+      if (!o.on) { return; }
+      var b = sel(), l = nav().querySelector(".lente"); if (!b || !l) { return; }
+      var antes = parseFloat(l.style.getPropertyValue("--lx")) || 0, x = b.offsetLeft;
+      if (!quieto && l.style.width && Math.abs(antes - x) > 4) { nav().classList.add("estira"); setTimeout(function () { nav().classList.remove("estira"); }, 180); }
+      poner(x, b.offsetWidth);
+    };
+    o.mini = function (si) {
+      if (!o.on) { return; }
+      var n = nav(); if (si === n.classList.contains("mini")) { return; }
+      n.classList.toggle("mini", si); setTimeout(o.lente, 450);
+    };
+    o.iniciar = function () {
+      if (o.on || !esIOS()) { return; }
+      o.on = true; document.body.classList.add("lg");
+      var n = nav(), y0 = window.scrollY || 0, pend = false, toque = null;
+      window.addEventListener("scroll", function () {
+        if (pend) { return; } pend = true;
+        (window.requestAnimationFrame || setTimeout)(function () {
+          pend = false; var y = window.scrollY || 0, d = y - y0;
+          if (y < 60) { o.mini(false); } else if (d > 12) { o.mini(true); } else if (d < -12) { o.mini(false); }
+          if (Math.abs(d) > 12 || y < 60) { y0 = y; }
+        });
+      }, { passive: true });
+      window.addEventListener("resize", function () { o.lente(); });
+      n.addEventListener("click", function () { if (n.classList.contains("mini")) { o.mini(false); } });
+      // arrastrar la lente con el dedo y soltarla sobre otra sección
+      n.addEventListener("pointerdown", function (e) {
+        if (n.classList.contains("mini") || e.button > 0) { return; }
+        toque = { x: e.clientX, mov: false }; n.classList.add("toca");
+      });
+      n.addEventListener("pointermove", function (e) {
+        if (!toque) { return; }
+        if (!toque.mov && Math.abs(e.clientX - toque.x) < 8) { return; }
+        toque.mov = true; n.classList.add("arrastra");
+        var r = n.getBoundingClientRect(), l = n.querySelector(".lente"), w = l ? l.offsetWidth : 60;
+        poner(Math.max(5, Math.min(r.width - w - 5, e.clientX - r.left - w / 2)), w);
+      });
+      function fin(e) {
+        if (!toque) { return; }
+        var mov = toque.mov; toque = null; n.classList.remove("toca", "arrastra");
+        if (!mov || !e || e.type === "pointercancel") { o.lente(); return; }
+        var r = n.getBoundingClientRect(), x = e.clientX - r.left, mejor = null, dm = 1e9;
+        Array.prototype.forEach.call(n.querySelectorAll("[data-b]"), function (b) { var c = b.offsetLeft + b.offsetWidth / 2, dd = Math.abs(c - x); if (dd < dm) { dm = dd; mejor = b; } });
+        o.suelta = true; setTimeout(function () { o.suelta = false; }, 400);
+        var t = mejor && mejor.getAttribute("data-b");
+        if (!t || t === "_mas") { o.lente(); if (t === "_mas") { masDlg(); } } else { ir(t); }
+      }
+      n.addEventListener("pointerup", fin); n.addEventListener("pointercancel", fin);
+      setTimeout(o.lente, 30);
+    };
+    return o;
+  })();
   function abrirDlg() { var dlg = $("dlg"); dlg.className = ""; if (dlg.hasAttribute("open")) { return dlg; } if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); } return dlg; }
   function masDlg() {
     var p = principales(), resto = tabsVisibles().filter(function (t) { return p.indexOf(t) < 0; });
