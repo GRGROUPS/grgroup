@@ -1970,7 +1970,7 @@ var GOOGLE_CLIENT_ID = "";
         var act = iA < 0 || !/^\s*no\s*$/i.test(String(f.v[iA]));
         return "<tr" + (act ? "" : ' style="opacity:.55"') + '><td data-l="Cliente"><b>' + esc(f.v[iN] || "") + "</b>" + (iO >= 0 && f.v[iO] ? " · " + esc(f.v[iO]) : "") + '</td><td data-l="Usuario">' + esc(f.v[iU] || "") +
           '</td><td data-l="Casa">' + esc(iC >= 0 ? f.v[iC] || "" : "") + '</td><td data-l="Estatus">' + esc(iE >= 0 ? f.v[iE] || "" : "") + '</td><td data-l="Acceso">' + (act ? (f.codigo ? "Activo" : "Activo, usa el código de su otra operación") : "Sin acceso") +
-          '</td><td><button class="btn sec sm" data-cf="' + f.fila + '">Editar</button></td></tr>';
+          '</td><td><button class="btn sec sm" data-cf="' + f.fila + '">Editar</button>' + (rol() === "Dirección" ? ' <button class="btn sec sm" data-cb="' + f.fila + '" style="color:var(--bad)">Borrar</button>' : "") + "</td></tr>";
       }).join("") + "</tbody></table></div>";
     }
     h += '<p class="nota">El código de acceso solo se ve una vez, al registrar al cliente o al generar uno nuevo. En la hoja queda cifrado.</p>';
@@ -1980,6 +1980,37 @@ var GOOGLE_CLIENT_ID = "";
     Array.prototype.forEach.call($("v-clientes").querySelectorAll("[data-cf]"), function (b) {
       b.onclick = function () { clienteDlg(c.filas.filter(function (f) { return String(f.fila) === b.getAttribute("data-cf"); })[0]); };
     });
+    Array.prototype.forEach.call($("v-clientes").querySelectorAll("[data-cb]"), function (b) {
+      b.onclick = function () { borrarClienteDlg(c.filas.filter(function (f) { return String(f.fila) === b.getAttribute("data-cb"); })[0]); };
+    });
+  }
+  function borrarClienteDlg(f) {
+    if (!f || rol() !== "Dirección") { return; }
+    var iN = colCli("nombre"), iU = colCli("usuario"), iC = colCli("casa (codigo"), iO = colCli("operacion"), iE = colCli("estatus"), iA = colCli("activo");
+    var nom = iN >= 0 ? f.v[iN] || "" : "", act = iA < 0 || !/^\s*no\s*$/i.test(String(f.v[iA]));
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>¿Borrar a ' + esc(nom || "este cliente") + "?</h2>" +
+      '<div class="kv"><div>Usuario: <b>' + esc(iU >= 0 ? f.v[iU] || "" : "") + "</b></div>" + (iC >= 0 && f.v[iC] ? "<div>Casa: <b>" + esc(f.v[iC]) + "</b></div>" : "") +
+      (iO >= 0 && f.v[iO] ? "<div>Operación: <b>" + esc(f.v[iO]) + "</b></div>" : "") + (iE >= 0 && f.v[iE] ? "<div>Estatus: <b>" + esc(f.v[iE]) + "</b></div>" : "") + "</div>" +
+      '<p class="nota">Se borra solo su fila de la pestaña Clientes y deja de poder entrar a Ya soy cliente. No toca el inventario, las comisiones ni otras pestañas. Tendrás unos segundos para deshacerlo.' +
+      (act && iA >= 0 ? " Si solo quieres quitarle el acceso y conservar su historial, mejor edítalo y pon Acceso: No." : "") + "</p>" +
+      '<div class="acc"><button class="btn" id="cbG" style="background:#b3261e">Borrar cliente</button><button class="btn sec" id="cbX">Cancelar</button></div>';
+    var dlg = $("dlg");
+    $("dX").onclick = $("cbX").onclick = function () { dlg.close(); };
+    $("cbG").onclick = function () {
+      var bG = $("cbG"); if (bG.disabled) { return; }
+      bG.disabled = true; bG.textContent = "Borrando…";
+      var listo = function () { bG.disabled = false; bG.textContent = "Borrar cliente"; };
+      api(conS({ accion: "borrarCliente", fila: f.fila, firma: { usuario: iU >= 0 ? f.v[iU] : "", nombre: nom } }), function (r) {
+        if (!revisar(r)) { listo(); return; }
+        dlg.close();
+        var key = r.deshacer;
+        toast((nom || "El cliente") + " se borró.", key ? function () {
+          api(conS({ accion: "restaurarCliente", key: key }), function (r2) { if (!revisar(r2)) { return; } toast("Listo, " + (nom || "el cliente") + " volvió."); cargar(); }, function () { red(); });
+        } : null);
+        cargar();
+      }, function () { listo(); red(); });
+    };
+    if (dlg.open) { return; } if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
   function clienteDlg(f) {
     var d = S.d, c = d.clientes, nuevo = !f, h = "", est = (d.listas.estatus || {});
@@ -2002,7 +2033,8 @@ var GOOGLE_CLIENT_ID = "";
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (nuevo ? "Registrar cliente" : "Editar a " + esc(f.v[iN] || "cliente")) + '</h2>' +
       (nuevo ? '<p class="nota">Lo marcado con * es obligatorio. Si el usuario ya tiene otra operación, entra con el código que ya tiene.</p>' : "") + '<div class="frm">' + h +
       (nuevo ? "" : '<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="ccNuevo" style="width:auto"> Generar un código nuevo (si lo perdió)</label>') +
-      '</div><div class="acc"><button class="btn" id="ccG">Guardar</button><button class="btn sec" id="ccX">Cancelar</button></div>';
+      '</div><div class="acc"><button class="btn" id="ccG">Guardar</button><button class="btn sec" id="ccX">Cancelar</button>' +
+      (!nuevo && rol() === "Dirección" ? '<button class="btn sec" id="ccB" style="margin-left:auto;color:var(--bad)">Borrar</button>' : "") + "</div>";
     var dlg = $("dlg"), iC = colCli("casa (codigo"), iCa = -1, iP = colCli("precio");
     c.enc.forEach(function (e, i) { if (baja(e.h) === "casa") { iCa = i; } });
     if (iC >= 0) {
@@ -2015,6 +2047,7 @@ var GOOGLE_CLIENT_ID = "";
       };
     }
     $("dX").onclick = $("ccX").onclick = function () { dlg.close(); };
+    if ($("ccB")) { $("ccB").onclick = function () { borrarClienteDlg(f); }; }
     $("ccG").onclick = function () {
       var vals = {};
       c.enc.forEach(function (e, i) { if ($("cc" + i)) { vals[e.h] = $("cc" + i).value; } });

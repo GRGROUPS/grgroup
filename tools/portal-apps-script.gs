@@ -172,6 +172,8 @@ function doPost(e) {
       case "nuevo": return json_(conSesion_(p.s, function (u) { return nuevo_(u, p.campos || {}); }));
       case "comision": return json_(conSesion_(p.s, function (u) { return comision_(u, p.campos || {}); }));
       case "pagada": return json_(conSesion_(p.s, function (u) { return pagada_(u, p.fila, p.valor); }));
+      case "borrarCliente": return json_(conSesion_(p.s, function (u) { return borrarCliente_(u, p.fila, p.firma || {}); }));
+      case "restaurarCliente": return json_(conSesion_(p.s, function (u) { return restaurarCliente_(u, p.key); }));
       case "borrarCierre": return json_(conSesion_(p.s, function (u) { return borrarCierre_(u, p.fila, p.firma || {}); }));
       case "miembro": return json_(conSesion_(p.s, function (u) { return miembro_(u, p.campos || {}); }));
       case "cita": return json_(conSesion_(p.s, function (u) { return cita_(u, p.campos || {}); }));
@@ -1256,6 +1258,57 @@ function cliente_(u, c) {
     if ((!fila && !existe) || c.nuevoCodigo) { codigo = codigoCli_(); row[cc] = hashCli_(codigo); }
     if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
     return { ok: true, usuario: usr, codigo: codigo, existente: !fila && existe };
+  } finally { lock.releaseLock(); }
+}
+
+/** Borra un cliente (una sola fila de la pestaña Clientes). Solo Dirección.
+ *  Guarda la fila 10 minutos en la caché del script para poder deshacer; el hash nunca sale al portal. */
+function borrarCliente_(u, fila, firma) {
+  if (u.rol !== "Dirección") { return { ok: false, error: "Solo Dirección borra clientes." }; }
+  fila = parseInt(fila, 10); firma = firma || {};
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hoja_(T_CLI);
+    if (!sh) { return { ok: false, error: "No encontré la pestaña Clientes." }; }
+    if (!(fila >= 2 && fila <= sh.getLastRow())) { return { ok: false, error: "Ese cliente ya no existe. Recarga el portal." }; }
+    var n = sh.getLastColumn(), enc = sh.getRange(1, 1, 1, n).getValues()[0], f = sh.getRange(fila, 1, 1, n).getValues()[0], cu = -1, cn = -1, j;
+    for (j = 0; j < enc.length; j++) {
+      if (tipoColCli_(enc[j]) === "usuario" && cu < 0) { cu = j; }
+      if (bajaCli_(enc[j]).indexOf("nombre") === 0 && cn < 0) { cn = j; }
+    }
+    if (cu < 0) { return { ok: false, error: "A la pestaña Clientes le falta la columna de usuario." }; }
+    var igual = usuarioCli_(f[cu]) === usuarioCli_(firma.usuario) && (cn < 0 || String(f[cn] || "").trim() === String(firma.nombre || "").trim());
+    if (!igual) { return { ok: false, error: "La hoja cambió desde que abriste el portal. Recarga e intenta de nuevo." }; }
+    var copia = f.map(function (x) { return x instanceof Date ? { d: x.getTime() } : x; });
+    var key = "cliBorrado:" + Utilities.getUuid().replace(/-/g, "");
+    try { CacheService.getScriptCache().put(key, JSON.stringify({ fila: fila, n: n, v: copia, por: u.correo }), 600); } catch (e) { key = ""; }
+    sh.deleteRow(fila);
+    return { ok: true, deshacer: key };
+  } finally { lock.releaseLock(); }
+}
+
+/** Deshace un borrado reciente: vuelve a poner la fila tal cual estaba (con su código cifrado). Solo Dirección. */
+function restaurarCliente_(u, key) {
+  if (u.rol !== "Dirección") { return { ok: false, error: "Solo Dirección borra clientes." }; }
+  key = String(key || "");
+  if (key.indexOf("cliBorrado:") !== 0) { return { ok: false, error: "Ya no se puede deshacer." }; }
+  var cache = CacheService.getScriptCache(), s = cache.get(key);
+  if (!s) { return { ok: false, error: "Ya pasó mucho tiempo para deshacer. Vuelve a registrar al cliente." }; }
+  var o = JSON.parse(s), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hoja_(T_CLI);
+    if (!sh) { return { ok: false, error: "No encontré la pestaña Clientes." }; }
+    var enc = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), o.n)).getValues()[0];
+    var row = o.v.map(function (x, j) {
+      if (x && typeof x === "object" && x.d !== undefined) { return new Date(x.d); }
+      if (typeof x === "string" && x !== "" && x.charAt(0) !== "'" && (tipoColCli_(enc[j]) === "usuario" ? x.indexOf("@") < 0 : /^[\d+\-\s().]+$/.test(x))) { return "'" + x; }
+      return x;
+    });
+    var last = sh.getLastRow();
+    if (o.fila <= last) { sh.insertRowBefore(o.fila); sh.getRange(o.fila, 1, 1, row.length).setValues([row]); }
+    else { sh.appendRow(row); }
+    cache.remove(key);
+    return { ok: true };
   } finally { lock.releaseLock(); }
 }
 
