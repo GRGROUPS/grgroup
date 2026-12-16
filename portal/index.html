@@ -291,6 +291,7 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
 @media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } }
 /* iPhone: barra de abajo estilo Liquid Glass (vidrio translúcido flotante, lente que se desliza, se encoge al bajar) */
 @property --ang { syntax: "<angle>"; inherits: true; initial-value: 300deg; }
+@property --gira { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
 @property --hx { syntax: "<percentage>"; inherits: true; initial-value: 10%; }
 @media (max-width: 760px) {
   body.lg .bnav:not([hidden]) { display: flex; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 24px); height: 64px; padding: 5px; gap: 0; border-radius: 32px; align-items: stretch; border: 0; isolation: isolate;
@@ -300,10 +301,10 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
   /* brillo especular: luz arriba a la izquierda y un reflejo suave abajo, como el borde de un vidrio */
   /* borde especular: un anillo de luz cuyo punto más brillante gira según dónde está la lente o el dedo */
   body.lg .bnav:before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
-    background: conic-gradient(from var(--ang), rgba(255,255,255,1) 0deg, rgba(255,255,255,.35) 38deg, rgba(255,255,255,.05) 95deg, rgba(255,255,255,.5) 160deg, rgba(255,255,255,.95) 185deg, rgba(255,255,255,.3) 215deg, rgba(255,255,255,.04) 275deg, rgba(255,255,255,.4) 330deg, rgba(255,255,255,1) 360deg);
+    background: conic-gradient(from calc(var(--ang) + var(--gira)), rgba(255,255,255,1) 0deg, rgba(255,255,255,.35) 38deg, rgba(255,255,255,.05) 95deg, rgba(255,255,255,.5) 160deg, rgba(255,255,255,.95) 185deg, rgba(255,255,255,.3) 215deg, rgba(255,255,255,.04) 275deg, rgba(255,255,255,.4) 330deg, rgba(255,255,255,1) 360deg);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 1.6px; transition: --ang .7s cubic-bezier(.32,.72,0,1); }
   body.lg .bnav .agua { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
-    background: radial-gradient(42% 70% at var(--hx) 112%, rgba(255,255,255,.6), rgba(255,255,255,0) 70%), radial-gradient(30% 60% at calc(100% - var(--hx)) -18%, rgba(255,255,255,.38), rgba(255,255,255,0) 70%);
+    background: radial-gradient(42% 70% at calc(var(--hx) + var(--ix, 0px) * 1.5) 112%, rgba(255,255,255,.6), rgba(255,255,255,0) 70%), radial-gradient(30% 60% at calc(100% - var(--hx)) -18%, rgba(255,255,255,.38), rgba(255,255,255,0) 70%);
     box-shadow: inset 0 0 6px 1px rgba(24,27,46,.07), inset 0 0 1px 1px rgba(255,255,255,.35); transition: --hx .7s cubic-bezier(.32,.72,0,1); }
   /* brillo que nace donde toca el dedo */
   body.lg .bnav .toque { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none; z-index: 2; opacity: 0;
@@ -313,7 +314,7 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
   body.lg .bnav .destello { position: absolute; top: -20%; bottom: -20%; left: 0; width: 70px; pointer-events: none; z-index: 3; opacity: 0;
     background: linear-gradient(100deg, rgba(255,255,255,0) 15%, rgba(255,255,255,.55) 48%, rgba(255,255,255,0) 85%); }
   /* reflejo curvo arriba, como la luz sobre una gota */
-  body.lg .bnav:after { content: ""; position: absolute; left: 14px; right: 14px; top: 2px; height: 45%; border-radius: 30px 30px 60% 60% / 30px 30px 100% 100%; pointer-events: none; z-index: 2; background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0)); opacity: .7; }
+  body.lg .bnav:after { translate: var(--ix, 0px) 0; content: ""; position: absolute; left: 14px; right: 14px; top: 2px; height: 45%; border-radius: 30px 30px 60% 60% / 30px 30px 100% 100%; pointer-events: none; z-index: 2; background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0)); opacity: .7; }
   body.lg .bnav button { flex: 1 1 0; min-width: 0; align-content: center; position: relative; z-index: 1; padding: 7px 2px 6px; border-radius: 26px; color: #3b3f52; font-size: 10.5px; font-weight: 600; letter-spacing: -.01em;
     transition: color .25s, opacity .25s, transform .3s cubic-bezier(.34,1.56,.64,1), flex-grow .42s cubic-bezier(.32,.72,0,1); }
   body.lg .bnav button span { white-space: nowrap; overflow: hidden; max-width: 100%; max-height: 16px; transition: opacity .2s, max-height .3s; }
@@ -326,9 +327,9 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
     translate: var(--lx, 0px) 0; scale: 1; transform-origin: center; will-change: translate, scale; backface-visibility: hidden;
     transition: scale .45s cubic-bezier(.34,1.56,.64,1), box-shadow .25s, background .25s, opacity .25s; }
   body.lg .lente:before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
-    background: conic-gradient(from var(--ang), #fff 0deg, rgba(255,255,255,.2) 70deg, rgba(255,255,255,0) 130deg, rgba(255,255,255,.85) 180deg, rgba(255,255,255,.15) 250deg, #fff 360deg);
+    background: conic-gradient(from calc(var(--ang) + var(--gira)), #fff 0deg, rgba(255,255,255,.2) 70deg, rgba(255,255,255,0) 130deg, rgba(255,255,255,.85) 180deg, rgba(255,255,255,.15) 250deg, #fff 360deg);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-  body.lg .lente:after { content: ""; position: absolute; left: 9px; right: 9px; top: 2.5px; height: 42%; border-radius: 22px 22px 50% 50% / 22px 22px 100% 100%; background: linear-gradient(180deg, rgba(255,255,255,1), rgba(255,255,255,0)); opacity: .9; }
+  body.lg .lente:after { translate: calc(var(--ix, 0px) * .5) 0; content: ""; position: absolute; left: 9px; right: 9px; top: 2.5px; height: 42%; border-radius: 22px 22px 50% 50% / 22px 22px 100% 100%; background: linear-gradient(180deg, rgba(255,255,255,1), rgba(255,255,255,0)); opacity: .9; }
   /* al tocar o arrastrar, la lente se levanta: crece, brilla y deja ver lo de abajo */
   body.lg .bnav.toca .lente { scale: 1.16; background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,.2)); box-shadow: inset 0 0 0 .5px #fff, inset 0 1.5px 3px #fff, 0 10px 24px rgba(24,27,46,.22); }
   body.lg .bnav button[aria-selected="true"] svg { stroke-width: 2.2; }
@@ -821,6 +822,40 @@ var GOOGLE_CLIENT_ID = "";
       var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
       raf(function () { raf(function () { setTimeout(function () { ir(t); }, 30); }); });
     };
+
+    /* brillo que se mueve al girar el teléfono (como en iOS 26). iPhone pide permiso de movimiento una sola vez, al primer toque de la barra */
+    var giro = { on: false, pend: false, g: 0, b: 0 };
+    function escucharGiro() {
+      if (giro.on || quieto) { return; }
+      giro.on = true;
+      window.addEventListener("deviceorientation", function (e) {
+        if (e.gamma === null || e.gamma === undefined) { return; }
+        giro.g = Math.max(-45, Math.min(45, e.gamma)); giro.b = Math.max(-45, Math.min(45, (e.beta || 0) - 45));
+        if (giro.pend) { return; } giro.pend = true;
+        (window.requestAnimationFrame || setTimeout)(function () {
+          giro.pend = false; var n = nav();
+          n.style.setProperty("--gira", (giro.g * 1.6 + giro.b * .6).toFixed(1) + "deg");
+          n.style.setProperty("--ix", (giro.g * .35).toFixed(1) + "px");
+        });
+      }, { passive: true });
+    }
+    o.pedirGiro = function () {
+      if (!o.on || quieto || giro.on || typeof DeviceOrientationEvent === "undefined") { return; }
+      var ya = ""; try { ya = localStorage.getItem("grgp_giro") || ""; } catch (e) {}
+      if (ya === "no") { return; }
+      if (typeof DeviceOrientationEvent.requestPermission !== "function") { escucharGiro(); return; }
+      if (ya === "pedido") { return; }
+      try { localStorage.setItem("grgp_giro", "pedido"); } catch (e) {}
+      DeviceOrientationEvent.requestPermission().then(function (r) {
+        try { localStorage.setItem("grgp_giro", r === "granted" ? "si" : "no"); } catch (e) {}
+        if (r === "granted") { escucharGiro(); }
+      }, function () { try { localStorage.removeItem("grgp_giro"); } catch (e) {} });
+    };
+    o.giroGuardado = function () {
+      var ya = ""; try { ya = localStorage.getItem("grgp_giro") || ""; } catch (e) {}
+      if (ya === "si" || ya === "pedido") { try { localStorage.removeItem("grgp_giro"); } catch (e) {} }   // iOS vuelve a preguntar en otra sesión; se pide en el siguiente toque
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission !== "function") { escucharGiro(); }
+    };
     o.mini = function (si) {
       if (!o.on) { return; }
       var n = nav(); if (si === n.classList.contains("mini")) { return; }
@@ -869,6 +904,8 @@ var GOOGLE_CLIENT_ID = "";
         if (!t || t === "_mas") { marcarSolo(S.tab); o.lente(xs); if (t === "_mas") { masDlg(); } } else { marcarSolo(t); o.lente(xs); setTimeout(function () { ir(t); }, 60); }
       }
       n.addEventListener("pointerup", fin); n.addEventListener("pointercancel", fin);
+      n.addEventListener("click", function () { o.pedirGiro(); });
+      o.giroGuardado();
       setTimeout(o.lente, 30);
     };
     return o;
