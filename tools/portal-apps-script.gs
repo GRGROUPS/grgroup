@@ -65,7 +65,9 @@ ENC[T_BUS] = ["Folio", "Fecha", "Cliente", "Teléfono", "Correo", "Operación", 
 // y sigue abierto hasta que se le encuentra casa o se cierra.
 var ESTADOS_BUS = ["Abierto", "Buscando", "Opciones enviadas", "Encontró casa", "Cerrado sin casa"];
 ENC[T_PIZ] = ["ID", "Tipo", "Título", "Detalle", "Asignado", "Estado", "Fecha límite", "Métrica", "Periodo", "Objetivo", "Avance",
-  "Puntos", "Completado por", "Completado", "Creado por", "Actualizado por", "Actualizado", "Prospecto"];
+  "Puntos", "Completado por", "Completado", "Creado por", "Actualizado por", "Actualizado", "Prospecto", "Marcado por"];
+// "Completado por" es quien la realizó: un correo o "Todos" (lo hizo todo el equipo: los puntos van a cada quien).
+// "Marcado por" es quien la marcó como hecha.
 // Pizarrón: tareas (cada quien las suyas), misiones con puntos y metas del equipo o de una persona (las ponen Dirección).
 // El "Próximo paso" de cada prospecto sale solo como tarea de seguimiento con su fecha; se guarda como fila (con la
 // clave en "Prospecto") hasta que alguien la mueve. Si el paso o su fecha cambian, sale una tarjeta nueva y la vieja
@@ -428,6 +430,35 @@ function fechaVisita_(txt, reg) {
 
 /* ======================= Prospectos y citas ======================= */
 
+/* Asesores extra de una cita: un segundo asesor interno (asesor2) con el reparto de la comisión entre los dos
+ * ("Reparto entre asesores": "60% / 40%", el primero es del asesor principal; vacío = mitad y mitad), y un asesor
+ * externo que solo se registra: sin comisión o con su comisión aparte (se arregla por fuera del portal). */
+var COLS_EXTRA = ["Asesor compartido", "Reparto entre asesores", "Asesor externo", "Comisión del externo"];
+var EXT_COM = ["Sin comisión", "Comisión aparte"];
+function leerParte_(x) { var mm = String(x === null || x === undefined ? "" : x).match(/(\d+(?:[.,]\d+)?)\s*%/); return mm ? +mm[1].replace(",", ".") : ""; }
+function repartoTxt_(it) {
+  if (!it.asesor2 || it.parte === "" || it.parte === null || it.parte === undefined) { return ""; }
+  var a = Math.round(it.parte * 100) / 100; return a + "% / " + Math.round((100 - a) * 100) / 100 + "%";
+}
+/** Aplica parte, externo y extCom de c a it. Devuelve un error o "". */
+function extras_(it, c) {
+  if (c.parte !== undefined) {
+    var sp = String(c.parte === null ? "" : c.parte).replace("%", "").replace(",", ".").replace(/^\s+|\s+$/g, "");
+    if (sp === "") { it.parte = ""; } else {
+      var np = parseFloat(sp);
+      if (isNaN(np) || np < 0 || np > 100 || !/^\d+(\.\d+)?$/.test(sp)) { return "El reparto entre asesores va de 0 a 100%."; }
+      it.parte = Math.round(np * 100) / 100;
+    }
+  }
+  if (c.externo !== undefined) { it.externo = String(c.externo || "").replace(/[\r\n]+/g, " ").replace(/^\s+|\s+$/g, "").slice(0, 120); }
+  if (c.extCom !== undefined) { it.extCom = EXT_COM.indexOf(c.extCom) >= 0 ? c.extCom : ""; }
+  return "";
+}
+function limpiarExtras_(it) {
+  if (!it.asesor2) { it.parte = ""; }
+  if (!it.externo) { it.externo = ""; it.extCom = ""; } else if (!it.extCom) { it.extCom = "Sin comisión"; }
+}
+
 function prospectos_() {
   var reg = valores_(T_REG), seg = valores_(T_SEG), porClave = {}, out = [], i, f, it, clave, s, com, vis, fr;
   for (i = 1; i < seg.v.length; i++) {
@@ -440,6 +471,9 @@ function prospectos_() {
     it.asesor = normCorreo_(celda_(v, seg.m, "Asesor"));
     it.asesor2 = normCorreo_(celda_(v, seg.m, "Asesor compartido"));
     if (it.asesor2 === it.asesor) { it.asesor2 = ""; }
+    it.parte = it.asesor2 ? leerParte_(celda_(v, seg.m, "Reparto entre asesores")) : "";
+    it.externo = String(celda_(v, seg.m, "Asesor externo") || "");
+    it.extCom = it.externo ? (EXT_COM.indexOf(String(celda_(v, seg.m, "Comisión del externo"))) >= 0 ? String(celda_(v, seg.m, "Comisión del externo")) : "Sin comisión") : "";
     if (cita) { it.cita = iso_(fecha_(cita)); it.citaManual = true; }
     it.estado = String(celda_(v, seg.m, "Estado de la cita") || it.estado);
     it.etapa = String(celda_(v, seg.m, "Etapa") || it.etapa);
@@ -510,8 +544,12 @@ function guardar_(u, clave, c) {
       if (u.rol === "Asesor" && antes !== u.correo && !(a2 === "" && it.asesor2 === u.correo)) { return { ok: false, error: "Solo quien lleva el prospecto puede compartirlo." }; }
       it.asesor2 = a2;
     }
-    if (!it.asesor && it.asesor2) { it.asesor = it.asesor2; it.asesor2 = ""; }
+    var parteAntes = it.parte, ext = extras_(it, c);
+    if (ext) { return { ok: false, error: ext }; }
+    if (u.rol === "Asesor" && antes !== u.correo && String(it.parte) !== String(parteAntes) && it.asesor2) { return { ok: false, error: "Solo quien lleva el prospecto cambia el reparto." }; }
+    if (!it.asesor && it.asesor2) { it.asesor = it.asesor2; it.asesor2 = ""; it.parte = it.parte === "" ? "" : 100 - it.parte; }
     if (it.asesor2 === it.asesor) { it.asesor2 = ""; }
+    limpiarExtras_(it);
     if (c.estado !== undefined) { if (c.estado && ESTADOS.indexOf(c.estado) < 0) { return { ok: false, error: "Estado no válido." }; } it.estado = c.estado; }
     if (c.etapa !== undefined) { if (ETAPAS.indexOf(c.etapa) < 0) { return { ok: false, error: "Etapa no válida." }; } it.etapa = c.etapa; }
     if (c.cita !== undefined) { it.cita = String(c.cita || ""); it.citaManual = !!c.cita; }
@@ -526,7 +564,7 @@ function guardar_(u, clave, c) {
 
 function escribirSeg_(it, u) {
   var seg = valores_(T_SEG), sh = seg.sh, fila = -1, i, row, m = seg.m;
-  if (it.asesor2 && m["asesor compartido"] === undefined) { m = asegurarCols_(sh, ["Asesor compartido"]); }
+  if ((it.asesor2 || it.externo) && (m["asesor compartido"] === undefined || m["reparto entre asesores"] === undefined || m["asesor externo"] === undefined || m["comisión del externo"] === undefined)) { m = asegurarCols_(sh, COLS_EXTRA); }
   for (i = 1; i < seg.v.length; i++) { if (String(celda_(seg.v[i], m, "Clave")) === it.clave) { fila = i + 1; } }
   row = fila > 0 ? seg.v[fila - 1].slice() : ENC[T_SEG].map(function () { return ""; });
   function pon(n, val) { var k = m[n.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
@@ -535,6 +573,7 @@ function escribirSeg_(it, u) {
   pon("Nombre", it.nombre); pon("Teléfono", "'" + String(it.tel).replace(/^'/, "")); pon("Correo", it.correo || "");
   pon("Busca", it.busca || ""); pon("Casa de interés", it.casa || ""); pon("Origen", it.origen || "");
   pon("Asesor", it.asesor || ""); pon("Asesor compartido", it.asesor2 || "");
+  pon("Reparto entre asesores", repartoTxt_(it)); pon("Asesor externo", it.externo || ""); pon("Comisión del externo", it.externo ? it.extCom || "Sin comisión" : "");
   pon("Fecha y hora de la cita", it.citaManual && it.cita ? fecha_(it.cita) : "");
   pon("Estado de la cita", it.estado || ""); pon("Etapa", it.etapa || "");
   pon("Notas de la visita", it.notas || ""); pon("Próximo paso", it.proximo || "");
@@ -559,6 +598,9 @@ function nuevo_(u, c) {
     if (it.asesor && !u.equipo[it.asesor]) { it.asesor = u.correo; }
     it.asesor2 = normCorreo_(c.asesor2 || "");
     if (it.asesor2 && (!u.equipo[it.asesor2] || it.asesor2 === it.asesor || !it.asesor)) { it.asesor2 = ""; }
+    var ext = extras_(it, c);
+    if (ext) { return { ok: false, error: ext }; }
+    limpiarExtras_(it);
     escribirSeg_(it, u);
   } finally { lock.releaseLock(); }
   avisarAsignado_(it, u, []);
@@ -794,8 +836,13 @@ function citas_() {
     var clave = String(celda_(f, t.m, "Clave") || ""), d = fecha_(celda_(f, t.m, "Fecha y hora"));
     if (!clave || !d) { continue; }
     out.push({ clave: clave, proceso: true, cita: iso_(d), tipo: String(celda_(f, t.m, "Tipo") || "Otro"), nombre: String(celda_(f, t.m, "Cliente") || ""),
-      tel: String(celda_(f, t.m, "Teléfono") || "").replace(/^'/, ""), casa: String(celda_(f, t.m, "Casa (código GR)") || ""), asesor: normCorreo_(celda_(f, t.m, "Asesor")),
+      tel: String(celda_(f, t.m, "Teléfono") || "").replace(/^'/, ""), casa: String(celda_(f, t.m, "Casa (código GR)") || ""), asesor: normCorreo_(celda_(f, t.m, "Asesor")), asesor2: normCorreo_(celda_(f, t.m, "Asesor compartido")),
       lugar: String(celda_(f, t.m, "Lugar") || ""), estado: String(celda_(f, t.m, "Estado") || "Por confirmar"), notas: String(celda_(f, t.m, "Notas") || "") });
+    var ci = out[out.length - 1], ce = String(celda_(f, t.m, "Comisión del externo") || "");
+    if (ci.asesor2 === ci.asesor) { ci.asesor2 = ""; }
+    ci.parte = ci.asesor2 ? leerParte_(celda_(f, t.m, "Reparto entre asesores")) : "";
+    ci.externo = String(celda_(f, t.m, "Asesor externo") || "");
+    ci.extCom = ci.externo ? (EXT_COM.indexOf(ce) >= 0 ? ce : "Sin comisión") : "";
   }
   return out;
 }
@@ -816,11 +863,32 @@ function cita_(u, c) {
       if (!fila) { return { ok: false, error: "Esa cita ya no existe. Recarga la página." }; }
     }
     var row = fila ? v[fila - 1].slice() : v[0].map(function () { return ""; });
+    var viejo = { asesor: "", asesor2: "", parte: "", externo: "", extCom: "" };
+    if (fila) { viejo = citas_().filter(function (x) { return String(x.clave) === String(c.clave); })[0] || viejo; }
+    var it = { asesor: asesor, asesor2: c.asesor2 !== undefined ? normCorreo_(c.asesor2) : viejo.asesor2, parte: viejo.parte, externo: viejo.externo, extCom: viejo.extCom };
+    if (it.asesor2 && !u.equipo[it.asesor2]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; }
+    var ext = extras_(it, c);
+    if (ext) { return { ok: false, error: ext }; }
     if (u.rol === "Asesor") {
-      var antes = fila ? normCorreo_(row[m["asesor"]]) : "";
-      if (antes && antes !== u.correo) { return { ok: false, error: "Esa cita la lleva otro asesor." }; }
-      if (asesor && asesor !== u.correo) { return { ok: false, error: "Solo puedes asignarte citas a ti." }; }
-      if (!fila && !asesor) { asesor = u.correo; }
+      var antes = viejo.asesor;
+      if (fila && antes && antes !== u.correo && viejo.asesor2 === u.correo) {
+        // el asesor con quien la compartieron: la edita, pero no cambia quién la lleva ni el reparto; solo puede salirse
+        it.asesor = antes;
+        if (it.asesor2 !== viejo.asesor2 && it.asesor2 !== "") { return { ok: false, error: "Solo quien lleva la cita la comparte." }; }
+        if (it.asesor2 && String(it.parte) !== String(viejo.parte)) { return { ok: false, error: "Solo quien lleva la cita cambia el reparto." }; }
+      } else {
+        if (antes && antes !== u.correo) { return { ok: false, error: "Esa cita la lleva otro asesor." }; }
+        if (it.asesor && it.asesor !== u.correo) { return { ok: false, error: "Solo puedes asignarte citas a ti." }; }
+        if (!it.asesor) { it.asesor = u.correo; }
+      }
+    }
+    if (!it.asesor && it.asesor2) { it.asesor = it.asesor2; it.asesor2 = ""; it.parte = it.parte === "" ? "" : 100 - it.parte; }
+    if (it.asesor2 === it.asesor) { it.asesor2 = ""; }
+    limpiarExtras_(it);
+    asesor = it.asesor;
+    if ((it.asesor2 || it.externo) && COLS_EXTRA.some(function (x) { return m[x.toLowerCase()] === undefined; })) {
+      m = asegurarCols_(sh, COLS_EXTRA); n = sh.getLastColumn();
+      while (row.length < n) { row.push(""); }
     }
     function pon(nm, val) { var k = m[nm.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
     pon("Clave", fila ? row[m["clave"]] : "P-" + new Date().getTime() + "-" + Math.floor(Math.random() * 1000));
@@ -828,9 +896,13 @@ function cita_(u, c) {
     var tel = String(c.tel || "").replace(/[^\d+ ]/g, "").slice(0, 20);
     pon("Teléfono", tel ? "'" + tel : ""); pon("Casa (código GR)", String(c.casa || "").slice(0, 160)); pon("Asesor", asesor);
     pon("Lugar", String(c.lugar || "").slice(0, 200)); pon("Estado", estado); pon("Notas", String(c.notas || "").slice(0, 2000));
+    pon("Asesor compartido", it.asesor2 || ""); pon("Reparto entre asesores", repartoTxt_(it));
+    pon("Asesor externo", it.externo || ""); pon("Comisión del externo", it.externo ? it.extCom : "");
     if (!fila) { pon("Creada por", u.correo); }
     pon("Actualizado", new Date());
-    if (fila) { sh.getRange(fila, 1, 1, n).setValues([row]); } else { sh.appendRow(row); }
+    if (fila) { sh.getRange(fila, 1, 1, row.length).setValues([row]); } else { sh.appendRow(row); }
+    var nuevos = [it.asesor, it.asesor2].filter(function (x, i, l) { return x && x !== u.correo && l.indexOf(x) === i && x !== viejo.asesor && x !== viejo.asesor2; });
+    if (nuevos.length) { try { enviarPush_(nuevos, "Te agregaron a una cita", tipo + " · " + nombre + " · " + iso_(d).slice(0, 16).replace("T", " "), "agenda"); } catch (e) {} }
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
@@ -940,7 +1012,8 @@ function pizarronFilas_() {
       estado: ESTADOS_PIZ.indexOf(est) >= 0 ? est : "Por hacer", limite: lim ? iso_(lim).slice(0, 10) : "",
       metrica: METRICAS_PIZ.hasOwnProperty(met) ? met : "", periodo: periodoPiz_(celda_(f, t.m, "Periodo")),
       objetivo: num_(celda_(f, t.m, "Objetivo")), avance: num_(celda_(f, t.m, "Avance")) || 0, puntos: Math.max(0, Math.round(num_(celda_(f, t.m, "Puntos")) || 0)),
-      hechoPor: normCorreo_(celda_(f, t.m, "Completado por")), hechoEl: comp ? iso_(comp) : "",
+      hechoPor: /^\s*todos\s*$/i.test(String(celda_(f, t.m, "Completado por"))) ? "Todos" : normCorreo_(celda_(f, t.m, "Completado por")), hechoEl: comp ? iso_(comp) : "",
+      marcoPor: normCorreo_(celda_(f, t.m, "Marcado por")),
       creadoPor: normCorreo_(celda_(f, t.m, "Creado por")), actPor: String(celda_(f, t.m, "Actualizado por") || ""),
       prospecto: String(celda_(f, t.m, "Prospecto") || "") });
   }
@@ -1009,8 +1082,10 @@ function pizarronPara_(u, ctx) {
   var filas = pizarronFilas_(), mes = ctx.hoy.slice(0, 7), pts = {};
   filas.forEach(function (it) {
     if (it.estado === "Hecho" && it.hechoPor && it.puntos && it.hechoEl.slice(0, 7) === mes) {
-      var x = pts[it.hechoPor] || (pts[it.hechoPor] = { correo: it.hechoPor, puntos: 0, hechas: 0 });
-      x.puntos += it.puntos; x.hechas++;
+      (it.hechoPor === "Todos" ? Object.keys(u.equipo || {}) : [it.hechoPor]).forEach(function (c) {
+        var x = pts[c] || (pts[c] = { correo: c, puntos: 0, hechas: 0 });
+        x.puntos += it.puntos; x.hechas++;
+      });
     }
   });
   var tabla = Object.keys(pts).map(function (k) { return pts[k]; }).sort(function (a, b) { return b.puntos - a.puntos || b.hechas - a.hechas; });
@@ -1088,7 +1163,7 @@ function pizarron_(u, c) {
     var dir = u.rol === "Dirección", antesAsg = fila ? (/^todos$/i.test(String(lee("Asignado"))) || !String(lee("Asignado")) ? "Todos" : normCorreo_(lee("Asignado"))) : "";
     var creador = fila ? normCorreo_(lee("Creado por")) : u.correo, antesEst = fila ? String(lee("Estado") || "Por hacer") : "";
     var esMia = antesAsg === u.correo || antesAsg === "Todos";
-    var completoYo = normCorreo_(lee("Completado por")) === u.correo;
+    var completoYo = normCorreo_(lee("Completado por")) === u.correo || normCorreo_(lee("Marcado por")) === u.correo;
     var editaTodo = dir || (creador === u.correo && (!fila || String(lee("Tipo")) === "Tarea"));
     if (fila && !editaTodo && !esMia) { return { ok: false, error: "Esa tarjeta es de otra persona." }; }
     var estado = ESTADOS_PIZ.indexOf(c.estado) >= 0 ? c.estado : (antesEst || "Por hacer");
@@ -1110,7 +1185,7 @@ function pizarron_(u, c) {
       if (ptsN === null || ptsN < 0 || ptsN > 1000) { return { ok: false, error: "Los puntos van de 0 a 1000." }; }
       pon("Tipo", tipo); pon("Título", titulo); pon("Detalle", String(c.detalle || "").slice(0, 1000)); pon("Asignado", asg);
       pon("Fecha límite", lim || ""); pon("Métrica", met); pon("Periodo", periodoPiz_(c.periodo));
-      pon("Objetivo", tipo === "Meta" ? obj : ""); pon("Puntos", tipo === "Meta" || !dir ? "" : Math.round(ptsN));   // los puntos los pone Dirección
+      pon("Objetivo", tipo === "Meta" ? obj : ""); pon("Puntos", !dir ? "" : Math.round(ptsN));   // los puntos (también de las metas) los pone Dirección
     }
     if (c.avance !== undefined && c.avance !== null && c.avance !== "" && String(lee("Tipo")) === "Meta" && !String(lee("Métrica"))) {
       if (!dir && antesAsg !== u.correo) { return { ok: false, error: "El avance de esta meta lo pone Dirección." }; }
@@ -1119,8 +1194,17 @@ function pizarron_(u, c) {
       pon("Avance", av);
     }
     pon("Estado", estado);
-    if (estado === "Hecho" && antesEst !== "Hecho") { pon("Completado por", u.correo); pon("Completado", new Date()); }
-    if (estado !== "Hecho") { pon("Completado por", ""); pon("Completado", ""); }
+    if (estado === "Hecho" && antesEst !== "Hecho") {
+      // Si es de todo el equipo, se pregunta quién la realizó: Dirección elige a cualquiera o a todo el equipo; los demás, a sí mismos o a todo el equipo.
+      var asgAhora = /^todos$/i.test(String(lee("Asignado"))) || !String(lee("Asignado")) ? "Todos" : normCorreo_(lee("Asignado")), quien = u.correo;
+      if (asgAhora === "Todos" && c.hechoPor) {
+        quien = /^todos$/i.test(String(c.hechoPor)) ? "Todos" : normCorreo_(c.hechoPor);
+        if (quien !== "Todos" && !u.equipo[quien]) { return { ok: false, error: "Esa persona no está activa en el portal." }; }
+        if (!dir && quien !== "Todos" && quien !== u.correo) { return { ok: false, error: "Solo puedes poner que la hiciste tú o todo el equipo." }; }
+      }
+      pon("Completado por", quien); pon("Completado", new Date()); pon("Marcado por", u.correo);
+    }
+    if (estado !== "Hecho") { pon("Completado por", ""); pon("Completado", ""); pon("Marcado por", ""); }
     var id = fila ? String(lee("ID")) : "Z-" + new Date().getTime() + "-" + Math.floor(Math.random() * 1000);
     pon("ID", id);
     if (!fila) { pon("Creado por", u.correo); }
@@ -2342,12 +2426,14 @@ function citasCalendario_(eq) {
     out.push({ k: "P|" + p.clave, cita: p.cita, estado: p.estado, titulo: "Visita · " + p.nombre + (cod(p.casa) ? " · " + cod(p.casa) : ""),
       lugar: p.casa || "", asesores: invitados([p.asesor, p.asesor2]),
       desc: ["Cliente: " + p.nombre, p.tel ? "Teléfono: " + p.tel : "", p.casa ? "Casa: " + p.casa : "", p.estado ? "Estado: " + p.estado : "",
+        p.externo ? "Asesor externo: " + p.externo + " (" + p.extCom + ")" : "",
         p.notas ? "Notas: " + p.notas : ""].filter(Boolean).join("\n") });
   });
   citas_().forEach(function (c) {
     out.push({ k: "C|" + c.clave, cita: c.cita, estado: c.estado, titulo: c.tipo + " · " + c.nombre + (cod(c.casa) ? " · " + cod(c.casa) : ""),
-      lugar: c.lugar || c.casa || "", asesores: invitados([c.asesor]),
+      lugar: c.lugar || c.casa || "", asesores: invitados([c.asesor, c.asesor2]),
       desc: ["Cliente: " + c.nombre, c.tel ? "Teléfono: " + c.tel : "", c.casa ? "Casa: " + c.casa : "", c.estado ? "Estado: " + c.estado : "",
+        c.externo ? "Asesor externo: " + c.externo + " (" + c.extCom + ")" : "",
         c.notas ? "Notas: " + c.notas : ""].filter(Boolean).join("\n") });
   });
   return out;

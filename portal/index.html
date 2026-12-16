@@ -669,8 +669,57 @@ var GOOGLE_CLIENT_ID = "";
   }
   function asesoresDe(p) { return [p.asesor, p.asesor2].filter(Boolean); }
   function tagAsesores(p, libreCls) {
-    var l = asesoresDe(p);
-    return l.length ? '<span class="tag">' + l.map(function (c) { return esc(nombreDe(c)); }).join(" y ") + "</span>" : '<span class="tag' + (libreCls ? " " + libreCls : "") + '">Sin asesor</span>';
+    var l = asesoresDe(p), conP = p.asesor && p.asesor2 && p.parte !== "" && p.parte !== undefined && p.parte !== null;
+    var pc = function (i) { return conP ? " " + Math.round((i ? 100 - p.parte : p.parte) * 100) / 100 + "%" : ""; };
+    return (l.length ? '<span class="tag">' + l.map(function (c, i) { return esc(nombreDe(c)) + pc(i); }).join(" y ") + "</span>" : '<span class="tag' + (libreCls ? " " + libreCls : "") + '">Sin asesor</span>') + tagExterno(p);
+  }
+  function tagExterno(p) { return p.externo ? '<span class="tag">Externo: ' + esc(p.externo) + (p.extCom === "Comisión aparte" ? " · comisión aparte" : " · sin comisión") + "</span>" : ""; }
+  /* Asesores extra de una cita: reparto entre los dos internos (como en los cierres) y asesor externo (solo registro). */
+  function compartePor(txt) {
+    var cod = (String(txt || "").match(/GR-\d{3,4}/i) || [])[0];
+    if (!cod) { return ""; }
+    var c = (S.d.inventario.casas || []).filter(function (x) { return x.code === cod.toUpperCase(); })[0];
+    return c && c.comparte ? String(c.comparte) : "";
+  }
+  function extrasHtml(pre, o, reparto) {
+    var parte = o.parte === "" || o.parte === undefined || o.parte === null ? 50 : +o.parte, nombres = {};
+    (S.d.inventario.casas || []).forEach(function (c) { if (c.comparte) { nombres[c.comparte] = 1; } });
+    return '<div id="' + pre + 'R"' + (o.asesor2 ? "" : " hidden") + ">" +
+      (reparto ? '<div class="row"><div><label for="' + pre + 'P1">Parte del asesor principal</label><div style="display:flex;gap:6px;align-items:center"><input id="' + pre + 'P1" inputmode="decimal" value="' + esc(Math.round(parte * 100) / 100) + '" style="max-width:90px"><span>%</span></div></div>' +
+        '<div><label for="' + pre + 'P2">Parte del segundo asesor</label><div style="display:flex;gap:6px;align-items:center"><input id="' + pre + 'P2" inputmode="decimal" value="' + esc(Math.round((100 - parte) * 100) / 100) + '" style="max-width:90px"><span>%</span></div></div></div>' +
+        '<p class="nota" style="margin:2px 0 0">Sobre lo que les toca a los asesores, como en los cierres. Deben sumar 100%.</p>'
+        : '<p class="kv">Reparto: <b>' + (o.parte === "" || o.parte === undefined ? "mitad y mitad" : esc(o.parte) + "% / " + esc(Math.round((100 - o.parte) * 100) / 100) + "%") + "</b></p>") + "</div>" +
+      '<div class="row"><div><label for="' + pre + 'X">Asesor externo (opcional)</label><input id="' + pre + 'X" list="' + pre + 'XL" autocomplete="off" value="' + esc(o.externo || "") + '" placeholder="Asesor o inmobiliaria"' + (o.auto ? ' data-auto="1"' : "") + ">" +
+      '<datalist id="' + pre + 'XL">' + Object.keys(nombres).sort().map(function (x) { return '<option value="' + esc(x) + '">'; }).join("") + "</datalist></div>" +
+      '<div><label for="' + pre + 'XC">Su comisión</label><select id="' + pre + 'XC">' + opts([["Sin comisión", "Sin comisión"], ["Comisión aparte", "Comisión aparte"]], o.extCom || "Sin comisión") + "</select></div></div>" +
+      '<p class="nota" style="margin:2px 0 0">Con el externo la comisión se arregla por fuera; aquí solo queda registrado.</p>';
+  }
+  function extrasWire(pre, sel2, casa) {
+    var r = $(pre + "R"), p1 = $(pre + "P1"), p2 = $(pre + "P2"), x = $(pre + "X");
+    if (sel2) { var t = function () { r.hidden = !sel2.value; }; sel2.addEventListener("change", t); t(); }
+    var num = function (e) { var n = parseFloat(String(e.value).replace(",", ".").replace("%", "")); return isNaN(n) ? null : n; };
+    if (p1 && p2) {
+      p1.oninput = function () { var n = num(p1); if (n !== null && n >= 0 && n <= 100) { p2.value = Math.round((100 - n) * 100) / 100; } };
+      p2.oninput = function () { var n = num(p2); if (n !== null && n >= 0 && n <= 100) { p1.value = Math.round((100 - n) * 100) / 100; } };
+    }
+    x.addEventListener("input", function () { x.removeAttribute("data-auto"); });
+    var llenar = function () {
+      if (!casa) { return; }
+      var cp = compartePor(casa.value);
+      if (!x.value.trim() || x.getAttribute("data-auto")) { x.value = cp; if (cp) { x.setAttribute("data-auto", "1"); } else { x.removeAttribute("data-auto"); } }
+    };
+    if (casa) { casa.addEventListener("change", llenar); casa.addEventListener("input", llenar); }
+  }
+  /** Lo que se manda al guardar. Devuelve un texto si algo está mal. */
+  function extrasLeer(pre, sel2, o) {
+    o.externo = $(pre + "X").value.trim(); o.extCom = o.externo ? $(pre + "XC").value : "";
+    if ($(pre + "P1") && sel2 && sel2.value) {
+      var a = parseFloat(String($(pre + "P1").value).replace(",", ".")), b = parseFloat(String($(pre + "P2").value).replace(",", "."));
+      if (isNaN(a) || isNaN(b) || a < 0 || b < 0) { return "Pon la parte de cada asesor."; }
+      if (Math.abs(a + b - 100) > 0.5) { return "Las partes de los asesores deben sumar 100%. Ahora suman " + Math.round((a + b) * 100) / 100 + "%."; }
+      o.parte = Math.round(a * 100) / 100;
+    } else if (sel2 && !sel2.value) { o.parte = ""; }
+    return "";
   }
   function nombreDe(c) { var e = (S.d.equipo || []).filter(function (x) { return x.correo === c; })[0]; return e && e.nombre ? e.nombre : (c || ""); }
   function ahoraIso() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); }
@@ -1388,6 +1437,9 @@ var GOOGLE_CLIENT_ID = "";
       h += '<div class="it"><div class="r1"><span class="hora">' + (p.horaPorAcordar && !p.citaManual ? "Por acordar" : hora(p.cita)) + "</span>" + (p.proceso ? '<span class="tag or">' + esc(p.tipo) + "</span>" : '<span class="tag">Visita</span>') +
         '<span class="nm">' + esc(p.nombre) + "</span>" + tagEstado(p.estado) + "</div>" +
         '<div class="mt">' + [p.casa || (p.proceso ? "" : "Sin casa elegida"), p.lugar].filter(Boolean).map(esc).join(" · ") + "</div>" +
+        (p.asesor2 || p.externo ? '<div class="mt">' + [asesoresDe(p).filter(function (c) { return c !== d.yo.correo; }).map(function (c) { return "Con " + esc(nombreDe(c)); }).join(""),
+          p.asesor2 && p.parte !== "" && p.parte !== undefined ? "Reparto " + esc(p.parte) + "% / " + esc(Math.round((100 - p.parte) * 100) / 100) + "%" : "",
+          p.externo ? "Externo: " + esc(p.externo) + (p.extCom === "Comisión aparte" ? " (comisión aparte)" : " (sin comisión)") : ""].filter(Boolean).join(" · ") + "</div>" : "") +
         '<div class="acc">' + contacto(p) + (p.proceso ? '<button class="btn sec sm" data-mpe="' + esc(p.clave) + '">Abrir</button>' : '<button class="btn sec sm" data-e="' + esc(p.clave) + '">Abrir</button>') + "</div></div>";
     });
     if (d.yo.calendario) { h += '<p class="nota">Tus citas también llegan a tu Google Calendar con su recordatorio.</p>'; }
@@ -1524,7 +1576,21 @@ var GOOGLE_CLIENT_ID = "";
   // Las tareas de seguimiento (it.seg) son el próximo paso de un prospecto: las mueve quien ve el prospecto y se editan desde él.
   function puedeEditarPiz(it) { return !it.seg && (esDir() || (it.creadoPor === yo() && it.tipo === "Tarea")); }
   function puedeMoverPiz(it) { return !!it.seg || esDir() || it.asignado === yo() || it.asignado === "Todos" || it.creadoPor === yo(); }
-  function puedeRegresar(it) { return !!it.seg || esDir() || it.hechoPor === yo() || it.creadoPor === yo(); }
+  function puedeRegresar(it) { return !!it.seg || esDir() || it.hechoPor === yo() || it.marcoPor === yo() || it.creadoPor === yo(); }
+  function hechoTxt(it) { return it.hechoPor === "Todos" ? "Todo el equipo" : esc(nombreDe(it.hechoPor).split(" ")[0]); }
+  /* Algo de todo el equipo que se marca como hecho: ¿quién lo realizó? Dirección elige a cualquiera; los demás, a sí mismos o a todo el equipo. */
+  function preguntarQuien(it, listo) {
+    var dlg = $("dlg"), nom = it.tipo === "Meta" ? "meta" : it.tipo === "Misión" ? "misión" : "tarea";
+    var ops = [["Todos", "Todo el equipo"]].concat(esDir() ? S.d.equipo.map(function (e) { return [e.correo, e.nombre]; }) : [[yo(), nombreDe(yo()) + " (yo)"]]);
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>¿Quién realizó esta ' + nom + "?</h2>" +
+      '<p class="sub">' + esc(it.titulo) + (it.puntos ? " · vale " + it.puntos + " puntos" : "") + "</p>" +
+      '<div class="frm"><label for="qQ">La realizó</label><select id="qQ">' + opts(ops, esDir() ? "Todos" : yo()) + "</select>" +
+      (it.puntos ? '<p class="nota">Si fue todo el equipo, cada quien suma los ' + it.puntos + " puntos.</p>" : "") +
+      '</div><div class="acc"><button class="btn" id="qG">Marcar como hecha</button><button class="btn sec" id="qX">Cancelar</button></div>';
+    $("dX").onclick = $("qX").onclick = function () { dlg.close(); };
+    $("qG").onclick = function () { var v = $("qQ").value; dlg.close(); listo(v); };
+    if (!dlg.open) { if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); } }
+  }
   function esMia(it) { return it.asignado === yo() || it.tambien === yo(); }
   function metaTxt(it) {
     var mt = (S.d.listas.metricas || {})[it.metrica] || "avance", per = it.periodo === "Semana" ? "esta semana" : it.periodo === "Año" ? "este año" : "este mes";
@@ -1550,10 +1616,11 @@ var GOOGLE_CLIENT_ID = "";
     return '<span class="tag ' + cls + '">' + (it.limite < hoy ? "Venció " : it.limite === hoy ? "Vence hoy" : "Vence ") + (it.limite === hoy ? "" : fechaCorta(it.limite).replace(/ \d{4}$/, "")) + "</span>";
   }
   function tarjetaMeta(it) {
-    var p = pctMeta(it), ok = p >= 100;
+    var p = pctMeta(it), ok = p >= 100 || it.estado === "Hecho";
     return '<button type="button" class="meta" data-pz="' + esc(it.id) + '"><div class="mi">' + anillo(p, ok) + '<div><b>' + esc(it.titulo) + "</b>" +
       '<span class="mt">' + (it.oculto ? p + "% de la meta" : valMeta(it.avance, it) + " de " + valMeta(it.objetivo, it)) + " · " + esc(metaTxt(it)) + "</span>" +
-      '<span class="r2">' + quienPiz(it) + (ok ? '<span class="tag ok"><span aria-hidden="true">✓</span> Lograda</span>' : "") + venceTag(it) + "</span></div></div></button>";
+      '<span class="r2">' + quienPiz(it) + (it.puntos ? '<span class="tag pts"><span aria-hidden="true">★</span> ' + it.puntos + " pts</span>" : "") +
+      (it.estado === "Hecho" ? '<span class="tag ok"><span aria-hidden="true">✓</span> Hecha' + (it.hechoPor ? " · " + hechoTxt(it) : "") + "</span>" : ok ? '<span class="tag ok"><span aria-hidden="true">✓</span> Lograda</span>' : "") + venceTag(it) + "</span></div></div></button>";
   }
   function tarjetaTarea(it) {
     var mov = puedeMoverPiz(it) && (it.estado !== "Hecho" || puedeRegresar(it)), i = COLS.indexOf(it.estado);
@@ -1561,7 +1628,7 @@ var GOOGLE_CLIENT_ID = "";
       '<button type="button" class="tkb" data-pz="' + esc(it.id) + '"' + (it.seg ? ' title="Abrir el prospecto"' : "") + '><span class="r1">' + (it.tipo === "Misión" ? '<span class="tag mis">Misión</span>' : "") + (it.seg ? '<span class="tag seg">Seguimiento</span>' : "") +
       (it.puntos ? '<span class="tag pts"><span aria-hidden="true">★</span> ' + it.puntos + " pts</span>" : "") + venceTag(it) + "</span>" +
       "<b>" + esc(it.titulo) + "</b>" + (it.detalle ? '<span class="dt">' + esc(it.detalle) + "</span>" : "") + "</button>" +
-      '<div class="pie">' + (it.estado === "Hecho" && it.hechoPor ? '<span class="mt"><span aria-hidden="true">✓</span> ' + esc(nombreDe(it.hechoPor).split(" ")[0]) + (it.hechoEl ? " · " + fechaCorta(it.hechoEl).replace(/ \d{4}$/, "") : "") + "</span>" : quienPiz(it)) +
+      '<div class="pie">' + (it.estado === "Hecho" && it.hechoPor ? '<span class="mt"><span aria-hidden="true">✓</span> ' + hechoTxt(it) + (it.hechoEl ? " · " + fechaCorta(it.hechoEl).replace(/ \d{4}$/, "") : "") + "</span>" : quienPiz(it)) +
       (mov ? '<span class="mv">' + (i > 0 ? '<button type="button" class="ic" data-mv="' + esc(it.id) + '" data-a="' + COLS[i - 1] + '" aria-label="Mover a ' + COLS[i - 1] + '">◀</button>' : "") +
         (i < 2 ? '<button type="button" class="ic' + (i === 1 ? " fin" : "") + '" data-mv="' + esc(it.id) + '" data-a="' + COLS[i + 1] + '" aria-label="Mover a ' + COLS[i + 1] + '">' + (i === 1 ? "✓" : "▶") + "</button>" : "") + "</span>" : "") +
       "</div></article>";
@@ -1625,7 +1692,7 @@ var GOOGLE_CLIENT_ID = "";
         (mas ? '<button type="button" class="lnk" id="pzMas">Ver las ' + l.length + "</button>" : "") + "</section>";
     }).join("") + "</div></div>";
     var mes = MESES[+d.hoy.slice(5, 7) - 1];
-    h += '<aside><h2 class="sec">Puntos de ' + mes + '</h2><div class="card">' + tablaPuntos(pz) + '<p class="nota">Suman las misiones y tareas con puntos que se terminan este mes.</p></div></aside></div>';
+    h += '<aside><h2 class="sec">Puntos de ' + mes + '</h2><div class="card">' + tablaPuntos(pz) + '<p class="nota">Suman las misiones, metas y tareas con puntos que se terminan este mes. Si fue todo el equipo, cada quien suma los puntos.</p></div></aside></div>';
     $("v-pizarron").innerHTML = h;
     if ($("pzF")) { $("pzF").onchange = function () { S.filtro.pz = this.value; vPizarron(); }; }
     if ($("pzMas")) { $("pzMas").onclick = function () { S.filtro.pzTodo = true; vPizarron(); }; }
@@ -1651,31 +1718,34 @@ var GOOGLE_CLIENT_ID = "";
   function buscaPiz(id) { return ((piz() || {}).items || []).filter(function (x) { return x.id === id; })[0] || null; }
   function sumarPuntos(correo, n, hechas) {
     var pz = piz(); if (!pz || !n || !correo) { return; }
+    if (correo === "Todos") { (S.d.equipo || []).forEach(function (e) { sumarPuntos(e.correo, n, hechas); }); return; }
     var x = pz.puntos.filter(function (y) { return y.correo === correo; })[0];
     if (!x) { x = { correo: correo, puntos: 0, hechas: 0 }; pz.puntos.push(x); }
     x.puntos += n; x.hechas += hechas;
     pz.puntos = pz.puntos.filter(function (y) { return y.puntos > 0; }).sort(function (a, b) { return b.puntos - a.puntos || b.hechas - a.hechas; });
   }
   /* Mover una tarjeta: se ve al instante y se guarda en la hoja; si no se guarda, regresa a donde estaba. */
-  function moverPiz(id, est, esDeshacer) {
+  function moverPiz(id, est, esDeshacer, quien) {
     var it = buscaPiz(id);
     if (!it || COLS.indexOf(est) < 0 || it.estado === est) { return; }
     if (!puedeMoverPiz(it)) { toast("Esa tarjeta es de otra persona."); return; }
     if (it.estado === "Hecho" && !puedeRegresar(it)) { toast("Solo quien la completó o Dirección puede regresarla."); return; }
+    if (est === "Hecho" && it.asignado === "Todos" && !it.seg && !quien) { preguntarQuien(it, function (q) { moverPiz(id, est, esDeshacer, q); }); return; }
     var antes = { estado: it.estado, hechoPor: it.hechoPor, hechoEl: it.hechoEl };
     function aplica(e, por, el) {
       if (it.estado === "Hecho" && e !== "Hecho") { sumarPuntos(it.hechoPor, -it.puntos, -1); }
       if (e === "Hecho" && it.estado !== "Hecho") { sumarPuntos(por, it.puntos, 1); }
       it.estado = e; it.hechoPor = por; it.hechoEl = el;
     }
-    aplica(est, est === "Hecho" ? yo() : "", est === "Hecho" ? ahoraIso() : "");
+    aplica(est, est === "Hecho" ? quien || yo() : "", est === "Hecho" ? ahoraIso() : "");
+    if (est === "Hecho") { it.marcoPor = yo(); }
     repintarPiz();
-    api(conS({ accion: "pizarron", campos: { id: id, estado: est, soloEstado: true } }), function (r) {
+    api(conS({ accion: "pizarron", campos: { id: id, estado: est, soloEstado: true, hechoPor: est === "Hecho" ? quien || "" : "" } }), function (r) {
       if (!revisar(r)) { aplica(antes.estado, antes.hechoPor, antes.hechoEl); repintarPiz(); return; }
       if (r.id && r.id !== it.id) { it.id = r.id; repintarPiz(); }   // el seguimiento ya quedó guardado como fila
       guardarLocal();
       if (esDeshacer) { toast("Listo, regresó a " + est.toLowerCase() + "."); return; }
-      var t = est === "Hecho" ? (it.puntos ? "Listo. Sumas " + it.puntos + " puntos." : "Listo, marcada como hecha.") : "Movida a " + est.toLowerCase() + ".";
+      var t = est === "Hecho" ? (it.puntos ? (quien === "Todos" ? "Listo. Cada quien del equipo suma " + it.puntos + " puntos." : quien && quien !== yo() ? "Listo. " + nombreDe(quien).split(" ")[0] + " suma " + it.puntos + " puntos." : "Listo. Sumas " + it.puntos + " puntos.") : "Listo, marcada como hecha.") : "Movida a " + est.toLowerCase() + ".";
       toast(t, function () { moverPiz(it.id, antes.estado, true); });
     }, function () { aplica(antes.estado, antes.hechoPor, antes.hechoEl); repintarPiz(); red(); });
   }
@@ -1699,7 +1769,8 @@ var GOOGLE_CLIENT_ID = "";
       }
       h += '<div class="row">' + (di ? '<div><label for="zA">Para</label><select id="zA">' + opts([["Todos", "Todo el equipo"]].concat(d.equipo.map(function (e) { return [e.correo, e.nombre]; })), it.asignado) + "</select></div>" : "") +
         '<div><label for="zL">Fecha límite (opcional)</label><input id="zL" type="date" value="' + esc(it.limite) + '"></div>' +
-        (!meta && di ? '<div><label for="zPt">Puntos</label><input id="zPt" inputmode="numeric" value="' + esc(it.puntos || "") + '" placeholder="0"></div>' : "") + "</div>";
+        (di ? '<div><label for="zPt">' + (meta ? "Puntos al lograrla" : "Puntos") + '</label><input id="zPt" inputmode="numeric" value="' + esc(it.puntos || "") + '" placeholder="0"></div>' : "") + "</div>" +
+        (meta && di ? '<p class="nota" style="margin:2px 0 0">Los puntos se suman cuando la meta se marca como hecha.</p>' : "");
     } else {
       h += (it.detalle ? '<p style="white-space:pre-line">' + esc(it.detalle) + "</p>" : "") +
         '<p class="kv">' + (meta ? "<span>" + (it.oculto ? pctMeta(it) + "% de la meta" : valMeta(it.avance, it) + " de " + valMeta(it.objetivo, it)) + " · " + esc(metaTxt(it)) + "</span>" : "") +
@@ -1707,8 +1778,9 @@ var GOOGLE_CLIENT_ID = "";
         (it.puntos ? "<span>Vale " + it.puntos + " puntos</span>" : "") + "</p>";
       if (manualMio) { h += '<label for="zAv">Avance (meta: ' + esc(it.objetivo) + ')</label><input id="zAv" inputmode="decimal" value="' + esc(it.avance || 0) + '">'; }
     }
-    if (!nuevo && !meta && puedeMoverPiz(it)) { h += '<label for="zE">Estado</label><select id="zE">' + opts(COLS, it.estado) + "</select>"; }
-    h += '</div><div class="acc">' + (edita || manualMio || (!meta && puedeMoverPiz(it)) ? '<button class="btn" id="zG">' + (nuevo ? "Agregar" : "Guardar") + "</button>" : "") + '<button class="btn sec" id="zX">Cerrar</button>' +
+    if (!nuevo && !it.seg && puedeMoverPiz(it)) { h += '<label for="zE">Estado</label><select id="zE">' + opts(COLS, it.estado) + "</select>"; }
+    if (!nuevo && it.estado === "Hecho" && it.hechoPor) { h += '<p class="kv">La realizó: <b>' + hechoTxt(it) + "</b></p>"; }
+    h += '</div><div class="acc">' + (edita || manualMio || (!it.seg && puedeMoverPiz(it)) ? '<button class="btn" id="zG">' + (nuevo ? "Agregar" : "Guardar") + "</button>" : "") + '<button class="btn sec" id="zX">Cerrar</button>' +
       (!nuevo && (di || it.creadoPor === yo()) ? '<button class="btn sec" id="zDel" style="margin-left:auto;color:var(--bad)">Borrar</button>' : "") + "</div>";
     $("dlgIn").innerHTML = h;
     $("dX").onclick = $("zX").onclick = function () { dlg.close(); };
@@ -1733,11 +1805,18 @@ var GOOGLE_CLIENT_ID = "";
           if (meta && !(+c.objetivo > 0)) { toast("Pon la cifra de la meta."); return; }
         } else { c.soloEstado = true; if (manualMio) { c.avance = $("zAv").value; } }
         if ($("zE")) { c.estado = $("zE").value; }
-        var g = $("zG"); g.disabled = true;
-        api(conS({ accion: "pizarron", campos: c }), function (r) {
-          g.disabled = false; if (!revisar(r)) { return; }
-          dlg.close(); toast(nuevo ? "Agregada al pizarrón." : "Guardado."); cargar();
-        }, function () { g.disabled = false; red(); });
+        var enviar = function () {
+          var g = $("zG"); if (g) { g.disabled = true; }
+          api(conS({ accion: "pizarron", campos: c }), function (r) {
+            if (g) { g.disabled = false; } if (!revisar(r)) { return; }
+            if (dlg.open) { dlg.close(); } toast(nuevo ? "Agregada al pizarrón." : "Guardado."); cargar();
+          }, function () { if (g) { g.disabled = false; } red(); });
+        };
+        if (!nuevo && c.estado === "Hecho" && it.estado !== "Hecho" && (c.asignado || it.asignado) === "Todos") {
+          preguntarQuien({ tipo: it.tipo, titulo: c.titulo || it.titulo, puntos: c.puntos !== undefined && c.puntos !== "" ? +c.puntos : it.puntos }, function (q) { c.hechoPor = q; enviar(); });
+          return;
+        }
+        enviar();
       };
     }
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
@@ -1861,7 +1940,7 @@ var GOOGLE_CLIENT_ID = "";
     var tk = ticketDe(p);
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + esc(p.nombre) + '</h2><div class="kv">' + det + '</div><div class="acc">' + contacto(p) +
       '<button class="btn sec sm" id="eBus">' + (tk ? "Ver búsqueda " + esc(tk.folio) : "No le queda ninguna casa: abrir búsqueda") + '</button></div><div class="frm">' +
-      "<label>Asesor</label>" + aseSel +
+      "<label>Asesor</label>" + aseSel + extrasHtml("eX", { asesor2: p.asesor2, parte: p.parte, externo: p.externo || (p.externo ? "" : compartePor(p.casa)), extCom: p.extCom, auto: !p.externo && !!compartePor(p.casa) }, rol() !== "Asesor" || p.asesor === yo.correo) +
       '<div class="row"><div><label for="eEt">Etapa</label><select id="eEt">' + opts(d.listas.etapas, p.etapa) + '</select></div><div><label for="eEs">Estado de la cita</label><select id="eEs">' + opts(d.listas.estados, p.estado, "Sin cita") + "</select></div></div>" +
       '<label for="eCi">Fecha y hora de la cita</label><input type="datetime-local" id="eCi" value="' + esc(p.cita || "") + '">' +
       '<label for="eNo">Notas de la visita</label><textarea id="eNo" placeholder="Cómo fue la visita, qué le gustó, qué le faltó…">' + esc(p.notas || "") + "</textarea>" +
@@ -1874,8 +1953,11 @@ var GOOGLE_CLIENT_ID = "";
     if ($("eTomar")) { $("eTomar").onclick = function () { dlg.close(); guardar(k, { asesor: yo.correo }, null, "Ya es tuyo."); }; }
     if ($("eSoltar")) { $("eSoltar").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor: "" }, null, "Lo soltaste."); }; }
     if ($("eSalir2")) { $("eSalir2").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor2: "" }, null, false); }; }
+    extrasWire("eX", $("eAse2"), null);
     $("eG").onclick = function () {
       var c = { etapa: $("eEt").value, estado: $("eEs").value, notas: $("eNo").value, proximo: $("ePr").value, proximoFecha: $("ePf").value };
+      var malX = extrasLeer("eX", $("eAse2"), c);
+      if (malX) { toast(malX); return; }
       if ($("eCi").value !== (p.cita || "")) { c.cita = $("eCi").value; }
       if ($("eAse")) { c.asesor = $("eAse").value; }
       if ($("eAse2")) {
@@ -1893,13 +1975,17 @@ var GOOGLE_CLIENT_ID = "";
       '<div class="row"><div><label for="nB">Busca</label><select id="nB">' + opts(["Comprar", "Rentar", "Vender o rentar mi casa"], "Comprar") + '</select></div><div><label for="nO">De dónde llegó</label><select id="nO">' + opts(d.listas.origenes, "Marketplace") + "</select></div></div>" +
       '<label for="nK">Casa de interés</label><select id="nK">' + opts((d.inventario.casas || []).filter(function (c) { return !/vendid|rentad/i.test(c.estatus); }).map(function (c) { return [c.code + " – " + c.casa, c.code + " · " + c.casa]; }), "", "Aún no sabe") + "</select>" +
       (rol() !== "Asesor" ? '<label for="nA">Asesor</label><select id="nA">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), d.yo.correo, "Sin asesor") + "</select>" : "") +
-      '<label for="nA2">Compartirlo con otro asesor (opcional)</label><select id="nA2">' + opts(d.equipo.filter(function (e) { return rol() !== "Asesor" || e.correo !== d.yo.correo; }).map(function (e) { return [e.correo, e.nombre]; }), "", "No compartirlo") + "</select>" +
+      '<label for="nA2">Otro asesor interno (opcional)</label><select id="nA2">' + opts(d.equipo.filter(function (e) { return rol() !== "Asesor" || e.correo !== d.yo.correo; }).map(function (e) { return [e.correo, e.nombre]; }), "", "Nadie más") + "</select>" +
+      extrasHtml("nX", {}, true) +
       '<label for="nCi">Fecha y hora de la cita' + (conCita ? "" : " (opcional)") + '</label><input type="datetime-local" id="nCi">' +
       '<label for="nNo">Notas</label><textarea id="nNo"></textarea></div><div class="acc"><button class="btn" id="nG">Guardar</button><button class="btn sec" id="nX">Cancelar</button></div>';
     var dlg = $("dlg");
     $("dX").onclick = $("nX").onclick = function () { dlg.close(); };
+    extrasWire("nX", $("nA2"), $("nK"));
     $("nG").onclick = function () {
       var c = { nombre: $("nN").value, tel: $("nT").value, correo: $("nC").value, busca: $("nB").value, origen: $("nO").value, casa: $("nK").value, cita: $("nCi").value, notas: $("nNo").value };
+      var malX = extrasLeer("nX", $("nA2"), c);
+      if (malX) { toast(malX); return; }
       if ($("nA")) { c.asesor = $("nA").value; }
       c.asesor2 = $("nA2").value;
       if (c.asesor2 && c.asesor2 === (c.asesor !== undefined ? c.asesor : d.yo.correo)) { toast("Elige a otro asesor para compartirlo."); return; }
@@ -1917,8 +2003,13 @@ var GOOGLE_CLIENT_ID = "";
   function buscarProc(k) { return (S.d.procesos || []).filter(function (p) { return p.clave === k; })[0]; }
   function procesoDlg(c) {
     var d = S.d, nuevo = !c, cl = clientesSimples();
-    c = c || { tipo: "Expediente", cita: "", nombre: "", tel: "", casa: "", asesor: rol() === "Asesor" ? d.yo.correo : "", lugar: "", estado: "Por confirmar", notas: "" };
-    var aseSel = rol() === "Asesor" ? "" : '<label for="kpA">Asesor</label><select id="kpA">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), c.asesor, "Sin asesor") + "</select>";
+    c = c || { tipo: "Expediente", cita: "", nombre: "", tel: "", casa: "", asesor: rol() === "Asesor" ? d.yo.correo : "", asesor2: "", parte: "", externo: "", extCom: "", lugar: "", estado: "Por confirmar", notas: "" };
+    var yo = d.yo.correo, esCompartido = rol() === "Asesor" && !nuevo && c.asesor && c.asesor !== yo && c.asesor2 === yo;
+    var aseSel = (rol() === "Asesor" ? (esCompartido ? '<p class="kv">La lleva ' + esc(nombreDe(c.asesor)) + ' y te la compartió.</p>' : "") :
+      '<label for="kpA">Asesor</label><select id="kpA">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), c.asesor, "Sin asesor") + "</select>") +
+      (esCompartido ? '<label for="kpA2">Otro asesor interno</label><select id="kpA2">' + opts([[yo, nombreDe(yo) + " (tú)"]], yo, "Salirme de esta cita") + "</select>" :
+        '<label for="kpA2">Otro asesor interno (opcional)</label><select id="kpA2">' + opts(d.equipo.filter(function (e) { return rol() !== "Asesor" || e.correo !== yo; }).map(function (e) { return [e.correo, e.nombre]; }), c.asesor2 || "", "Nadie más") + "</select>") +
+      extrasHtml("kpX", { asesor2: c.asesor2, parte: c.parte, externo: c.externo || (nuevo ? "" : compartePor(c.casa)), extCom: c.extCom, auto: !c.externo && !nuevo && !!compartePor(c.casa) }, !esCompartido);
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (nuevo ? "Cita de proceso" : esc(c.tipo) + " · " + esc(c.nombre)) + '</h2><div class="frm">' +
       '<div class="row"><div><label for="kpT">Tipo de cita</label><select id="kpT">' + opts(d.listas.tipos || [], c.tipo) + '</select></div><div><label for="kpF">Fecha y hora</label><input type="datetime-local" id="kpF" value="' + esc(c.cita || "") + '"></div></div>' +
       '<label for="kpN">Cliente</label><input id="kpN" autocomplete="off" list="kpL" value="' + esc(c.nombre) + '">' +
@@ -1935,9 +2026,13 @@ var GOOGLE_CLIENT_ID = "";
       if (x) { if (!$("kpTe").value && x.tel) { $("kpTe").value = x.tel; } if (!$("kpC").value && x.casa) { $("kpC").value = x.casa; } }
     };
     $("dX").onclick = $("kpX").onclick = function () { dlg.close(); };
+    extrasWire("kpX", $("kpA2"), $("kpC"));
     $("kpG").onclick = function () {
       var o = { clave: nuevo ? "" : c.clave, tipo: $("kpT").value, cita: $("kpF").value, nombre: $("kpN").value, tel: $("kpTe").value, casa: $("kpC").value,
-        asesor: $("kpA") ? $("kpA").value : c.asesor, lugar: $("kpLu").value, estado: $("kpE").value, notas: $("kpNo").value };
+        asesor: $("kpA") ? $("kpA").value : c.asesor, asesor2: $("kpA2").value, lugar: $("kpLu").value, estado: $("kpE").value, notas: $("kpNo").value };
+      if (o.asesor2 && o.asesor2 === (o.asesor || (rol() === "Asesor" ? yo : ""))) { toast("Elige a otro asesor como segundo asesor."); return; }
+      var malX = extrasLeer("kpX", $("kpA2"), o);
+      if (malX) { toast(malX); return; }
       if (!o.cita) { toast("Pon la fecha y la hora de la cita."); return; }
       if (!o.nombre.replace(/\s/g, "")) { toast("Escribe el nombre del cliente."); return; }
       $("kpG").disabled = true;
