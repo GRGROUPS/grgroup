@@ -246,6 +246,16 @@ h2.sec { margin: 22px 0 10px; }
 .busG svg, .bnav svg, .fab svg, .masG svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .busG kbd { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; background: var(--card); }
 .top .busG + .yo { margin-left: 0; }
+/* foto de perfil del encabezado: círculo con burbuja de vidrio (borde fino y brillo suave arriba) */
+.avw { position: relative; display: inline-flex; flex: none; border-radius: 50%; box-shadow: 0 2px 8px rgba(24,27,46,.16); }
+.avw .av { display: flex; }
+.avw:after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(110% 65% at 50% -5%, rgba(255,255,255,.34), rgba(255,255,255,.08) 45%, rgba(255,255,255,0) 60%), radial-gradient(60% 35% at 50% 108%, rgba(255,255,255,.16), rgba(255,255,255,0) 70%);
+  box-shadow: inset 0 0 0 1px rgba(24,27,46,.14), inset 0 1px 1.5px rgba(255,255,255,.55), inset 0 -1px 2px rgba(255,255,255,.18); }
+html.osc .avw { box-shadow: 0 3px 10px rgba(0,0,0,.45); }
+html.osc .avw:after { background: radial-gradient(110% 65% at 50% -5%, rgba(255,255,255,.2), rgba(255,255,255,.04) 45%, rgba(255,255,255,0) 60%), radial-gradient(60% 35% at 50% 108%, rgba(255,255,255,.1), rgba(255,255,255,0) 70%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 1px rgba(255,255,255,.28); }
+html.osc .avw span.av { background: rgba(255,255,255,.07); color: #f1f2f7; }
 .bnav, .fab { display: none; }
 .gres { display: grid; gap: 2px; margin-top: 10px; max-height: 60vh; overflow: auto; }
 .gres .gt { font-size: 12.5px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; margin: 10px 4px 2px; }
@@ -285,7 +295,7 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
   .dlg { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
   .dlg:before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line2); margin: -8px auto 10px; }
   .top .yo > div { display: none; }
-  .top .yo .av { cursor: pointer; }
+  .top .yo .av, .top .yo .avw { cursor: pointer; }
   main { padding-top: 14px; }
 }
 @keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
@@ -313,7 +323,7 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
     background: radial-gradient(circle, rgba(255,255,255,.85), rgba(255,255,255,.25) 35%, rgba(255,255,255,0) 68%); translate: var(--tx, 0px) var(--ty, 0px); transition: opacity .5s; }
   body.lg .bnav.toca .toque { opacity: .9; transition: opacity .12s; }
   /* destello que cruza el vidrio al cambiar de sección */
-  body.lg .bnav .destello { position: absolute; top: -20%; bottom: -20%; left: 0; width: 70px; pointer-events: none; z-index: 3; opacity: 0;
+  body.lg .bnav .destello { position: absolute; top: -20%; bottom: -20%; left: 0; width: 70px; pointer-events: none; z-index: 3; opacity: 0; will-change: transform, opacity;
     background: linear-gradient(100deg, rgba(255,255,255,0) 15%, rgba(255,255,255,.55) 48%, rgba(255,255,255,0) 85%); }
   /* reflejo curvo arriba, como la luz sobre una gota */
   body.lg .bnav:after { translate: var(--ix, 0px) 0; content: ""; position: absolute; left: 14px; right: 14px; top: 2px; height: 45%; border-radius: 30px 30px 60% 60% / 30px 30px 100% 100%; pointer-events: none; z-index: 2; background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0)); opacity: .7; }
@@ -326,7 +336,7 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
   body.lg .lente { position: absolute; top: 5px; bottom: 5px; left: 0; width: 60px; border-radius: 26px; z-index: 1; pointer-events: none;
     background: radial-gradient(70% 45% at 50% 108%, rgba(255,255,255,.9), rgba(255,255,255,0) 70%), radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.95), rgba(255,255,255,.6) 55%, rgba(234,238,248,.5) 100%);
     box-shadow: inset 0 0 0 .75px rgba(255,255,255,1), inset 1.5px 0 1px -0.5px rgba(110,160,255,.35), inset -1.5px 0 1px -0.5px rgba(255,140,80,.35), inset 0 -3px 6px rgba(24,27,46,.07), inset 0 2px 3px #fff, 0 3px 10px rgba(24,27,46,.14);
-    translate: var(--lx, 0px) 0; scale: 1; transform-origin: center; will-change: translate, scale; backface-visibility: hidden;
+    translate: var(--lx, 0px) 0; scale: 1; transform-origin: center; will-change: transform; backface-visibility: hidden;
     transition: scale .45s cubic-bezier(.34,1.56,.64,1), box-shadow .25s, background .25s, opacity .25s; }
   body.lg .lente:before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
     background: conic-gradient(from calc(var(--ang) + var(--gira)), #fff 0deg, rgba(255,255,255,.2) 70deg, rgba(255,255,255,0) 130deg, rgba(255,255,255,.85) 180deg, rgba(255,255,255,.15) 250deg, #fff 360deg);
@@ -394,7 +404,7 @@ html.osc { color-scheme: dark; --ink: #e8eaf2; --mut: #a4a9bc; --bg: #0e1017; --
   --lnk: #ff9e63; --warn: #f0b45a; --bad: #ff8a80; --okT: #78d9a0; --okB: rgba(52,170,100,.17); --okL: rgba(120,217,160,.35); --okS: rgba(52,170,100,.12); --badT: #ffa59d; --badB: rgba(255,105,95,.15);
   --warnT: #f2c672; --warnB: rgba(240,170,60,.15); --orT: #ffae80; --orB: rgba(253,102,23,.18); --orS: rgba(253,102,23,.10); --busT: #b7c3ff; --busB: rgba(120,140,255,.18); --segT: #9fc8ff; --segB: rgba(80,150,255,.17);
   --ptsT: #f2d077; --ptsB: rgba(255,200,60,.14); --chipT: #abcaff; --chipB: rgba(80,140,255,.15); --chipL: rgba(120,165,255,.35); --grid: #272c39; --col: #12141c; --colOn: #1b2640; --av: #2a2f3e; --ring: #2a2f3e; }
-html.osc .top img { background: #fff; border-radius: 8px; padding: 3px 6px; }
+html.osc .topin > a:first-child img { background: #fff; border-radius: 8px; padding: 3px 6px; }
 html.osc .toast, html.osc .sync, html.osc .tip { background: #2c3143; color: #f1f2f7; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
 html.osc .stat, html.osc .it, html.osc .tk, html.osc .meta, html.osc .card { box-shadow: none; }
 html.osc button.stat:hover, html.osc .meta:hover, html.osc .it:hover { box-shadow: 0 6px 18px rgba(0,0,0,.35); }
@@ -698,7 +708,7 @@ var GOOGLE_CLIENT_ID = "";
     var d = S.d;
     $("cargando").hidden = true; $("vistas").hidden = false; $("tabs").hidden = false; $("yo").hidden = false;
     $("yoN").textContent = d.yo.nombre; $("yoR").textContent = d.yo.puesto || d.yo.rol;
-    $("yoF").outerHTML = avatar({ nombre: d.yo.nombre, foto: d.yo.foto }, "", "yoF");
+    $("yoF").outerHTML = '<span class="avw" id="yoF" aria-hidden="true">' + avatar({ nombre: d.yo.nombre, foto: d.yo.foto }, "") + "</span>";   // burbuja de vidrio sobre la foto
     $("yoF").onclick = function () { if (getComputedStyle($("bnav")).display === "none") { return; } masDlg(); };
     $("miPerfil").onclick = function (e) { e.preventDefault(); var yo = persona(S.d.yo.correo) || S.d.yo; perfilDlg(yo); };
     var h = "";
@@ -866,11 +876,21 @@ var GOOGLE_CLIENT_ID = "";
   var vidrio = (function () {
     var o = { on: false, suelta: false }, nav = function () { return $("bnav"); }, quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     function sel() { return nav().querySelector('[data-b][aria-selected="true"]'); }
-    var RESORTE = "linear(0, .03, .11, .225, .364, .512, .66, .799, .923, 1.028, 1.111, 1.171, 1.211, 1.23, 1.233, 1.222, 1.2, 1.171, 1.137, 1.102, 1.068, 1.037, 1.009, .986, .969, .956, .949, .946, .946, .95, .955, .963, .971, .979, .987, .994, 1)";
-    try { if (!(window.CSS && CSS.supports && CSS.supports("transition-timing-function", RESORTE))) { RESORTE = "cubic-bezier(.34,1.56,.64,1)"; } } catch (e) { RESORTE = "cubic-bezier(.34,1.56,.64,1)"; }
-    var anim = null;
+    var RESORTE = "cubic-bezier(.34,1.56,.64,1)";
+    /* Resorte físico calculado aquí y animado solo con "transform": así Safari lo corre en la tarjeta gráfica y no se congela
+       mientras se pinta la sección nueva (antes se trababa y aparecía de golpe pasado de largo). */
+    var W0 = 17, ZETA = 0.62, WD = W0 * Math.sqrt(1 - ZETA * ZETA), DUR = 560;
+    function despl(t) { var e = Math.exp(-ZETA * W0 * t); return e * (Math.cos(WD * t) + (ZETA * W0 / WD) * Math.sin(WD * t)); }   // 1 al inicio, 0 al llegar
+    var anim = null, viaje = null;
     function L() { return nav().querySelector(".lente"); }
-    function xDe(l) { return l ? (parseFloat(l.style.getPropertyValue("--lx")) || 0) : 0; }
+    function ahora() { return window.performance && performance.now ? performance.now() : Date.now(); }
+    function xDe(l) {
+      var x = l ? (parseFloat(l.style.getPropertyValue("--lx")) || 0) : 0;
+      if (viaje && l && l.style.getPropertyValue("--lx") === Math.round(viaje.x) + "px") {   // a medio camino: parte de donde se ve, no de donde va
+        var t = (ahora() - viaje.t0) / 1000; if (t < DUR / 1000) { x = viaje.x + (viaje.x0 - viaje.x) * despl(t); }
+      }
+      return x;
+    }
     /* la luz sigue a la lente: el brillo del borde gira y la luz de abajo se junta debajo de ella */
     function luz(x, w) {
       var n = nav(), W = n.offsetWidth || 1, c = Math.max(0, Math.min(1, (x + (w || 0) / 2) / W));
@@ -879,7 +899,7 @@ var GOOGLE_CLIENT_ID = "";
     function destello(x0, x) {
       var d = nav().querySelector(".destello"), W = nav().offsetWidth || 300; if (!d || !d.animate || quieto) { return; }
       var ida = x >= x0;
-      try { d.animate([{ translate: (ida ? -80 : W + 10) + "px 0", opacity: 0 }, { opacity: 1, offset: .3 }, { translate: (ida ? W + 10 : -80) + "px 0", opacity: 0 }], { duration: 750, easing: "cubic-bezier(.32,.72,0,1)" }); } catch (e) {}
+      try { d.animate([{ transform: "translateX(" + (ida ? -80 : W + 10) + "px)", opacity: 0 }, { transform: "translateX(" + Math.round(W / 2) + "px)", opacity: 1, offset: .3 }, { transform: "translateX(" + (ida ? W + 10 : -80) + "px)", opacity: 0 }], { duration: 750, easing: "cubic-bezier(.32,.72,0,1)" }); } catch (e) {}
     }
     function poner(x, w) { var l = L(); if (!l) { return; } luz(x, w || l.offsetWidth); l.style.setProperty("--lx", Math.round(x) + "px"); if (w && Math.round(w) + "px" !== l.style.width) { l.style.width = Math.round(w) + "px"; } }
     /* mueve la lente con resorte: se estira en el camino y rebota al llegar (solo translate/scale, que corren en la tarjeta gráfica) */
@@ -890,10 +910,18 @@ var GOOGLE_CLIENT_ID = "";
       poner(x, b.offsetWidth);
       if (nuevo || quieto || !l.animate || Math.abs(x0 - x) < 2) { return; }
       if (anim) { try { anim.cancel(); } catch (e) {} }
-      var d = Math.min(1, Math.abs(x - x0) / 160); destello(x0, x);
+      destello(x0, x);
       try {
-        anim = l.animate([{ translate: x0 + "px 0" }, { translate: x + "px 0" }], { duration: 640, easing: RESORTE });
-        l.animate([{ scale: "1 1" }, { scale: (1 + .32 * d).toFixed(3) + " " + (1 - .14 * d).toFixed(3), offset: .3 }, { scale: "1 1" }], { duration: 520, easing: "ease-out" });
+        // cuadros del resorte: posición y estiramiento según la velocidad, como una gota que se alarga al moverse
+        var dx = x0 - x, n = 40, kf = [], i, t, v, sx;
+        for (i = 0; i <= n; i++) {
+          t = (i / n) * DUR / 1000;
+          v = Math.abs(dx * (despl(t + .004) - despl(t)) / .004);
+          sx = i === n ? 1 : 1 + Math.min(.3, v / 5200);
+          kf.push({ transform: "translateX(" + (i === n ? 0 : dx * despl(t)).toFixed(2) + "px) scale(" + sx.toFixed(3) + "," + (1 - (sx - 1) * .45).toFixed(3) + ")", offset: i / n });
+        }
+        anim = l.animate(kf, { duration: DUR, easing: "linear" });
+        viaje = { t0: ahora(), x0: x0, x: x };
         var ic = b.querySelector("svg");
         if (ic && ic.animate) { ic.animate([{ transform: "scale(1)" }, { transform: "scale(1.24) translateY(-1px)", offset: .35 }, { transform: "scale(1)" }], { duration: 480, easing: RESORTE }); }
       } catch (e) {}
@@ -904,7 +932,7 @@ var GOOGLE_CLIENT_ID = "";
       var x0 = xDe(L());
       marcarSolo(t); o.lente(x0);
       var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
-      raf(function () { raf(function () { setTimeout(function () { ir(t); }, 30); }); });
+      raf(function () { raf(function () { setTimeout(function () { ir(t); }, 90); }); });   // la lente ya va casi llegando cuando se pinta la sección
     };
 
     /* brillo que se mueve al girar el teléfono (como en iOS 26). iPhone pide permiso de movimiento una sola vez, al primer toque de la barra */
@@ -968,7 +996,7 @@ var GOOGLE_CLIENT_ID = "";
       n.addEventListener("pointermove", function (e) {
         if (!toque) { return; }
         if (!toque.mov && Math.abs(e.clientX - toque.x) < 8) { return; }
-        if (!toque.mov && anim) { try { anim.cancel(); } catch (e2) {} }
+        if (!toque.mov && anim) { try { anim.cancel(); } catch (e2) {} viaje = null; }
         toque.mov = true; n.classList.add("arrastra");
         var r = n.getBoundingClientRect(), l = n.querySelector(".lente"), w = l ? l.offsetWidth : 60;
         var px = Math.max(5, Math.min(r.width - w - 5, e.clientX - r.left - w / 2)); poner(px, w);
@@ -985,7 +1013,7 @@ var GOOGLE_CLIENT_ID = "";
         o.suelta = true; setTimeout(function () { o.suelta = false; }, 400);
         var t = mejor && mejor.getAttribute("data-b");
         var xs = xDe(L());
-        if (!t || t === "_mas") { marcarSolo(S.tab); o.lente(xs); if (t === "_mas") { masDlg(); } } else { marcarSolo(t); o.lente(xs); setTimeout(function () { ir(t); }, 60); }
+        if (!t || t === "_mas") { marcarSolo(S.tab); o.lente(xs); if (t === "_mas") { masDlg(); } } else { marcarSolo(t); o.lente(xs); setTimeout(function () { ir(t); }, 140); }
       }
       n.addEventListener("pointerup", fin); n.addEventListener("pointercancel", fin);
       n.addEventListener("click", function () { o.pedirGiro(); });
