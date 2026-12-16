@@ -290,15 +290,28 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
 @keyframes hoja { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } }
 /* iPhone: barra de abajo estilo Liquid Glass (vidrio translúcido flotante, lente que se desliza, se encoge al bajar) */
+@property --ang { syntax: "<angle>"; inherits: true; initial-value: 300deg; }
+@property --hx { syntax: "<percentage>"; inherits: true; initial-value: 10%; }
 @media (max-width: 760px) {
   body.lg .bnav:not([hidden]) { display: flex; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 24px); height: 64px; padding: 5px; gap: 0; border-radius: 32px; align-items: stretch; border: 0; isolation: isolate;
     background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(244,246,252,.34)); -webkit-backdrop-filter: blur(22px) saturate(210%) brightness(1.08) contrast(1.04); backdrop-filter: blur(22px) saturate(210%) brightness(1.08) contrast(1.04);
     box-shadow: 0 16px 40px rgba(24,27,46,.2), 0 3px 8px rgba(24,27,46,.1), inset 0 0 0 .5px rgba(255,255,255,.85), inset 0 1.5px 1.5px rgba(255,255,255,.95), inset 0 -2px 4px rgba(255,255,255,.4), inset 0 -10px 18px rgba(255,255,255,.12);
     transition: width .42s cubic-bezier(.32,.72,0,1), border-radius .42s, box-shadow .3s; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden; }
   /* brillo especular: luz arriba a la izquierda y un reflejo suave abajo, como el borde de un vidrio */
-  body.lg .bnav:before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
-    background: linear-gradient(135deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.15) 26%, rgba(255,255,255,0) 50%, rgba(255,255,255,.1) 74%, rgba(255,255,255,.6) 100%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 1.5px; }
+  /* borde especular: un anillo de luz cuyo punto más brillante gira según dónde está la lente o el dedo */
+  body.lg .bnav:before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+    background: conic-gradient(from var(--ang), rgba(255,255,255,1) 0deg, rgba(255,255,255,.35) 38deg, rgba(255,255,255,.05) 95deg, rgba(255,255,255,.5) 160deg, rgba(255,255,255,.95) 185deg, rgba(255,255,255,.3) 215deg, rgba(255,255,255,.04) 275deg, rgba(255,255,255,.4) 330deg, rgba(255,255,255,1) 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 1.6px; transition: --ang .7s cubic-bezier(.32,.72,0,1); }
+  body.lg .bnav .agua { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+    background: radial-gradient(42% 70% at var(--hx) 112%, rgba(255,255,255,.6), rgba(255,255,255,0) 70%), radial-gradient(30% 60% at calc(100% - var(--hx)) -18%, rgba(255,255,255,.38), rgba(255,255,255,0) 70%);
+    box-shadow: inset 0 0 6px 1px rgba(24,27,46,.07), inset 0 0 1px 1px rgba(255,255,255,.35); transition: --hx .7s cubic-bezier(.32,.72,0,1); }
+  /* brillo que nace donde toca el dedo */
+  body.lg .bnav .toque { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none; z-index: 2; opacity: 0;
+    background: radial-gradient(circle, rgba(255,255,255,.85), rgba(255,255,255,.25) 35%, rgba(255,255,255,0) 68%); translate: var(--tx, 0px) var(--ty, 0px); transition: opacity .5s; }
+  body.lg .bnav.toca .toque { opacity: .9; transition: opacity .12s; }
+  /* destello que cruza el vidrio al cambiar de sección */
+  body.lg .bnav .destello { position: absolute; top: -20%; bottom: -20%; left: 0; width: 70px; pointer-events: none; z-index: 3; opacity: 0;
+    background: linear-gradient(100deg, rgba(255,255,255,0) 15%, rgba(255,255,255,.55) 48%, rgba(255,255,255,0) 85%); }
   /* reflejo curvo arriba, como la luz sobre una gota */
   body.lg .bnav:after { content: ""; position: absolute; left: 14px; right: 14px; top: 2px; height: 45%; border-radius: 30px 30px 60% 60% / 30px 30px 100% 100%; pointer-events: none; z-index: 2; background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0)); opacity: .7; }
   body.lg .bnav button { flex: 1 1 0; min-width: 0; align-content: center; position: relative; z-index: 1; padding: 7px 2px 6px; border-radius: 26px; color: #3b3f52; font-size: 10.5px; font-weight: 600; letter-spacing: -.01em;
@@ -307,14 +320,21 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
   body.lg .bnav button[aria-selected="true"] { color: var(--or2); }
   body.lg .bnav button:active { transform: none; }
   /* la lente: cápsula de vidrio más clara detrás de la pestaña activa */
-  body.lg .lente { position: absolute; top: 5px; bottom: 5px; left: 0; width: 60px; border-radius: 26px; z-index: 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.58)); box-shadow: inset 0 0 0 .5px #fff, inset 0 1.5px 2px #fff, inset 0 -2px 6px rgba(253,102,23,.08), 0 2px 8px rgba(24,27,46,.12);
+  body.lg .lente { position: absolute; top: 5px; bottom: 5px; left: 0; width: 60px; border-radius: 26px; z-index: 1; pointer-events: none;
+    background: radial-gradient(70% 45% at 50% 108%, rgba(255,255,255,.9), rgba(255,255,255,0) 70%), radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.95), rgba(255,255,255,.6) 55%, rgba(234,238,248,.5) 100%);
+    box-shadow: inset 0 0 0 .75px rgba(255,255,255,1), inset 1.5px 0 1px -0.5px rgba(110,160,255,.35), inset -1.5px 0 1px -0.5px rgba(255,140,80,.35), inset 0 -3px 6px rgba(24,27,46,.07), inset 0 2px 3px #fff, 0 3px 10px rgba(24,27,46,.14);
     translate: var(--lx, 0px) 0; scale: 1; transform-origin: center; will-change: translate, scale; backface-visibility: hidden;
     transition: scale .45s cubic-bezier(.34,1.56,.64,1), box-shadow .25s, background .25s, opacity .25s; }
-  body.lg .lente:after { content: ""; position: absolute; left: 8px; right: 8px; top: 2px; height: 40%; border-radius: 20px 20px 50% 50%; background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,0)); }
+  body.lg .lente:before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
+    background: conic-gradient(from var(--ang), #fff 0deg, rgba(255,255,255,.2) 70deg, rgba(255,255,255,0) 130deg, rgba(255,255,255,.85) 180deg, rgba(255,255,255,.15) 250deg, #fff 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  body.lg .lente:after { content: ""; position: absolute; left: 9px; right: 9px; top: 2.5px; height: 42%; border-radius: 22px 22px 50% 50% / 22px 22px 100% 100%; background: linear-gradient(180deg, rgba(255,255,255,1), rgba(255,255,255,0)); opacity: .9; }
   /* al tocar o arrastrar, la lente se levanta: crece, brilla y deja ver lo de abajo */
   body.lg .bnav.toca .lente { scale: 1.16; background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,.2)); box-shadow: inset 0 0 0 .5px #fff, inset 0 1.5px 3px #fff, 0 10px 24px rgba(24,27,46,.22); }
   body.lg .bnav button[aria-selected="true"] svg { stroke-width: 2.2; }
+  body.lg .bnav button svg { transition: scale .3s cubic-bezier(.34,1.56,.64,1); }
+  body.lg .bnav button.lupa svg { scale: 1.35; }
+  body.lg .bnav button.lupa { color: var(--or2); }
   /* al bajar en la página la barra se encoge a una cápsula con la sección actual; al subir o tocarla vuelve */
   body.lg .bnav.mini { width: 66px; border-radius: 30px; cursor: pointer; }
   body.lg .bnav.mini button:not([aria-selected="true"]) { flex-grow: 0; opacity: 0; pointer-events: none; padding-left: 0; padding-right: 0; }
@@ -323,7 +343,8 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
   body.lg .bnav.mini .lente { opacity: 0; }
   body.lg .fab:not([hidden]) { width: 54px; height: 54px; border-radius: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); right: 12px;
     background: rgba(253,102,23,.86); -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
-    box-shadow: 0 10px 26px rgba(253,102,23,.38), inset 0 1px 1px rgba(255,255,255,.55), inset 0 0 0 .5px rgba(255,255,255,.35); transition: transform .42s cubic-bezier(.32,.72,0,1), box-shadow .3s; }
+    background-image: radial-gradient(90% 60% at 50% 0%, rgba(255,255,255,.45), rgba(255,255,255,0) 60%), radial-gradient(60% 40% at 50% 105%, rgba(255,220,190,.55), rgba(255,255,255,0) 70%);
+    box-shadow: 0 10px 26px rgba(253,102,23,.4), inset 0 0 0 .75px rgba(255,255,255,.55), inset 0 1.5px 2px rgba(255,255,255,.7), inset 0 -3px 6px rgba(120,30,0,.18); transition: transform .42s cubic-bezier(.32,.72,0,1), box-shadow .3s; }
   body.lg .fab:active { transform: scale(1.1); }
   body.lg #bnav.mini + .fab { transform: translateY(71px); }
   body.lg #vistas > section:not([hidden]) { animation: aparece .22s ease-out; }
@@ -331,7 +352,7 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
   body.lg.conbnav .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { body.lg .bnav:not([hidden]) { background: rgba(255,255,255,.96); } }
-@media (prefers-reduced-transparency: reduce) { body.lg .bnav:not([hidden]) { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } body.lg .fab:not([hidden]) { background: var(--or); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-transparency: reduce) { body.lg .bnav .agua, body.lg .bnav .destello { display: none; } body.lg .bnav:not([hidden]) { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } body.lg .fab:not([hidden]) { background: var(--or); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { body.lg .bnav.toca .lente { scale: 1; } }
 /* editor de casas (Inventario) */
 dialog.ancho { width: min(820px, calc(100% - 24px)); }
@@ -738,7 +759,7 @@ var GOOGLE_CLIENT_ID = "";
   function pintarBnav() {
     var h = principales().map(function (t) { return '<button type="button" data-b="' + t + '">' + iconoTab(t) + "<span>" + esc(nombreTab(t)) + "</span></button>"; }).join("");
     h += '<button type="button" data-b="_mas"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Más</span></button>';
-    $("bnav").innerHTML = '<span class="lente" aria-hidden="true"></span>' + h; $("bnav").hidden = false;
+    $("bnav").innerHTML = '<span class="agua" aria-hidden="true"></span><span class="toque" aria-hidden="true"></span><span class="destello" aria-hidden="true"></span><span class="lente" aria-hidden="true"></span>' + h; $("bnav").hidden = false;
     Array.prototype.forEach.call($("bnav").querySelectorAll("[data-b]"), function (b) { b.onclick = function (e) {
       if (vidrio && vidrio.suelta) { vidrio.suelta = false; return; }
       if (vidrio && $("bnav").classList.contains("mini")) { e.stopPropagation(); vidrio.mini(false); return; }
@@ -765,7 +786,17 @@ var GOOGLE_CLIENT_ID = "";
     var anim = null;
     function L() { return nav().querySelector(".lente"); }
     function xDe(l) { return l ? (parseFloat(l.style.getPropertyValue("--lx")) || 0) : 0; }
-    function poner(x, w) { var l = L(); if (!l) { return; } l.style.setProperty("--lx", Math.round(x) + "px"); if (w && Math.round(w) + "px" !== l.style.width) { l.style.width = Math.round(w) + "px"; } }
+    /* la luz sigue a la lente: el brillo del borde gira y la luz de abajo se junta debajo de ella */
+    function luz(x, w) {
+      var n = nav(), W = n.offsetWidth || 1, c = Math.max(0, Math.min(1, (x + (w || 0) / 2) / W));
+      n.style.setProperty("--hx", (c * 100).toFixed(1) + "%"); n.style.setProperty("--ang", (250 + c * 100).toFixed(1) + "deg");
+    }
+    function destello(x0, x) {
+      var d = nav().querySelector(".destello"), W = nav().offsetWidth || 300; if (!d || !d.animate || quieto) { return; }
+      var ida = x >= x0;
+      try { d.animate([{ translate: (ida ? -80 : W + 10) + "px 0", opacity: 0 }, { opacity: 1, offset: .3 }, { translate: (ida ? W + 10 : -80) + "px 0", opacity: 0 }], { duration: 750, easing: "cubic-bezier(.32,.72,0,1)" }); } catch (e) {}
+    }
+    function poner(x, w) { var l = L(); if (!l) { return; } luz(x, w || l.offsetWidth); l.style.setProperty("--lx", Math.round(x) + "px"); if (w && Math.round(w) + "px" !== l.style.width) { l.style.width = Math.round(w) + "px"; } }
     /* mueve la lente con resorte: se estira en el camino y rebota al llegar (solo translate/scale, que corren en la tarjeta gráfica) */
     o.lente = function (desde) {
       if (!o.on) { return; }
@@ -774,7 +805,7 @@ var GOOGLE_CLIENT_ID = "";
       poner(x, b.offsetWidth);
       if (nuevo || quieto || !l.animate || Math.abs(x0 - x) < 2) { return; }
       if (anim) { try { anim.cancel(); } catch (e) {} }
-      var d = Math.min(1, Math.abs(x - x0) / 160);
+      var d = Math.min(1, Math.abs(x - x0) / 160); destello(x0, x);
       try {
         anim = l.animate([{ translate: x0 + "px 0" }, { translate: x + "px 0" }], { duration: 640, easing: RESORTE });
         l.animate([{ scale: "1 1" }, { scale: (1 + .32 * d).toFixed(3) + " " + (1 - .14 * d).toFixed(3), offset: .3 }, { scale: "1 1" }], { duration: 520, easing: "ease-out" });
@@ -813,6 +844,7 @@ var GOOGLE_CLIENT_ID = "";
       n.addEventListener("pointerdown", function (e) {
         if (n.classList.contains("mini") || e.button > 0) { return; }
         toque = { x: e.clientX, mov: false }; n.classList.add("toca");
+        var r0 = n.getBoundingClientRect(); n.style.setProperty("--tx", Math.round(e.clientX - r0.left) + "px"); n.style.setProperty("--ty", Math.round(e.clientY - r0.top) + "px");
       });
       n.addEventListener("pointermove", function (e) {
         if (!toque) { return; }
@@ -820,11 +852,14 @@ var GOOGLE_CLIENT_ID = "";
         if (!toque.mov && anim) { try { anim.cancel(); } catch (e2) {} }
         toque.mov = true; n.classList.add("arrastra");
         var r = n.getBoundingClientRect(), l = n.querySelector(".lente"), w = l ? l.offsetWidth : 60;
-        poner(Math.max(5, Math.min(r.width - w - 5, e.clientX - r.left - w / 2)), w);
+        var px = Math.max(5, Math.min(r.width - w - 5, e.clientX - r.left - w / 2)); poner(px, w);
+        n.style.setProperty("--tx", Math.round(e.clientX - r.left) + "px");
+        Array.prototype.forEach.call(n.querySelectorAll("[data-b]"), function (b) { var c = b.offsetLeft + b.offsetWidth / 2; b.classList.toggle("lupa", Math.abs(c - (px + w / 2)) < b.offsetWidth / 2); });
       });
       function fin(e) {
         if (!toque) { return; }
         var mov = toque.mov; toque = null; n.classList.remove("toca", "arrastra");
+        Array.prototype.forEach.call(n.querySelectorAll(".lupa"), function (b) { b.classList.remove("lupa"); });
         if (!mov || !e || e.type === "pointercancel") { o.lente(); return; }
         var r = n.getBoundingClientRect(), x = e.clientX - r.left, mejor = null, dm = 1e9;
         Array.prototype.forEach.call(n.querySelectorAll("[data-b]"), function (b) { var c = b.offsetLeft + b.offsetWidth / 2, dd = Math.abs(c - x); if (dd < dm) { dm = dd; mejor = b; } });
