@@ -238,6 +238,56 @@ h2.sec { margin: 22px 0 10px; }
   .vbars { gap: 4px; } .vlab { gap: 4px; } .vlab span { font-size: 11px; }
   .tw table thead { display: none; } .tw table, .tw tbody, .tw tr, .tw td { display: block; width: 100%; } .tw tr { border-bottom: 1px solid var(--line); padding: 8px 0; } .tw td { border: 0; padding: 3px 12px; text-align: left !important; } .tw td[data-l]:before { content: attr(data-l) ": "; color: var(--mut); font-weight: 600; }
 }
+/* buscador global, barra de abajo en el celular y botón + */
+.busG { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #f6f7fa; color: var(--mut); font: inherit; font-size: 14px; cursor: pointer; }
+.busG:hover { border-color: #c4c9d8; color: var(--ink); }
+.busG svg, .bnav svg, .fab svg, .masG svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.busG kbd { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; background: #fff; }
+.top .busG + .yo { margin-left: 0; }
+.bnav, .fab { display: none; }
+.gres { display: grid; gap: 2px; margin-top: 10px; max-height: 60vh; overflow: auto; }
+.gres .gt { font-size: 12.5px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; margin: 10px 4px 2px; }
+.gres button { display: grid; gap: 2px; text-align: left; background: none; border: 0; border-radius: 10px; padding: 9px 10px; cursor: pointer; font: inherit; }
+.gres button b { font-size: 15px; } .gres button span { color: var(--mut); font-size: 13.5px; }
+.gres button:hover, .gres button.on { background: #f1f3f8; }
+#gQ { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; font: inherit; font-size: 16px; box-sizing: border-box; }
+.masG { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.masG button { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; color: var(--ink); }
+.masG button[aria-current="page"] { border-color: var(--or); color: #b84500; }
+.acciones { display: grid; gap: 8px; margin-top: 12px; }
+.acciones .btn { justify-content: flex-start; }
+@media (max-width: 760px) {
+  .tabs { display: none; }
+  .busG span, .busG kbd { display: none; } .busG { padding: 0 10px; }
+  .bnav:not([hidden]) { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff; border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 18px rgba(24,27,46,.06); }
+  .bnav button { display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 6px 2px; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--mut); cursor: pointer; border-radius: 10px; }
+  .bnav button[aria-selected="true"] { color: #b84500; }
+  .bnav button[aria-selected="true"] svg { stroke-width: 2.2; }
+  .fab:not([hidden]) { display: grid; place-items: center; position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 18px; border: 0; background: var(--or); color: #fff; box-shadow: 0 8px 22px rgba(253,102,23,.4); z-index: 31; cursor: pointer; }
+  .fab svg { stroke-width: 2.4; }
+  body.conbnav main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  body.conbnav .toast { bottom: calc(90px + env(safe-area-inset-bottom)); }
+}
+/* pulido: movimiento suave, hoja inferior en el celular y área segura del iPhone */
+.top { padding-top: env(safe-area-inset-top); }
+.btn, .stat, .it, .tabs button, .bnav button, .fab, .busG, .masG button, .gres button { transition: background-color .15s, border-color .15s, box-shadow .15s, color .15s, transform .12s; }
+.btn:active, .fab:active, .bnav button:active, .masG button:active { transform: scale(.97); }
+.it:hover { border-color: #cfd3df; box-shadow: 0 4px 14px rgba(24,27,46,.06); }
+#vistas > section:not([hidden]) { animation: entra .2s ease-out; }
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+dialog[open] { animation: dlgEntra .18s ease-out; }
+@keyframes dlgEntra { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 760px) {
+  dialog, dialog.ancho { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 20px 20px 0 0; max-height: 92dvh; }
+  dialog[open] { animation: hoja .24s cubic-bezier(.2,.8,.2,1); }
+  .dlg { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+  .dlg:before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: #d5d8e2; margin: -8px auto 10px; }
+  .top .yo > div { display: none; }
+  .top .yo .av { cursor: pointer; }
+  main { padding-top: 14px; }
+}
+@keyframes hoja { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } }
 /* editor de casas (Inventario) */
 dialog.ancho { width: min(820px, calc(100% - 24px)); }
 .ced h3 { font-size: 15px; margin: 22px 0 2px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -269,6 +319,7 @@ dialog.ancho { width: min(820px, calc(100% - 24px)); }
 <header class="top"><div class="topin">
   <a href="../"><img src="../logo.svg" alt="GR GROUP"></a>
   <span class="tt">Portal del equipo</span>
+  <button type="button" class="busG" id="busG" hidden aria-label="Buscar en todo el portal" title="Buscar (Ctrl+K)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.8-4.8"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
   <div class="yo" id="yo" hidden><span class="av" id="yoF" aria-hidden="true"></span><div><b id="yoN"></b><span id="yoR"></span> · <a href="#" id="miPerfil">Mi perfil</a> · <a href="#" id="salir">Salir</a></div></div>
 </div></header>
 <nav class="tabs" id="tabs" hidden><div class="tabsin" role="tablist" id="tabsin"></div></nav>
@@ -307,6 +358,8 @@ dialog.ancho { width: min(820px, calc(100% - 24px)); }
     <section id="v-equipo" hidden></section>
   </div>
 </main>
+<nav class="bnav" id="bnav" hidden aria-label="Secciones"></nav>
+<button type="button" class="fab" id="fab" hidden aria-label="Agregar prospecto, visita o búsqueda"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <dialog id="dlg"><div class="dlg" id="dlgIn"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
@@ -371,6 +424,7 @@ var GOOGLE_CLIENT_ID = "";
   function showMsg(t) { var e = $("lgMsg"); e.textContent = t || ""; e.style.display = t ? "block" : "none"; $("lgErr").style.display = "none"; }
   function verLogin() {
     $("cargando").hidden = true; $("vistas").hidden = true; $("tabs").hidden = true; $("yo").hidden = true; $("login").hidden = false;
+    $("bnav").hidden = true; $("fab").hidden = true; $("busG").hidden = true; document.body.classList.remove("conbnav");
     if (!PORTAL_API) {
       $("lgPedir").disabled = true;
       showErr("El portal se está activando. En cuanto esté listo, aquí podrás entrar con tu correo @grgroups.mx o de Gmail.");
@@ -494,6 +548,7 @@ var GOOGLE_CLIENT_ID = "";
     $("cargando").hidden = true; $("vistas").hidden = false; $("tabs").hidden = false; $("yo").hidden = false;
     $("yoN").textContent = d.yo.nombre; $("yoR").textContent = d.yo.puesto || d.yo.rol;
     $("yoF").outerHTML = avatar({ nombre: d.yo.nombre, foto: d.yo.foto }, "", "yoF");
+    $("yoF").onclick = function () { if (getComputedStyle($("bnav")).display === "none") { return; } masDlg(); };
     $("miPerfil").onclick = function (e) { e.preventDefault(); var yo = persona(S.d.yo.correo) || S.d.yo; perfilDlg(yo); };
     var h = "";
     TABS.forEach(function (t) {
@@ -503,6 +558,8 @@ var GOOGLE_CLIENT_ID = "";
     });
     $("tabsin").innerHTML = h;
     Array.prototype.forEach.call($("tabsin").getElementsByTagName("button"), function (b) { b.onclick = function () { ir(b.getAttribute("data-t")); }; });
+    pintarBnav();
+    $("busG").hidden = false; $("fab").hidden = false; document.body.classList.add("conbnav");
     if (!S.tab) { S.tab = d.yo.rol === "Dirección" ? "resumen" : "midia"; }
     if (h.indexOf('data-t="' + S.tab + '"') < 0) { S.tab = "midia"; }
     ir(S.tab, true);
@@ -511,6 +568,7 @@ var GOOGLE_CLIENT_ID = "";
     S.tab = t;
     try { history.replaceState(null, "", "#" + t); } catch (e) {}
     Array.prototype.forEach.call($("tabsin").getElementsByTagName("button"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-t") === t); });
+    marcarBnav(t);
     TABS.forEach(function (x) { $("v-" + x[0]).hidden = x[0] !== t; });
     ({ midia: vMiDia, resumen: vResumen, pizarron: vPizarron, agenda: vAgenda, prospectos: vProspectos, busquedas: vBusquedas, clientes: vClientes, inventario: vInventario, comisiones: vComisiones, equipo: vEquipo })[t]();
     if (!sinScroll) { window.scrollTo(0, 0); }
@@ -623,6 +681,100 @@ var GOOGLE_CLIENT_ID = "";
   });
   var tRes = 0;
   window.addEventListener("resize", function () { clearTimeout(tRes); tRes = setTimeout(function () { if (S.d && S.tab === "resumen") { vResumen(); } }, 200); });
+
+  /* ---------- barra de abajo (celular), botón + y buscador global ---------- */
+  function tabsVisibles() { return Array.prototype.map.call($("tabsin").getElementsByTagName("button"), function (b) { return b.getAttribute("data-t"); }); }
+  function nombreTab(t) { return (TABS.filter(function (x) { return x[0] === t; })[0] || ["", ""])[1]; }
+  function iconoTab(t, w) { return '<svg viewBox="0 0 24 24" width="' + (w || 22) + '" height="' + (w || 22) + '" aria-hidden="true">' + (ICON[t] || "") + "</svg>"; }
+  function principales() {
+    var v = tabsVisibles(), base = esDir() ? ["resumen", "agenda", "prospectos", "inventario"] : ["midia", "agenda", "prospectos", "inventario"];
+    return base.filter(function (t) { return v.indexOf(t) >= 0; });
+  }
+  function pintarBnav() {
+    var h = principales().map(function (t) { return '<button type="button" data-b="' + t + '">' + iconoTab(t) + "<span>" + esc(nombreTab(t)) + "</span></button>"; }).join("");
+    h += '<button type="button" data-b="_mas"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Más</span></button>';
+    $("bnav").innerHTML = h; $("bnav").hidden = false;
+    Array.prototype.forEach.call($("bnav").querySelectorAll("[data-b]"), function (b) { b.onclick = function () { var t = b.getAttribute("data-b"); if (t === "_mas") { masDlg(); } else { ir(t); } }; });
+    marcarBnav(S.tab);
+  }
+  function marcarBnav(t) {
+    var p = principales();
+    Array.prototype.forEach.call($("bnav").querySelectorAll("[data-b]"), function (b) { var x = b.getAttribute("data-b"); b.setAttribute("aria-selected", x === t || (x === "_mas" && p.indexOf(t) < 0)); });
+  }
+  function abrirDlg() { var dlg = $("dlg"); dlg.className = ""; if (dlg.hasAttribute("open")) { return dlg; } if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); } return dlg; }
+  function masDlg() {
+    var p = principales(), resto = tabsVisibles().filter(function (t) { return p.indexOf(t) < 0; });
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Más secciones</h2><div class="masG">' + resto.map(function (t) {
+      return '<button type="button" data-m2="' + t + '"' + (t === S.tab ? ' aria-current="page"' : "") + ">" + iconoTab(t, 24) + "<span>" + esc(nombreTab(t)) + "</span></button>";
+    }).join("") + '</div><div class="acc" style="margin-top:14px"><button class="btn sec sm" id="mPerf">Mi perfil</button><button class="btn sec sm" id="mSal">Salir</button></div>';
+    var dlg = abrirDlg();
+    $("dX").onclick = function () { dlg.close(); };
+    Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-m2]"), function (b) { b.onclick = function () { dlg.close(); ir(b.getAttribute("data-m2")); }; });
+    $("mPerf").onclick = function () { dlg.close(); var yo = persona(S.d.yo.correo) || S.d.yo; perfilDlg(yo); };
+    $("mSal").onclick = function () { dlg.close(); salir(false); };
+  }
+  $("fab").onclick = function () {
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Agregar</h2><div class="acciones">' +
+      '<button class="btn" id="aP">Nuevo prospecto</button><button class="btn sec" id="aV">Agregar visita</button><button class="btn sec" id="aB">Nueva búsqueda</button>' +
+      (tabsVisibles().indexOf("pizarron") >= 0 ? '<button class="btn sec" id="aT">Tarea en el pizarrón</button>' : "") + "</div>";
+    var dlg = abrirDlg();
+    $("dX").onclick = function () { dlg.close(); };
+    $("aP").onclick = function () { dlg.close(); nuevoDlg(false); };
+    $("aV").onclick = function () { dlg.close(); nuevoDlg(true); };
+    $("aB").onclick = function () { dlg.close(); busquedaDlg(null); };
+    if ($("aT")) { $("aT").onclick = function () { dlg.close(); pizDlg(null, "Tarea"); }; }
+  };
+  function resultadosG(q) {
+    var d = S.d, out = [], n = 0;
+    q = baja(q); if (q.length < 2) { return out; }
+    var dig = q.replace(/\D/g, "");
+    function pasa(txt, tel) { return baja(txt).indexOf(q) >= 0 || (dig.length >= 4 && String(tel || "").replace(/\D/g, "").indexOf(dig) >= 0); }
+    d.prospectos.forEach(function (p) {
+      if (n < 8 && pasa(p.nombre + " " + (p.casa || "") + " " + (p.zona || ""), p.tel)) { n++; out.push({ g: "Prospectos", t: p.nombre, s: [p.etapa, p.casa, p.tel].filter(Boolean).join(" · "), f: function () { editar(p.clave); } }); }
+    });
+    n = 0;
+    (d.busquedas || []).forEach(function (b) {
+      if (n < 5 && pasa((b.folio || "") + " " + b.nombre + " " + (b.zona || "") + " " + (b.busca || ""), b.tel)) { n++; out.push({ g: "Búsquedas", t: (b.folio ? b.folio + " · " : "") + b.nombre, s: [b.estado, b.op, b.zona].filter(Boolean).join(" · "), f: function () { busquedaDlg(b); } }); }
+    });
+    n = 0;
+    ((d.inventario || {}).casas || []).forEach(function (c) {
+      if (n < 6 && pasa((c.code || "") + " " + c.casa + " " + (c.zona || ""))) { n++; out.push({ g: "Inventario", t: (c.code ? c.code + " · " : "") + c.casa, s: [c.estatus, c.op, c.precio ? money(c.precio) : ""].filter(Boolean).join(" · "), f: function () { S.filtro.iq = c.code || c.casa; S.filtro.ie = "todas"; ir("inventario"); } }); }
+    });
+    if (d.clientes) {
+      n = 0; var iN = colCli("nombre"), iC = colCli("casa (codigo");
+      d.clientes.filas.forEach(function (f) {
+        if (n < 4 && pasa(f.v.join(" "))) { n++; var nm = iN >= 0 ? f.v[iN] : f.v[0]; out.push({ g: "Clientes", t: String(nm), s: iC >= 0 ? String(f.v[iC] || "") : "", f: function () { S.filtro.cq = String(nm); ir("clientes"); } }); }
+      });
+    }
+    n = 0;
+    d.equipo.forEach(function (e) { if (n < 3 && pasa(e.nombre + " " + e.correo, e.tel)) { n++; out.push({ g: "Equipo", t: e.nombre, s: e.puesto || e.rol || "", f: function () { ir("equipo"); } }); } });
+    return out;
+  }
+  function buscarG() {
+    if (!S.d) { return; }
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Buscar</h2><input id="gQ" type="search" placeholder="Nombre, teléfono, folio, código GR o zona" autocomplete="off" aria-label="Buscar en todo el portal"><div class="gres" id="gR" role="listbox"><p class="vacio">Escribe al menos 2 letras. Busca en prospectos, búsquedas, inventario' + (S.d.clientes ? ", clientes" : "") + " y equipo.</p></div>";
+    var dlg = abrirDlg(), res = [], sel = 0;
+    $("dX").onclick = function () { dlg.close(); };
+    function abrir(i) { var r = res[i]; if (!r) { return; } dlg.close(); setTimeout(r.f, 0); }
+    function pinta() {
+      var g = "", h = "";
+      if (!res.length) { $("gR").innerHTML = $("gQ").value.trim().length < 2 ? '<p class="vacio">Escribe al menos 2 letras.</p>' : '<p class="vacio">No encontré nada con eso.</p>'; return; }
+      res.forEach(function (r, i) { if (r.g !== g) { g = r.g; h += '<div class="gt">' + esc(g) + "</div>"; } h += '<button type="button" role="option" data-i="' + i + '"' + (i === sel ? ' class="on"' : "") + "><b>" + esc(r.t) + "</b>" + (r.s ? "<span>" + esc(r.s) + "</span>" : "") + "</button>"; });
+      $("gR").innerHTML = h;
+      Array.prototype.forEach.call($("gR").querySelectorAll("[data-i]"), function (b) { b.onclick = function () { abrir(+b.getAttribute("data-i")); }; });
+    }
+    $("gQ").oninput = function () { res = resultadosG(this.value); sel = 0; pinta(); };
+    $("gQ").onkeydown = function (e) {
+      if (e.key === "ArrowDown" && res.length) { e.preventDefault(); sel = (sel + 1) % res.length; pinta(); }
+      else if (e.key === "ArrowUp" && res.length) { e.preventDefault(); sel = (sel - 1 + res.length) % res.length; pinta(); }
+      else if (e.key === "Enter") { e.preventDefault(); abrir(sel); }
+    };
+    setTimeout(function () { $("gQ").focus(); }, 30);
+  }
+  $("busG").onclick = buscarG;
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K") && S.d && $("login").hidden) { e.preventDefault(); if (!dlgAbierto()) { buscarG(); } }
+  });
 
   /* ---------- app instalable y avisos (Firebase) ---------- */
   var FB = { apiKey: "AIzaSyBJHzexkJXFlNd7JUm_VWtyYTFOyMGkT7U", authDomain: "portal-gr-group.firebaseapp.com", projectId: "portal-gr-group",
