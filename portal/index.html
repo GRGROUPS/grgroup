@@ -500,6 +500,34 @@ body.lgsolido .topin > a:first-child, body.lgsolido .top .busG, body.lgsolido .t
   body.lg.lgsolido .bnav .agua, body.lg.lgsolido .bnav .toque, body.lg.lgsolido .bnav .destello { display: none; }
   body.lgsolido.conbnav .top { background: var(--bg); }
 }
+/* iPhone instalado (barra de estado translúcida): si la página es más corta que la pantalla, iOS sube lo fijo abajo; con esto siempre llena la pantalla */
+body.conbnav { min-height: calc(100vh + env(safe-area-inset-top) + 1px); min-height: calc(100lvh + env(safe-area-inset-top) + 1px); }
+/* gráficas: colores por serie (mismo orden siempre), en claro y oscuro */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s0: #b9bdc9; }
+html.osc { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s0: #5d6275; }
+.dona { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; }
+.dona svg { width: 150px; height: 150px; display: block; }
+.dona svg circle.sg { fill: none; stroke-width: 22; transition: stroke-width .15s; }
+.dona svg circle.sg.go { cursor: pointer; } .dona svg circle.sg:hover { stroke-width: 26; }
+.dona .tt { font-size: 22px; font-weight: 800; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.dona .tl { font-size: 10.5px; fill: var(--mut); }
+.dley { display: grid; gap: 2px; min-width: 0; }
+.dley .r { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 8px; align-items: center; font-size: 14px; background: none; border: 0; padding: 5px 6px; margin: 0 -6px; border-radius: 8px; text-align: left; color: var(--ink); font-family: inherit; width: calc(100% + 12px); box-sizing: border-box; }
+.dley .r.go { cursor: pointer; } .dley .r.go:hover { background: var(--hover); }
+.dley .r i { width: 12px; height: 12px; border-radius: 3px; }
+.dley .r .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dley .r b { font-variant-numeric: tabular-nums; }
+.dley .r small { color: var(--mut); font-size: 12.5px; min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .dona { grid-template-columns: 1fr; justify-items: center; } .dley { width: 100%; } }
+.emb { display: grid; gap: 6px; }
+.emb .er { display: grid; grid-template-columns: minmax(84px, 30%) 1fr 64px; gap: 10px; align-items: center; font-size: 14px; background: none; border: 0; padding: 4px 6px; margin: 0 -6px; border-radius: 8px; text-align: left; color: var(--ink); font-family: inherit; width: calc(100% + 12px); box-sizing: border-box; }
+.emb .er.go { cursor: pointer; } .emb .er.go:hover { background: var(--hover); }
+.emb .er .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.emb .er .t { display: flex; justify-content: center; }
+.emb .er .f { display: block; height: 26px; border-radius: 6px; min-width: 6px; }
+.emb .er .x { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.emb .er .x small { display: block; font-weight: 500; color: var(--mut); font-size: 12px; }
+.emb .sep2 { border-top: 1px dashed var(--line); margin: 4px 0; }
 /* barra pegada abajo (como el catálogo): casi al borde, solo libra la rayita de inicio del iPhone; el + va a su lado, en la misma línea */
 :root { --bb: max(8px, calc(env(safe-area-inset-bottom) - 16px)); }
 @media (max-width: 760px) {
@@ -894,6 +922,35 @@ var GOOGLE_CLIENT_ID = "";
     }).join("") + '</div><div class="vlab">' + arr.map(function (a) { return "<span>" + esc(a.n) + "</span>"; }).join("") + "</div>";
   }
 
+  /* Dona (pastel con hueco): cómo se reparte un total en pocas partes; más de 6 se juntan en "Otros". */
+  function dona(arr, etiqueta) {
+    arr = arr.filter(function (a) { return a.v > 0; }).sort(function (a, b) { return a.fijo || b.fijo ? 0 : b.v - a.v; });
+    if (!arr.length) { return '<p class="vacio">Aún no hay datos.</p>'; }
+    if (arr.length > 6) { var resto = arr.slice(5), ov = 0; resto.forEach(function (a) { ov += a.v; }); arr = arr.slice(0, 5).concat([{ n: "Otros", v: ov, tip: "Otros: " + ov + " (" + resto.map(function (a) { return a.n; }).join(", ") + ")" }]); }
+    var tot = 0; arr.forEach(function (a) { tot += a.v; });
+    var r = 46, C = 2 * Math.PI * r, acc = 0, g = "", gap = arr.length > 1 ? 2.2 : 0;
+    arr.forEach(function (a, i) {
+      a.col = a.c || "var(--s" + (i + 1) + ")"; a.p = Math.round(a.v / tot * 100);
+      var len = Math.max(.5, a.v / tot * C - gap);
+      g += '<circle class="sg' + (a.go ? " go" : "") + '" cx="60" cy="60" r="' + r + '" style="stroke:' + a.col + '" stroke-dasharray="' + len.toFixed(2) + " " + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-acc).toFixed(2) + '" transform="rotate(-90 60 60)"' +
+        (a.go ? ' data-go="' + esc(a.go) + '"' : "") + ' data-tip="' + esc(a.tip || a.n + ": " + a.v + " (" + a.p + "%)") + '"/>';
+      acc += a.v / tot * C;
+    });
+    g += '<text x="60" y="61" text-anchor="middle" class="tt">' + tot + '</text><text x="60" y="78" text-anchor="middle" class="tl">' + esc(etiqueta || "en total") + "</text>";
+    return '<div class="dona"><svg viewBox="0 0 120 120" role="img" aria-label="' + esc(arr.map(function (a) { return a.n + " " + a.v; }).join(", ")) + '">' + g + '</svg><div class="dley">' + arr.map(function (a) {
+      var el = a.go ? 'button type="button"' : "div";
+      return "<" + el + ' class="r' + (a.go ? " go" : "") + '"' + (a.go ? ' data-go="' + esc(a.go) + '"' : "") + ' data-tip="' + esc(a.tip || a.n + ": " + a.v) + '"><i style="background:' + a.col + '"></i><span class="n">' + esc(a.n) + "</span><b>" + a.v + "</b><small>" + a.p + "%</small></" + (a.go ? "button" : "div") + ">";
+    }).join("") + "</div></div>";
+  }
+  /* Embudo: etapas en orden, barras centradas que se angostan; Perdido aparte, en gris. */
+  function embudo(arr, perdido, tot) {
+    if (!arr.length) { return '<p class="vacio">Aún no hay datos.</p>'; }
+    var mx = Math.max.apply(null, arr.map(function (a) { return a.v; }).concat([perdido ? perdido.v : 0])) || 1;
+    function fila(a) {
+      return '<button type="button" class="er go" data-go="' + esc(a.go) + '" data-tip="' + esc(a.tip) + '"><span class="n">' + esc(a.n) + '</span><span class="t"><span class="f" style="width:' + Math.max(2, a.v / mx * 100).toFixed(1) + "%;background:" + a.c + '"></span></span><span class="x">' + a.v + "<small>" + Math.round(a.v / (tot || 1) * 100) + "%</small></span></button>";
+    }
+    return '<div class="emb">' + arr.map(fila).join("") + (perdido ? '<div class="sep2"></div>' + fila(perdido) : "") + "</div>";
+  }
   /* Aviso flotante (uno para todo el portal). */
   function verTip(t, cx, cy) {
     var e = $("tip"); if (!t) { e.hidden = true; return; }
@@ -1415,26 +1472,40 @@ var GOOGLE_CLIENT_ID = "";
     // fila 2: embudo + origen
     var etapas = (d.listas.etapas || []).filter(function (e) { return e !== "Perdido"; }), tot = m.total || 1;
     var emb = etapas.map(function (e, i) { var v = m.porEtapa[e] || 0; return { n: e, v: v, c: RAMPA[Math.min(i, RAMPA.length - 1)], go: "pe:" + e, tip: e + ": " + v + " prospectos (" + Math.round(v / tot * 100) + "% del total). Toca para verlos." }; });
-    if (m.porEtapa.Perdido) { emb.push({ n: "Perdido", v: m.porEtapa.Perdido, c: GRIS, go: "pe:Perdido", tip: "Perdidos: " + m.porEtapa.Perdido + ". Toca para verlos." }); }
-    h += '<div class="grid g2"><div class="card"><h2>Embudo de prospectos</h2>' + barras(emb) + '<p class="nota">' + (rol() === "Asesor" ? "Cuenta a todo el equipo; al tocar una etapa ves los tuyos." : "Toca una etapa para ver esos prospectos.") + "</p></div>";
+    var perd = m.porEtapa.Perdido ? { n: "Perdido", v: m.porEtapa.Perdido, c: "var(--s0)", go: "pe:Perdido", tip: "Perdidos: " + m.porEtapa.Perdido + ". Toca para verlos." } : null;
+    h += '<div class="grid g2"><div class="card"><h2>Embudo de prospectos</h2>' + embudo(emb, perd, m.total) + '<p class="nota">' + (rol() === "Asesor" ? "Cuenta a todo el equipo; al tocar una etapa ves los tuyos." : "El porcentaje es del total de prospectos. Toca una etapa para verlos.") + "</p></div>";
     var po = m.porOrigen || null;
-    h += '<div class="card"><h2>De dónde llegan los prospectos</h2>' + (po ? barras(Object.keys(po).sort(function (a, b) { return po[b] - po[a]; }).map(function (o) {
+    h += '<div class="card"><h2>De dónde llegan los prospectos</h2>' + (po ? dona(Object.keys(po).map(function (o) {
       return { n: o, v: po[o], go: "po:" + o, tip: o + ": " + po[o] + " prospectos (" + Math.round(po[o] / tot * 100) + "%). Toca para ver los que siguen en proceso." };
-    })) : '<p class="vacio">Aparece en cuanto se actualice el script del portal.</p>') + "</div></div>";
-    // fila 3: comisiones + casas vistas
+    }), "prospectos") : '<p class="vacio">Aparece en cuanto se actualice el script del portal.</p>') + "</div></div>";
+    // fila 3: comisiones por mes + citas de los próximos 7 días (columnas)
     h += '<div class="grid g2">';
     if (m.comisiones && m.comisiones.meses) {
       h += '<div class="card"><h2>' + (di ? "Comisión de GR GROUP por mes" : "Tus comisiones por mes") + "</h2>" + columnas(m.comisiones.meses.map(function (x) {
         var v = di ? x.total : x.asesores;
-        return { n: x.etiqueta, v: Math.round(v), go: "tab:comisiones", tip: x.etiqueta + ": " + money(v) + " · " + x.cierres + (x.cierres === 1 ? " cierre" : " cierres") + (di ? " · a asesores " + money(x.asesores) : "") };
+        return { n: x.etiqueta, v: Math.round(v), go: "tab:comisiones", c: "var(--s1)", tip: x.etiqueta + ": " + money(v) + " · " + x.cierres + (x.cierres === 1 ? " cierre" : " cierres") + (di ? " · a asesores " + money(x.asesores) : "") };
       }), corto) + '<p class="nota">Últimos 6 meses por fecha de cierre. Toca un mes para ir a Comisiones.</p></div>';
     }
+    var dias = [], hoyD = new Date(d.hoy + "T12:00:00"), DS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    for (k = 0; k < 7; k++) { var dd = new Date(hoyD.getTime() + k * 86400000); dias.push({ f: dd.getFullYear() + "-" + ("0" + (dd.getMonth() + 1)).slice(-2) + "-" + ("0" + dd.getDate()).slice(-2), n: k === 0 ? "Hoy" : DS[dd.getDay()] + " " + dd.getDate(), v: 0 }); }
+    d.prospectos.concat(d.procesos || []).forEach(function (p) {
+      if (!p.cita || p.estado === "Cancelada") { return; }
+      dias.forEach(function (x) { if (p.cita.slice(0, 10) === x.f) { x.v++; } });
+    });
+    var tCit = 0; dias.forEach(function (x) { tCit += x.v; });
+    h += '<div class="card"><h2>Citas de los próximos 7 días</h2>' + (tCit ? columnas(dias.map(function (x) { return { n: x.n, v: x.v, c: "var(--s2)", go: "tab:agenda", tip: x.n + ": " + x.v + (x.v === 1 ? " cita" : " citas") + ". Toca para ir a la agenda." }; })) : '<p class="vacio">No hay citas en los próximos 7 días.</p>') + '<p class="nota">' + tCit + (tCit === 1 ? " cita" : " citas") + " sin contar canceladas.</p></div></div>";
+    // fila 4: citas por estado + inventario por estatus (donas)
+    var est = d.listas.estados.filter(function (e) { return m.porEstado[e]; }).map(function (e) { return { n: e, v: m.porEstado[e], go: "tab:agenda", fijo: 1, tip: e + ": " + m.porEstado[e] + " citas. Toca para ir a la agenda." }; });
+    h += '<div class="grid g2"><div class="card"><h2>Citas por estado</h2>' + dona(est, "citas") + "</div>";
+    var cs = ((d.inventario || {}).casas || []), pe = {};
+    cs.forEach(function (c) { var e = c.estatus || "Sin estatus"; pe[e] = (pe[e] || 0) + 1; });
+    if (cs.length) { h += '<div class="card"><h2>Inventario por estatus</h2>' + dona(Object.keys(pe).map(function (e) { return { n: e, v: pe[e], go: "tab:inventario", tip: e + ": " + pe[e] + (pe[e] === 1 ? " casa" : " casas") + ". Toca para ir al inventario." }; }), "casas") + "</div>"; }
+    h += "</div>";
+    // fila 5: rankings de casas (barras horizontales)
     var vis = m.vistas.top.map(function (v) { return { n: nombreCasa(v.code), v: v.fichas + v.tours, go: "inv:" + v.code, tip: nombreCasa(v.code) + "\n" + v.fichas + " fichas y " + v.tours + " recorridos 3D. Toca para verla en el inventario." }; });
-    h += '<div class="card"><h2>Casas más vistas en el sitio (30 días)</h2>' + barras(vis) + '<p class="nota">Fichas abiertas y recorridos 3D, una vez por visitante y sesión.</p></div></div><div class="grid g2">';
+    h += '<div class="grid g2"><div class="card"><h2>Casas más vistas en el sitio (30 días)</h2>' + barras(vis) + '<p class="nota">Fichas abiertas y recorridos 3D, una vez por visitante y sesión.</p></div>';
     var ped = Object.keys(m.pedidas).map(function (c) { return { n: nombreCasa(c), v: m.pedidas[c], go: "inv:" + c, tip: nombreCasa(c) + ": la pidieron " + m.pedidas[c] + " veces. Toca para verla." }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
-    h += '<div class="card"><h2>Casas que más piden en el formulario</h2>' + barras(ped) + "</div>";
-    var est = d.listas.estados.filter(function (e) { return m.porEstado[e]; }).map(function (e) { return { n: e, v: m.porEstado[e], go: "tab:agenda", tip: e + ": " + m.porEstado[e] + " citas. Toca para ir a la agenda." }; });
-    h += '<div class="card"><h2>Citas por estado</h2>' + barras(est) + "</div></div>";
+    h += '<div class="card"><h2>Casas que más piden en el formulario</h2>' + barras(ped) + "</div></div>";
     $("v-resumen").innerHTML = h;
     grafLineas($("gLin"), vs.map(function (s) { return s.etiqueta; }), [{ k: "registros", n: "Registros", c: C1, d: vs.map(function (s) { return s.registros; }) }, { k: "citas", n: "Citas agendadas", c: C2, d: vs.map(function (s) { return s.citas; }) }], "Semana del ");
     Array.prototype.forEach.call($("v-resumen").querySelectorAll("[data-sem]"), function (b) { b.onclick = function () { S.filtro.sem = +b.getAttribute("data-sem"); vResumen(); }; });
