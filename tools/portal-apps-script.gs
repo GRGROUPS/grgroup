@@ -38,7 +38,8 @@ var DOMINIO = "grgroups.mx";
 var OTROS_DOMINIOS = ["gmail.com", "googlemail.com"];
 var GOOGLE_CLIENT_ID = "";          // opcional: ID de cliente OAuth (termina en .apps.googleusercontent.com)
 var ZONA = "America/Mexico_City";
-var SESION_SEG = 6 * 60 * 60;       // la sesión dura 6 horas
+var SESION_SEG = 6 * 60 * 60;       // la sesión dura 6 horas (o 30 días si se marca "Recordar este dispositivo")
+var RECORDAR_DIAS = 30;             // días sin pedir código en un dispositivo recordado (se renueva con cada uso)
 var CODIGO_SEG = 10 * 60;           // el código del correo vale 10 minutos
 var MAX_FALLOS = 5;
 var MAX_VISTAS_DIA = 3000;          // tope por casa y por día (evita que alguien infle los números)
@@ -157,9 +158,14 @@ function doPost(e) {
     switch (p.accion) {
       case "vista": return json_(vista_(p.code, p.tipo));
       case "codigo": return json_(pedirCodigo_(p.correo));
-      case "entrar": return json_(entrarCodigo_(p.correo, p.codigo));
-      case "google": return json_(entrarGoogle_(p.credential));
-      case "salir": if (p.s) { CacheService.getScriptCache().remove("s:" + String(p.s)); } return json_({ ok: true });
+      case "entrar": return json_(entrarCodigo_(p.correo, p.codigo, !!p.recordar));
+      case "google": return json_(entrarGoogle_(p.credential, !!p.recordar));
+      case "salir": cerrarSesion_(p.s); return json_({ ok: true });
+      case "preferencias": return json_(conSesion_(p.s, function (u) { return preferencias_(u, p.campos || {}); }));
+      case "pushToken": return json_(conSesion_(p.s, function (u) { return pushGuardar_(u, p.token, p.disp); }));
+      case "pushQuitar": return json_(conSesion_(p.s, function (u) { return pushQuitar_(u, p.token); }));
+      case "pushProbar": return json_(conSesion_(p.s, function (u) { return pushProbar_(u); }));
+      case "cerrarSesiones": return json_(conSesion_(p.s, function (u) { return cerrarSesiones_(u, p.correo); }));
       case "datos": return json_(conSesion_(p.s, datos_));
       case "inventario": return json_(conSesion_(p.s, function (u) { return { ok: true, inventario: invPara_(u, inventario_(false)) }; }));
       case "guardar": return json_(conSesion_(p.s, function (u) { return guardar_(u, p.clave, p.campos || {}); }));
@@ -231,17 +237,74 @@ function equipo_() {
   return out;
 }
 
-function sesion_(correo) {
-  var t = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
-  CacheService.getScriptCache().put("s:" + t, correo, SESION_SEG);
+/* Sesiones: la llave que guarda el navegador nunca se guarda tal cual, solo su huella (SHA-256).
+ * Caché de 6 horas para ir rápido; si la persona marcó "Recordar este dispositivo", la huella también queda
+ * en las propiedades del script por RECORDAR_DIAS días y se renueva cada vez que entra. */
+function huella_(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8)
+    .map(function (x) { return ("0" + (x & 255).toString(16)).slice(-2); }).join("");
+}
+
+function sesion_(correo, recordar) {
+  var t = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, ""), h = huella_(t);
+  CacheService.getScriptCache().put("s:" + h, correo, SESION_SEG);
+  // Toda sesión queda anotada (la normal por unas horas, la recordada por RECORDAR_DIAS) para poder cerrarlas todas desde Equipo.
+  limpiarSesiones_(null);
+  PropertiesService.getScriptProperties().setProperty("ses:" + h, JSON.stringify({ c: correo, e: Date.now() + (recordar ? RECORDAR_DIAS * 86400000 : SESION_SEG * 1000), r: recordar ? 1 : 0, a: iso_(new Date()) }));
   return t;
 }
 
+function correoDeSesion_(s) {
+  if (!s) { return null; }
+  s = String(s);
+  var cache = CacheService.getScriptCache(), c = cache.get("s:" + s), h, props, raw, o;
+  if (c) { return c; }                                     // sesiones abiertas antes de este cambio
+  h = huella_(s); c = cache.get("s:" + h);
+  if (c) { return c; }
+  props = PropertiesService.getScriptProperties(); raw = props.getProperty("ses:" + h);
+  if (!raw) { return null; }
+  try { o = JSON.parse(raw); } catch (e) { o = null; }
+  if (!o || !o.c || !(o.e > Date.now())) { props.deleteProperty("ses:" + h); return null; }
+  if (o.r === 0) { cache.put("s:" + h, o.c, Math.max(1, Math.min(SESION_SEG, Math.floor((o.e - Date.now()) / 1000)))); return o.c; }
+  o.e = Date.now() + RECORDAR_DIAS * 86400000; o.a = iso_(new Date());
+  props.setProperty("ses:" + h, JSON.stringify(o));
+  cache.put("s:" + h, o.c, SESION_SEG);
+  return o.c;
+}
+
+function cerrarSesion_(s) {
+  if (!s) { return; }
+  s = String(s);
+  var h = huella_(s), cache = CacheService.getScriptCache();
+  cache.removeAll(["s:" + s, "s:" + h]);
+  PropertiesService.getScriptProperties().deleteProperty("ses:" + h);
+}
+
+/** Borra las sesiones anotadas vencidas y, si se da un correo, todos los de esa persona. Devuelve cuántos quitó de esa persona. */
+function limpiarSesiones_(correo) {
+  var props = PropertiesService.getScriptProperties(), todo = props.getProperties(), k, o, n = 0, quitar = [];
+  for (k in todo) {
+    if (!todo.hasOwnProperty(k) || k.indexOf("ses:") !== 0) { continue; }
+    try { o = JSON.parse(todo[k]); } catch (e) { o = null; }
+    if (!o || !(o.e > Date.now())) { props.deleteProperty(k); continue; }
+    if (correo && o.c === correo) { props.deleteProperty(k); quitar.push("s:" + k.slice(4)); n++; }
+  }
+  if (quitar.length) { CacheService.getScriptCache().removeAll(quitar); }
+  return n;
+}
+
+/** "Cerrar sesión en todos los dispositivos": cada quien la suya; Dirección también la de cualquiera (p. ej. si alguien pierde el teléfono). */
+function cerrarSesiones_(u, correo) {
+  correo = normCorreo_(correo || u.correo);
+  if (correo !== u.correo && u.rol !== "Dirección") { return { ok: false, error: "Solo Dirección cierra las sesiones de otra persona." }; }
+  return { ok: true, cerradas: limpiarSesiones_(correo), yo: correo === u.correo };
+}
+
 function conSesion_(s, fn) {
-  var c = s ? CacheService.getScriptCache().get("s:" + String(s)) : null;
+  var c = correoDeSesion_(s);
   if (!c) { return { ok: false, salir: true, error: "Tu sesión terminó. Vuelve a entrar." }; }
   var eq = equipo_(), u = eq[c];
-  if (!u) { CacheService.getScriptCache().remove("s:" + String(s)); return { ok: false, salir: true, error: "Tu acceso al portal no está activo." }; }
+  if (!u) { cerrarSesion_(s); limpiarSesiones_(c); return { ok: false, salir: true, error: "Tu acceso al portal no está activo." }; }
   u.equipo = eq;
   return fn(u);
 }
@@ -270,7 +333,7 @@ function pedirCodigo_(correo) {
   return generico;
 }
 
-function entrarCodigo_(correo, codigo) {
+function entrarCodigo_(correo, codigo, recordar) {
   correo = normCorreo_(correo); codigo = String(codigo || "").replace(/\D/g, "");
   var cache = CacheService.getScriptCache(), raw = cache.get("c:" + correo), o;
   if (!raw) { return { ok: false, error: "El código venció o no existe. Pide uno nuevo." }; }
@@ -283,10 +346,10 @@ function entrarCodigo_(correo, codigo) {
   cache.remove("c:" + correo);
   var u = equipo_()[correo];
   if (!u) { return { ok: false, error: "Tu acceso al portal no está activo." }; }
-  return { ok: true, s: sesion_(correo), nombre: u.nombre, rol: u.rol };
+  return { ok: true, s: sesion_(correo, recordar), nombre: u.nombre, rol: u.rol };
 }
 
-function entrarGoogle_(cred) {
+function entrarGoogle_(cred, recordar) {
   if (!GOOGLE_CLIENT_ID) { return { ok: false, error: "El acceso con Google aún no está activado. Entra con el código por correo." }; }
   var r = UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(String(cred || "")), { muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) { return { ok: false, error: "Google no confirmó tu cuenta. Intenta de nuevo." }; }
@@ -298,7 +361,7 @@ function entrarGoogle_(cred) {
   if (!delDominio_(correo)) { return { ok: false, error: "Entra con tu cuenta @" + DOMINIO + " o de Gmail." }; }
   var u = equipo_()[correo];
   if (!u) { return { ok: false, error: "Tu correo no está dado de alta en el portal. Pídele acceso a Dirección." }; }
-  return { ok: true, s: sesion_(correo), nombre: u.nombre, rol: u.rol };
+  return { ok: true, s: sesion_(correo, recordar), nombre: u.nombre, rol: u.rol };
 }
 
 /* ======================= Utilidades de hoja ======================= */
@@ -430,7 +493,7 @@ function guardar_(u, clave, c) {
     for (i = 0; i < lista.length; i++) { if (lista[i].clave === clave) { it = lista[i]; } }
     if (!it) { return { ok: false, error: "Ese prospecto ya no existe." }; }
     if (!puedeVer_(u, it)) { return { ok: false, error: "Este prospecto lo lleva otro asesor." }; }
-    var antes = it.asesor;
+    var antes = it.asesor, antes2 = it.asesor2;
     if (c.asesor !== undefined) {
       var a = normCorreo_(c.asesor);
       if (a && !u.equipo[a]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; }
@@ -455,6 +518,7 @@ function guardar_(u, clave, c) {
     if (c.proximoFecha !== undefined) { it.proximoFecha = String(c.proximoFecha || "").slice(0, 10); }
     escribirSeg_(it, u);
   } finally { lock.releaseLock(); }
+  avisarAsignado_(it, u, [antes, antes2]);
   return { ok: true };
 }
 
@@ -495,6 +559,7 @@ function nuevo_(u, c) {
     if (it.asesor2 && (!u.equipo[it.asesor2] || it.asesor2 === it.asesor || !it.asesor)) { it.asesor2 = ""; }
     escribirSeg_(it, u);
   } finally { lock.releaseLock(); }
+  avisarAsignado_(it, u, []);
   return { ok: true };
 }
 
@@ -2167,7 +2232,9 @@ function datos_(u) {
   var inv = invPara_(u, guardado || { casas: [], cargando: true }), vistas = vistas_(30);
   if (inv) { delete inv.revisar; }
   return {
-    ok: true, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol, puesto: u.puesto, foto: fotos[u.correo] || "" }, equipo: eq, hoy: hoyIso,
+    ok: true, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol, puesto: u.puesto, foto: fotos[u.correo] || "",
+      correoDiario: !PropertiesService.getScriptProperties().getProperty("nocorreo:" + u.correo),
+      calendario: !!PropertiesService.getScriptProperties().getProperty("calid"), push: !!pushCuenta_() }, equipo: eq, hoy: hoyIso,
     listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS, busqueda: ESTADOS_BUS,
       pizTipos: TIPOS_PIZ, pizEstados: ESTADOS_PIZ, metricas: METRICAS_PIZ },
     prospectos: vis,
@@ -2183,4 +2250,304 @@ function datos_(u) {
     pizarron: piz,
     clientes: u.rol === "Asesor" ? null : clientesLista_()
   };
+}
+
+/* ======================= Avisos: citas al calendario y correo diario ======================= */
+/* Cada 15 minutos las citas del portal (visitas y citas de proceso de los próximos 60 días) se copian a un
+ * calendario "Citas GR GROUP" de esta cuenta, con el asesor (y el compartido) como invitados: les llega
+ * a su Google Calendar y su teléfono o computadora les avisa con sus recordatorios de siempre.
+ * Si la cita cambia, el evento cambia; si se cancela o se borra, el evento se quita.
+ * A las 7:30 cada quien recibe un correo con lo que le toca ese día (solo si tiene algo). */
+var CAL_NOMBRE = "Citas GR GROUP";
+var CAL_DIAS = 60;
+
+/** Córrela UNA vez desde el editor (Ejecutar). Pide permiso de calendario y deja los avisos funcionando solos. */
+function activarAvisos() {
+  var ya = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  if (ya.indexOf("calendarioSync") < 0) { ScriptApp.newTrigger("calendarioSync").timeBased().everyMinutes(15).create(); }
+  if (ya.indexOf("avisosPush") < 0) { ScriptApp.newTrigger("avisosPush").timeBased().everyMinutes(10).create(); }
+  if (ya.indexOf("correoDiario") < 0) { ScriptApp.newTrigger("correoDiario").timeBased().atHour(7).nearMinute(30).everyDays(1).inTimezone(ZONA).create(); }
+  var r = calendarioSync();
+  Logger.log("Listo. Calendario \"" + CAL_NOMBRE + "\": " + r.creadas + " citas nuevas, " + r.cambiadas + " cambiadas, " + r.quitadas + " quitadas. " +
+    "Se revisa solo cada 15 minutos y el correo del día sale a las 7:30. Avisos al celular: " + (pushCuenta_() ? "listos." : "falta pegar FCM_CUENTA en Propiedades del script."));
+}
+
+function calendario_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty("calid"), cal = null;
+  if (id) { try { cal = CalendarApp.getCalendarById(id); } catch (e) { cal = null; } }
+  if (!cal) { cal = CalendarApp.createCalendar(CAL_NOMBRE, { timeZone: ZONA }); p.setProperty("calid", cal.getId()); }
+  return cal;
+}
+
+/** Las citas que van al calendario, con su título, lugar, detalle e invitados. */
+function citasCalendario_(eq) {
+  var out = [];
+  function cod(t) { return (String(t || "").match(/GR-\d{3,4}/) || [])[0] || ""; }
+  function invitados(l) { return l.filter(function (c, i) { return c && eq[c] && l.indexOf(c) === i; }).sort(); }
+  prospectos_().forEach(function (p) {
+    if (!p.cita || (p.horaPorAcordar && !p.citaManual)) { return; }
+    out.push({ k: "P|" + p.clave, cita: p.cita, estado: p.estado, titulo: "Visita · " + p.nombre + (cod(p.casa) ? " · " + cod(p.casa) : ""),
+      lugar: p.casa || "", asesores: invitados([p.asesor, p.asesor2]),
+      desc: ["Cliente: " + p.nombre, p.tel ? "Teléfono: " + p.tel : "", p.casa ? "Casa: " + p.casa : "", p.estado ? "Estado: " + p.estado : "",
+        p.notas ? "Notas: " + p.notas : ""].filter(Boolean).join("\n") });
+  });
+  citas_().forEach(function (c) {
+    out.push({ k: "C|" + c.clave, cita: c.cita, estado: c.estado, titulo: c.tipo + " · " + c.nombre + (cod(c.casa) ? " · " + cod(c.casa) : ""),
+      lugar: c.lugar || c.casa || "", asesores: invitados([c.asesor]),
+      desc: ["Cliente: " + c.nombre, c.tel ? "Teléfono: " + c.tel : "", c.casa ? "Casa: " + c.casa : "", c.estado ? "Estado: " + c.estado : "",
+        c.notas ? "Notas: " + c.notas : ""].filter(Boolean).join("\n") });
+  });
+  return out;
+}
+
+/** La llaman el activador cada 15 minutos y activarAvisos. */
+function calendarioSync() {
+  var lock = LockService.getScriptLock(), r = { ok: true, creadas: 0, cambiadas: 0, quitadas: 0, errores: 0 };
+  if (!lock.tryLock(5000)) { r.ok = false; return r; }
+  try {
+    var eq = equipo_(), ahora = new Date(), ahoraIso = iso_(ahora), desde = iso_(new Date(ahora.getTime() - 86400000)),
+      hasta = iso_(new Date(ahora.getTime() + CAL_DIAS * 86400000)), props = PropertiesService.getScriptProperties(), todo = props.getProperties(),
+      cal = calendario_(), yo = "", vistos = {};
+    try { yo = normCorreo_(Session.getEffectiveUser().getEmail()); } catch (e0) { yo = ""; }
+    var existe = {};
+    citasCalendario_(eq).forEach(function (c) {
+      var key = "cev:" + huella_(c.k).slice(0, 32), reg = null;
+      existe[key] = c;
+      if (c.cita < desde || c.cita > hasta) { return; }
+      vistos[key] = true;
+      try { reg = todo[key] ? JSON.parse(todo[key]) : null; } catch (e1) { reg = null; }
+      try {
+        if (c.estado === "Cancelada") {
+          if (reg) { borrarEvento_(cal, reg.id); props.deleteProperty(key); r.quitadas++; }
+          return;
+        }
+        var firma = huella_([c.titulo, c.cita, c.lugar, c.desc, c.asesores.join(",")].join("|")).slice(0, 16);
+        if (reg && reg.f === firma) { return; }
+        var ini = fecha_(c.cita), fin = new Date(ini.getTime() + 3600000), ev = null;
+        if (reg) { try { ev = cal.getEventById(reg.id); } catch (e2) { ev = null; } }
+        if (ev) {
+          ev.setTitle(c.titulo); ev.setTime(ini, fin); ev.setLocation(c.lugar); ev.setDescription(c.desc);
+          var hay = ev.getGuestList().map(function (g) { return normCorreo_(g.getEmail()); });
+          hay.forEach(function (g) { if (c.asesores.indexOf(g) < 0) { ev.removeGuest(g); } });
+          c.asesores.forEach(function (g) { if (hay.indexOf(g) < 0) { ev.addGuest(g); } });
+          r.cambiadas++;
+        } else {
+          ev = cal.createEvent(c.titulo, ini, fin, { location: c.lugar, description: c.desc, guests: c.asesores.join(","), sendInvites: true });
+          r.creadas++;
+        }
+        // Recordatorios del calendario de esta cuenta: solo si la cita es de quien es dueño del calendario (los invitados usan los suyos).
+        ev.removeAllReminders();
+        if (yo && c.asesores.indexOf(yo) >= 0) { ev.addPopupReminder(60); ev.addPopupReminder(1440); }
+        props.setProperty(key, JSON.stringify({ id: ev.getId(), f: firma, c: c.cita }));
+      } catch (e3) { console.error(c.k, e3); r.errores++; }
+    });
+    // Citas que salieron de la lista: si se borraron o se movieron a más de 60 días y el evento era futuro, se quita el evento
+    // (vuelve a salir cuando se acerque); si la cita ya pasó o se movió a una fecha pasada, el evento se queda y solo se olvida.
+    Object.keys(todo).forEach(function (k) {
+      if (k.indexOf("cev:") !== 0 || vistos[k]) { return; }
+      var reg = null, c = existe[k];
+      try { reg = JSON.parse(todo[k]); } catch (e4) { reg = null; }
+      if (reg && reg.c > ahoraIso && (!c || c.cita > hasta)) { try { borrarEvento_(cal, reg.id); r.quitadas++; } catch (e5) { console.error(e5); } }
+      props.deleteProperty(k);
+    });
+  } finally { lock.releaseLock(); }
+  return r;
+}
+
+function borrarEvento_(cal, id) {
+  var ev = null;
+  try { ev = cal.getEventById(id); } catch (e) { ev = null; }
+  if (ev) { ev.deleteEvent(); }
+}
+
+/** Lo que le toca hoy a una persona: sus citas de hoy y mañana, próximos pasos vencidos y tareas del pizarrón que vencen. */
+function miDia_(u, ctx) {
+  var hoy = ctx.hoy, man = iso_(new Date(fecha_(hoy).getTime() + 86400000)).slice(0, 10), out = { citas: [], pasos: [], tareas: [], libres: 0 };
+  function mia(p) { return p.asesor === u.correo || p.asesor2 === u.correo; }
+  ctx.prospectos.forEach(function (p) {
+    if (p.cita && mia(p) && p.estado !== "Cancelada" && (p.cita.slice(0, 10) === hoy || p.cita.slice(0, 10) === man)) {
+      out.citas.push({ cita: p.cita, tipo: "Visita", nombre: p.nombre, tel: p.tel, casa: p.casa, estado: p.estado });
+    }
+    if (mia(p) && p.proximo && p.proximoFecha && p.proximoFecha <= hoy && p.etapa !== "Cerrado" && p.etapa !== "Perdido") {
+      out.pasos.push({ nombre: p.nombre, paso: p.proximo, fecha: p.proximoFecha });
+    }
+    if (!p.asesor && !p.asesor2 && p.etapa !== "Cerrado" && p.etapa !== "Perdido" && (p.registro || "").slice(0, 10) >= iso_(new Date(fecha_(hoy).getTime() - 3 * 86400000)).slice(0, 10)) { out.libres++; }
+  });
+  ctx.procesos.forEach(function (c) {
+    if (c.asesor === u.correo && c.estado !== "Cancelada" && (c.cita.slice(0, 10) === hoy || c.cita.slice(0, 10) === man)) {
+      out.citas.push({ cita: c.cita, tipo: c.tipo, nombre: c.nombre, tel: c.tel, casa: c.casa, estado: c.estado });
+    }
+  });
+  ctx.pizarron.forEach(function (it) {
+    if (it.tipo !== "Meta" && it.estado !== "Hecho" && it.asignado === u.correo && it.limite && it.limite <= hoy) { out.tareas.push({ titulo: it.titulo, fecha: it.limite }); }
+  });
+  out.citas.sort(function (a, b) { return a.cita < b.cita ? -1 : 1; });
+  return out;
+}
+
+/** La llama el activador diario a las 7:30. Manda el correo solo a quien tiene algo ese día y no lo apagó. */
+function correoDiario() {
+  var eq = equipo_(), props = PropertiesService.getScriptProperties(), hoy = iso_(new Date()).slice(0, 10), enviados = 0;
+  var ctx = { hoy: hoy, prospectos: prospectos_(), procesos: citas_(), pizarron: [] };
+  try { ctx.pizarron = pizarronFilas_(); } catch (e) { ctx.pizarron = []; }
+  Object.keys(eq).forEach(function (correo) {
+    var u = eq[correo], d = miDia_(u, ctx), lineas = [], pend = d.pasos.length + d.tareas.length;
+    if (d.citas.length || pend) {
+      try { enviarPush_([correo], "Tu día en GR GROUP", [d.citas.length ? d.citas.length + (d.citas.length === 1 ? " cita" : " citas") : "", pend ? pend + (pend === 1 ? " pendiente" : " pendientes") : ""].filter(Boolean).join(" y ") + ". Toca para verlo.", "midia"); } catch (e) {}
+    }
+    if (props.getProperty("nocorreo:" + correo) || MailApp.getRemainingDailyQuota() < 1) { return; }
+    function hora(iso) { var h = +iso.slice(11, 13), m = iso.slice(14, 16); return (h % 12 || 12) + ":" + m + (h < 12 ? " am" : " pm"); }
+    if (d.citas.length) {
+      lineas.push("CITAS");
+      d.citas.forEach(function (c) { lineas.push("- " + (c.cita.slice(0, 10) === hoy ? "Hoy" : "Mañana") + " " + hora(c.cita) + ": " + c.tipo + " con " + c.nombre + (c.casa ? " (" + c.casa + ")" : "") + (c.estado ? " · " + c.estado : "")); });
+      lineas.push("");
+    }
+    if (d.pasos.length) {
+      lineas.push("PRÓXIMOS PASOS PARA HOY O ATRASADOS");
+      d.pasos.forEach(function (p) { lineas.push("- " + p.nombre + ": " + p.paso + (p.fecha < hoy ? " (era para el " + p.fecha.slice(8, 10) + "/" + p.fecha.slice(5, 7) + ")" : "")); });
+      lineas.push("");
+    }
+    if (d.tareas.length) {
+      lineas.push("PIZARRÓN");
+      d.tareas.forEach(function (t) { lineas.push("- " + t.titulo + (t.fecha < hoy ? " (venció el " + t.fecha.slice(8, 10) + "/" + t.fecha.slice(5, 7) + ")" : " (vence hoy)")); });
+      lineas.push("");
+    }
+    if (!lineas.length) { return; }
+    if (d.libres) { lineas.push(d.libres + (d.libres === 1 ? " prospecto nuevo sigue" : " prospectos nuevos siguen") + " sin asesor.", ""); }
+    MailApp.sendEmail({ to: correo, name: "GR GROUP",
+      subject: "Tu día en GR GROUP: " + [d.citas.length ? d.citas.length + (d.citas.length === 1 ? " cita" : " citas") : "", d.pasos.length + d.tareas.length ? (d.pasos.length + d.tareas.length) + " pendientes" : ""].filter(Boolean).join(" y "),
+      body: "Buenos días, " + String(u.nombre || "").split(" ")[0] + ".\n\n" + lineas.join("\n") + "Ábrelo en el portal: https://grgroups.mx/portal/\n\n" +
+        "Si ya no quieres este correo, apágalo en el portal, en Mi día." });
+    enviados++;
+  });
+  return { ok: true, enviados: enviados };
+}
+
+function preferencias_(u, c) {
+  var props = PropertiesService.getScriptProperties();
+  if (c.correoDiario === false) { props.setProperty("nocorreo:" + u.correo, "1"); }
+  if (c.correoDiario === true) { props.deleteProperty("nocorreo:" + u.correo); }
+  return { ok: true, correoDiario: !props.getProperty("nocorreo:" + u.correo) };
+}
+
+
+/* ---------- Avisos al celular y la compu (Firebase Cloud Messaging) ----------
+ * Iñaki pegó la cuenta de servicio de Firebase en Propiedades del script como FCM_CUENTA (nunca en el código).
+ * Cada dispositivo que activa avisos guarda aquí su token ("push:<huella>"). Avisos que manda:
+ *  - Cita en la siguiente hora (a quien la lleva), revisado cada 10 minutos por el activador avisosPush.
+ *  - Prospecto nuevo sin asesor (a asesores y Dirección).
+ *  - Prospecto que te asignan o te comparten.
+ *  - Resumen de tu día a las 7:30 (junto con el correo diario). */
+var PORTAL_URL = "https://grgroups.mx/portal/";
+
+function pushCuenta_() {
+  var raw = PropertiesService.getScriptProperties().getProperty("FCM_CUENTA"), o;
+  if (!raw) { return null; }
+  try { o = JSON.parse(raw); } catch (e) { return null; }
+  return o && o.client_email && o.private_key && o.project_id ? o : null;
+}
+
+function fcmAcceso_() {
+  var cache = CacheService.getScriptCache(), t = cache.get("fcm:acceso"), c, ahora, b64, cab, cue, firma, r;
+  if (t) { return t; }
+  c = pushCuenta_(); if (!c) { return null; }
+  ahora = Math.floor(Date.now() / 1000);
+  b64 = function (x) { return Utilities.base64EncodeWebSafe(x).replace(/=+$/, ""); };
+  cab = b64(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  cue = b64(JSON.stringify({ iss: c.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: ahora, exp: ahora + 3600 }));
+  firma = b64(Utilities.computeRsaSha256Signature(cab + "." + cue, c.private_key));
+  r = UrlFetchApp.fetch("https://oauth2.googleapis.com/token", { method: "post", muteHttpExceptions: true,
+    payload: { grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: cab + "." + cue + "." + firma } });
+  if (r.getResponseCode() !== 200) { console.warn("FCM: no se obtuvo acceso (" + r.getResponseCode() + ")"); return null; }
+  t = JSON.parse(r.getContentText()).access_token;
+  cache.put("fcm:acceso", t, 3000);
+  return t;
+}
+
+function llavePush_(token) { return "push:" + huella_(String(token)).slice(0, 32); }
+
+function pushGuardar_(u, token, disp) {
+  token = String(token || "");
+  if (token.length < 20 || token.length > 500) { return { ok: false, error: "No se pudo activar en este dispositivo." }; }
+  PropertiesService.getScriptProperties().setProperty(llavePush_(token), JSON.stringify({ c: u.correo, t: token, d: String(disp || "").slice(0, 40), a: iso_(new Date()) }));
+  return { ok: true };
+}
+
+function pushQuitar_(u, token) {
+  var props = PropertiesService.getScriptProperties(), k = llavePush_(token || ""), o = null;
+  try { o = JSON.parse(props.getProperty(k) || "null"); } catch (e) { o = null; }
+  if (o && o.c === u.correo) { props.deleteProperty(k); }
+  return { ok: true };
+}
+
+function pushProbar_(u) {
+  if (!pushCuenta_()) { return { ok: false, error: "Los avisos aún no están configurados en el servidor." }; }
+  var n = enviarPush_([u.correo], "Avisos activos", "Así te llegarán los avisos del portal de GR GROUP.", "midia");
+  return n ? { ok: true, enviados: n } : { ok: false, error: "No se pudo mandar el aviso. Vuelve a activar los avisos en este dispositivo." };
+}
+
+/** Manda un aviso a cada dispositivo activado de esas personas. Devuelve a cuántos llegó. */
+function enviarPush_(correos, titulo, cuerpo, ancla) {
+  var c = pushCuenta_(); if (!c || !correos || !correos.length) { return 0; }
+  var props = PropertiesService.getScriptProperties(), todo = props.getProperties(), k, o, reqs = [], llaves = [], acc = null, n = 0;
+  for (k in todo) {
+    if (!todo.hasOwnProperty(k) || k.indexOf("push:") !== 0) { continue; }
+    try { o = JSON.parse(todo[k]); } catch (e) { o = null; }
+    if (!o || correos.indexOf(o.c) < 0) { continue; }
+    if (!acc) { acc = fcmAcceso_(); if (!acc) { return 0; } }
+    reqs.push({ url: "https://fcm.googleapis.com/v1/projects/" + c.project_id + "/messages:send", method: "post", contentType: "application/json",
+      headers: { Authorization: "Bearer " + acc }, muteHttpExceptions: true,
+      payload: JSON.stringify({ message: { token: o.t, webpush: {
+        notification: { title: String(titulo).slice(0, 80), body: String(cuerpo).slice(0, 240), icon: "https://grgroups.mx/icons/cliente-192.png" },
+        fcm_options: { link: PORTAL_URL + "#" + (ancla || "midia") } } } }) });
+    llaves.push(k);
+  }
+  if (!reqs.length) { return 0; }
+  UrlFetchApp.fetchAll(reqs).forEach(function (r, i) {
+    var code = r.getResponseCode();
+    if (code === 200) { n++; return; }
+    // El dispositivo ya no existe (desinstaló, borró datos o quitó el permiso): se olvida su token.
+    if (code === 404 || /UNREGISTERED/.test(r.getContentText())) { props.deleteProperty(llaves[i]); }
+    else { console.warn("FCM " + code + ": " + r.getContentText().slice(0, 200)); }
+  });
+  return n;
+}
+
+/** La llama el activador cada 10 minutos: avisa de citas en la siguiente hora y de prospectos nuevos sin asesor. */
+function avisosPush() {
+  if (!pushCuenta_()) { return { ok: false }; }
+  var props = PropertiesService.getScriptProperties(), todo = props.getProperties(), hay = false, k;
+  for (k in todo) { if (todo.hasOwnProperty(k) && k.indexOf("push:") === 0) { hay = true; break; } }
+  if (!hay) { return { ok: true, enviados: 0 }; }
+  var ahora = new Date(), ya = iso_(ahora), lim = iso_(new Date(ahora.getTime() + 70 * 60000)), hace3 = Date.now() - 3 * 86400000, eq = equipo_(), env = 0;
+  for (k in todo) { if (todo.hasOwnProperty(k) && k.indexOf("pn:") === 0 && +todo[k] < hace3) { props.deleteProperty(k); } }   // marcas viejas
+  function una(clave, fn) { var m = "pn:" + huella_(clave).slice(0, 24); if (todo[m] || props.getProperty(m)) { return; } props.setProperty(m, String(Date.now())); env += fn(); }
+  function horaTxt(iso) { var h = +iso.slice(11, 13), m = iso.slice(14, 16); return (h % 12 || 12) + ":" + m + (h < 12 ? " am" : " pm"); }
+  function de(x) { return [x.asesor, x.asesor2].filter(function (c, i, l) { return c && eq[c] && l.indexOf(c) === i; }); }
+  var pros = prospectos_();
+  pros.forEach(function (p) {
+    if (!p.cita || (p.horaPorAcordar && !p.citaManual) || p.estado === "Cancelada" || p.cita <= ya || p.cita > lim) { return; }
+    var a = de(p);
+    if (a.length) { una("1h|P|" + p.clave + "|" + p.cita, function () { return enviarPush_(a, "Visita a las " + horaTxt(p.cita), p.nombre + (p.casa ? " · " + p.casa : "") + (p.estado ? " · " + p.estado : ""), "agenda"); }); }
+  });
+  var procs = []; try { procs = citas_(); } catch (e) { procs = []; }
+  procs.forEach(function (c) {
+    if (!c.cita || c.estado === "Cancelada" || c.cita <= ya || c.cita > lim) { return; }
+    var a = de(c);
+    if (a.length) { una("1h|C|" + c.clave + "|" + c.cita, function () { return enviarPush_(a, c.tipo + " a las " + horaTxt(c.cita), c.nombre + (c.casa ? " · " + c.casa : "") + (c.lugar ? " · " + c.lugar : ""), "agenda"); }); }
+  });
+  var desde = iso_(new Date(ahora.getTime() - 2 * 3600000)), avisar = Object.keys(eq).filter(function (c) { return eq[c].rol === "Asesor" || eq[c].rol === "Dirección"; });
+  pros.forEach(function (p) {
+    if (p.asesor || p.asesor2 || (p.registro || "") < desde || p.etapa === "Cerrado" || p.etapa === "Perdido") { return; }
+    una("np|" + p.clave, function () { return enviarPush_(avisar, "Prospecto nuevo sin asesor", p.nombre + (p.busca ? " · " + p.busca : "") + (p.casa ? " · " + p.casa : ""), "prospectos"); });
+  });
+  return { ok: true, enviados: env };
+}
+
+/** Avisa a quien le asignan o comparten un prospecto (que no sea quien lo hizo). */
+function avisarAsignado_(it, u, antes) {
+  try {
+    var n = [it.asesor, it.asesor2].filter(function (x) { return x && x !== u.correo && antes.indexOf(x) < 0; });
+    if (n.length) { enviarPush_(n, "Te asignaron un prospecto", it.nombre + (it.busca ? " · " + it.busca : "") + (it.casa ? " · " + it.casa : ""), "prospectos"); }
+  } catch (e) {}
 }
