@@ -492,6 +492,14 @@ html.osc { --gl: rgba(40,43,54,.78); --gl-sh: inset 0 0 0 .5px rgba(255,255,255,
   html.osc body.lg .bnav.toca .lente { background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.1)); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.3), 0 4px 12px rgba(0,0,0,.45); }
   html.osc body.lg .fab:not([hidden]) { box-shadow: 0 6px 16px rgba(253,102,23,.22), inset 0 0 0 .5px rgba(255,255,255,.3), inset 0 1px 1px rgba(255,255,255,.3); }
 }
+/* vidrio sólido para teléfonos modestos o sin desenfoque: mismo diseño, sin blur ni brillos que se mueven */
+body.lgsolido .topin > a:first-child, body.lgsolido .top .busG, body.lgsolido .top .avw { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (max-width: 760px) {
+  body.lg.lgsolido .bnav:not([hidden]) { background: rgba(255,255,255,.97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.osc body.lg.lgsolido .bnav:not([hidden]) { background: rgba(30,33,44,.98); }
+  body.lg.lgsolido .bnav .agua, body.lg.lgsolido .bnav .toque, body.lg.lgsolido .bnav .destello { display: none; }
+  body.lgsolido.conbnav .top { background: var(--bg); }
+}
 @media (prefers-reduced-transparency: reduce) { .topin > a:first-child, .top .busG, .top .avw, body.lg .bnav:not([hidden]), html.osc body.lg .bnav:not([hidden]) { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { body.lg .bnav:not([hidden]) { background: rgba(255,255,255,.96); } html.osc body.lg .bnav:not([hidden]) { background: rgba(24,27,38,.96); } .topin > a:first-child, .top .busG, .top .avw { background: var(--card); } }
 </style>
@@ -932,10 +940,10 @@ var GOOGLE_CLIENT_ID = "";
     Array.prototype.forEach.call($("bnav").querySelectorAll("[data-b]"), function (b) { var x = b.getAttribute("data-b"); b.setAttribute("aria-selected", x === t || (x === "_mas" && p.indexOf(t) < 0)); });
     if (vidrio) { vidrio.lente(); }
   }
-  /* Vidrio líquido (solo iPhone/iPad): lente que se desliza con rebote, se estira al moverse, se puede arrastrar
+  /* Vidrio líquido (cualquier celular: iPhone, Android y demás): lente que se desliza con rebote, se estira al moverse, se puede arrastrar
      con el dedo, y la barra se encoge al bajar en la página. Respeta "reducir movimiento". */
   var vidrio = (function () {
-    var o = { on: false, suelta: false }, nav = function () { return $("bnav"); }, quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var o = { on: false, suelta: false }, nav = function () { return $("bnav"); }, quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, sinBrillo = false;
     function sel() { return nav().querySelector('[data-b][aria-selected="true"]'); }
     var RESORTE = "cubic-bezier(.34,1.56,.64,1)";
     /* Resorte físico calculado aquí y animado solo con "transform": así Safari lo corre en la tarjeta gráfica y no se congela
@@ -958,7 +966,7 @@ var GOOGLE_CLIENT_ID = "";
       n.style.setProperty("--hx", (c * 100).toFixed(1) + "%"); n.style.setProperty("--ang", (250 + c * 100).toFixed(1) + "deg");
     }
     function destello(x0, x) {
-      var d = nav().querySelector(".destello"), W = nav().offsetWidth || 300; if (!d || !d.animate || quieto) { return; }
+      var d = nav().querySelector(".destello"), W = nav().offsetWidth || 300; if (!d || !d.animate || quieto || sinBrillo) { return; }
       var ida = x >= x0;
       try { d.animate([{ transform: "translateX(" + (ida ? -80 : W + 10) + "px)", opacity: 0 }, { transform: "translateX(" + Math.round(W / 2) + "px)", opacity: 1, offset: .3 }, { transform: "translateX(" + (ida ? W + 10 : -80) + "px)", opacity: 0 }], { duration: 750, easing: "cubic-bezier(.32,.72,0,1)" }); } catch (e) {}
     }
@@ -999,7 +1007,7 @@ var GOOGLE_CLIENT_ID = "";
     /* brillo que se mueve al girar el teléfono (como en iOS 26). iPhone pide permiso de movimiento una sola vez, al primer toque de la barra */
     var giro = { on: false, pend: false, g: 0, b: 0 };
     function escucharGiro() {
-      if (giro.on || quieto) { return; }
+      if (giro.on || quieto || sinBrillo) { return; }   // en Android no pide permiso: si el teléfono no manda el giro, el brillo se queda quieto
       giro.on = true;
       window.addEventListener("deviceorientation", function (e) {
         if (e.gamma === null || e.gamma === undefined) { return; }
@@ -1035,8 +1043,9 @@ var GOOGLE_CLIENT_ID = "";
       n.classList.toggle("mini", si); setTimeout(o.lente, 450);
     };
     o.iniciar = function () {
-      if (o.on || !esIOS()) { return; }
+      if (o.on || !celular()) { return; }
       o.on = true; document.body.classList.add("lg");
+      if (lento()) { document.body.classList.add("lgsolido"); sinBrillo = true; }   // teléfono modesto: vidrio sólido, sin desenfoque ni brillos que se mueven
       var n = nav(), y0 = window.scrollY || 0, pend = false, toque = null;
       window.addEventListener("scroll", function () {
         if (pend) { return; } pend = true;
@@ -1165,6 +1174,18 @@ var GOOGLE_CLIENT_ID = "";
   var VAPID = "BP_1kHgue5y-Szy4XmJyUkvWVmXrQQgbnNQiabKCS_cL-7zIrNZMam9tKpqlNPzVTrXtiKT07ESntceg9jOSyJQ";
   var swReg = null, instalar = null;
   function esIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  /* cualquier celular o tableta (iPhone, Android y demás navegadores táctiles) lleva la barra de vidrio */
+  function celular() {
+    var u = navigator.userAgent || "";
+    if (esIOS() || /Android|Mobi|Silk|Kindle|HarmonyOS/i.test(u)) { return true; }
+    return navigator.maxTouchPoints > 0 && !!window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  }
+  /* teléfonos con poca memoria o pocos núcleos: el desenfoque los traba, así que van con vidrio sólido */
+  function lento() {
+    var m = navigator.deviceMemory, c = navigator.hardwareConcurrency;
+    var guardar = navigator.connection && navigator.connection.saveData;
+    return !!guardar || (m && m <= 2) || (c && c <= 4 && !esIOS());
+  }
   function instalada() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
   function pushPosible() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
   function registrarSW() {
