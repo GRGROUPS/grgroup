@@ -374,6 +374,9 @@ def main():
     sm += [f"  <url><loc>{BASE}casa/{h['code']}/</loc><lastmod>{hoy}</lastmod></url>" for h in casas]
     sm += [f"  <url><loc>{BASE}recorrido/{h['code']}/</loc><lastmod>{hoy}</lastmod></url>" for h in casas
            if tiene_recorrido(h["code"])]
+    # tarjetas de presentación (las genera tools/tarjeta.py)
+    if os.path.exists(os.path.join(ROOT, "tarjeta", "index.html")):
+        sm.append(f"  <url><loc>{BASE}tarjeta/</loc><lastmod>{hoy}</lastmod></url>")
     sm.append("</urlset>")
     open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8").write("\n".join(sm) + "\n")
     print(len(casas), "páginas de casa y sitemap generados")
