@@ -2654,7 +2654,7 @@ function videoHtml(h) {
 }
 function r3dHtml(h) {
   if (!tiene3D(h.code)) { return ""; }
-  return '<a class="r3d" href="' + r3dUrl(h.code) + '"><span class="r3i" aria-hidden="true">3D</span><span class="r3t"><b>Recorre esta casa en 3D</b>' +
+  return '<a class="r3d" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '"><span class="r3i" aria-hidden="true">3D</span><span class="r3t"><b>Recorre esta casa en 3D</b>' +
     '<small>Entra a cada cuarto desde tu celular y compáralo con las fotos reales.</small></span><span class="r3go">Entrar</span></a>';
 }
 /* un recorrido 3D de verdad en la portada: primero la foto (no carga nada), al tocar se abre la maqueta */
@@ -4116,5 +4116,6 @@ function init() {
 }
 init();
 </script>
+<script src="ver3d.js?v=1" defer></script>
 </body>
 </html>

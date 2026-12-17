@@ -228,7 +228,7 @@ def page(h, todas, wa):
 <div class="gal">{imgs}</div>
 {f'<p class="hint">Desliza para ver las {len(fotos)} fotos.</p>' if len(fotos) > 1 else ''}
 {spec_html}
-{f'<a class="btn t3" href="../../recorrido/{code}/">Recorrer {"la oficina" if h.get("tipo") == "Oficina" else "la casa"} en 3D</a>' if tiene_recorrido(code) else ''}
+{f'<a class="btn t3" href="../../recorrido/{code}/" data-v3d="Recorrido 3D: {esc(name)}">Recorrer {"la oficina" if h.get("tipo") == "Oficina" else "la casa"} en 3D</a>' if tiene_recorrido(code) else ''}
 <ul class="facts">{facts_html}</ul>
 {f'<h2>Lo más destacado</h2><ul class="dst">{dst}</ul>' if dst else ''}
 <div class="cta">
@@ -244,6 +244,7 @@ def page(h, todas, wa):
 <div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
 <script>window.GR_INV={json.dumps(dict(code=code, ms=25000, wa=wa_url(wa, f"Hola, estoy viendo la casa {code} – {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
 <script src="../../invita.js?v=3" defer></script>
+<script src="../../ver3d.js?v=1" defer></script>
 </body></html>
 """
 
@@ -290,6 +291,8 @@ def recorrido_page(h, wa):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
 <link rel="stylesheet" href="../tour.css?v={VER}">
+<script>if (window.top !== window.self) {{ document.documentElement.className += " emb"; document.write('<base target="_top">'); }}</script>
+<style>.emb .top .ficha{{display:none}}</style>
 </head>
 <body>
 <canvas id="c" aria-label="Maqueta 3D de {la}. Arrastra para girar."></canvas>

@@ -1,0 +1,70 @@
+/* GR GROUP · recorrido 3D en una ventana encima de la ficha.
+   Cualquier enlace con data-v3d abre su recorrido aquí; la X (o Esc) cierra y regresa a la ficha. */
+(function () {
+  var ov, box, x, frame, opener, prevOverflow;
+  var EASE = "cubic-bezier(.23,1,.32,1)";
+  function build() {
+    if (ov) { return; }
+    var st = document.createElement("style");
+    st.textContent =
+      ".v3d{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;" +
+      "padding:24px;background:rgba(24,27,46,.72);animation:v3dIn .2s " + EASE + "}" +
+      ".v3d[hidden]{display:none}" +
+      ".v3db{position:relative;width:100%;max-width:1180px;height:100%;max-height:860px;background:#181B2E;border-radius:6px;overflow:hidden;" +
+      "box-shadow:0 24px 60px rgba(10,12,24,.4);animation:v3dUp .24s " + EASE + "}" +
+      ".v3db iframe{display:block;width:100%;height:100%;border:0;background:#f4f1ea}" +
+      ".v3dx{position:absolute;top:12px;right:14px;z-index:2;width:44px;height:44px;display:flex;align-items:center;justify-content:center;" +
+      "padding:0;border:1px solid rgba(24,27,46,.16);border-radius:6px;background:#fff;color:#181B2E;cursor:pointer;" +
+      "box-shadow:0 4px 14px rgba(24,27,46,.18);transition:transform 140ms " + EASE + "}" +
+      ".v3dx:active{transform:scale(.95)}.v3dx:focus-visible{outline:2px solid #FD6617;outline-offset:2px}" +
+      ".v3dx svg{width:22px;height:22px}" +
+      "@keyframes v3dIn{from{opacity:0}}@keyframes v3dUp{from{opacity:0;transform:translateY(12px) scale(.98)}}" +
+      "@media (max-width:700px){.v3d{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#181B2E}" +
+      ".v3db{max-height:none;border-radius:0;box-shadow:none}.v3dx{top:10px;right:10px}}" +
+      "@media (prefers-reduced-motion:reduce){.v3d,.v3db{animation:none}}";
+    document.head.appendChild(st);
+    ov = document.createElement("div");
+    ov.className = "v3d"; ov.hidden = true;
+    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    box = document.createElement("div"); box.className = "v3db";
+    x = document.createElement("button");
+    x.type = "button"; x.className = "v3dx"; x.setAttribute("aria-label", "Cerrar el recorrido y volver a la ficha");
+    x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    x.onclick = close;
+    box.appendChild(x); ov.appendChild(box);
+    ov.addEventListener("click", function (e) { if (e.target === ov) { close(); } });
+    document.body.appendChild(ov);
+  }
+  function open(url, title, from) {
+    build();
+    if (window.grInviteCancel) { try { window.grInviteCancel(); } catch (e) {} }
+    opener = from || document.activeElement;
+    if (frame) { frame.parentNode.removeChild(frame); }
+    frame = document.createElement("iframe");
+    frame.src = url; frame.title = title || "Recorrido 3D";
+    frame.setAttribute("allow", "fullscreen; web-share");
+    box.insertBefore(frame, x);
+    ov.setAttribute("aria-label", title || "Recorrido 3D");
+    ov.hidden = false;
+    prevOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";
+    x.focus();
+  }
+  function close() {
+    if (!ov || ov.hidden) { return; }
+    ov.hidden = true;
+    if (frame) { frame.parentNode.removeChild(frame); frame = null; } /* suelta la maqueta 3D */
+    document.body.style.overflow = prevOverflow || "";
+    if (opener && opener.focus) { try { opener.focus(); } catch (e) {} }
+  }
+  document.addEventListener("keydown", function (e) {
+    if (ov && !ov.hidden && (e.key === "Escape" || e.key === "Esc")) { e.preventDefault(); e.stopPropagation(); close(); }
+  }, true);
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+    var a = e.target && e.target.closest ? e.target.closest("a[data-v3d]") : null;
+    if (!a) { return; }
+    e.preventDefault();
+    open(a.href, a.getAttribute("data-v3d"), a);
+  });
+  window.grVer3D = open; window.grCierra3D = close;
+})();
