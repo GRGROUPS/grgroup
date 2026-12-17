@@ -3041,6 +3041,7 @@ function renderHome() {
       if (DATA[k].status === "Disponible" && DATA[k].op === "Venta" && DATA[k].tipo !== "Oficina" && tiene3D(DATA[k].code)) { tot++; if (!used[DATA[k].code]) { r.push(DATA[k]); } }
     }
     r.sort(function (a, b) { return (b.agregada || "").localeCompare(a.agregada || "") || a.precio - b.precio; });
+    if (r.length > 1) { r.unshift(r.pop()); }
     r3dDemo(r);
     for (k = 1; k < r.length && k < 7; k++) { t += r3card(r[k]); }
     $("r3dList").innerHTML = t;
