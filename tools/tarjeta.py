@@ -39,11 +39,11 @@ ASESORES = [
         "correo": "inaki.guerra@grgroups.mx",
         "archivo": "inaki-guerra",
         "foto_api": True,                # la foto sale del perfil del portal (misma que "Tu asesor" del catálogo)
-        # Pases de WalletWallet (https://pass.walletwallet.dev/p/<serie>); vacío = sin botón.
-        # "wallet" es el de Apple (logo GR GROUP arriba y foto junto al nombre) y se usa en iPhone y computadora;
-        # "wallet_google" lleva la foto redonda arriba y el logo abajo, y se abre en Android.
-        "wallet": "https://pass.walletwallet.dev/p/ed1abbf9-db36-44f0-bc4a-1d85b9c0548e",
-        "wallet_google": "https://pass.walletwallet.dev/p/d2621772-0a4d-4ce0-bd8e-59d1de181426",
+        # Pases de WalletWallet; vacío = sin ese botón.
+        # "wallet" baja el pase de Apple (logo GR GROUP arriba, fondo y foto redonda) directo como .pkpass;
+        # "wallet_google" abre el pase hecho para Google (foto redonda arriba, banda con el logo abajo).
+        "wallet": "https://api.walletwallet.dev/p/ed1abbf9-db36-44f0-bc4a-1d85b9c0548e/apple.pkpass",
+        "wallet_google": "https://api.walletwallet.dev/api/passes/d2621772-0a4d-4ce0-bd8e-59d1de181426/google",
     },
 ]
 
@@ -155,7 +155,12 @@ h2{margin:28px 2px 10px;font-size:13px;font-weight:800;letter-spacing:.08em;text
 .cat{margin-top:12px;background:var(--marino);color:#fff}
 .sh{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sh .btn{background:var(--bg);color:var(--marino);font-size:16px}
-.wal{margin-top:10px;background:#000;color:#fff}
+.wals{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0 0}
+.wals a{display:block;line-height:0;border-radius:14px;transition:transform .16s var(--out);-webkit-tap-highlight-color:transparent}
+.wals a:active{transform:scale(.96)}
+.wals img{height:50px;width:auto;display:block}
+.wals .apl{display:flex;align-items:center;gap:8px;height:50px;padding:0 18px;border-radius:12px;background:#000;color:#fff;line-height:1.1;
+ text-decoration:none;font-size:12px;font-weight:600}.wals .apl b{display:block;font-size:17px;font-weight:700}.wals .apl .ic{width:26px;height:26px}
 .qr{display:none;margin:14px auto 0;max-width:300px;text-align:center}
 .qr.on{display:block}
 .qr svg{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line)}
@@ -210,12 +215,19 @@ def pagina(a, rel):
           "worksFor": {"@type": "RealEstateAgent", "name": "GR GROUP", "url": BASE,
                        "address": {"@type": "PostalAddress", "streetAddress": "Central Park", "addressLocality": "Querétaro",
                                    "addressRegion": "Qro.", "addressCountry": "MX"}}}
+    # Botones oficiales de Wallet (insignias en tarjeta/wallet/). Si falta la insignia de Apple, sale un botón negro con texto.
     wal = ""
-    if a.get("wallet", "").startswith("https://"):
-        wg = a.get("wallet_google", "")
-        dg = f' data-android="{e(wg)}"' if wg.startswith("https://") else ""
-        wal = f'<a class="btn wal" id="wal" href="{e(a["wallet"])}"{dg} target="_blank" rel="noopener">{ic("wallet")} Agregar a Apple Wallet o Google Wallet</a>'
-        wal += '<script>(function(){var w=document.getElementById("wal");if(w&&w.dataset.android&&/android/i.test(navigator.userAgent))w.href=w.dataset.android;})();</script>'
+    w_ap, w_go = a.get("wallet", ""), a.get("wallet_google", "")
+    if w_ap.startswith("https://"):
+        if os.path.exists(os.path.join(ROOT, "tarjeta", "wallet", "badge-apple-wallet.svg")):
+            wal += f'<a href="{e(w_ap)}"><img src="{rel}tarjeta/wallet/badge-apple-wallet.svg" alt="Añadir a Cartera de Apple" width="150" height="50"></a>'
+        else:
+            wal += f'<a class="apl" href="{e(w_ap)}">{ic("wallet")}<span>Añadir a<b>Cartera de Apple</b></span></a>'
+    if w_go.startswith("https://"):
+        wal += (f'<a href="{e(w_go)}" target="_blank" rel="noopener"><img src="{rel}tarjeta/wallet/badge-google-wallet.svg" '
+                f'alt="Añadir a Google Wallet" width="181" height="50"></a>')
+    if wal:
+        wal = f'<div class="wals">{wal}</div>'
     js = JS % {"url": json.dumps(url), "tit": json.dumps(nom, ensure_ascii=False),
                "api": json.dumps(CLIENTES_API if a.get("foto_api") else "")}
     return f"""<!doctype html>
