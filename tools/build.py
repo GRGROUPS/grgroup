@@ -102,19 +102,20 @@ def make_og(h, force):
 
 
 CSS = """
-:root{--ink:#14172B;--mut:#545A6D;--bg:#F3F4F8;--line:#DADDE6;--line2:#C3C8D4;--marino:#181B2E;--naranja:#FD6617;--nar-tx:#AD3E05;--wa:#0B7F40;--r:10px;--out:cubic-bezier(.23,1,.32,1)}
+:root{--ink:#14172B;--mut:#545A6D;--bg:#F3F4F8;--line:#DADDE6;--line2:#C3C8D4;--marino:#181B2E;--naranja:#FD6617;--nar-tx:#AD3E05;--wa:#0B7F40;--r:6px;--out:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box}body{margin:0;font-family:Archivo,Arial,sans-serif;color:var(--ink);background:#fff;font-size:17px;line-height:1.5;padding-bottom:84px}
 a{color:inherit}.w{max-width:820px;margin:0 auto;padding:0 16px}:focus-visible{outline:3px solid var(--naranja);outline-offset:2px}
 header{border-bottom:1px solid var(--line)}header .w{display:flex;align-items:center;justify-content:space-between;height:64px}
 header img{height:40px;width:auto;display:block}header a.all{font-size:15px;font-weight:700;color:var(--marino);display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
 .eb{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--mut);margin:20px 0 8px}
 .tag{font-size:13px;line-height:1;font-weight:700;padding:7px 9px;border-radius:6px;background:var(--marino);color:#fff}.tag.renta{background:var(--naranja);color:var(--marino)}
-h1{font-size:30px;line-height:1.1;margin:0 0 8px;font-weight:800;letter-spacing:-.02em;color:var(--marino)}
-h2{font-size:22px;margin:28px 0 12px;font-weight:800;letter-spacing:-.015em;color:var(--marino)}
+h1{font-size:32px;line-height:1.05;margin:0 0 8px;font-weight:700;font-stretch:82%;letter-spacing:-.01em;color:var(--marino)}
+h2{font-size:24px;line-height:1.1;margin:28px 0 12px;font-weight:700;font-stretch:82%;letter-spacing:-.01em;color:var(--marino)}
 .pr{font-size:28px;font-weight:800;margin:0;color:var(--marino);font-variant-numeric:tabular-nums;letter-spacing:-.02em}.pr small{font-size:15px;color:var(--mut);font-weight:500;margin-left:6px;letter-spacing:0}
 .zn{color:var(--mut);margin:6px 0 14px;display:flex;gap:6px;align-items:flex-start}.ic{width:1.05em;height:1.05em;display:inline-block;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}.zn .ic{margin-top:.28em}
-.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px 6px;scroll-padding-left:16px}
+.gal{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px 6px;scroll-padding-left:16px}
 .gal img{height:66vw;max-height:440px;width:auto;margin-right:8px;scroll-snap-align:start;border-radius:var(--r);background:var(--bg);flex:none}
+.gal::-webkit-scrollbar{display:none}
 .hint{font-size:14px;color:var(--mut);margin:6px 0 0}
 .spec{list-style:none;margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;font-size:18px}.spec li{display:flex;align-items:center;gap:7px;white-space:nowrap}.spec .ic{width:20px;height:20px;color:var(--mut)}.spec b{font-weight:800}
 .facts{display:flex;flex-wrap:wrap;margin:18px -5px 0;padding:0;list-style:none}
@@ -130,9 +131,25 @@ ul.dst{margin:0;padding-left:22px}ul.dst li{margin-bottom:6px}ul.dst li::marker{
 footer{margin-top:40px;padding:24px 0 12px;background:var(--marino);font-size:13px;color:#D9DCEA}footer a{color:#fff}
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .bar a{flex:1;margin:0 4px}.bar a.vis{flex:1.5}.bar .btn{margin-bottom:0}
-@media(min-width:700px){h1{font-size:42px}.gal img{height:420px}}
+@media(min-width:700px){h1{font-size:46px}.gal img{height:420px}}
+@media(min-width:900px){.bar{display:none}body{padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){.btn{transition:none}}
 """
+
+
+EMO = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
+SOLO_DATO = re.compile(r"^\d+(\.\d+)?\s*(rec[aá]maras?|ba[nñ]os?( completos?)?|medios? ba[nñ]os?)\.?$", re.I)
+
+
+def limpia_dst(arr):
+    """Lo más destacado sin emojis y sin repetir recámaras o baños (ya salen en los datos)."""
+    out = []
+    for x in arr or []:
+        t = re.sub(r"\s{2,}", " ", EMO.sub("", str(x))).strip(" -*•.,:")
+        if not t or SOLO_DATO.match(t):
+            continue
+        out.append(t[0].upper() + t[1:])
+    return out
 
 
 def page(h, todas, wa):
@@ -157,11 +174,7 @@ def page(h, todas, wa):
         w, hh = Image.open(os.path.join(ROOT, f)).size
         imgs += (f'<img src="../../{f}" width="{w}" height="{hh}" alt="{esc(name)}, foto {k + 1} de {len(fotos)}"'
                  + ('' if k == 0 else ' loading="lazy"') + ">")
-    facts = [("Tipo", tipo)] + ([("Recámaras", h["rec"])] if h.get("rec") else [])
-    if h.get("banos") is not None:
-        facts.append(("Baños", num(h["banos"])))
-    if h.get("constr"):
-        facts.append(("Construcción", num(h["constr"]) + " m²"))
+    facts = [("Tipo", tipo)]  # recámaras, baños y construcción ya salen en la línea de arriba
     if h.get("terr"):
         facts.append(("Terreno", num(h["terr"]) + " m²"))
     if h["op"] == "Venta" and pago(h):
@@ -176,7 +189,7 @@ def page(h, todas, wa):
         _sp.append(f'<li>{IC_AREA}<b>{num(h["constr"])}</b> m²</li>')
     spec_html = f'<ul class="spec">{"".join(_sp)}</ul>' if _sp else ""
     facts_html = "".join(f"<li><b>{esc(a)}</b><span>{esc(b)}</span></li>" for a, b in facts)
-    dst = "".join(f"<li>{esc(x)}</li>" for x in h.get("destacados") or [])
+    dst = "".join(f"<li>{esc(x)}</li>" for x in limpia_dst(h.get("destacados")))
     wa_link = wa_url(wa, f"Hola, me interesa la casa {code} – {name} ({money(h['precio'])}). ¿Cuándo la puedo visitar?")
     otros = sorted((o for o in todas if o["code"] != code and o["op"] == h["op"]),
                    key=lambda o: abs(o["precio"] - h["precio"]) / h["precio"] - (0.3 if o["zona"] == h["zona"] else 0))[:5]
@@ -221,7 +234,7 @@ def page(h, todas, wa):
 <div class="cta">
 <a class="btn vis" href="../../#visita-{code}">Agendar visita</a>
 <a class="btn wa" href="{esc(wa_link)}">WhatsApp por esta casa</a>
-<a class="btn ol" href="../../#casa-{code}">Ver ficha completa{", calculadora" if h["op"] == "Venta" and h.get("creditos") else ""} y mapa de la zona</a>
+<a class="btn ol" href="../../#casa-{code}">{"Calcular mensualidad y ver el mapa" if h["op"] == "Venta" and h.get("creditos") else "Ver el mapa de la zona"}</a>
 <p class="trust">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</p>
 </div>
 {f'<h2>Otras casas en {op} en Querétaro</h2><div class="sim">{sim}</div>' if sim else ''}
@@ -355,7 +368,11 @@ def main():
     src = open(ip, encoding="utf-8").read()
     nuevo = re.sub(r"var R3D = \[[^\]]*\];", "var R3D = " + json.dumps(r3d) + ";", src, count=1)
     # enlaces estáticos a cada ficha en el pie de index.html (para que Google las encuentre)
-    links = " · ".join(f'<a href="casa/{h["code"]}/" style="display:inline;color:inherit">{esc(h.get("corto") or h["name"])}</a>' for h in casas)
+    nombres = [h.get("corto") or h["name"] for h in casas]
+    rep = {n for n in nombres if nombres.count(n) > 1}  # nombres repetidos: se les agrega la zona
+    links = " · ".join(
+        f'<a href="casa/{h["code"]}/" style="display:inline;color:inherit">{esc(n + (" (" + h["zona"].split(",")[0].strip() + ")" if n in rep else ""))}</a>'
+        for h, n in zip(casas, nombres))
     nuevo = re.sub(r"<!--CASAS-->.*?<!--/CASAS-->", lambda m: "<!--CASAS-->Casas en venta: " + links + "<!--/CASAS-->", nuevo, count=1, flags=re.S)
     if nuevo != src:
         open(ip, "w", encoding="utf-8").write(nuevo)
