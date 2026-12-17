@@ -2664,7 +2664,7 @@ function r3dDemo(r) {
   if (!h) { el.style.display = "none"; return; }
   el.innerHTML = '<div class="r3v" id="r3v">' + (cover(h) ? '<img src="' + cover(h) + '" alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600" loading="lazy" decoding="async">' : "") +
     '<button class="r3play" type="button" id="r3play">' + ic("cube") + ' Girar la maqueta 3D</button></div>' +
-    '<div class="r3vb"><div><b>' + esc(h.corto || h.name) + '</b><span>' + esc(h.zona.split(",")[0]) + " · " + priceLine(h) + '</span></div><a class="lnk" href="' + r3dUrl(h.code) + '">Abrir en pantalla completa</a></div>';
+    '<div class="r3vb"><div><b>' + esc(h.corto || h.name) + '</b><span>' + esc(h.zona.split(",")[0]) + " · " + priceLine(h) + '</span></div><a class="lnk" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '">Abrir en grande</a></div>';
   $("r3play").onclick = function () {
     var f = document.createElement("iframe");
     f.src = r3dUrl(h.code); f.title = "Recorrido 3D de " + (h.corto || h.name); f.setAttribute("allow", "fullscreen");
@@ -2672,7 +2672,7 @@ function r3dDemo(r) {
   };
 }
 function r3card(h) {
-  return '<a class="pcard r3c" href="' + r3dUrl(h.code) + '"><div class="pimg">' + (cover(h) ? '<img src="' + cover(h) + '" alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600" loading="lazy" decoding="async">' : "") + '<div class="r3b">Recorrido 3D</div></div>' +
+  return '<a class="pcard r3c" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '"><div class="pimg">' + (cover(h) ? '<img src="' + cover(h) + '" alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600" loading="lazy" decoding="async">' : "") + '<div class="r3b">Recorrido 3D</div></div>' +
     '<div class="pb"><div class="pp">' + priceLine(h) + '</div><h3 class="pn">' + esc(h.corto || h.name) + '</h3><div class="pz">' + ic("pin") + " <span>" + esc(h.zona) + "</span></div>" +
     '<div class="pa"><span class="btn ver">Recorrer en 3D</span></div></div></a>';
 }
@@ -4116,6 +4116,6 @@ function init() {
 }
 init();
 </script>
-<script src="ver3d.js?v=1" defer></script>
+<script src="ver3d.js?v=2" defer></script>
 </body>
 </html>

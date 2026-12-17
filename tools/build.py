@@ -244,7 +244,7 @@ def page(h, todas, wa):
 <div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
 <script>window.GR_INV={json.dumps(dict(code=code, ms=25000, wa=wa_url(wa, f"Hola, estoy viendo la casa {code} – {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
 <script src="../../invita.js?v=3" defer></script>
-<script src="../../ver3d.js?v=1" defer></script>
+<script src="../../ver3d.js?v=2" defer></script>
 </body></html>
 """
 

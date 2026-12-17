@@ -10,12 +10,15 @@
       ".v3d{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;" +
       "padding:24px;background:rgba(24,27,46,.72);animation:v3dIn .2s " + EASE + "}" +
       ".v3d[hidden]{display:none}" +
-      ".v3db{position:relative;width:100%;max-width:1180px;height:100%;max-height:860px;background:#181B2E;border-radius:6px;overflow:hidden;" +
+      ".v3db{position:relative;width:100%;max-width:1180px;height:100%;max-height:860px;background:#181B2E;border-radius:24px;overflow:hidden;" +
       "box-shadow:0 24px 60px rgba(10,12,24,.4);animation:v3dUp .24s " + EASE + "}" +
       ".v3db iframe{display:block;width:100%;height:100%;border:0;background:#f4f1ea}" +
-      ".v3dx{position:absolute;top:12px;right:14px;z-index:2;width:44px;height:44px;display:flex;align-items:center;justify-content:center;" +
-      "padding:0;border:1px solid rgba(24,27,46,.16);border-radius:6px;background:#fff;color:#181B2E;cursor:pointer;" +
-      "box-shadow:0 4px 14px rgba(24,27,46,.18);transition:transform 140ms " + EASE + "}" +
+      ".v3dx{position:absolute;top:12px;right:14px;z-index:2;width:46px;height:46px;display:flex;align-items:center;justify-content:center;" +
+      "padding:0;border:0;border-radius:50%;color:#181B2E;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(244,246,252,.5));" +
+      "-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);" +
+      "box-shadow:0 10px 28px rgba(24,27,46,.22),inset 0 0 0 .5px rgba(255,255,255,.9),inset 0 1.5px 1.5px #fff,inset 0 -2px 4px rgba(255,255,255,.4);" +
+      "transition:transform 140ms " + EASE + "}" +
+      "@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.v3dx{background:#fff}}" +
       ".v3dx:active{transform:scale(.95)}.v3dx:focus-visible{outline:2px solid #FD6617;outline-offset:2px}" +
       ".v3dx svg{width:22px;height:22px}" +
       "@keyframes v3dIn{from{opacity:0}}@keyframes v3dUp{from{opacity:0;transform:translateY(12px) scale(.98)}}" +
@@ -28,7 +31,7 @@
     ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     box = document.createElement("div"); box.className = "v3db";
     x = document.createElement("button");
-    x.type = "button"; x.className = "v3dx"; x.setAttribute("aria-label", "Cerrar el recorrido y volver a la ficha");
+    x.type = "button"; x.className = "v3dx"; x.setAttribute("aria-label", "Cerrar el recorrido");
     x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     x.onclick = close;
     box.appendChild(x); ov.appendChild(box);
