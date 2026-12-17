@@ -166,6 +166,12 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .ch { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .ch h2 { margin: 0; }
 .seg { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; }
+.seg.per { flex-wrap: wrap; max-width: 100%; }
+.perbar { margin-bottom: 14px; }
+.perbar .nota { margin: 6px 0 0; }
+.perf { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.perf label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--mut); }
+.perf input { min-height: 36px; }
 .seg button { border: 0; background: none; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; color: var(--mut); cursor: pointer; min-height: 32px; }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(24,27,46,.15); }
 .leyenda { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -937,7 +943,7 @@ var GOOGLE_CLIENT_ID = "";
   function nombreCasa(code) { var c = S.cat[code]; if (c) { return code + " · " + c.corto; } var inv = ((S.d.inventario || {}).casas || []).filter(function (x) { return x.code === code; })[0]; return inv ? code + " · " + inv.casa : code; }
 
   /* Gráfica de líneas con cruz al pasar el dedo y leyenda que prende y apaga cada serie. */
-  function grafLineas(cont, etiquetas, series, unidad) {
+  function grafLineas(cont, etiquetas, series, unidad, tips, porTxt) {
     var W = Math.max(280, Math.round(cont.clientWidth || 640)), H = W < 420 ? 190 : 230, pl = 34, pr = 12, pt = 12, pb = 26, n = etiquetas.length;
     var vis = series.filter(function (s) { return !S.oculta[s.k]; }), mx = 0;
     vis.forEach(function (s) { s.d.forEach(function (v) { if (v > mx) { mx = v; } }); });
@@ -955,14 +961,14 @@ var GOOGLE_CLIENT_ID = "";
     });
     g += '<g class="cruz" style="display:none"><line y1="' + pt + '" y2="' + (pt + ih) + '" class="cl"/>' + vis.map(function (s) { return '<circle r="5" fill="' + s.c + '" style="stroke:var(--card)" stroke-width="2"/>'; }).join("") + "</g>";
     g += '<rect x="' + pl + '" y="0" width="' + iw + '" height="' + (H - pb + 6) + '" fill="transparent" class="hit"/>';
-    cont.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="' + H + '" role="img" aria-label="' + esc(series.map(function (s) { return s.n; }).join(" y ")) + ' por semana">' + g + "</svg>";
+    cont.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="' + H + '" role="img" aria-label="' + esc(series.map(function (s) { return s.n; }).join(" y ")) + " por " + (porTxt || "semana") + '">' + g + "</svg>";
     var svg = cont.firstChild, hit = svg.querySelector(".hit"), cz = svg.querySelector(".cruz");
     function mover(ev) {
       var r = svg.getBoundingClientRect(), esc2 = r.width ? W / r.width : 1, px = (ev.clientX - r.left) * esc2, i = n < 2 ? 0 : Math.round((px - pl) / (iw / (n - 1)));
       i = Math.max(0, Math.min(n - 1, i));
       cz.style.display = ""; var ln = cz.firstChild; ln.setAttribute("x1", x(i)); ln.setAttribute("x2", x(i));
       vis.forEach(function (s, j) { var c = cz.childNodes[j + 1]; c.setAttribute("cx", x(i)); c.setAttribute("cy", y(s.d[i])); });
-      verTip(etiquetas[i] ? (unidad || "") + etiquetas[i] + "\n" + vis.map(function (s) { return s.n + ": " + s.d[i]; }).join("\n") : "", ev.clientX, ev.clientY);
+      verTip(etiquetas[i] ? (tips ? tips[i] : (unidad || "") + etiquetas[i]) + "\n" + vis.map(function (s) { return s.n + ": " + s.d[i]; }).join("\n") : "", ev.clientX, ev.clientY);
     }
     hit.addEventListener("pointermove", mover); hit.addEventListener("pointerdown", mover);
     hit.addEventListener("pointerleave", function () { cz.style.display = "none"; ocultarTip(); });
@@ -1503,10 +1509,84 @@ var GOOGLE_CLIENT_ID = "";
     refrescarPush();
   }
 
+  /* ---------- periodo de las gráficas del Resumen ---------- */
+  var PERIODOS = [["30d", "30 días"], ["3m", "3 meses"], ["6m", "6 meses"], ["anio", "Este año"], ["todo", "Todo"], ["fechas", "Fechas"]];
+  function isoD(t) { return t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2); }
+  function diaMas(iso, n) { var t = new Date(iso + "T12:00:00"); t.setDate(t.getDate() + n); return isoD(t); }
+  function mesMas(iso, n) { var t = new Date(iso + "T12:00:00"), dd = t.getDate(); t.setDate(1); t.setMonth(t.getMonth() + n); t.setDate(Math.min(dd, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); return isoD(t); }
+  function diaCorto(iso) { return +iso.slice(8, 10) + " " + MESES[+iso.slice(5, 7) - 1].slice(0, 3); }
+  function perGuardado() {
+    if (!S.per) { try { S.per = JSON.parse(localStorage.getItem("grgp_per") || "null"); } catch (e) {} }
+    if (!S.per || !PERIODOS.some(function (x) { return x[0] === S.per.k; })) { S.per = { k: "3m" }; }
+    return S.per;
+  }
+  function guardarPer(p) { S.per = p; try { localStorage.setItem("grgp_per", JSON.stringify(p)); } catch (e) {} }
+  function esIso(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")); }
+  /* Rango elegido: desde/hasta en yyyy-mm-dd (desde vacío = desde el inicio). "ini" es dónde empiezan las gráficas por tiempo. */
+  function rangoPer(minIso) {
+    var p = perGuardado(), hoy = S.d.hoy, r = { k: p.k, desde: "", hasta: hoy };
+    if (p.k === "30d") { r.desde = diaMas(hoy, -29); }
+    else if (p.k === "3m") { r.desde = diaMas(mesMas(hoy, -3), 1); }
+    else if (p.k === "6m") { r.desde = diaMas(mesMas(hoy, -6), 1); }
+    else if (p.k === "anio") { r.desde = hoy.slice(0, 4) + "-01-01"; }
+    else if (p.k === "fechas") {
+      r.desde = esIso(p.desde) ? p.desde : diaMas(hoy, -29); r.hasta = esIso(p.hasta) ? p.hasta : hoy;
+      if (r.hasta < r.desde) { var t = r.hasta; r.hasta = r.desde; r.desde = t; }
+    }
+    r.ini = r.desde || (minIso && minIso <= r.hasta ? minIso : diaMas(r.hasta, -29));
+    return r;
+  }
+  function enRango(f, r) { return r.k === "todo" ? true : !!f && f >= r.desde && f <= r.hasta; }
+  function txtRango(r) { return (r.k === "todo" ? "Desde el primer registro (" + fechaCorta(r.ini) + ")" : "Del " + fechaCorta(r.desde)) + " al " + (r.hasta === S.d.hoy ? "día de hoy" : fechaCorta(r.hasta)); }
+  /* Cortes de tiempo: por día hasta 31 días, por semana hasta 5 meses, si no por mes. */
+  function cubetas(r) {
+    var dias = Math.round((new Date(r.hasta + "T12:00:00") - new Date(r.ini + "T12:00:00")) / 86400000) + 1, out = [], f;
+    if (dias <= 31) {
+      r.por = "día";
+      for (f = r.ini; f <= r.hasta; f = diaMas(f, 1)) { out.push({ desde: f, hasta: f, et: diaCorto(f), tip: fechaLarga(f) }); }
+    } else if (dias <= 150) {
+      r.por = "semana";
+      f = diaMas(r.ini, -((new Date(r.ini + "T12:00:00").getDay() + 6) % 7));
+      for (; f <= r.hasta; f = diaMas(f, 7)) { out.push({ desde: f, hasta: diaMas(f, 6), et: diaCorto(f), tip: "Semana del " + diaCorto(f) }); }
+    } else {
+      r.por = "mes";
+      var varios = r.ini.slice(0, 4) !== r.hasta.slice(0, 4);
+      for (f = r.ini.slice(0, 7) + "-01"; f <= r.hasta; f = mesMas(f, 1)) {
+        var mn = MESES[+f.slice(5, 7) - 1];
+        out.push({ desde: f, hasta: diaMas(mesMas(f, 1), -1), et: mn.slice(0, 3) + (varios ? " " + f.slice(2, 4) : ""), tip: mn.charAt(0).toUpperCase() + mn.slice(1) + " " + f.slice(0, 4) });
+      }
+    }
+    return out;
+  }
+  function barraPeriodo(r) {
+    var p = perGuardado();
+    return '<div class="perbar card"><div class="ch"><h2>Periodo de las gráficas</h2><div class="seg per" role="group" aria-label="Periodo de las gráficas">' +
+      PERIODOS.map(function (x) { return '<button type="button" data-per="' + x[0] + '" aria-pressed="' + (x[0] === p.k) + '">' + x[1] + "</button>"; }).join("") + "</div></div>" +
+      (p.k === "fechas" ? '<div class="perf"><label>Desde <input type="date" id="perD" value="' + esc(r.desde) + '" max="' + esc(S.d.hoy) + '"></label><label>Hasta <input type="date" id="perH" value="' + esc(r.hasta) + '"></label></div>' : "") +
+      '<p class="nota">' + esc(txtRango(r)) + ". Las tarjetas de arriba siguen contando esta semana y este mes.</p></div>";
+  }
+  /* Casas más vistas del periodo: las de 30 días ya vienen con los datos; otro periodo se pide aparte. */
+  function vistasPer(r) {
+    if (r.k === "30d") { return S.d.metricas.vistas; }
+    var key = (r.k === "todo" ? "" : r.desde) + "|" + r.hasta;
+    S.visR = S.visR || {};
+    if (S.visR[key] && !(S.visR[key].error && Date.now() - S.visR[key].t > 30000)) { return S.visR[key]; }
+    if (!S.visPid) { S.visPid = {}; }
+    if (!S.visPid[key]) {
+      S.visPid[key] = 1;
+      api(conS({ accion: "vistas", desde: r.k === "todo" ? "" : r.desde, hasta: r.hasta }), function (x) {
+        delete S.visPid[key];
+        S.visR[key] = x && x.ok && x.vistas ? x.vistas : { falta: 1 };
+        if (S.tab === "resumen") { vResumen(); }
+      }, function () { delete S.visPid[key]; S.visR[key] = { error: 1, t: Date.now() }; if (S.tab === "resumen") { vResumen(); } });
+    }
+    return null;
+  }
+
   function vResumen() {
     var d = S.d, m = d.metricas, h = "", tours = 0, disp = 0, k, di = d.yo.rol === "Dirección";
     for (k in S.cat) { if (S.cat.hasOwnProperty(k) && S.cat[k].status === "Disponible") { disp++; if (S.cat[k].tour) { tours++; } } }
-    var sem = m.semanas || [], ns = S.filtro.sem || 8, ult = sem[sem.length - 1] || { registros: 0, citas: 0 }, pen = sem[sem.length - 2];
+    var sem = m.semanas || [], ult = sem[sem.length - 1] || { registros: 0, citas: 0 }, pen = sem[sem.length - 2];
     var hh = new Date().getHours(), saludo = hh < 12 ? "Buenos días" : hh < 19 ? "Buenas tardes" : "Buenas noches";
     h += '<div class="hero"><div><p class="kick">' + esc(fechaLarga(d.hoy)) + "</p><h1>" + saludo + ", " + esc(d.yo.nombre.split(" ")[0]) + "</h1><p class=\"sub\">Así va GR GROUP. Toca cualquier número o barra para ver la lista.</p></div>" +
       '<div class="rapido"><button class="btn sm" id="rN">Nuevo prospecto</button><button class="btn sec sm" data-go="tab:pizarron">Ver pizarrón</button></div></div>';
@@ -1519,53 +1599,105 @@ var GOOGLE_CLIENT_ID = "";
       stat(m.vistas.fichas, "Fichas vistas en 30 días", m.vistas.tours + " recorridos 3D · " + (tours ? tours + " de " + disp + " casas con recorrido" : ""), "tab:inventario");
     if (m.comisiones) { h += stat(money(di ? m.comisiones.mes : m.comisiones.mesAsesores), di ? "Comisiones cerradas este mes" : "Tus comisiones este mes", (di ? "Por pagar a asesores: " : "Por cobrar: ") + money(m.comisiones.porPagar), "tab:comisiones"); }
     h += "</div>";
+    // Periodo elegido: con las filas cortas de cada prospecto todas las gráficas se recalculan aquí mismo.
+    var F = m.filas || null, minF = "";
+    if (F) { F.forEach(function (x) { if (x[0] && (!minF || x[0] < minF)) { minF = x[0]; } }); }
+    else { sem.forEach(function (s0) { if (s0.registros && (!minF || s0.desde < minF)) { minF = s0.desde; } }); }
+    var R = rangoPer(minF), cub = cubetas(R), fr = F ? F.filter(function (x) { return enRango(x[0], R); }) : null;
+    var avisoScript = '<p class="nota">Esta gráfica respeta el periodo en cuanto se actualice el script del portal; por ahora cuenta todo.</p>';
+    h += barraPeriodo(R);
     // fila 1: tendencia + pizarrón
-    var vs = sem.slice(-ns), tr = 0, tc = 0; vs.forEach(function (s) { tr += s.registros; tc += s.citas; });
-    h += '<div class="grid gw"><div class="card"><div class="ch"><h2>Registros y citas por semana</h2><div class="seg" role="group" aria-label="Periodo">' +
-      [4, 8, 12].filter(function (x) { return x <= Math.max(8, sem.length); }).map(function (x) { return '<button type="button" data-sem="' + x + '" aria-pressed="' + (x === ns) + '">' + x + " sem</button>"; }).join("") + "</div></div>" +
+    var serieR = [], serieC = [], tr = 0, tc = 0, etq = [], tps = [];
+    if (F) {
+      cub.forEach(function (c) { serieR.push(0); serieC.push(0); etq.push(c.et); tps.push(c.tip); });
+      fr.forEach(function (x) {
+        if (!x[0]) { return; }
+        for (var j = cub.length - 1; j >= 0; j--) { if (x[0] >= cub[j].desde) { if (x[0] <= cub[j].hasta) { serieR[j]++; if (x[6]) { serieC[j]++; } } break; } }
+      });
+    } else {
+      R.por = "semana";
+      sem.filter(function (s0) { return R.k === "todo" || diaMas(s0.desde, 6) >= R.desde; }).forEach(function (s0) { serieR.push(s0.registros); serieC.push(s0.citas); etq.push(s0.etiqueta); tps.push("Semana del " + s0.etiqueta); });
+    }
+    serieR.forEach(function (v) { tr += v; }); serieC.forEach(function (v) { tc += v; });
+    h += '<div class="grid gw"><div class="card"><div class="ch"><h2>Registros y citas por ' + R.por + "</h2></div>" +
       '<div class="leyenda">' + [["registros", "Registros", C1], ["citas", "Citas agendadas", C2]].map(function (s) { return '<button type="button" data-serie="' + s[0] + '" aria-pressed="' + !S.oculta[s[0]] + '"><i style="background:' + s[2] + '"></i>' + s[1] + "</button>"; }).join("") + "</div>" +
-      '<div id="gLin" class="glin"></div><p class="nota">En ' + vs.length + " semanas: <b>" + tr + "</b> registros y <b>" + tc + "</b> con cita o visita" + (tr ? " (" + Math.round(tc / tr * 100) + "% agendó)" : "") + ". Pasa el dedo sobre la gráfica para ver cada semana.</p></div>";
+      '<div id="gLin" class="glin"></div><p class="nota">En el periodo: <b>' + tr + "</b> registros y <b>" + tc + "</b> con cita o visita" + (tr ? " (" + Math.round(tc / tr * 100) + "% agendó)" : "") + ". Pasa el dedo sobre la gráfica para ver cada " + R.por + "." +
+      (F ? "" : " Solo llegan las últimas 12 semanas hasta que se actualice el script del portal.") + "</p></div>";
     h += '<div class="card">' + resumenPizarron() + "</div></div>";
-    // fila 2: embudo + origen
-    var etapas = (d.listas.etapas || []).filter(function (e) { return e !== "Perdido"; }), tot = m.total || 1;
-    var emb = etapas.map(function (e, i) { var v = m.porEtapa[e] || 0; return { n: e, v: v, c: RAMPA[Math.min(i, RAMPA.length - 1)], go: "pe:" + e, tip: e + ": " + v + " prospectos (" + Math.round(v / tot * 100) + "% del total). Toca para verlos." }; });
-    var perd = m.porEtapa.Perdido ? { n: "Perdido", v: m.porEtapa.Perdido, c: "var(--s0)", go: "pe:Perdido", tip: "Perdidos: " + m.porEtapa.Perdido + ". Toca para verlos." } : null;
-    h += '<div class="grid g2"><div class="card"><h2>Embudo de prospectos</h2>' + embudo(emb, perd, m.total) + '<p class="nota">' + (rol() === "Asesor" ? "Cuenta a todo el equipo; al tocar una etapa ves los tuyos." : "El porcentaje es del total de prospectos. Toca una etapa para verlos.") + "</p></div>";
-    var po = m.porOrigen || null;
-    h += '<div class="card"><h2>De dónde llegan los prospectos</h2>' + (po ? dona(Object.keys(po).map(function (o) {
-      return { n: o, v: po[o], go: "po:" + o, tip: o + ": " + po[o] + " prospectos (" + Math.round(po[o] / tot * 100) + "%). Toca para ver los que siguen en proceso." };
-    }), "prospectos") : '<p class="vacio">Aparece en cuanto se actualice el script del portal.</p>') + "</div></div>";
-    // fila 3: comisiones por mes + citas de los próximos 7 días (columnas)
+    // fila 2: embudo + origen (de los prospectos que llegaron en el periodo)
+    var porEt = m.porEtapa, porOr = m.porOrigen || null, porEs = m.porEstado, ped0 = m.pedidas, totP = m.total;
+    if (F) {
+      porEt = {}; porOr = {}; porEs = {}; ped0 = {}; totP = fr.length;
+      fr.forEach(function (x) { porEt[x[1]] = (porEt[x[1]] || 0) + 1; porOr[x[2]] = (porOr[x[2]] || 0) + 1; if (x[5]) { ped0[x[5]] = (ped0[x[5]] || 0) + 1; } });
+      F.forEach(function (x) { if (x[3] && enRango(x[4] || x[0], R)) { porEs[x[3]] = (porEs[x[3]] || 0) + 1; } });
+    }
+    var etapas = (d.listas.etapas || []).filter(function (e) { return e !== "Perdido"; }), tot = totP || 1;
+    var emb = etapas.map(function (e, i) { var v = porEt[e] || 0; return { n: e, v: v, c: RAMPA[Math.min(i, RAMPA.length - 1)], go: "pe:" + e, tip: e + ": " + v + " prospectos (" + Math.round(v / tot * 100) + "% del periodo). Toca para verlos." }; });
+    var perd = porEt.Perdido ? { n: "Perdido", v: porEt.Perdido, c: "var(--s0)", go: "pe:Perdido", tip: "Perdidos: " + porEt.Perdido + ". Toca para verlos." } : null;
+    h += '<div class="grid g2"><div class="card"><h2>Embudo de prospectos</h2>' + (F && !totP ? '<p class="vacio">No llegaron prospectos en este periodo.</p>' : embudo(emb, perd, totP)) +
+      '<p class="nota">' + (F ? totP + (totP === 1 ? " prospecto llegó" : " prospectos llegaron") + " en el periodo; cada uno está en la etapa donde va hoy. " : "") + (rol() === "Asesor" ? "Cuenta a todo el equipo; al tocar una etapa ves los tuyos." : "Toca una etapa para verlos.") + "</p>" + (F ? "" : avisoScript) + "</div>";
+    h += '<div class="card"><h2>De dónde llegan los prospectos</h2>' + (porOr ? dona(Object.keys(porOr).map(function (o) {
+      return { n: o, v: porOr[o], go: "po:" + o, tip: o + ": " + porOr[o] + " prospectos (" + Math.round(porOr[o] / tot * 100) + "%). Toca para ver los que siguen en proceso." };
+    }), "prospectos") + (F ? "" : avisoScript) : '<p class="vacio">Aparece en cuanto se actualice el script del portal.</p>') + "</div></div>";
+    // fila 3: comisiones por mes del periodo + citas de los próximos 7 días (columnas)
     h += '<div class="grid g2">';
-    if (m.comisiones && m.comisiones.meses) {
-      h += '<div class="card"><h2>' + (di ? "Comisión de GR GROUP por mes" : "Tus comisiones por mes") + "</h2>" + columnas(m.comisiones.meses.map(function (x) {
+    if (m.comisiones && d.comisiones) {
+      var cms = [], minC = "";
+      d.comisiones.forEach(function (c) { if (c.fecha && (!minC || c.fecha < minC)) { minC = c.fecha.slice(0, 10); } });
+      var iniC = R.k === "todo" ? (minC || R.ini) : R.ini, f0;
+      for (f0 = iniC.slice(0, 7) + "-01"; f0 <= R.hasta; f0 = mesMas(f0, 1)) { cms.push({ mes: f0.slice(0, 7), etiqueta: MESES[+f0.slice(5, 7) - 1].slice(0, 3) + (iniC.slice(0, 4) !== R.hasta.slice(0, 4) ? " " + f0.slice(2, 4) : ""), total: 0, asesores: 0, cierres: 0 }); }
+      var porM = {}; cms.forEach(function (x) { porM[x.mes] = x; });
+      d.comisiones.forEach(function (c) {
+        var fc = String(c.fecha || "").slice(0, 10), pm = porM[fc.slice(0, 7)];
+        if (!pm || (R.k !== "todo" && (fc < R.desde || fc > R.hasta))) { return; }
+        pm.total += c.total || 0; pm.asesores += c.monto || 0; pm.cierres++;
+      });
+      var sumC = 0; cms.forEach(function (x) { sumC += di ? x.total : x.asesores; });
+      h += '<div class="card"><h2>' + (di ? "Comisión de GR GROUP por mes" : "Tus comisiones por mes") + "</h2>" + columnas(cms.map(function (x) {
         var v = di ? x.total : x.asesores;
         return { n: x.etiqueta, v: Math.round(v), go: "tab:comisiones", c: "var(--s1)", tip: x.etiqueta + ": " + money(v) + " · " + x.cierres + (x.cierres === 1 ? " cierre" : " cierres") + (di ? " · a asesores " + money(x.asesores) : "") };
-      }), corto) + '<p class="nota">Últimos 6 meses por fecha de cierre. Toca un mes para ir a Comisiones.</p></div>';
+      }), corto) + '<p class="nota">' + money(sumC) + " en el periodo, por fecha de cierre. Toca un mes para ir a Comisiones.</p></div>";
     }
     var dias = [], hoyD = new Date(d.hoy + "T12:00:00"), DS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-    for (k = 0; k < 7; k++) { var dd = new Date(hoyD.getTime() + k * 86400000); dias.push({ f: dd.getFullYear() + "-" + ("0" + (dd.getMonth() + 1)).slice(-2) + "-" + ("0" + dd.getDate()).slice(-2), n: k === 0 ? "Hoy" : DS[dd.getDay()] + " " + dd.getDate(), v: 0 }); }
+    for (k = 0; k < 7; k++) { var dd = new Date(hoyD.getTime() + k * 86400000); dias.push({ f: isoD(dd), n: k === 0 ? "Hoy" : DS[dd.getDay()] + " " + dd.getDate(), v: 0 }); }
     d.prospectos.concat(d.procesos || []).forEach(function (p) {
       if (!p.cita || p.estado === "Cancelada") { return; }
       dias.forEach(function (x) { if (p.cita.slice(0, 10) === x.f) { x.v++; } });
     });
     var tCit = 0; dias.forEach(function (x) { tCit += x.v; });
-    h += '<div class="card"><h2>Citas de los próximos 7 días</h2>' + (tCit ? columnas(dias.map(function (x) { return { n: x.n, v: x.v, c: "var(--s2)", go: "tab:agenda", tip: x.n + ": " + x.v + (x.v === 1 ? " cita" : " citas") + ". Toca para ir a la agenda." }; })) : '<p class="vacio">No hay citas en los próximos 7 días.</p>') + '<p class="nota">' + tCit + (tCit === 1 ? " cita" : " citas") + " sin contar canceladas.</p></div></div>";
-    // fila 4: citas por estado + inventario por estatus (donas)
-    var est = d.listas.estados.filter(function (e) { return m.porEstado[e]; }).map(function (e) { return { n: e, v: m.porEstado[e], go: "tab:agenda", fijo: 1, tip: e + ": " + m.porEstado[e] + " citas. Toca para ir a la agenda." }; });
-    h += '<div class="grid g2"><div class="card"><h2>Citas por estado</h2>' + dona(est, "citas") + "</div>";
+    h += '<div class="card"><h2>Citas de los próximos 7 días</h2>' + (tCit ? columnas(dias.map(function (x) { return { n: x.n, v: x.v, c: "var(--s2)", go: "tab:agenda", tip: x.n + ": " + x.v + (x.v === 1 ? " cita" : " citas") + ". Toca para ir a la agenda." }; })) : '<p class="vacio">No hay citas en los próximos 7 días.</p>') + '<p class="nota">' + tCit + (tCit === 1 ? " cita" : " citas") + " sin contar canceladas. Esta no cambia con el periodo.</p></div></div>";
+    // fila 4: citas por estado (del periodo) + inventario por estatus (hoy)
+    var est = d.listas.estados.filter(function (e) { return porEs[e]; }).map(function (e) { return { n: e, v: porEs[e], go: "tab:agenda", fijo: 1, tip: e + ": " + porEs[e] + " citas. Toca para ir a la agenda." }; });
+    h += '<div class="grid g2"><div class="card"><h2>Citas por estado</h2>' + dona(est, "citas") + (F ? '<p class="nota">Citas con fecha dentro del periodo.</p>' : avisoScript) + "</div>";
     var cs = ((d.inventario || {}).casas || []), pe = {};
     cs.forEach(function (c) { var e = c.estatus || "Sin estatus"; pe[e] = (pe[e] || 0) + 1; });
-    if (cs.length) { h += '<div class="card"><h2>Inventario por estatus</h2>' + dona(Object.keys(pe).map(function (e) { return { n: e, v: pe[e], go: "tab:inventario", tip: e + ": " + pe[e] + (pe[e] === 1 ? " casa" : " casas") + ". Toca para ir al inventario." }; }), "casas") + "</div>"; }
+    if (cs.length) { h += '<div class="card"><h2>Inventario por estatus</h2>' + dona(Object.keys(pe).map(function (e) { return { n: e, v: pe[e], go: "tab:inventario", tip: e + ": " + pe[e] + (pe[e] === 1 ? " casa" : " casas") + ". Toca para ir al inventario." }; }), "casas") + '<p class="nota">Cómo está el inventario hoy; no cambia con el periodo.</p></div>'; }
     h += "</div>";
     // fila 5: rankings de casas (barras horizontales)
-    var vis = m.vistas.top.map(function (v) { return { n: nombreCasa(v.code), v: v.fichas + v.tours, go: "inv:" + v.code, tip: nombreCasa(v.code) + "\n" + v.fichas + " fichas y " + v.tours + " recorridos 3D. Toca para verla en el inventario." }; });
-    h += '<div class="grid g2"><div class="card"><h2>Casas más vistas en el sitio (30 días)</h2>' + barras(vis) + '<p class="nota">Fichas abiertas y recorridos 3D, una vez por visitante y sesión.</p></div>';
-    var ped = Object.keys(m.pedidas).map(function (c) { return { n: nombreCasa(c), v: m.pedidas[c], go: "inv:" + c, tip: nombreCasa(c) + ": la pidieron " + m.pedidas[c] + " veces. Toca para verla." }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
-    h += '<div class="card"><h2>Casas que más piden en el formulario</h2>' + barras(ped) + "</div></div>";
+    var vp = vistasPer(R), vTxt;
+    if (!vp) { vTxt = '<p class="vacio">Cargando las visitas del periodo…</p>'; }
+    else if (vp.falta || vp.error) { vTxt = barras(m.vistas.top.map(function (v) { return { n: nombreCasa(v.code), v: v.fichas + v.tours, go: "inv:" + v.code, tip: nombreCasa(v.code) + "\n" + v.fichas + " fichas y " + v.tours + " recorridos 3D. Toca para verla en el inventario." }; })) + '<p class="nota">' + (vp.falta ? "Muestra los últimos 30 días; el periodo aplica en cuanto se actualice el script del portal." : "No se pudo traer el periodo; muestra los últimos 30 días.") + "</p>"; }
+    else { vTxt = barras(vp.top.map(function (v) { return { n: nombreCasa(v.code), v: v.fichas + v.tours, go: "inv:" + v.code, tip: nombreCasa(v.code) + "\n" + v.fichas + " fichas y " + v.tours + " recorridos 3D. Toca para verla en el inventario." }; })) + '<p class="nota">' + vp.fichas + " fichas y " + vp.tours + " recorridos 3D en el periodo, una vez por visitante y sesión.</p>"; }
+    h += '<div class="grid g2"><div class="card"><h2>Casas más vistas en el sitio</h2>' + vTxt + "</div>";
+    var ped = Object.keys(ped0).map(function (c) { return { n: nombreCasa(c), v: ped0[c], go: "inv:" + c, tip: nombreCasa(c) + ": la pidieron " + ped0[c] + " veces. Toca para verla." }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
+    h += '<div class="card"><h2>Casas que más piden en el formulario</h2>' + barras(ped) + (F ? '<p class="nota">De los prospectos que llegaron en el periodo.</p>' : avisoScript) + "</div></div>";
     $("v-resumen").innerHTML = h;
-    grafLineas($("gLin"), vs.map(function (s) { return s.etiqueta; }), [{ k: "registros", n: "Registros", c: C1, d: vs.map(function (s) { return s.registros; }) }, { k: "citas", n: "Citas agendadas", c: C2, d: vs.map(function (s) { return s.citas; }) }], "Semana del ");
-    Array.prototype.forEach.call($("v-resumen").querySelectorAll("[data-sem]"), function (b) { b.onclick = function () { S.filtro.sem = +b.getAttribute("data-sem"); vResumen(); }; });
+    grafLineas($("gLin"), etq, [{ k: "registros", n: "Registros", c: C1, d: serieR }, { k: "citas", n: "Citas agendadas", c: C2, d: serieC }], "", tps, R.por);
+    Array.prototype.forEach.call($("v-resumen").querySelectorAll("[data-per]"), function (b) {
+      b.onclick = function () {
+        var k3 = b.getAttribute("data-per"), viejo = rangoPer(minF);
+        guardarPer(k3 === "fechas" ? { k: "fechas", desde: viejo.k === "todo" ? viejo.ini : viejo.desde, hasta: viejo.hasta } : { k: k3 });
+        vResumen();
+      };
+    });
+    if ($("perD")) {
+      $("perD").onchange = $("perH").onchange = function () {
+        var a1 = $("perD").value, b1 = $("perH").value;
+        if (!esIso(a1) || !esIso(b1)) { return; }
+        if (b1 < a1) { var t1 = a1; a1 = b1; b1 = t1; }
+        guardarPer({ k: "fechas", desde: a1, hasta: b1 }); vResumen();
+      };
+    }
     Array.prototype.forEach.call($("v-resumen").querySelectorAll("[data-serie]"), function (b) {
       b.onclick = function () { var k2 = b.getAttribute("data-serie"), otra = k2 === "citas" ? "registros" : "citas"; S.oculta[k2] = !S.oculta[k2]; if (S.oculta[k2] && S.oculta[otra]) { S.oculta[otra] = false; } vResumen(); };
     });

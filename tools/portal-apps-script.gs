@@ -169,6 +169,7 @@ function doPost(e) {
       case "pushProbar": return json_(conSesion_(p.s, function (u) { return pushProbar_(u); }));
       case "cerrarSesiones": return json_(conSesion_(p.s, function (u) { return cerrarSesiones_(u, p.correo); }));
       case "datos": return json_(conSesion_(p.s, datos_));
+      case "vistas": return json_(conSesion_(p.s, function () { return { ok: true, vistas: vistasRango_(p.desde, p.hasta) }; }));
       case "inventario": return json_(conSesion_(p.s, function (u) { return { ok: true, inventario: invPara_(u, inventario_(false)) }; }));
       case "guardar": return json_(conSesion_(p.s, function (u) { return guardar_(u, p.clave, p.campos || {}); }));
       case "nuevo": return json_(conSesion_(p.s, function (u) { return nuevo_(u, p.campos || {}); }));
@@ -1512,16 +1513,19 @@ function vista_(code, tipo) {
   return { ok: true };
 }
 
-function vistas_(dias) {
-  var x = valores_(T_VIS), corte = Utilities.formatDate(new Date(Date.now() - dias * 86400000), ZONA, "yyyy-MM-dd"), por = {}, i, f, d, c, fic = 0, t3 = 0, porDia = {};
+function vistas_(dias) { return vistasRango_(Utilities.formatDate(new Date(Date.now() - dias * 86400000), ZONA, "yyyy-MM-dd"), ""); }
+/** Fichas y recorridos 3D vistos entre dos fechas (yyyy-MM-dd; vacío = sin límite), con las casas más vistas. */
+function vistasRango_(desde, hasta) {
+  var x = valores_(T_VIS), por = {}, i, f, d, c, fic = 0, t3 = 0;
+  desde = /^\d{4}-\d{2}-\d{2}$/.test(String(desde || "")) ? String(desde) : "";
+  hasta = /^\d{4}-\d{2}-\d{2}$/.test(String(hasta || "")) ? String(hasta) : "";
   for (i = 1; i < x.v.length; i++) {
-    f = x.v[i]; d = f[0] instanceof Date ? Utilities.formatDate(f[0], ZONA, "yyyy-MM-dd") : String(f[0]);
-    if (d < corte) { continue; }
+    f = x.v[i]; d = f[0] instanceof Date ? Utilities.formatDate(f[0], ZONA, "yyyy-MM-dd") : String(f[0]).slice(0, 10);
+    if ((desde && d < desde) || (hasta && d > hasta)) { continue; }
     c = String(f[1]);
     if (!por[c]) { por[c] = { code: c, fichas: 0, tours: 0 }; }
     por[c].fichas += +f[2] || 0; por[c].tours += +f[3] || 0;
     fic += +f[2] || 0; t3 += +f[3] || 0;
-    porDia[d] = (porDia[d] || 0) + (+f[2] || 0) + (+f[3] || 0);
   }
   var lista = Object.keys(por).map(function (k) { return por[k]; });
   lista.sort(function (a, b) { return (b.fichas + b.tours) - (a.fichas + a.tours); });
@@ -2389,6 +2393,15 @@ function comisionCasa_(guardada, precio, pct, fijo) {
 
 /* ======================= Datos para la página ======================= */
 
+/** Para escoger el periodo de las gráficas del Resumen: una fila corta por prospecto, sin nombre ni teléfono:
+ *  [fecha de registro, etapa, origen, estado de la cita, fecha de la cita, casa GR que pidió, 1 si tiene cita o visita]. */
+function filasMetricas_(todos) {
+  return todos.map(function (it) {
+    return [String(it.registro || "").slice(0, 10), it.etapa || "", it.origen || "Otro", it.estado || "", String(it.cita || "").slice(0, 10),
+      (String(it.casa || "").match(/GR-\d{3}/) || [""])[0], it.cita || it.visita ? 1 : 0];
+  });
+}
+
 function datos_(u) {
   var todos = prospectos_(), vis = todos.filter(function (it) { return puedeVer_(u, it); }), ahora = new Date();
   var hoyIso = iso_(ahora).slice(0, 10);
@@ -2466,7 +2479,7 @@ function datos_(u) {
     listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS, busqueda: ESTADOS_BUS,
       pizTipos: TIPOS_PIZ, pizEstados: ESTADOS_PIZ, metricas: METRICAS_PIZ },
     prospectos: vis,
-    metricas: { semanas: semanas, porEtapa: porEtapa, porEstado: porEstado, porOrigen: porOrigen, pedidas: pedidas, proximas: proximas, total: todos.length,
+    metricas: { semanas: semanas, filas: filasMetricas_(todos), porEtapa: porEtapa, porEstado: porEstado, porOrigen: porOrigen, pedidas: pedidas, proximas: proximas, total: todos.length,
       sinAsesor: todos.filter(function (it) { return !it.asesor && !it.asesor2 && it.etapa !== "Perdido" && it.etapa !== "Cerrado"; }).length,
       cerrados: cerr, cerradosMes: cerrMes, vistas: vistas, comisiones: u.rol === "Empleado" ? null : cm,
       busquedas: bus.filter(abiertaBus_).length },
