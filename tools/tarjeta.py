@@ -32,8 +32,8 @@ ASESORES = [
         "nombre": "Iñaki Guerra",
         "nombre_vcard": ("Guerra", "Iñaki"),   # apellidos, nombres
         "iniciales": "IG",
-        "puesto": "Asesor inmobiliario",
-        "area": "Dirección de asesores y ventas",
+        "puesto": "Director Comercial",
+        "area": "Bienes raíces · GR GROUP",
         "tel": "524921121116",           # con 52, sin espacios
         "tel_txt": "492 112 1116",
         "correo": "inaki.guerra@grgroups.mx",
