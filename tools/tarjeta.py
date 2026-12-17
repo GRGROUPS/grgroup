@@ -39,6 +39,7 @@ ASESORES = [
         "correo": "inaki.guerra@grgroups.mx",
         "archivo": "inaki-guerra",
         "foto_api": True,                # la foto sale del perfil del portal (misma que "Tu asesor" del catálogo)
+        "wallet": "",                    # enlace de instalación de WalletWallet (https://api.walletwallet.dev/p/<serie>); vacío = sin botón
     },
 ]
 
@@ -95,6 +96,7 @@ IC = {
     "qr": '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M17 20h4v-3M14 20v.01"/>',
     "pin": '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     "go": '<path d="m9 6 6 6-6 6"/>',
+    "wallet": '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M6 6l9-3 2 3M16 15h2"/>',
 }
 WA_IC = ('<svg class="ic f" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>')
 
@@ -149,6 +151,7 @@ h2{margin:28px 2px 10px;font-size:13px;font-weight:800;letter-spacing:.08em;text
 .cat{margin-top:12px;background:var(--marino);color:#fff}
 .sh{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sh .btn{background:var(--bg);color:var(--marino);font-size:16px}
+.wal{margin-top:10px;background:#000;color:#fff}
 .qr{display:none;margin:14px auto 0;max-width:300px;text-align:center}
 .qr.on{display:block}
 .qr svg{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line)}
@@ -203,6 +206,9 @@ def pagina(a, rel):
           "worksFor": {"@type": "RealEstateAgent", "name": "GR GROUP", "url": BASE,
                        "address": {"@type": "PostalAddress", "streetAddress": "Central Park", "addressLocality": "Querétaro",
                                    "addressRegion": "Qro.", "addressCountry": "MX"}}}
+    wal = ""
+    if a.get("wallet", "").startswith("https://"):
+        wal = f'<a class="btn wal" href="{e(a["wallet"])}" target="_blank" rel="noopener">{ic("wallet")} Agregar a Apple Wallet o Google Wallet</a>'
     js = JS % {"url": json.dumps(url), "tit": json.dumps(nom, ensure_ascii=False),
                "api": json.dumps(CLIENTES_API if a.get("foto_api") else "")}
     return f"""<!doctype html>
@@ -245,7 +251,7 @@ def pagina(a, rel):
 <button class="btn" id="bSh" type="button">{ic('share')} Compartir</button>
 <button class="btn" id="bQr" type="button" aria-expanded="false" aria-controls="qr">{ic('qr')}<span> Mostrar QR</span></button>
 </div>
-<p class="msg" id="msg" role="status" aria-live="polite"></p>
+{wal}<p class="msg" id="msg" role="status" aria-live="polite"></p>
 <div class="qr" id="qr">{qr_svg(url)}<p>Escanéalo con la cámara · {e(url.replace('https://', ''))}</p></div>
 <p class="pie">{e(a['tel_txt'])} · <a href="mailto:{e(a['correo'])}">{e(a['correo'])}</a><br><a href="{rel}">grgroups.mx</a> · Tu hogar ahora</p>
 </div>
