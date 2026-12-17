@@ -158,6 +158,7 @@ h2{margin:28px 2px 10px;font-size:13px;font-weight:800;letter-spacing:.08em;text
 .wals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:400px;margin:14px auto 0;container-type:inline-size}
 .wals a{display:flex;border-radius:14px;border-radius:4cqi;transition:transform .16s var(--out);-webkit-tap-highlight-color:transparent}
 .wals a:active{transform:scale(.96)}
+.wals.solo{grid-template-columns:minmax(0,1fr);max-width:240px}
 .wals img{display:block;width:100%;height:auto}
 .wals .apl{aspect-ratio:199/55;align-items:center;justify-content:center;gap:7px;gap:2cqi;padding:0 9px;padding:0 2.4cqi;background:#000;color:#fff;line-height:1.1;
  text-decoration:none;font-size:11px;font-size:3cqi;font-weight:600}
@@ -221,14 +222,18 @@ def pagina(a, rel):
     w_ap, w_go = a.get("wallet", ""), a.get("wallet_google", "")
     if w_ap.startswith("https://"):
         if os.path.exists(os.path.join(ROOT, "tarjeta", "wallet", "badge-apple-wallet.svg")):
-            wal += f'<a href="{e(w_ap)}"><img src="{rel}tarjeta/wallet/badge-apple-wallet.svg" alt="Añadir a Cartera de Apple" width="150" height="50"></a>'
+            wal += f'<a class="w-ap" href="{e(w_ap)}"><img src="{rel}tarjeta/wallet/badge-apple-wallet.svg" alt="Añadir a Cartera de Apple" width="150" height="50"></a>'
         else:
-            wal += f'<a class="apl" href="{e(w_ap)}">{ic("wallet")}<span>Añadir a<b>Cartera de Apple</b></span></a>'
+            wal += f'<a class="apl w-ap" href="{e(w_ap)}">{ic("wallet")}<span>Añadir a<b>Cartera de Apple</b></span></a>'
     if w_go.startswith("https://"):
-        wal += (f'<a href="{e(w_go)}" target="_blank" rel="noopener"><img src="{rel}tarjeta/wallet/badge-google-wallet.svg" '
+        wal += (f'<a class="w-go" href="{e(w_go)}" target="_blank" rel="noopener"><img src="{rel}tarjeta/wallet/badge-google-wallet.svg" '
                 f'alt="Añadir a Google Wallet" width="181" height="50"></a>')
     if wal:
-        wal = f'<div class="wals">{wal}</div>'
+        # En iPhone/iPad sale solo el de Apple y en Android solo el de Google; en computadora, los dos.
+        wal = (f'<div class="wals" id="wals">{wal}</div>'
+               '<script>(function(){var u=navigator.userAgent,w=document.getElementById("wals"),'
+               'ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),and=/Android/i.test(u);'
+               'if(!w||!(ios||and))return;var q=w.querySelector(ios?".w-go":".w-ap");if(q)q.remove();w.classList.add("solo");})();</script>')
     js = JS % {"url": json.dumps(url), "tit": json.dumps(nom, ensure_ascii=False),
                "api": json.dumps(CLIENTES_API if a.get("foto_api") else "")}
     return f"""<!doctype html>
