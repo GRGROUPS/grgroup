@@ -58,8 +58,12 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - La foto de Iñaki sale de su perfil del portal (la misma acción pública `asesor` del script de clientes que usa "Tu asesor" del catálogo). Sin foto se ven sus iniciales.
 - El sitemap la incluye (`tools/build.py`).
 
-Botón de Wallet: sale de dos pases de WalletWallet (cuenta de Iñaki). "wallet" es el de Apple
-(logo GR GROUP arriba, foto junto al nombre) y "wallet_google" el de Google (foto redonda arriba,
-logo abajo); en Android el botón abre el de Google. Las imágenes del pase están en tarjeta/wallet/
-y solo funcionan con el plan Pro de WalletWallet. Para cambiar un pase, edítalo en su Pass Manager
-y guarda: el enlace no cambia.
+Botones de Wallet: salen de dos pases de WalletWallet (cuenta de Iñaki). "wallet" baja el de Apple
+(.pkpass: logo GR GROUP arriba, fondo y foto redonda) y "wallet_google" abre el de Google (foto
+redonda arriba, banda con el logo abajo). El botón de Google es la insignia oficial en español
+(tarjeta/wallet/badge-google-wallet.svg, de developers.google.com/wallet). La insignia oficial de
+Apple se baja aceptando la licencia de arte de Wallet de Apple, que es para miembros del Apple
+Developer Program; mientras no esté, sale un botón negro con el texto. Si algún día se pone, se
+guarda como tarjeta/wallet/badge-apple-wallet.svg y el generador la usa sola. Las imágenes del
+pase están en tarjeta/wallet/ y solo funcionan con el plan Pro de WalletWallet. Para cambiar un
+pase, edítalo en su Pass Manager y guarda: el enlace no cambia.
