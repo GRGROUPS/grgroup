@@ -57,3 +57,9 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - La genera `tools/tarjeta.py` (requiere `segno` y Pillow). Los datos están en `ASESORES` dentro del script; el primero va en `tarjeta/`, los demás en `tarjeta/<slug>/`. Después de cambiar algo: `python3 tools/tarjeta.py` (con `--og` rehace también la vista previa og.jpg).
 - La foto de Iñaki sale de su perfil del portal (la misma acción pública `asesor` del script de clientes que usa "Tu asesor" del catálogo). Sin foto se ven sus iniciales.
 - El sitemap la incluye (`tools/build.py`).
+
+Botón de Wallet: sale de dos pases de WalletWallet (cuenta de Iñaki). "wallet" es el de Apple
+(logo GR GROUP arriba, foto junto al nombre) y "wallet_google" el de Google (foto redonda arriba,
+logo abajo); en Android el botón abre el de Google. Las imágenes del pase están en tarjeta/wallet/
+y solo funcionan con el plan Pro de WalletWallet. Para cambiar un pase, edítalo en su Pass Manager
+y guarda: el enlace no cambia.

@@ -39,7 +39,11 @@ ASESORES = [
         "correo": "inaki.guerra@grgroups.mx",
         "archivo": "inaki-guerra",
         "foto_api": True,                # la foto sale del perfil del portal (misma que "Tu asesor" del catálogo)
-        "wallet": "https://pass.walletwallet.dev/p/ed1abbf9-db36-44f0-bc4a-1d85b9c0548e",                    # enlace de instalación de WalletWallet (https://pass.walletwallet.dev/p/<serie>); vacío = sin botón
+        # Pases de WalletWallet (https://pass.walletwallet.dev/p/<serie>); vacío = sin botón.
+        # "wallet" es el de Apple (logo GR GROUP arriba y foto junto al nombre) y se usa en iPhone y computadora;
+        # "wallet_google" lleva la foto redonda arriba y el logo abajo, y se abre en Android.
+        "wallet": "https://pass.walletwallet.dev/p/ed1abbf9-db36-44f0-bc4a-1d85b9c0548e",
+        "wallet_google": "https://pass.walletwallet.dev/p/d2621772-0a4d-4ce0-bd8e-59d1de181426",
     },
 ]
 
@@ -208,7 +212,10 @@ def pagina(a, rel):
                                    "addressRegion": "Qro.", "addressCountry": "MX"}}}
     wal = ""
     if a.get("wallet", "").startswith("https://"):
-        wal = f'<a class="btn wal" href="{e(a["wallet"])}" target="_blank" rel="noopener">{ic("wallet")} Agregar a Apple Wallet o Google Wallet</a>'
+        wg = a.get("wallet_google", "")
+        dg = f' data-android="{e(wg)}"' if wg.startswith("https://") else ""
+        wal = f'<a class="btn wal" id="wal" href="{e(a["wallet"])}"{dg} target="_blank" rel="noopener">{ic("wallet")} Agregar a Apple Wallet o Google Wallet</a>'
+        wal += '<script>(function(){var w=document.getElementById("wal");if(w&&w.dataset.android&&/android/i.test(navigator.userAgent))w.href=w.dataset.android;})();</script>'
     js = JS % {"url": json.dumps(url), "tit": json.dumps(nom, ensure_ascii=False),
                "api": json.dumps(CLIENTES_API if a.get("foto_api") else "")}
     return f"""<!doctype html>
