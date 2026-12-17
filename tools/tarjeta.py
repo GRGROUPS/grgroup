@@ -39,7 +39,7 @@ ASESORES = [
         "correo": "inaki.guerra@grgroups.mx",
         "archivo": "inaki-guerra",
         "foto_api": True,                # la foto sale del perfil del portal (misma que "Tu asesor" del catálogo)
-        "wallet": "",                    # enlace de instalación de WalletWallet (https://api.walletwallet.dev/p/<serie>); vacío = sin botón
+        "wallet": "https://pass.walletwallet.dev/p/ed1abbf9-db36-44f0-bc4a-1d85b9c0548e",                    # enlace de instalación de WalletWallet (https://pass.walletwallet.dev/p/<serie>); vacío = sin botón
     },
 ]
 
