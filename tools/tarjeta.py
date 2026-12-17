@@ -88,7 +88,7 @@ IC = {
     "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
     "casa": '<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/>',
     "llave": '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/>',
-    "manos": '<path d="M8 13l3 3a2 2 0 0 0 3-3l-3-3M3 12l4-4 4 1 3-2 4 1 3 4-5 5M3 12l5 5"/>',
+    "manos": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/>',
     "user": '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     "save": '<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 12-5M19 14v6M16 17h6"/>',
     "share": '<path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
