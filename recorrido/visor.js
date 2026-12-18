@@ -38,6 +38,28 @@
       o[j * 4 + i] = a[i] * b[j * 4] + a[4 + i] * b[j * 4 + 1] + a[8 + i] * b[j * 4 + 2] + a[12 + i] * b[j * 4 + 3];
     return o;
   }
+  function inv4(m) {   // inversa de una matriz 4x4 (columna mayor)
+    var a = m, o = new Float32Array(16), i;
+    o[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] + a[13] * a[6] * a[11] - a[13] * a[7] * a[10];
+    o[4] = -a[4] * a[10] * a[15] + a[4] * a[11] * a[14] + a[8] * a[6] * a[15] - a[8] * a[7] * a[14] - a[12] * a[6] * a[11] + a[12] * a[7] * a[10];
+    o[8] = a[4] * a[9] * a[15] - a[4] * a[11] * a[13] - a[8] * a[5] * a[15] + a[8] * a[7] * a[13] + a[12] * a[5] * a[11] - a[12] * a[7] * a[9];
+    o[12] = -a[4] * a[9] * a[14] + a[4] * a[10] * a[13] + a[8] * a[5] * a[14] - a[8] * a[6] * a[13] - a[12] * a[5] * a[10] + a[12] * a[6] * a[9];
+    o[1] = -a[1] * a[10] * a[15] + a[1] * a[11] * a[14] + a[9] * a[2] * a[15] - a[9] * a[3] * a[14] - a[13] * a[2] * a[11] + a[13] * a[3] * a[10];
+    o[5] = a[0] * a[10] * a[15] - a[0] * a[11] * a[14] - a[8] * a[2] * a[15] + a[8] * a[3] * a[14] + a[12] * a[2] * a[11] - a[12] * a[3] * a[10];
+    o[9] = -a[0] * a[9] * a[15] + a[0] * a[11] * a[13] + a[8] * a[1] * a[15] - a[8] * a[3] * a[13] - a[12] * a[1] * a[11] + a[12] * a[3] * a[9];
+    o[13] = a[0] * a[9] * a[14] - a[0] * a[10] * a[13] - a[8] * a[1] * a[14] + a[8] * a[2] * a[13] + a[12] * a[1] * a[10] - a[12] * a[2] * a[9];
+    o[2] = a[1] * a[6] * a[15] - a[1] * a[7] * a[14] - a[5] * a[2] * a[15] + a[5] * a[3] * a[14] + a[13] * a[2] * a[7] - a[13] * a[3] * a[6];
+    o[6] = -a[0] * a[6] * a[15] + a[0] * a[7] * a[14] + a[4] * a[2] * a[15] - a[4] * a[3] * a[14] - a[12] * a[2] * a[7] + a[12] * a[3] * a[6];
+    o[10] = a[0] * a[5] * a[15] - a[0] * a[7] * a[13] - a[4] * a[1] * a[15] + a[4] * a[3] * a[13] + a[12] * a[1] * a[7] - a[12] * a[3] * a[5];
+    o[14] = -a[0] * a[5] * a[14] + a[0] * a[6] * a[13] + a[4] * a[1] * a[14] - a[4] * a[2] * a[13] - a[12] * a[1] * a[6] + a[12] * a[2] * a[5];
+    o[3] = -a[1] * a[6] * a[11] + a[1] * a[7] * a[10] + a[5] * a[2] * a[11] - a[5] * a[3] * a[10] - a[9] * a[2] * a[7] + a[9] * a[3] * a[6];
+    o[7] = a[0] * a[6] * a[11] - a[0] * a[7] * a[10] - a[4] * a[2] * a[11] + a[4] * a[3] * a[10] + a[8] * a[2] * a[7] - a[8] * a[3] * a[6];
+    o[11] = -a[0] * a[5] * a[11] + a[0] * a[7] * a[9] + a[4] * a[1] * a[11] - a[4] * a[3] * a[9] - a[8] * a[1] * a[7] + a[8] * a[3] * a[5];
+    o[15] = a[0] * a[5] * a[10] - a[0] * a[6] * a[9] - a[4] * a[1] * a[10] + a[4] * a[2] * a[9] + a[8] * a[1] * a[6] - a[8] * a[2] * a[5];
+    var det = a[0] * o[0] + a[1] * o[4] + a[2] * o[8] + a[3] * o[12]; det = det ? 1 / det : 0;
+    for (i = 0; i < 16; i++) o[i] *= det;
+    return o;
+  }
   function hex(c) {
     var n = parseInt(c.slice(1), 16);
     return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
@@ -816,7 +838,7 @@
   /* ---------- muebles modelados en Blender (recorrido/muebles/kit.bin, fuente en tools/blender/muebles.py) ----------
      Sólo los usan las casas con plan.hq. Mientras el archivo llega (o si no llega) se usan los muebles de LIB.
      Cada modelo trae oclusión ambiental horneada por vértice; los colores con nombre (main, sec, cab…) los pone cada casa. */
-  var KITV = 3, KIT = null, kitWait = null, KBASE = '';
+  var LUZV = 2, SKYI = null, skyQ = [], KITV = 3, KIT = null, kitWait = null, KBASE = '';
   try { var cs = document.currentScript; if (cs && cs.src) KBASE = cs.src.replace(/[^\/]*$/, ''); } catch (e) {}
   function parseKit(buf) {
     var dv = new DataView(buf);
@@ -1246,6 +1268,8 @@
     return true;
   }
 
+  // huella de la geometría fija: si el plano cambia y la luz horneada ya no corresponde, no se usa
+  function archHash(v, n) { var h = 0, i; for (i = 0; i < n; i++) h = (h * 31 + Math.round(v[i * 11] * 97 + v[i * 11 + 1] * 389 + v[i * 11 + 2] * 1543)) % 1000000007; return n + ':' + h; }
   function build(plan, withFurn) {
     var g = new Geo(), gt = new Geo();
     (plan.ground || []).forEach(function (q) { g.box(q[0], q[1] - 0.2, q[2], q[3], q[1], q[4], q[5], { mat: q[6] || 0 }); });
@@ -1258,12 +1282,10 @@
     });
     var fit = fitPlan(plan);
     (plan.walls || []).forEach(function (w) { buildWall(g, gt, w, plan); });
-    (plan.boxes || []).forEach(function (b) { // [x0,y0,z0,x1,y1,z1,color,opts]
-      var o = b[7] || {};
-      if (o.furn && !withFurn) return;
-      if (fakeWin(g, gt, b, o, plan)) return;
-      (o.a != null && o.a < 1 ? gt : g).box(b[0], b[1], b[2], b[3], b[4], b[5], b[6], o);
-    });
+    var BX = function (b) { var o = b[7] || {}; if (fakeWin(g, gt, b, o, plan)) return; (o.a != null && o.a < 1 ? gt : g).box(b[0], b[1], b[2], b[3], b[4], b[5], b[6], o); };
+    (plan.boxes || []).forEach(function (b) { if (!(b[7] && b[7].furn)) BX(b); });   // [x0,y0,z0,x1,y1,z1,color,opts]
+    var nA = g.v.length / 11;                                                          // hasta aquí: la casa fija, que lleva luz horneada
+    if (withFurn) (plan.boxes || []).forEach(function (b) { if (b[7] && b[7].furn) BX(b); });
     (plan.items || []).forEach(function (it, ki) { // [tipo, x, z, ángulo, opciones]; opciones.s = mueble sugerido
       var o = itOpts(it);
       if (o.s && !withFurn) return;
@@ -1271,7 +1293,7 @@
       (KIT && plan.hq && KITLIB[it[0]] && !o.simple ? KITLIB : LIB)[it[0]](g, gt, o);
       g.pop(); gt.xf = null;
     });
-    return { solid: new Float32Array(g.v), glass: new Float32Array(gt.v), ao: bakeAO(plan, g) };
+    return { solid: new Float32Array(g.v), glass: new Float32Array(gt.v), ao: bakeAO(plan, g), nA: nA, hA: archHash(g.v, nA) };
   }
 
   /* Textura vista desde arriba: R cercanía a muros, G sombra de contacto de muebles, B zona techada, A luz que entra por las ventanas */
@@ -1373,17 +1395,21 @@
 
   /* ---------- shaders ---------- */
   var VS = [
-    'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute float aM;uniform mat4 uVP;uniform mat4 uLVP;',
-    'varying vec3 vP;varying vec3 vN;varying vec4 vC;varying float vM;varying vec4 vS;',
-    'void main(){vP=aP;vN=aN;vC=aC;vM=aM;vS=uLVP*vec4(aP+aN*0.035,1.0);gl_Position=uVP*vec4(aP,1.0);}'].join('\n');
+    'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute float aM;attribute vec2 aU;uniform mat4 uVP;uniform mat4 uLVP;',
+    'varying vec3 vP;varying vec3 vN;varying vec4 vC;varying float vM;varying vec4 vS;varying vec2 vU;',
+    'void main(){vP=aP;vN=aN;vC=aC;vM=aM;vU=aU;vS=uLVP*vec4(aP+aN*0.035,1.0);gl_Position=uVP*vec4(aP,1.0);}'].join('\n');
   var FS = [
     '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
-    'varying vec3 vP;varying vec3 vN;varying vec4 vC;varying float vM;varying vec4 vS;',
+    'varying vec3 vP;varying vec3 vN;varying vec4 vC;varying float vM;varying vec4 vS;varying vec2 vU;uniform sampler2D uLm;uniform float uLmOn;uniform sampler2D uX0;uniform sampler2D uX1;uniform float uXOn;' +
+    'vec3 X0(vec2 p){return uXOn>0.5?texture2D(uX0,p).rgb-0.5:vec3(0.0);}vec3 X1(vec2 p){return uXOn>0.5?texture2D(uX1,p).rgb-0.5:vec3(0.0);}',
     'uniform vec3 uL;uniform vec3 uE;uniform vec3 uSky;uniform sampler2D uSh;uniform sampler2D uAo;uniform sampler2D uRf;uniform vec4 uAoB;',
     'uniform float uRoof;uniform float uTx;uniform float uShOn;uniform vec4 uFx;uniform vec2 uRes;uniform mat4 uVQ;uniform sampler2D uDp;uniform float uSo;',   // uFx: tamaño de loseta, brillo del piso, pasada de reflejo
     'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
     'float vn(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1.0,0.0)),f.x),mix(h(i+vec2(0.0,1.0)),h(i+vec2(1.0,1.0)),f.x),f.y);}',
     'float fbm(vec2 p){return 0.5*vn(p)+0.3*vn(p*2.13+7.3)+0.2*vn(p*4.31+1.7);}',
+    'uniform sampler2D uSk;uniform float uSkAz;uniform float uSkOn;uniform vec3 uSkT0;uniform vec3 uSkT1;' +
+    'vec3 skyc(vec3 d,float b){d=normalize(d);float el=asin(clamp(d.y,-1.0,1.0));float v=clamp((1.5708-el)/1.74533,0.0,1.0);float u=fract(atan(d.x,d.z)/6.28318-uSkAz);' +
+    ' vec3 c=texture2D(uSk,vec2(u,v),b).rgb;float w=clamp((c.b-c.r)*4.5,0.0,1.0);return mix(c,c*mix(uSkT0,uSkT1,smoothstep(0.0,0.75,d.y)),w);}',
     'float unpack(vec4 c){return dot(c,vec4(1.0,1.0/255.0,1.0/65025.0,1.0/16581375.0));}',
     'float shadow(){if(uShOn<0.5)return 1.0;vec3 p=vS.xyz/vS.w*0.5+0.5;',
     ' if(p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0||p.z>1.0)return 1.0;float s=0.0;float ra=h(floor(gl_FragCoord.xy))*6.2832;float cr=cos(ra),sr=sin(ra);',
@@ -1402,44 +1428,44 @@
     ' vec3 V=normalize(uE-vP);float nv=max(dot(V,n),0.0);float fr=pow(1.0-nv,4.0);float sheen=0.0;float spec=0.0;float rf=0.0;float rg=0.85;float gk=0.35;',
     ' float far=1.0-smoothstep(9.0,28.0,dist);float hz=step(0.5,abs(n.y));',
     ' vec2 qv=hz>0.5?vP.xz:vec2(vP.x+vP.z,vP.y);',
-    ' if(m<0.5&&n.y>0.5&&vP.y<-0.035){vec2 q=vP.xz;c*=0.9+0.07*vn(q*1.3)+0.1*far*h(floor(q*95.0))+0.05*vn(q*13.0);}',   // asfalto y suelo
+    ' if(m<0.5&&n.y>0.5&&vP.y<-0.035){vec2 q=vP.xz;c*=0.9+0.07*vn(q*1.3)+0.1*far*h(floor(q*95.0))+0.05*vn(q*13.0);c*=1.0+0.25*X0(q*0.7).g;}',   // asfalto y suelo
     ' else if(m>0.5&&m<1.5){float ts=uFx.x;vec2 g=vP.xz/ts;vec2 f=fract(g);vec2 id=floor(g);',                       // porcelanato
     '  float e=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y))*ts;float fp=dist*0.0016/max(nv,0.12);float j=smoothstep(0.001,0.004+fp,e);float jk=clamp(0.0045/fp,0.0,1.0);float r=h(id);',
     '  vec2 w=(r>0.5?f.xy:f.yx)+id*3.7;float ve=fbm(vec2(w.x*1.6+fbm(w*2.6)*1.7,w.y*5.5));',
     '  c*=0.95+0.035*r+0.085*(ve-0.5)*(0.4+0.6*far);c*=mix(1.0,mix(0.72,1.0,j),jk);rf=0.4+0.6*j;sheen=0.05*fr;rg=mix(0.6,0.28,j);gk=1.0;',
-    '  if(uFx.w>0.0){vec2 q=vec2(dot(vP.xz,vec2(0.55,0.42)),dot(vP.xz,vec2(-0.9,1.2)))+r*5.0;float mv=fbm(q*vec2(0.8,2.2)+fbm(q*0.7)*1.6);float dv=abs(mv-0.5);float vl=1.0-smoothstep(0.0,0.008+dist*0.0015,dv);float v2=1.0-smoothstep(0.0,0.006,abs(fbm(q*3.1+3.0)-0.5));c*=1.0-uFx.w*(0.14*vl+0.06*v2+0.025*(1.0-smoothstep(0.0,0.08,dv)))*(0.4+0.6*far);}}',
+    '  if(uFx.w>0.0){vec2 q=vec2(dot(vP.xz,vec2(0.55,0.42)),dot(vP.xz,vec2(-0.9,1.2)))+r*5.0;float mv=fbm(q*vec2(0.8,2.2)+fbm(q*0.7)*1.6);float dv=abs(mv-0.5);float vl=1.0-smoothstep(0.0,0.008+dist*0.0015,dv);float v2=1.0-smoothstep(0.0,0.006,abs(fbm(q*3.1+3.0)-0.5));c*=1.0-uFx.w*(0.14*vl+0.06*v2+0.025*(1.0-smoothstep(0.0,0.08,dv)))*(0.4+0.6*far);c*=1.0+uFx.w*0.35*X1(w*0.31).r;}c*=1.0+0.12*X0(vP.xz*0.9).b;}',
     ' else if(m>1.5&&m<2.5){float nr=1.0-clamp(dist/16.0,0.0,1.0);vec2 q=vP.xz;',   // pasto: manchas, zonas secas y hojas
     '  float pa=fbm(q*0.32+5.0);float dr=smoothstep(0.52,0.78,fbm(q*0.21+11.0));',
     '  float gl0=dot(c,vec3(0.3,0.59,0.11));c=mix(vec3(gl0),c,0.50)*vec3(0.86,0.90,0.72);c=mix(c,c*vec3(1.12,1.04,0.80),dr*0.55);c*=0.70+0.26*pa+0.12*vn(q*4.2);',
     '  float bl=h(floor(q*vec2(150.0,52.0)+vec2(0.0,floor(q.x*150.0)*0.37)));c*=1.0-nr*0.30*(bl-0.5)-nr*0.12*(vn(q*31.0)-0.5);',
-    '  c*=0.92+0.08*nv;rg=0.95;gk=0.15;}',
+    '  c*=(0.92+0.08*nv)*(1.0+0.75*X1(q*1.6).g);rg=0.95;gk=0.15;}',
     ' else if(m>2.5&&m<3.5){vec2 g=vP.xz/1.5;vec2 f=fract(g);float e=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y))*1.5;float fp=dist*0.0012/max(nv,0.15);',  // concreto: juntas, manchas y poro
     '  c*=mix(1.0,mix(0.84,1.0,smoothstep(0.003,0.008+fp,e)),hz);float st=fbm(qv*0.45+3.1);',
-    '  c*=0.9+0.15*st+0.05*vn(qv*3.0)+0.05*far*(vn(qv*40.0)-0.5)+0.035*far*(h(floor(qv*260.0))-0.5);sheen=0.025*fr;rg=0.7;gk=0.5;}',
-    ' else if(m>3.5&&m<5.5){c*=0.975+0.03*vn(qv*14.0)+0.02*far*vn(qv*120.0);}',
+    '  c*=0.9+0.15*st+0.05*vn(qv*3.0)+0.05*far*(vn(qv*40.0)-0.5)+0.035*far*(h(floor(qv*260.0))-0.5);c*=1.0+0.28*X0(qv*0.9).g;sheen=0.025*fr;rg=0.7;gk=0.5;}',
+    ' else if(m>3.5&&m<5.5){c*=0.975+0.03*vn(qv*14.0)+0.02*far*vn(qv*120.0);c*=1.0+0.07*X1(qv*0.7).b;}',
     ' else if(m>5.5&&m<6.5){vec2 q=hz>0.5?vP.xz:vec2(vP.y,vP.x+vP.z);',                                         // madera: veta a lo largo
     '  float wv=fbm(vec2(q.x*1.2,q.y*34.0)+fbm(q*vec2(0.6,3.5))*2.4);float st=vn(vec2(q.x*5.0,q.y*240.0));',
-    '  c*=0.86+(0.26*(wv-0.5)+0.07*(st-0.5))*(0.35+0.65*far)+0.03;sheen=0.07*fr;rg=0.45;gk=0.8;}',
+    '  c*=0.86+(0.18*(wv-0.5)+0.05*(st-0.5))*(0.35+0.65*far)+0.03;c*=1.0+0.6*X0(vec2(q.x*0.6,q.y*1.9)).r;sheen=0.07*fr;rg=0.45;gk=0.8;}',
     ' else if(m>6.5&&m<7.5){vec2 q=hz>0.5?vP.xz:vec2(vP.x+vP.z,vP.y);c*=0.97+0.035*vn(q*7.0)+0.035*far*(vn(q*85.0)-0.5)+0.02*far*sin(q.x*900.0)*sin(q.y*900.0);sheen=0.09*fr;rg=0.98;gk=0.1;}',                        // tela
-    ' else if(m>7.5&&m<8.5){vec2 q=vP.xz+vP.yy*1.3;c*=0.80+0.14*vn(q*55.0)+0.12*far*h(floor(q*300.0))+0.08*vn(q*9.0);sheen=0.2*fr;rg=0.3;gk=1.0;}', // granito
+    ' else if(m>7.5&&m<8.5){vec2 q=vP.xz+vP.yy*1.3;c*=0.80+0.08*vn(q*55.0)+0.06*far*h(floor(q*300.0))+0.08*vn(q*9.0);c*=1.0+1.1*X0(q*1.6).b;sheen=0.2*fr;rg=0.3;gk=1.0;}', // granito
     ' else if(m>11.5&&m<12.5){float rh=0.17;float row=floor(qv.y/rh);float bw=0.36+0.34*h(vec2(row,9.0));float bx=(qv.x+h(vec2(row,3.0))*0.7)/bw;',   // piedra en hiladas
     '  vec2 f=vec2(fract(bx)*bw,fract(qv.y/rh)*rh);float e=min(min(f.x,bw-f.x),min(f.y,rh-f.y));float r=h(vec2(floor(bx),row));',
-    '  c*=mix(1.0,(0.70+0.52*r*r+0.14*(vn(qv*26.0)-0.5))*mix(0.5,1.0,smoothstep(0.0,0.01,e)),0.3+0.7*far);}',
+    '  c*=mix(1.0,(0.70+0.52*r*r+0.14*(vn(qv*26.0)-0.5))*mix(0.5,1.0,smoothstep(0.0,0.01,e)),0.3+0.7*far);c*=1.0+0.3*X0(qv*1.2+r*3.1).g;}',
     ' else if(m>12.5&&m<13.5){float pw=0.2;float pl=1.2;float cl=floor(vP.x/pw);float zz=vP.z+h(vec2(cl,1.0))*pl;float r=h(vec2(cl,floor(zz/pl)));',  // duela de porcelanato
     '  vec2 f=vec2(fract(vP.x/pw)*pw,fract(zz/pl)*pl);float e=min(min(f.x,pw-f.x),min(f.y,pl-f.y));',
     '  float gr=fbm(vec2(zz*1.4+r*20.0,vP.x*42.0)+fbm(vec2(zz*0.8,vP.x*5.0)+r*9.0)*2.2);',
-    '  c*=mix(1.0,(0.84+0.18*r+0.3*(gr-0.5))*mix(0.62,1.0,smoothstep(0.0,0.004,e)),0.3+0.7*far);sheen=0.06*fr;rg=0.42;gk=0.9;}',
-    ' else if(m>13.5&&m<14.5){c*=0.95+0.055*(vn(qv*38.0)-0.5)*far+0.035*(vn(qv*150.0)-0.5)*far+0.04*vn(qv*2.2);}', // estuco
+    '  c*=mix(1.0,(0.84+0.18*r+0.22*(gr-0.5))*mix(0.62,1.0,smoothstep(0.0,0.004,e)),0.3+0.7*far);c*=1.0+0.55*X0(vec2(zz*0.6+r*7.3,vP.x*1.7)).r;sheen=0.06*fr;rg=0.42;gk=0.9;}',
+    ' else if(m>13.5&&m<14.5){c*=0.95+0.055*(vn(qv*38.0)-0.5)*far+0.035*(vn(qv*150.0)-0.5)*far+0.04*vn(qv*2.2);c*=1.0+0.14*X1(qv*1.1).b;}', // estuco
     ' else if(m>14.5&&m<15.5){float ph=0.105;float row=floor(vP.z/ph);float xx=vP.x+mod(row,2.0)*ph;',          // adoquín
     '  vec2 f=vec2(fract(xx/0.21)*0.21,fract(vP.z/ph)*ph);float e=min(min(f.x,0.21-f.x),min(f.y,ph-f.y));',
     '  c*=mix(1.0,(0.84+0.26*h(vec2(floor(xx/0.21),row)))*mix(0.66,1.0,smoothstep(0.0,0.007,e)),far);c*=0.94+0.1*vn(vP.xz*0.9);}',
     ' else if(m>15.5&&m<16.5){vec3 R=reflect(-V,n);c*=0.66+0.55*smoothstep(-0.4,0.9,R.y);rg=0.28;gk=1.6;sheen=0.14*fr;}', // acero y espejo
     ' else if(m>16.5&&m<17.5){vec2 g=vec2(qv.x/0.3,qv.y/0.6);vec2 f=fract(g);float e=min(min(f.x,1.0-f.x)*0.3,min(f.y,1.0-f.y)*0.6);',   // azulejo de muro
     '  c*=0.95+0.07*h(floor(g))+0.05*(fbm(qv*5.0)-0.5);c*=mix(1.0,mix(0.74,1.0,smoothstep(0.0,0.006,e)),0.3+0.7*far);sheen=0.12*fr;rg=0.22;gk=1.0;}',
-    ' else if(m>17.5&&m<18.5){float ve=fbm(qv*3.0+fbm(qv*1.3)*3.0);c*=0.93+0.1*(ve-0.5)-0.1*smoothstep(0.46,0.5,ve)*(1.0-smoothstep(0.5,0.54,ve));sheen=0.2*fr;rg=0.22;gk=1.0;}', // mármol
+    ' else if(m>17.5&&m<18.5){float ve=fbm(qv*3.0+fbm(qv*1.3)*3.0);c*=0.93+0.06*(ve-0.5)-0.05*smoothstep(0.46,0.5,ve)*(1.0-smoothstep(0.5,0.54,ve));c*=1.0+0.55*X1(qv*0.8).r;sheen=0.2*fr;rg=0.22;gk=1.0;}', // mármol
     ' else if(m>18.5&&m<19.5){float rh=0.4;float row=floor(qv.y/rh);float bx=(qv.x+mod(row,2.0)*0.3)/0.6;',   // cantera en placas
     '  vec2 f=vec2(fract(bx)*0.6,fract(qv.y/rh)*rh);float e=min(min(f.x,0.6-f.x),min(f.y,rh-f.y));float r=h(vec2(floor(bx),row));',
-    '  c*=mix(1.0,(0.9+0.16*r+0.07*(fbm(qv*7.0)-0.5))*mix(0.7,1.0,smoothstep(0.0,0.008,e)),0.3+0.7*far);}',
+    '  c*=mix(1.0,(0.9+0.16*r+0.07*(fbm(qv*7.0)-0.5))*mix(0.7,1.0,smoothstep(0.0,0.008,e)),0.3+0.7*far);c*=1.0+0.25*X0(qv*1.2+r*2.3).g;}',
     ' if(hz<0.5&&(m>3.5&&m<5.5||m>13.5&&m<14.5||m>11.5&&m<12.5||m>18.5&&m<19.5)){float ow=1.0-texture2D(uAo,(vP.xz-n.xz*0.3-uAoB.xy)*uAoB.zw).b*uRoof;',   // intemperie: pie del muro y escurrimientos
     '  float gb=(1.0-smoothstep(0.0,0.45+0.25*vn(qv*1.7),vP.y))*(0.55+0.45*vn(qv*6.0));float sk=smoothstep(0.55,0.9,vn(vec2(qv.x*9.0,vP.y*0.7)))*smoothstep(0.3,1.4,vP.y)*0.5;',
     '  c*=1.0-ow*(0.16*gb+0.05*sk+0.035*(fbm(qv*0.8)-0.5));}',                                 // pintura de muro y plafón
@@ -1454,12 +1480,16 @@
     ' float lc=dot(c,vec3(0.3,0.59,0.11));c=mix(vec3(lc),c,0.78)*0.93;vec3 al=pow(c,vec3(2.2));',   // colores más sobrios, como pintura real
     ' vec3 ambO=mix(vec3(0.21,0.205,0.19),vec3(0.27,0.33,0.45),hemi)*(0.82+0.18*side);',                         // cielo
     ' vec3 ambI=vec3(1.02,0.965,0.88)*(0.40+0.92*wl)*(0.84+0.16*hemi)*(0.93+0.07*side);',                        // interior: manda la luz de las ventanas
-    ' float so=ssao(n);so=mix(so,1.0,up);vec3 col=al*(mix(ambO,ambI,ind)*ao*ao*(0.12+0.88*so*so)+vec3(1.42,1.30,1.12)*nl*sh*mix(1.0,1.15,ind)*(0.75+0.25*so));',
+    ' float so=ssao(n);so=mix(so,1.0,up);vec3 amb=mix(ambO,ambI,ind)*ao*ao*(0.12+0.88*so*so);',
+    ' if(uLmOn>0.5&&vU.x>=0.0){vec3 lm=texture2D(uLm,vU).rgb;lm*=lm*1.42;lm=mix(vec3(dot(lm,vec3(0.3,0.59,0.11))),lm,0.5)*vec3(1.03,1.0,0.96);float ir=mix(A1.b,A0.b,hz)*(1.0-up);',   // luz horneada (cielo y rebotes, ya con sus sombras suaves)
+    '  vec3 li=pow(max(lm,vec3(0.0005))/0.034,vec3(0.62))*vec3(0.80,0.785,0.76);',   // adentro: el ojo se acostumbra, como la exposición de una foto
+    '  vec3 lb=mix(lm,li,ir*uRoof);if(uRoof<0.5)lb=mix(lb,ambO*ao,ir);amb=lb*(0.55+0.45*so*so);}',
+    ' vec3 col=al*(amb+vec3(1.42,1.30,1.12)*nl*sh*mix(1.0,1.15,ind)*(0.75+0.25*so));',
     ' {vec3 Hh=normalize(uL+V);float nh=max(dot(n,Hh),0.0);float a2=rg*rg*rg*rg;float dd=nh*nh*(a2-1.0)+1.0;float Dg=min(a2/(3.1416*dd*dd),60.0);',
     '  float Fs=0.04+0.96*pow(1.0-max(dot(Hh,V),0.0),5.0);spec+=Dg*Fs*nl*gk*0.32;}',
     ' col+=spec*sh*vec3(1.2,1.1,0.95)+sheen*(0.3+0.7*sh)*mix(vec3(1.0),al*2.0,0.3);',
     ' if(m<-0.5){vec3 R=reflect(-V,n);float F=0.04+0.96*pow(1.0-nv,5.0);float ry=R.y;',          // materiales de auto: reflejo del entorno
-    '  vec3 hzc=pow(uSky,vec3(2.2))*1.25;vec3 zc=vec3(0.16,0.30,0.62);vec3 env=mix(hzc,zc,smoothstep(0.02,0.7,ry));',
+    '  vec3 hzc=pow(uSky,vec3(2.2))*1.25;vec3 zc=vec3(0.16,0.30,0.62);vec3 env=mix(hzc,zc,smoothstep(0.02,0.7,ry));if(uSkOn>0.5)env=pow(skyc(R,1.5),vec3(2.2))*1.3;',
     '  vec3 gc=vec3(0.075,0.072,0.07)*(0.7+0.5*sh);env=mix(gc,env,smoothstep(-0.03,0.02,ry));',
     '  env+=vec3(0.9,0.92,0.95)*0.35*(1.0-smoothstep(0.0,0.06,abs(ry-0.01)));env+=0.12*smoothstep(0.55,0.9,ry)*(0.6+0.4*vn(R.xz*3.0));',
     '  float sd=max(dot(R,uL),0.0);vec3 sun=vec3(1.0,0.96,0.88)*(pow(sd,600.0)*14.0+pow(sd,60.0)*0.6)*sh;',
@@ -1477,7 +1507,7 @@
     '   +texture2D(uRf,uv+vec2(1.5,5.5)*uRes).rgb*0.15+texture2D(uRf,uv-vec2(1.5,5.5)*uRes).rgb*0.15;',
     '  col=mix(col,r,clamp((0.03+0.62*fr)*rf*uFx.y,0.0,0.7));}',
     ' float al2=vC.a;if(al2<0.9){vec3 Rg=reflect(-V,n);float sk=smoothstep(-0.25,0.65,Rg.y);float fx=smoothstep(3.5,9.0,dist);',   // vidrio: de lejos refleja el cielo y se ve oscuro como en las fotos
-    '  vec3 rc=mix(vec3(0.15,0.17,0.19),mix(uSky,vec3(0.56,0.66,0.78),0.45),sk);col=mix(col,rc,(0.25+0.5*fx)*(0.55+0.45*fr));',
+    '  vec3 rs=uSkOn>0.5?skyc(Rg,0.5)*0.92:mix(uSky,vec3(0.56,0.66,0.78),0.45);vec3 rc=mix(vec3(0.15,0.17,0.19),rs,sk);col=mix(col,rc,(0.25+0.5*fx)*(0.55+0.45*fr));',
     '  col+=vec3(1.0,0.96,0.88)*pow(max(dot(Rg,uL),0.0),60.0)*0.6*sh;al2=min(0.93,al2+0.3*fr+0.55*fx);',
     '  float ein=texture2D(uAo,(uE.xz-uAoB.xy)*uAoB.zw).b*uRoof*step(uE.y,2.6);float vy=clamp((vP.y-0.4)/2.0,0.0,1.0);float bo=min(texture2D(uAo,(vP.xz+n.xz*0.35-uAoB.xy)*uAoB.zw).b,texture2D(uAo,(vP.xz-n.xz*0.35-uAoB.xy)*uAoB.zw).b);ein*=(1.0-abs(n.y))*(1.0-smoothstep(0.3,0.7,bo));',
     '  col=mix(col,mix(vec3(0.80,0.86,0.82),vec3(0.97,0.98,0.99),vy),ein*0.82);al2=mix(al2,0.9,ein);}',
@@ -1495,18 +1525,62 @@
     'varying float vD;void main(){float d=clamp(vD/120.0,0.0,0.9999);vec4 e=fract(d*vec4(1.0,255.0,65025.0,16581375.0));e-=e.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0);gl_FragColor=e;}';
   var VS3 = 'attribute vec2 aQ;varying vec2 vQ;void main(){vQ=aQ;gl_Position=vec4(aQ,0.0,1.0);}';
   var FS3 = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
-    'varying vec2 vQ;uniform vec3 uH;uniform vec3 uZ;uniform vec2 uK;uniform vec2 uC;' +
+    'varying vec2 vQ;uniform vec3 uH;uniform vec3 uZ;uniform vec2 uK;uniform vec2 uC;uniform mat4 uIV;' +
+    'uniform sampler2D uSk;uniform float uSkAz;uniform float uSkOn;uniform vec3 uSkT0;uniform vec3 uSkT1;' +
+    'vec3 skyc(vec3 d,float b){d=normalize(d);float el=asin(clamp(d.y,-1.0,1.0));float v=clamp((1.5708-el)/1.74533,0.0,1.0);float u=fract(atan(d.x,d.z)/6.28318-uSkAz);' +
+    ' vec3 c=texture2D(uSk,vec2(u,v),b).rgb;float w=clamp((c.b-c.r)*4.5,0.0,1.0);return mix(c,c*mix(uSkT0,uSkT1,smoothstep(0.0,0.75,d.y)),w);}' +
     'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}' +
     'float vn(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1.0,0.0)),f.x),mix(h(i+vec2(0.0,1.0)),h(i+vec2(1.0,1.0)),f.x),f.y);}' +
     'float fbm(vec2 p){return 0.5*vn(p)+0.27*vn(p*2.13+7.3)+0.15*vn(p*4.31+1.7)+0.08*vn(p*8.7+4.1);}' +
     'void main(){float t=(vQ.y-uK.x)*uK.y;vec3 c=mix(uH,uZ,smoothstep(0.0,0.75,t));' +
     ' if(t>0.015){float az=uC.x-atan(vQ.x*uC.y);vec2 p=vec2(sin(az),cos(az))/(t+0.16)*0.62+vec2(3.7,1.9);' +
     '  float k=smoothstep(0.50,0.74,fbm(p))*smoothstep(0.015,0.2,t);c=mix(c,vec3(1.0,1.0,0.99),k*0.82);}' +
+    ' if(uSkOn>0.5){vec4 a=uIV*vec4(vQ,-1.0,1.0);vec4 b=uIV*vec4(vQ,1.0,1.0);c=skyc(b.xyz/b.w-a.xyz/a.w,0.0);}' +   // cielo de Blender
     ' c*=1.0-0.05*dot(vQ,vQ);gl_FragColor=vec4(c,1.0);}';
+
+  // acabado de cámara: brillo suave alrededor de lo muy claro (ventanas, cielo) y orillas suavizadas si el equipo no las suaviza
+  var PH = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+  var VSP = 'attribute vec2 aQ;varying vec2 vU;void main(){vU=aQ*0.5+0.5;gl_Position=vec4(aQ,0.0,1.0);}';
+  var FST = PH + 'varying vec2 vU;uniform sampler2D uT;uniform vec2 uPx;' +
+    'vec3 b(vec2 o){vec3 c=texture2D(uT,vU+o*uPx).rgb;float l=min(min(c.r,c.g),c.b);return c*smoothstep(0.86,0.985,l);}' +
+    'void main(){gl_FragColor=vec4((b(vec2(-1.0,-1.0))+b(vec2(1.0,-1.0))+b(vec2(-1.0,1.0))+b(vec2(1.0,1.0)))*0.25,1.0);}';
+  var FSB = PH + 'varying vec2 vU;uniform sampler2D uT;uniform vec2 uPx;' +
+    'void main(){vec3 c=texture2D(uT,vU).rgb*0.25;' +
+    ' c+=(texture2D(uT,vU+vec2(1.5,0.0)*uPx).rgb+texture2D(uT,vU-vec2(1.5,0.0)*uPx).rgb+texture2D(uT,vU+vec2(0.0,1.5)*uPx).rgb+texture2D(uT,vU-vec2(0.0,1.5)*uPx).rgb)*0.125;' +
+    ' c+=(texture2D(uT,vU+vec2(1.5,1.5)*uPx).rgb+texture2D(uT,vU-vec2(1.5,1.5)*uPx).rgb+texture2D(uT,vU+vec2(1.5,-1.5)*uPx).rgb+texture2D(uT,vU-vec2(1.5,-1.5)*uPx).rgb)*0.0625;' +
+    ' gl_FragColor=vec4(c,1.0);}';
+  var FSC = PH + 'varying vec2 vU;uniform sampler2D uC;uniform sampler2D uA;uniform sampler2D uB;uniform vec2 uPx;uniform float uAA;uniform float uBl;' +
+    'float lu(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}' +
+    'vec3 T(vec2 p){return texture2D(uC,p).rgb;}' +
+    'vec3 fxaa(vec2 p){vec3 m=T(p);float lN=lu(T(p+vec2(-1.0,-1.0)*uPx)),lE=lu(T(p+vec2(1.0,-1.0)*uPx)),lW=lu(T(p+vec2(-1.0,1.0)*uPx)),lS=lu(T(p+vec2(1.0,1.0)*uPx)),lM=lu(m);' +
+    ' float mn=min(lM,min(min(lN,lE),min(lW,lS))),mx=max(lM,max(max(lN,lE),max(lW,lS)));if(mx-mn<max(0.04,mx*0.12))return m;' +
+    ' vec2 d=vec2(-((lN+lE)-(lW+lS)),(lN+lW)-(lE+lS));float r=max((lN+lE+lW+lS)*0.03125,1.0/128.0);d=clamp(d/(min(abs(d.x),abs(d.y))+r),-8.0,8.0)*uPx;' +
+    ' vec3 a=0.5*(T(p+d*(-1.0/6.0))+T(p+d*(1.0/6.0)));vec3 b=a*0.5+0.25*(T(p-d*0.5)+T(p+d*0.5));float lb=lu(b);return (lb<mn||lb>mx)?a:b;}' +
+    'void main(){vec3 c=uAA>0.5?fxaa(vU):T(vU);vec3 bl=texture2D(uA,vU).rgb*0.45+texture2D(uB,vU).rgb*0.75;' +
+    ' c=c+bl*uBl*(1.0-c*0.5);c=mix(c,c*c*(3.0-2.0*c),0.18);float y=lu(c);c=mix(vec3(y),c,1.04);gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);}';
 
   var MIRROR = new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); // el plano se dibuja como se ve desde la calle
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
+  // cielo hecho en Blender (modelo de cielo físico con nubes), compartido por todas las casas
+  function loadSky(cb) {
+    if (SKYI) { cb(); return; }
+    skyQ.push(cb); if (skyQ.length > 1) return;
+    var fin = function () { var q = skyQ; skyQ = []; q.forEach(function (f) { f(); }); };
+    if (window.GR_CIELO) { SKYI = window.GR_CIELO; fin(); return; }
+    if (typeof Image === 'undefined') return;
+    var im = new Image(); im.onload = function () { SKYI = im; fin(); }; im.src = KBASE + 'cielo.jpg?v=' + LUZV;
+  }
+  var TXI = null, txQ = [];
+  function loadTx(cb) {   // texturas de detalle hechas en Blender: tx0 (madera, concreto, granito) y tx1 (mármol, pasto, aplanado)
+    if (TXI) { cb(); return; }
+    txQ.push(cb); if (txQ.length > 1) return;
+    var fin = function () { var q = txQ; txQ = []; q.forEach(function (f) { f(); }); };
+    if (window.GR_TX) { TXI = window.GR_TX; fin(); return; }
+    if (typeof Image === 'undefined') return;
+    var a = new Image(), b = new Image(), n = 0, ok = function () { if (++n === 2) { TXI = [a, b]; fin(); } };
+    a.onload = b.onload = ok; a.src = KBASE + 'tx0.jpg?v=' + LUZV; b.src = KBASE + 'tx1.jpg?v=' + LUZV;
+  }
   /* ---------- visor ---------- */
   function GRVisor(canvas, plan, hooks) {
     hooks = hooks || {};
@@ -1524,12 +1598,133 @@
     function U(p, names) { var o = {}; names.forEach(function (n) { o[n] = gl.getUniformLocation(p, n); }); return o; }
     function A(p, names) { var o = {}; names.forEach(function (n) { o[n] = gl.getAttribLocation(p, n); }); return o; }
     try { prD = prog(VSD, FSD); } catch (err) { prD = null; }
-    var u1 = U(pr, ['uVP', 'uLVP', 'uL', 'uE', 'uSky', 'uSh', 'uAo', 'uRf', 'uAoB', 'uRoof', 'uTx', 'uShOn', 'uFx', 'uRes', 'uVQ', 'uDp', 'uSo']), a1 = A(pr, ['aP', 'aN', 'aC', 'aM']);
+    var u1 = U(pr, ['uVP', 'uLVP', 'uL', 'uE', 'uSky', 'uSh', 'uAo', 'uRf', 'uAoB', 'uRoof', 'uTx', 'uShOn', 'uFx', 'uRes', 'uVQ', 'uDp', 'uSo', 'uLm', 'uLmOn', 'uSk', 'uSkAz', 'uSkOn', 'uSkT0', 'uSkT1', 'uX0', 'uX1', 'uXOn']), a1 = A(pr, ['aP', 'aN', 'aC', 'aM', 'aU']);
     var uD = prD ? U(prD, ['uVP', 'uRoof']) : null, aD = prD ? A(prD, ['aP', 'aN', 'aC', 'aM']) : null;
     var u2 = U(pr2, ['uLVP', 'uRoof']), a2 = A(pr2, ['aP', 'aN', 'aC', 'aM']);
-    var u3 = U(pr3, ['uH', 'uZ', 'uK', 'uC']), a3 = gl.getAttribLocation(pr3, 'aQ'), bufQ = gl.createBuffer();
+    var prP = null, pp = null, blK = 0.5;   // acabado de cámara
+    try { prP = { t: prog(VSP, FST), b: prog(VSP, FSB), c: prog(VSP, FSC) }; } catch (err) { prP = null; }
+    var msaa = false; try { msaa = gl.getContextAttributes().antialias && gl.getParameter(gl.SAMPLES) > 0; } catch (e) {}
+    function rt(w, h, fbo) {
+      var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      var fm = fbo ? gl.RGBA : gl.RGB;   // RGBA: único formato que WebGL1 garantiza como destino
+      gl.texImage2D(gl.TEXTURE_2D, 0, fm, w, h, 0, fm, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      var f = null; if (fbo) { f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('fb'); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+      return { t: t, f: f, w: w, h: h };
+    }
+    function post() {
+      if (!prP || pp === false || window.GR_NOPOST) return;
+      var w = canvas.width, h = canvas.height;
+      try {
+        if (!pp || pp.w !== w || pp.h !== h) {
+          if (pp) [pp.C, pp.A, pp.B].forEach(function (r) { gl.deleteTexture(r.t); if (r.f) gl.deleteFramebuffer(r.f); });
+          gl.activeTexture(gl.TEXTURE6);
+          pp = { w: w, h: h, C: rt(w, h, false), A: rt(Math.max(2, w >> 2), Math.max(2, h >> 2), true), B: rt(Math.max(2, w >> 3), Math.max(2, h >> 3), true) };
+        }
+      } catch (e) { pp = false; return; }
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(false);
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, pp.C.t); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufQ);
+      function pass(p, dst, src, px) {
+        gl.useProgram(p); var l = gl.getAttribLocation(p, 'aQ'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.f : null); gl.viewport(0, 0, dst ? dst.w : w, dst ? dst.h : h);
+        gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform1i(gl.getUniformLocation(p, 'uT'), 6);
+        gl.uniform2f(gl.getUniformLocation(p, 'uPx'), 1 / px.w, 1 / px.h);
+        return p;
+      }
+      pass(prP.t, pp.A, pp.C, pp.C); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      pass(prP.b, pp.B, pp.A, pp.A); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      var c = pass(prP.c, null, pp.C, pp.C);
+      gl.uniform1i(gl.getUniformLocation(c, 'uC'), 6);
+      gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, pp.A.t); gl.uniform1i(gl.getUniformLocation(c, 'uA'), 7);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, pp.B.t); gl.uniform1i(gl.getUniformLocation(c, 'uB'), 5);
+      gl.uniform1f(gl.getUniformLocation(c, 'uAA'), msaa ? 0 : 1); gl.uniform1f(gl.getUniformLocation(c, 'uBl'), blK);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.depthMask(true);
+    }
+    var u3 = U(pr3, ['uH', 'uZ', 'uK', 'uC', 'uIV', 'uSk', 'uSkAz', 'uSkOn', 'uSkT0', 'uSkT1']), a3 = gl.getAttribLocation(pr3, 'aQ'), bufQ = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, bufQ); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var bufS = gl.createBuffer(), bufG = gl.createBuffer(), nS = 0, nG = 0;
+    // luz horneada en Blender (cielo, rebotes y sombras suaves) en una textura por nivel: luz<n>.jpg y luz<n>.bin junto a la página
+    var bufU = gl.createBuffer(), lmTex = gl.createTexture(), lmOn = false, lastD = null;
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, lmTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.activeTexture(gl.TEXTURE0);
+    function bindU(on) {
+      var l = a1.aU; if (l < 0) return;
+      if (on && lmOn) { gl.bindBuffer(gl.ARRAY_BUFFER, bufU); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 8, 0); }
+      else { gl.disableVertexAttribArray(l); gl.vertexAttrib2f(l, -1, -1); }
+    }
+    function applyLm() {
+      var d = lastD, lm = plan.__lm; lmOn = false;
+      if (!d || !lm || lm.st !== 2 || lm.nA !== d.nA || lm.hA !== d.hA) return;
+      var u = new Float32Array(nS * 2), i; u.set(lm.uv); for (i = lm.uv.length; i < u.length; i++) u[i] = -1;
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufU); gl.bufferData(gl.ARRAY_BUFFER, u, gl.STATIC_DRAW);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, lmTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      if (lm.img.data) { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, lm.img.w, lm.img.h, 0, gl.RGB, gl.UNSIGNED_BYTE, lm.img.data); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, lm.img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      lmOn = true; dirty = true;
+    }
+    var skT = null, skTm = null;
+    function skyTex(mip) {
+      var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      if (SKYI.data) { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, SKYI.w, SKYI.h, 0, gl.RGB, gl.UNSIGNED_BYTE, SKYI.data); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, SKYI);
+      if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+      else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    }
+    loadSky(function () { try { skT = skyTex(false); skTm = skyTex(true); } catch (e) { skT = skTm = null; } dirty = true; });
+    var txT = null;
+    loadTx(function () {
+      try {
+        txT = TXI.map(function (im) {
+          var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          if (im.data) { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, im.w, im.h, 0, gl.RGB, gl.UNSIGNED_BYTE, im.data); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
+          else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+          gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+          return t;
+        });
+      } catch (e) { txT = null; }
+      dirty = true;
+    });
+    function skyU(u, t) {   // cielo: textura, giro para que el sol quede donde alumbra y tono del cielo de cada casa
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, t || aoTex); gl.uniform1i(u.uSk, 5); gl.uniform1f(u.uSkOn, t ? 1 : 0);
+      gl.uniform1f(u.uSkAz, Math.atan2(L[0], L[2]) / (2 * Math.PI) - 0.499);
+      var h0 = [0.774, 0.771, 0.741], z0 = [0.325, 0.43, 0.557], k = function (a, b, i) { return 0.5 + 0.5 * a[i] / b[i]; };
+      gl.uniform3f(u.uSkT0, k(sky, h0, 0), k(sky, h0, 1), k(sky, h0, 2)); gl.uniform3f(u.uSkT1, k(zen, z0, 0), k(zen, z0, 1), k(zen, z0, 2));
+    }
+    function loadLm(p) {
+      var lm = p.__lm = { st: 1 }, T = window.TOUR, li = -1, k;
+      if (window.GR_NOLM || !T || !T.levels) { lm.st = -1; return; }
+      for (k = 0; k < T.levels.length; k++) if (T.levels[k].plan === p) li = k;
+      if (li < 0) { lm.st = -1; return; }
+      var done = function () { if (lm.uv && lm.img) { lm.st = 2; if (plan === p) applyLm(); } }, fail = function () { lm.st = -1; };
+      if (window.GR_LUZ && GR_LUZ[li]) { lm.bin = GR_LUZ[li].bin; }   // para revisar sin servidor
+      var parse = function (ab) {
+        try {
+          var hl = new DataView(ab).getUint32(0, true), hd = JSON.parse(String.fromCharCode.apply(null, new Uint8Array(ab, 4, hl)));
+          var q = new Uint16Array(ab, 4 + hl, hd.nA * 2), uv = new Float32Array(hd.nA * 2);
+          for (var i = 0; i < uv.length; i += 2) { var sk = q[i] === 65535 && q[i + 1] === 65535; uv[i] = sk ? -1 : q[i] / 65535; uv[i + 1] = sk ? -1 : q[i + 1] / 65535; }   // 65535,65535: cara sin mapa de luz
+          lm.nA = hd.nA; lm.hA = hd.hA; lm.uv = uv; done();
+        } catch (e) { fail(); }
+      };
+      if (!lm.bin && (typeof XMLHttpRequest === 'undefined' || typeof Image === 'undefined')) { fail(); return; }
+      if (lm.bin) parse(lm.bin);
+      else {
+        var x = new XMLHttpRequest(); x.open('GET', 'luz' + li + '.bin?v=' + LUZV); x.responseType = 'arraybuffer';
+        x.onload = function () { if (x.status === 200 || x.status === 0) parse(x.response); else fail(); }; x.onerror = fail; x.send();
+      }
+      if (window.GR_LUZ && GR_LUZ[li] && GR_LUZ[li].px) { lm.img = GR_LUZ[li].px; done(); return; }
+      var im = new Image(); im.onload = function () { lm.img = im; done(); }; im.onerror = fail;
+      im.src = (window.GR_LUZ && GR_LUZ[li] && GR_LUZ[li].jpg) || ('luz' + li + '.jpg?v=' + LUZV);
+    }
 
     // sol: entra por el frente de la casa
     var L = plan.sun || [0.36, 0.62, -0.7], ll = Math.hypot(L[0], L[1], L[2]); L = [L[0] / ll, L[1] / ll, L[2] / ll];
@@ -1600,6 +1795,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       aoB = d.ao.b; shDirty = true; dirty = true;
+      lastD = d; if (!plan.__lm) loadLm(plan); applyLm();
     }
     function drawShadow() { // mapa de sombras del sol; con techo cuando la cámara está adentro
       if (!shOk) return;
@@ -1637,6 +1833,7 @@
         oy = inset; fov = 2 * Math.atan(Math.tan(fov / 2) / (1 - inset * 0.55));
       }
       VPm = mul(mul(persp(fov, asp, 0.08, 140), lookAt(eye, ctr, [0, 1, 0])), MIRROR);
+      blK = (roof && isIn(indoorRects(plan), eye[0], eye[2])) ? 0.5 : 0.1;   // brillo de ventanas: fuerte adentro, casi nada afuera (muros blancos al sol)
       if (oy) { VPm[1] += oy * VPm[3]; VPm[5] += oy * VPm[7]; VPm[9] += oy * VPm[11]; VPm[13] += oy * VPm[15]; }
       var gloss = plan.gloss == null ? 0.55 : plan.gloss, doRf = gloss > 0 && eye[1] < 4 && ensureRf(), doDp = ensureDp();
       if (doDp) {
@@ -1654,6 +1851,9 @@
         gl.uniform4f(u1.uAoB, aoB[0], aoB[1], aoB[2], aoB[3]); gl.uniform1f(u1.uRoof, roof); gl.uniform1f(u1.uTx, 1 / SM); gl.uniform1f(u1.uShOn, shOk ? 1 : 0);
         gl.uniform4f(u1.uFx, plan.tile || 0.33, doRf ? gloss : 0, pass, plan.marble || 0); gl.uniform2f(u1.uRes, 1 / canvas.width, 1 / canvas.height);
         gl.uniformMatrix4fv(u1.uVQ, false, VPm); gl.uniform1f(u1.uSo, !pass && doDp ? 1 : 0);
+        gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, lmTex); gl.uniform1i(u1.uLm, 4); gl.uniform1f(u1.uLmOn, lmOn ? 1 : 0); skyU(u1, skTm);
+        gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, txT ? txT[0] : aoTex); gl.uniform1i(u1.uX0, 6);
+        gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, txT ? txT[1] : aoTex); gl.uniform1i(u1.uX1, 7); gl.uniform1f(u1.uXOn, txT && !window.GR_NOTX ? 1 : 0);
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, !pass && doDp ? dpTex : aoTex); gl.uniform1i(u1.uDp, 3);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u1.uSh, 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, aoTex); gl.uniform1i(u1.uAo, 1);
@@ -1663,7 +1863,7 @@
       if (doRf) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, fbR); gl.viewport(0, 0, rfW, rfH);
         gl.clearColor(sky[0] * 0.6 + zen[0] * 0.4, sky[1] * 0.6 + zen[1] * 0.4, sky[2] * 0.6 + zen[2] * 0.4, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        setU(mul(VPm, YFLIP), 1); bind(bufS, a1); gl.drawArrays(gl.TRIANGLES, 0, nS);
+        setU(mul(VPm, YFLIP), 1); bind(bufS, a1); bindU(true); gl.drawArrays(gl.TRIANGLES, 0, nS);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       }
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1671,16 +1871,17 @@
       // cielo: degradado del horizonte al cenit
       var th = Math.tan(fov / 2), oy0 = oy;
       gl.useProgram(pr3); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(false);
-      gl.uniform3f(u3.uH, sky[0], sky[1], sky[2]); gl.uniform3f(u3.uZ, zen[0], zen[1], zen[2]);
+      gl.uniform3f(u3.uH, sky[0], sky[1], sky[2]); gl.uniformMatrix4fv(u3.uIV, false, inv4(VPm)); skyU(u3, skT); gl.uniform3f(u3.uZ, zen[0], zen[1], zen[2]);
       gl.uniform2f(u3.uK, Math.tan(Math.min(1.45, cam.pitch)) / th + oy0, th); gl.uniform2f(u3.uC, cam.yaw, asp * th);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufQ); gl.enableVertexAttribArray(a3); gl.vertexAttribPointer(a3, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       setU(VPm, 0);
-      bind(bufS, a1); gl.drawArrays(gl.TRIANGLES, 0, nS);
+      bind(bufS, a1); bindU(true); gl.drawArrays(gl.TRIANGLES, 0, nS);
       if (nG) {
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
-        bind(bufG, a1); gl.drawArrays(gl.TRIANGLES, 0, nG); gl.depthMask(true);
+        bind(bufG, a1); bindU(false); gl.drawArrays(gl.TRIANGLES, 0, nG); gl.depthMask(true);
       }
+      post();
       if (hooks.onFrame) hooks.onFrame(api);
     }
     function loop(now) {
@@ -1764,5 +1965,6 @@
     return api;
   }
   window.GRVisor = GRVisor;
+  GRVisor._build = build; GRVisor._loadKit = loadKit; GRVisor._ir = indoorRects; GRVisor._isIn = isIn;   // para hornear la luz fuera del navegador
   window.GRVisor.fit = fitPlan;
 })();
