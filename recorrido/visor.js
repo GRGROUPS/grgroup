@@ -840,6 +840,67 @@
      Cada modelo trae oclusión ambiental horneada por vértice; los colores con nombre (main, sec, cab…) los pone cada casa. */
   var LUZV = 2, SKYI = null, skyQ = [], KITV = 3, KIT = null, kitWait = null, KBASE = '';
   try { var cs = document.currentScript; if (cs && cs.src) KBASE = cs.src.replace(/[^\/]*$/, ''); } catch (e) {}
+
+  /* ---------- pantalla de carga ----------
+     Foto de la casa de fondo, logo de GR GROUP y una barra que avanza con lo que de verdad ya llegó
+     (bytes de muebles, autos y luz horneada; cielo y texturas al terminar). Se quita cuando la primera
+     planta ya se dibujó con su luz; las demás plantas se cargan después, mientras el cliente recorre. */
+  var LD = null;
+  function ldInit() {
+    if (LD !== null) return LD;
+    LD = false;
+    try {
+      var d = document;
+      if (window.GR_NOLOAD || !d || typeof d.createElement !== 'function' || !d.body || !d.getElementById || !d.getElementById('c')) return LD;
+      var M = window.TOUR_META || {}, el = d.createElement('div'), st = d.createElement('style');
+      st.textContent = '#grLoad{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#181B2E;color:#fff;font-family:Jost,Arial,sans-serif;text-align:center;transition:opacity .45s ease;padding:24px}' +
+        '#grLoad>img.f{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease}' +
+        '#grLoad>img.f.on{opacity:1}' +
+        '#grLoad::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(24,27,46,.55),rgba(24,27,46,.82))}' +
+        '#grLoad>*:not(.f){position:relative;z-index:2}' +
+        '#grLoad .l{width:150px;max-width:46vw;height:auto}' +
+        '#grLoad p{margin:4px 0 0;font-size:17px;letter-spacing:.02em}' +
+        '#grLoad small{font-size:13px;opacity:.8;max-width:320px}' +
+        '#grLoad i{display:block;width:min(260px,70vw);height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:6px}' +
+        '#grLoad b{display:block;height:100%;width:0;background:#ff6b14;border-radius:3px;transition:width .25s ease}' +
+        '#grLoad span{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}' +
+        '#grLoad.out{opacity:0;pointer-events:none}' +
+        '#grPl{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;background:rgba(24,27,46,.82);color:#fff;font:14px Jost,Arial,sans-serif;padding:7px 14px;border-radius:16px;transition:opacity .3s;pointer-events:none}' +
+        '#grPl.out{opacity:0}' +
+        '@media (prefers-reduced-motion:reduce){#grLoad,#grLoad b,#grLoad>img.f{transition:none}}';
+      el.id = 'grLoad'; el.setAttribute('role', 'progressbar'); el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', '100'); el.setAttribute('aria-valuenow', '0');
+      el.setAttribute('aria-label', 'Cargando el recorrido 3D');
+      var f = d.createElement('img'), fs = ['1.jpg', '2.jpg'], fi = 0;
+      f.className = 'f'; f.alt = ''; f.decoding = 'async';
+      if (M.fotos) { f.onload = function () { f.className = 'f on'; }; f.onerror = function () { if (++fi < fs.length) f.src = M.fotos + fs[fi]; else f.remove(); }; f.src = M.fotos + fs[0]; el.appendChild(f); }
+      var lg = d.createElement('img'); lg.className = 'l'; lg.alt = 'GR GROUP'; lg.src = KBASE + '../logo-w.png'; el.appendChild(lg);
+      var t = d.createElement('p'); t.textContent = 'Preparando el recorrido 3D'; el.appendChild(t);
+      if (M.name) { var n = d.createElement('small'); n.textContent = M.name; el.appendChild(n); }
+      var tr = d.createElement('i'), bar = d.createElement('b'); tr.appendChild(bar); el.appendChild(tr);
+      var pc = d.createElement('span'); pc.textContent = '0%'; el.appendChild(pc);
+      d.head ? d.head.appendChild(st) : d.body.appendChild(st);
+      d.body.appendChild(el);
+      // lo que falta por llegar, con su tamaño aproximado en bytes; se corrige con el tamaño real que da el servidor
+      LD = { el: el, bar: bar, pc: pc, v: 0, done: false, t0: Date.now(), it: { kit: [0, 742e3], autos: [0, 916e3], lmb: [0, 40e3], lmj: [0, 130e3], sky: [0, 64e3], tx0: [0, 120e3], tx1: [0, 150e3], geo: [0, 60e3] } };
+    } catch (e) { LD = false; }
+    return LD;
+  }
+  function ldSet(k, a, b) {
+    if (!LD || LD.done || !LD.it[k]) return;
+    var it = LD.it[k]; if (b > 0) it[1] = b; it[0] = Math.min(a, it[1]);
+    var x = 0, y = 0, j; for (j in LD.it) { x += LD.it[j][0]; y += LD.it[j][1]; }
+    var v = Math.max(LD.v, Math.floor(97 * x / y));   // el último 3 % es el primer cuadro dibujado
+    if (v !== LD.v) { LD.v = v; LD.bar.style.width = v + '%'; LD.pc.textContent = v + '%'; LD.el.setAttribute('aria-valuenow', String(v)); }
+  }
+  function ldOk(k) { if (LD && LD.it[k]) ldSet(k, LD.it[k][1], 0); }
+  function ldXhr(x, k) { if (!LD) return; x.onprogress = function (e) { ldSet(k, e.loaded, e.lengthComputable ? e.total : 0); }; }
+  function ldHide(cb) {
+    if (!LD || LD.done) { if (cb) cb(); return; }
+    LD.done = true; LD.v = 100; LD.bar.style.width = '100%'; LD.pc.textContent = '100%';
+    var el = LD.el;
+    setTimeout(function () { el.className = 'out'; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 500); if (cb) cb(); }, 180);
+  }
+  ldInit();
   function parseKit(buf) {
     var dv = new DataView(buf);
     if (dv.getUint32(0, true) !== 0x314b5247) return null;
@@ -876,10 +937,10 @@
     ['kit', 'autos'].forEach(function (nm) {
       try {
         var x = new XMLHttpRequest();
-        x.open('GET', KBASE + 'muebles/' + nm + '.bin?v=' + KITV); x.responseType = 'arraybuffer';
-        x.onload = function () { if (x.status === 200 && x.response) { if (nm === 'kit') kb = x.response; else ab = x.response; } fin(); };
-        x.onerror = fin; x.send();
-      } catch (e) { fin(); }
+        x.open('GET', KBASE + 'muebles/' + nm + '.bin?v=' + KITV); x.responseType = 'arraybuffer'; ldXhr(x, nm);
+        x.onload = function () { ldOk(nm); if (x.status === 200 && x.response) { if (nm === 'kit') kb = x.response; else ab = x.response; } fin(); };
+        x.onerror = function () { ldOk(nm); fin(); }; x.send();
+      } catch (e) { ldOk(nm); fin(); }
     });
   }
   // estira un eje sin deformar las orillas: lo que está a menos de 'm' del borde se recorre, el centro se escala
@@ -1569,7 +1630,7 @@
     var fin = function () { var q = skyQ; skyQ = []; q.forEach(function (f) { f(); }); };
     if (window.GR_CIELO) { SKYI = window.GR_CIELO; fin(); return; }
     if (typeof Image === 'undefined') return;
-    var im = new Image(); im.onload = function () { SKYI = im; fin(); }; im.src = KBASE + 'cielo.jpg?v=' + LUZV;
+    var im = new Image(); im.onload = function () { SKYI = im; ldOk('sky'); fin(); }; im.onerror = function () { ldOk('sky'); skyQ = []; }; im.src = KBASE + 'cielo.jpg?v=' + LUZV;
   }
   var TXI = null, txQ = [];
   function loadTx(cb) {   // texturas de detalle hechas en Blender: tx0 (madera, concreto, granito) y tx1 (mármol, pasto, aplanado)
@@ -1579,13 +1640,14 @@
     if (window.GR_TX) { TXI = window.GR_TX; fin(); return; }
     if (typeof Image === 'undefined') return;
     var a = new Image(), b = new Image(), n = 0, ok = function () { if (++n === 2) { TXI = [a, b]; fin(); } };
-    a.onload = b.onload = ok; a.src = KBASE + 'tx0.jpg?v=' + LUZV; b.src = KBASE + 'tx1.jpg?v=' + LUZV;
+    a.onload = function () { ldOk('tx0'); ok(); }; b.onload = function () { ldOk('tx1'); ok(); };
+    a.onerror = function () { ldOk('tx0'); }; b.onerror = function () { ldOk('tx1'); }; a.src = KBASE + 'tx0.jpg?v=' + LUZV; b.src = KBASE + 'tx1.jpg?v=' + LUZV;
   }
   /* ---------- visor ---------- */
   function GRVisor(canvas, plan, hooks) {
     hooks = hooks || {};
     var gl = canvas.getContext('webgl', { antialias: true, alpha: false }) || canvas.getContext('experimental-webgl');
-    if (!gl) { if (hooks.onFail) hooks.onFail(); return null; }
+    if (!gl) { ldHide(); if (hooks.onFail) hooks.onFail(); return null; }
 
     function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
     function prog(vs, fs) {
@@ -1594,7 +1656,7 @@
       return p;
     }
     var pr, pr2, pr3, prD = null;
-    try { pr = prog(VS, FS); pr2 = prog(VS2, FS2); pr3 = prog(VS3, FS3); } catch (err) { if (window.console) console.error(err); if (hooks.onFail) hooks.onFail(); return null; }
+    try { pr = prog(VS, FS); pr2 = prog(VS2, FS2); pr3 = prog(VS3, FS3); } catch (err) { if (window.console) console.error(err); ldHide(); if (hooks.onFail) hooks.onFail(); return null; }
     function U(p, names) { var o = {}; names.forEach(function (n) { o[n] = gl.getUniformLocation(p, n); }); return o; }
     function A(p, names) { var o = {}; names.forEach(function (n) { o[n] = gl.getAttribLocation(p, n); }); return o; }
     try { prD = prog(VSD, FSD); } catch (err) { prD = null; }
@@ -1705,7 +1767,8 @@
       if (window.GR_NOLM || !T || !T.levels) { lm.st = -1; return; }
       for (k = 0; k < T.levels.length; k++) if (T.levels[k].plan === p) li = k;
       if (li < 0) { lm.st = -1; return; }
-      var done = function () { if (lm.uv && lm.img) { lm.st = 2; if (plan === p) applyLm(); } }, fail = function () { lm.st = -1; };
+      var tk = LD && !LD.done && plan === p;
+      var done = function () { if (lm.uv && lm.img) { lm.st = 2; if (plan === p) applyLm(); } }, fail = function () { lm.st = -1; if (tk) { ldOk('lmb'); ldOk('lmj'); } };
       if (window.GR_LUZ && GR_LUZ[li]) { lm.bin = GR_LUZ[li].bin; }   // para revisar sin servidor
       var parse = function (ab) {
         try {
@@ -1718,11 +1781,11 @@
       if (!lm.bin && (typeof XMLHttpRequest === 'undefined' || typeof Image === 'undefined')) { fail(); return; }
       if (lm.bin) parse(lm.bin);
       else {
-        var x = new XMLHttpRequest(); x.open('GET', 'luz' + li + '.bin?v=' + LUZV); x.responseType = 'arraybuffer';
-        x.onload = function () { if (x.status === 200 || x.status === 0) parse(x.response); else fail(); }; x.onerror = fail; x.send();
+        var x = new XMLHttpRequest(); x.open('GET', 'luz' + li + '.bin?v=' + LUZV); x.responseType = 'arraybuffer'; if (tk) ldXhr(x, 'lmb');
+        x.onload = function () { if (tk) ldOk('lmb'); if (x.status === 200 || x.status === 0) parse(x.response); else fail(); }; x.onerror = fail; x.send();
       }
       if (window.GR_LUZ && GR_LUZ[li] && GR_LUZ[li].px) { lm.img = GR_LUZ[li].px; done(); return; }
-      var im = new Image(); im.onload = function () { lm.img = im; done(); }; im.onerror = fail;
+      var im = new Image(); im.onload = function () { if (tk) ldOk('lmj'); lm.img = im; done(); }; im.onerror = fail;
       im.src = (window.GR_LUZ && GR_LUZ[li] && GR_LUZ[li].jpg) || ('luz' + li + '.jpg?v=' + LUZV);
     }
 
@@ -1892,6 +1955,7 @@
         dirty = true;
       }
       if (dirty) { dirty = false; draw(); }
+      try { if (LD && !LD.done) ldCheck(); if (plTip) plCheck(); } catch (e) { if (LD) ldHide(); plTip = null; }
       requestAnimationFrame(loop);
     }
 
@@ -1938,10 +2002,39 @@
     canvas.addEventListener('wheel', function (e) { e.preventDefault(); anim = null; zoom(e.deltaY > 0 ? 1.08 : 0.925); }, { passive: false });
     window.addEventListener('resize', resize);
 
+    var kitFail = false;
+    function ldCheck() {
+      if (!plan.hq || KIT || kitFail) ldOk('geo');
+      var lm = plan.__lm, lmOk = !lm || lm.st === -1 || kitFail || (lm.st === 2 && lmOn);
+      if (!lm || lm.st !== 1) { ldOk('lmb'); ldOk('lmj'); }
+      var it = LD.it, all = true, k; for (k in it) if (it[k][0] < it[k][1]) all = false;
+      if ((all && lmOk) || Date.now() - LD.t0 > 25000) ldHide(preload);
+    }
+    // las demás plantas: su luz se baja en segundo plano, una por una, mientras el cliente ya recorre
+    function preload() {
+      var T = window.TOUR, q = [];
+      if (!T || !T.levels) return;
+      T.levels.forEach(function (l) { if (l.plan && !l.plan.__lm) q.push(l.plan); });
+      (function next() { var p = q.shift(); if (!p) return; if (!p.__lm) loadLm(p); setTimeout(next, 400); })();
+    }
+    // al cambiar de planta antes de que llegue su luz: aviso chico arriba
+    var plTip = null;
+    function plShow() {
+      try {
+        if (!document.createElement || (LD && !LD.done)) return;
+        if (!plTip) { plTip = document.createElement('div'); plTip.id = 'grPl'; plTip.setAttribute('role', 'status'); plTip.textContent = 'Cargando esta planta…'; document.body.appendChild(plTip); }
+        plTip.className = ''; plTip.t0 = Date.now();
+      } catch (e) { plTip = null; }
+    }
+    function plCheck() {
+      if (plTip.className === 'out') return;
+      var lm = plan.__lm;
+      if (!lm || lm.st === -1 || (lm.st === 2 && lmOn) || Date.now() - plTip.t0 > 12000) plTip.className = 'out';
+    }
     var api = {
       goTo: goTo,
       setFurniture: function (on) { furnOn = on; setGeo(on); },
-      setPlan: function (p) { plan = p; sky = skyOf(plan); zen = hex(plan.zenith || '#5f97d3'); if (plan.hq && !KIT) loadKit(function () { if (KIT && plan === p) setGeo(furnOn); }); setGeo(furnOn); },
+      setPlan: function (p) { plan = p; if (!p.__lm || p.__lm.st === 1) plShow(); sky = skyOf(plan); zen = hex(plan.zenith || '#5f97d3'); if (plan.hq && !KIT) loadKit(function () { if (KIT && plan === p) setGeo(furnOn); }); setGeo(furnOn); },
       eye: function () { return eye; },
       pitch: function () { return cam.pitch; },
       // proyecta un punto del plano a pixeles CSS; null si queda detrás de la cámara
@@ -1958,7 +2051,7 @@
     var furnOn = plan.furnitureOn !== false;
     // casas con muebles de Blender: se dibuja de inmediato y se rehace cuando llega el archivo de muebles
     api.ready = { then: function (f) { if (!plan.hq || KIT) f(); else loadKit(f); } };
-    if (plan.hq && !KIT) loadKit(function () { if (KIT) setGeo(furnOn); });
+    if (plan.hq && !KIT) loadKit(function () { if (KIT) setGeo(furnOn); else kitFail = true; });
     setGeo(furnOn);
     resize();
     requestAnimationFrame(loop);
