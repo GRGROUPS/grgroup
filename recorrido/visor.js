@@ -806,7 +806,7 @@
   /* ---------- muebles modelados en Blender (recorrido/muebles/kit.bin, fuente en tools/blender/muebles.py) ----------
      Sólo los usan las casas con plan.hq. Mientras el archivo llega (o si no llega) se usan los muebles de LIB.
      Cada modelo trae oclusión ambiental horneada por vértice; los colores con nombre (main, sec, cab…) los pone cada casa. */
-  var KITV = 1, KIT = null, kitWait = null, KBASE = '';
+  var KITV = 3, KIT = null, kitWait = null, KBASE = '';
   try { var cs = document.currentScript; if (cs && cs.src) KBASE = cs.src.replace(/[^\/]*$/, ''); } catch (e) {}
   function parseKit(buf) {
     var dv = new DataView(buf);
@@ -823,22 +823,32 @@
         Ao[k] = 0.4 + 0.6 * Math.pow(dv.getUint8(o + 9) / 255, 0.85); S[k] = dv.getUint8(o + 10);
       }
       for (k = 0; k < m.ni; k++) I[k] = dv.getUint16(i0 + (m.i + k) * 2, true);
-      out[n] = { P: P, N: N, A: Ao, S: S, I: I, lo: m.lo, hi: m.hi };
+      out[n] = { P: P, N: N, A: Ao, S: S, I: I, lo: m.lo, hi: m.hi, mats: mats };
     });
     return { mats: mats, m: out };
   }
+  // muebles (kit.bin) y autos (autos.bin) modelados en Blender; los autos se suman al kit cuando llegan
+  function addAutos(A) { if (KIT && A) Object.keys(A.m).forEach(function (n) { KIT.m[n] = A.m[n]; }); }
   function loadKit(done) {
     if (KIT) { done(); return; }
-    if (window.GR_KIT) { try { KIT = parseKit(window.GR_KIT); } catch (e) { KIT = null; } done(); return; }
+    if (window.GR_KIT) { try { KIT = parseKit(window.GR_KIT); addAutos(window.GR_AUTOS && parseKit(window.GR_AUTOS)); } catch (e) { KIT = null; } done(); return; }
     if (kitWait) { kitWait.push(done); return; }
     kitWait = [done];
-    var fin = function () { var w = kitWait; kitWait = []; w.forEach(function (f) { f(); }); };
-    try {
-      var x = new XMLHttpRequest();
-      x.open('GET', KBASE + 'muebles/kit.bin?v=' + KITV); x.responseType = 'arraybuffer';
-      x.onload = function () { if (x.status === 200 && x.response) { try { KIT = parseKit(x.response); } catch (e) { KIT = null; } } fin(); };
-      x.onerror = fin; x.send();
-    } catch (e) { fin(); }
+    var left = 2, kb = null, ab = null;
+    var fin = function () {
+      if (--left) return;
+      try { KIT = kb && parseKit(kb); } catch (e) { KIT = null; }
+      try { addAutos(ab && parseKit(ab)); } catch (e) {}
+      var w = kitWait; kitWait = []; w.forEach(function (f) { f(); });
+    };
+    ['kit', 'autos'].forEach(function (nm) {
+      try {
+        var x = new XMLHttpRequest();
+        x.open('GET', KBASE + 'muebles/' + nm + '.bin?v=' + KITV); x.responseType = 'arraybuffer';
+        x.onload = function () { if (x.status === 200 && x.response) { if (nm === 'kit') kb = x.response; else ab = x.response; } fin(); };
+        x.onerror = fin; x.send();
+      } catch (e) { fin(); }
+    });
   }
   // estira un eje sin deformar las orillas: lo que está a menos de 'm' del borde se recorre, el centro se escala
   function slice(ref, tgt, m) {
@@ -852,7 +862,7 @@
   Geo.prototype.kit = function (name, o) {
     var M = KIT && KIT.m[name]; if (!M) return;
     o = o || {};
-    var mats = KIT.mats, cols = [], i, j, col = o.col || {}, sx = o.sx || 1, dx = o.dx || 0, dz = o.dz || 0;
+    var mats = M.mats || KIT.mats, cols = [], i, j, col = o.col || {}, sx = o.sx || 1, sy = o.sy || 1, sz = o.sz || 1, py = o.py || 0, dx = o.dx || 0, dz = o.dz || 0;
     for (i = 0; i < mats.length; i++) {
       var mt = mats[i];
       if (mt.t && o.skip && o.skip[mt.t]) { cols.push(null); continue; }
@@ -868,12 +878,20 @@
       }
       var x = M.P[k * 3], y = M.P[k * 3 + 1], z = M.P[k * 3 + 2];
       if (o.fx) x = o.fx(x); if (o.fz) z = o.fz(z);
-      var p = this.X([x * sx + dx, y + (o.dy || 0), z + dz]), n = this.XN([M.N[k * 3] / sx, M.N[k * 3 + 1], M.N[k * 3 + 2]]), a = M.A[k], cc = cm[0];
+      var p = this.X([x * sx + dx, py + (y - py) * sy + (o.dy || 0), z * sz + dz]), n = this.XN([M.N[k * 3] / sx, M.N[k * 3 + 1] / sy, M.N[k * 3 + 2] / sz]), a = M.A[k], cc = cm[0];
       var nl = Math.hypot(n[0], n[1], n[2]) || 1;
       this.vert(p, [n[0] / nl, n[1] / nl, n[2] / nl], [cc[0] * a, cc[1] * a, cc[2] * a], 1, cm[1]);
     }
   };
+  var AUTOS = ['autoSedan', 'autoHatch', 'autoSuv', 'autoPickup'];
   var KITLIB = {
+    camioneta: function (g, gt, o) {   // uno de cuatro autos; o.modelo lo fija, si no se elige por el color
+      var mo = { sedan: 0, hatch: 1, suv: 2, pickup: 3 }[o.modelo], c = o.color || '#3a3f45', hsh = 0, k;
+      if (mo == null) { for (k = 0; k < c.length; k++) hsh = (hsh * 31 + c.charCodeAt(k)) % 9973; mo = hsh % 4; }
+      if (!KIT.m[AUTOS[mo]]) { LIB.camioneta(g, gt, o); return; }
+      g.foot(-0.96, -2.17, 0.96, 2.17);
+      g.kit(AUTOS[mo], { col: { main: c } });
+    },
     sofa: function (g, gt, o) {
       var w = o.w || 2.0, two = w <= 1.85, ref = two ? 1.6 : 2.1;
       g.foot(-w / 2, -0.45, w / 2, 0.45);
@@ -917,7 +935,20 @@
       g.kit('tvPantalla', {});
     },
     wc: function (g, gt, o) { g.foot(-0.2, 0, 0.2, 0.7); g.kit('wc', {}); },
-    lavabo: function (g, gt, o) { g.foot(-0.22, 0, 0.22, 0.42); g.kit('lavabo', {}); }
+    lavabo: function (g, gt, o) { g.foot(-0.22, 0, 0.22, 0.42); g.kit('lavabo', {}); },
+    refri: function (g, gt, o) { if (!KIT.m.refri) return LIB.refri(g, gt, o); g.foot(-0.34, 0, 0.34, 0.7); g.kit('refri', {}); },
+    lavadora: function (g, gt, o) { if (!KIT.m.lavadora) return LIB.lavadora(g, gt, o); g.foot(-0.3, 0, 0.3, 0.62); g.kit('lavadora', {}); },
+    planta: function (g, gt, o) {   // maceta y uno de tres follajes: lengua de suegra (baja), ficus o palma (alta)
+      var h = o.h || 1.2, t = o.tipo, sd = o.seed || 0;
+      if (!t) t = h <= 1.0 ? 'Sans' : h >= 1.45 ? 'Palma' : ['Ficus', 'Palma', 'Sans'][Math.abs(Math.round(sd)) % 3];
+      else t = t.charAt(0).toUpperCase() + t.slice(1);
+      if (!KIT.m.maceta || !KIT.m['planta' + t]) return LIB.planta(g, gt, o);
+      var base = { plantaSans: 1.3, plantaFicus: 1.12, plantaPalma: 1.35 }['planta' + t], k = Math.max(0.65, Math.min(1.5, h / base));
+      g.foot(-0.17, -0.17, 0.17, 0.17);
+      g.kit('maceta', { col: { maceta: o.maceta || '#d9d3c8' } });
+      var hw = Math.sqrt(k) * { Sans: 1.0, Ficus: 0.85, Palma: 0.68 }[t];   // follaje angosto, que no atraviese muros cercanos
+      g.kit('planta' + t, { sx: hw, sz: hw, sy: k, py: 0.34 });
+    }
   };
 
 
@@ -1034,8 +1065,13 @@
      en el muro ni hojas de puerta atravesando una planta o una cama. */
   var FIT_SKIP = { camioneta: 1, escalera: 1, hueco: 1, plafon: 1, tapete: 1, arbol: 1, pergola: 1, tinaco: 1 };
   var FITC = {};
+  function itOpts(it) {   // las plantas sin tipo ni semilla toman una de su posición, para que no salgan todas iguales
+    var o = it[4] || {}, c, k;
+    if (it[0] !== 'planta' || o.seed != null || o.tipo) return o;
+    c = {}; for (k in o) c[k] = o[k]; c.seed = Math.abs(Math.round(it[1] * 3 + it[2] * 7)); return c;
+  }
   function itemLocal(plan, it) {
-    var o = it[4] || {}, lib = (KIT && plan.hq && KITLIB[it[0]] && !o.simple) ? KITLIB : LIB, key = (lib === KITLIB ? 'k' : 'l') + it[0] + JSON.stringify(o);
+    var o = itOpts(it), lib = (KIT && plan.hq && KITLIB[it[0]] && !o.simple) ? KITLIB : LIB, key = (lib === KITLIB ? 'k' : 'l') + it[0] + JSON.stringify(o);
     if (FITC[key]) return FITC[key];
     var g = new Geo(), gt = new Geo(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], i, j;
     if (!lib[it[0]]) return null;
@@ -1183,7 +1219,7 @@
       (o.a != null && o.a < 1 ? gt : g).box(b[0], b[1], b[2], b[3], b[4], b[5], b[6], o);
     });
     (plan.items || []).forEach(function (it, ki) { // [tipo, x, z, ángulo, opciones]; opciones.s = mueble sugerido
-      var o = it[4] || {};
+      var o = itOpts(it);
       if (o.s && !withFurn) return;
       g.push(fit.pos[ki][0], fit.pos[ki][1], it[3]); gt.xf = g.xf;
       (KIT && plan.hq && KITLIB[it[0]] && !o.simple ? KITLIB : LIB)[it[0]](g, gt, o);
@@ -1376,7 +1412,9 @@
     '  else if(m>-2.5){col=env*mix(vec3(0.85),al*1.4,0.5)*1.1+sun*1.2;}',                                        // cromo y aluminio
     '  else if(m>-3.5){float k=0.04+0.96*F;col=col*0.6*(1.0-k)+env*k*0.85+sun*0.9;}',                           // plástico negro brillante
     '  else if(m>-4.5){col*=0.9+0.16*vn(vP.xz*90.0+vP.yy*70.0);col+=env*0.025*(1.0+3.0*F);}',                    // plástico texturizado
-    '  else{col*=0.92+0.1*vn(vec2(vP.y*40.0,(vP.x+vP.z)*40.0));col+=env*0.02*(1.0+4.0*F)+sun*0.04;}}',          // hule
+    '  else if(m>-5.5){col*=0.92+0.1*vn(vec2(vP.y*40.0,(vP.x+vP.z)*40.0));col+=env*0.02*(1.0+4.0*F)+sun*0.04;}',  // hule
+    '  else{float tr=max(dot(-n,uL),0.0)*sh;col*=0.94+0.12*vn(vP.xz*40.0+vP.yy*25.0);',                          // hoja: cera brillante y luz que la atraviesa
+    '   col+=al*vec3(0.8,1.0,0.45)*tr*0.8+env*vec3(0.9,1.0,0.8)*0.02*(1.0+3.0*F)+sun*0.12;}}',
     ' col*=mix(0.92,0.74,ind);col=clamp((col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14),0.0,1.0);col=pow(col,vec3(0.4545));float lu=dot(col,vec3(0.3,0.59,0.11));col=mix(vec3(lu),col,0.96);',                                               // mapeo de tonos y gamma
     ' if(uFx.z<0.5&&uFx.y>0.0&&rf>0.0&&n.y>0.5&&abs(vP.y)<0.02){vec2 uv=gl_FragCoord.xy*uRes;',                 // reflejo en el piso
     '  vec3 r=texture2D(uRf,uv).rgb*0.3+texture2D(uRf,uv+vec2(0.0,2.5)*uRes).rgb*0.2+texture2D(uRf,uv-vec2(0.0,2.5)*uRes).rgb*0.2',

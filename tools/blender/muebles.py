@@ -9,7 +9,8 @@ import bpy, bmesh, math, struct, json, sys
 from mathutils import Vector, Matrix
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/tmp/kit.bin'
-KIND = {'liso': 0, 'madera': 6, 'tela': 7, 'granito': 8, 'luz': 9, 'acero': 16, 'marmol': 18}
+KIND = {'liso': 0, 'madera': 6, 'tela': 7, 'granito': 8, 'luz': 9, 'acero': 16, 'marmol': 18,
+        'pintura': -1, 'cromo': -2, 'negro': -3, 'plastico': -4, 'hule': -5, 'hoja': -6}   # los negativos: materiales de auto
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -284,8 +285,137 @@ def lavabo():
     box(-0.26, 1.13, 0.0, 0.26, 1.77, 0.012, 'liso|#e9e9e6', bev=0.004, seg=2)
     box(-0.24, 1.15, 0.012, 0.24, 1.75, 0.016, 'acero|#cfe0e6')
 
+
+# ---------------------------------------------------------------- plantas (maceta + follaje, altura base 1.2 m)
+import random
+def leaf2(bm_mats, p0, d, length, width, mats, seed, fold=0.25, droop=0.35, nu=5, twist=0.0, shape='oval'):
+    """Hoja con nervio central doblado en V y caída hacia la punta, de dos caras.
+    p0: base; d: dirección inicial; mats: (haz, envés)."""
+    d = Vector(d).normalized(); side = Vector((0, 1, 0)).cross(d)
+    if side.length < 1e-4: side = Vector((1, 0, 0))
+    side.normalize(); up = d.cross(side).normalized()
+    if up.y < 0: up = -up; side = -side
+    rows = []
+    for i in range(nu + 1):
+        u = i / nu
+        if shape == 'oval': w = math.sin(math.pi * min(1.0, u * 1.0) ** 0.75) * width / 2
+        elif shape == 'espada': w = width / 2 * (1 - u ** 3) * (0.7 + 0.3 * math.sin(math.pi * min(1, u * 2.5)))
+        else: w = width / 2 * math.sin(math.pi * u) ** 0.6
+        a = math.radians(twist) * u
+        sd = side * math.cos(a) + up * math.sin(a); upd = up * math.cos(a) - side * math.sin(a)
+        c = Vector(p0) + d * (u * length) - Vector((0, 1, 0)) * (droop * u * u * length)
+        rows.append([c + sd * (w * v) + upd * (abs(v) * w * fold) for v in (-1.0, 0.0, 1.0)])
+    for k, mat in enumerate(mats):
+        bm = bmesh.new(); vv = [[bm.verts.new(x) for x in r] for r in rows]
+        for i in range(nu):
+            for j in range(2):
+                f = (vv[i][j], vv[i][j + 1], vv[i + 1][j + 1], vv[i + 1][j])
+                bm.faces.new(f if k == 0 else tuple(reversed(f)))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+        if k == 1:
+            for v in bm.verts: v.co -= up * 0.0015
+        ob = obj_from_bm(bm, mat); ob.data.auto_smooth_angle = math.radians(60)
+
+GREENS = ['hoja|#3f6e36', 'hoja|#4f7f40', 'hoja|#5d8f49', 'hoja|#36602f']
+def maceta():
+    P = 'liso|maceta'
+    lathe(0, 0, [(0, 0), (0.12, 0), (0.128, 0.012), (0.15, 0.18), (0.168, 0.33), (0.172, 0.35), (0.182, 0.36), (0.184, 0.39), (0.17, 0.395), (0.158, 0.36), (0.15, 0.3)], P, seg=32)
+    lathe(0, 0, [(0, 0.345), (0.157, 0.345), (0.158, 0.35)], 'tela|#3b2f24', seg=24)
+    rnd = random.Random(4)
+    for k in range(7):   # piedritas de decoración
+        a = rnd.random() * 6.28; r = 0.03 + rnd.random() * 0.1
+        ob = lathe(0, 0, [(0, 0), (0.018, 0.006), (0.016, 0.014), (0, 0.018)], 'liso|#cfc8bb', seg=8, y0=0.343)
+        ob.location = (math.cos(a) * r, 0, math.sin(a) * r); ob.scale = (1, 0.8, 0.75)
+
+def planta_ficus():
+    """Árbol de hule / ficus: tallos de madera que se abren y racimos de hojas ovaladas brillantes."""
+    rnd = random.Random(11)
+    for k in range(5):
+        a = k * 2.4 + rnd.random() * 0.5; lean = 0.12 + rnd.random() * 0.12
+        top = 0.75 + rnd.random() * 0.4
+        base = Vector((math.cos(a) * 0.03, 0.34, math.sin(a) * 0.03))
+        tip = Vector((math.cos(a) * lean * 0.6, top + 0.0, math.sin(a) * lean * 0.6))
+        dd = tip - base; L = dd.length
+        ob = lathe(0, 0, [(0, 0), (0.012, 0), (0.007, L), (0, L)], 'madera|#5a4632', seg=6)
+        ob.rotation_mode = 'QUATERNION'; ob.rotation_quaternion = Vector((0, 1, 0)).rotation_difference(dd.normalized())
+        ob.location = base
+        n = 15 + rnd.randint(0, 5)
+        for j in range(n):
+            t = 0.3 + 0.7 * j / n; p = base + dd * t
+            b = a + j * 2.39 + rnd.random() * 0.6
+            out = Vector((math.cos(b), 0.35 + rnd.random() * 0.6, math.sin(b)))
+            ln = 0.19 + rnd.random() * 0.09
+            g = GREENS[rnd.randint(0, 3)]
+            leaf2(None, p, out, ln, ln * 0.55, (g, 'hoja|#6f8f5a'), j, fold=0.18, droop=0.3, nu=4, twist=rnd.uniform(-25, 25))
+
+def planta_palma():
+    """Palma areca: frondas arqueadas con hojuelas angostas a los lados."""
+    rnd = random.Random(5)
+    for k in range(9):
+        a = k * 2.4 + rnd.random() * 0.4; rise = 1.7 + rnd.random() * 0.9
+        base = Vector((math.cos(a) * 0.04, 0.34, math.sin(a) * 0.04))
+        L = 0.85 + rnd.random() * 0.3
+        dirv = Vector((math.cos(a) * 0.45, rise, math.sin(a) * 0.45)).normalized()
+        pts = []
+        for i in range(9):
+            u = i / 8
+            pts.append(base + dirv * (u * L) + Vector((math.cos(a), 0, math.sin(a))) * (0.2 * u * u * L) - Vector((0, 1, 0)) * (0.22 * u ** 2.2 * L))
+        for i in range(8):     # raquis (tallo de la fronda)
+            dd = pts[i + 1] - pts[i]
+            ob = lathe(0, 0, [(0, 0), (0.006 * (1 - i / 9) + 0.002, 0), (0.005 * (1 - i / 9) + 0.002, dd.length), (0, dd.length)], 'liso|#7d8a3e', seg=5)
+            ob.rotation_mode = 'QUATERNION'; ob.rotation_quaternion = Vector((0, 1, 0)).rotation_difference(dd.normalized()); ob.location = pts[i]
+        side = Vector((0, 1, 0)).cross(dirv).normalized()
+        for i in range(2, 17):
+            u = i / 16; ii = (i + 1) // 2; p = pts[ii - 1].lerp(pts[ii], 0.5 if i % 2 else 0.95); fwd = (pts[ii] - pts[ii - 1]).normalized()
+            for sg in (1, -1):
+                dl = (side * sg * 0.8 + fwd * 0.55 + Vector((0, 0.1, 0))).normalized()
+                ln = 0.22 * math.sin(math.pi * (0.15 + 0.85 * u)) + 0.06
+                leaf2(None, p, dl, ln, 0.05, (GREENS[(i + k) % 4], 'hoja|#5f7f45'), i, fold=0.5, droop=0.6, nu=3, shape='lanza')
+
+def planta_sans():
+    """Lengua de suegra (sansevieria): hojas en espada, rectas, con borde amarillo."""
+    rnd = random.Random(3)
+    for k in range(16):
+        a = k * 2.4 + rnd.random() * 0.4; r = 0.02 + 0.07 * rnd.random()
+        base = Vector((math.cos(a) * r, 0.34, math.sin(a) * r))
+        dl = Vector((math.cos(a) * (0.08 + 0.12 * rnd.random()), 1, math.sin(a) * (0.08 + 0.12 * rnd.random())))
+        L = 0.55 + rnd.random() * 0.45
+        leaf2(None, base, dl, L, 0.07 + rnd.random() * 0.02, (['hoja|#2f5a2c', 'hoja|#3c6a33'][k % 2], 'hoja|#4f7a3e'), k, fold=0.35, droop=0.03, nu=5, twist=rnd.uniform(-40, 40), shape='espada')
+
+# ---------------------------------------------------------------- refrigerador (dos puertas abajo, una arriba) y lavadora
+def refri():
+    S, D = 'acero|#c3c7ca', 'liso|#2c2e30'
+    box(-0.34, 0.03, 0.0, 0.34, 1.8, 0.62, S, bev=0.02, seg=3)                        # gabinete
+    box(-0.335, 0.075, 0.6, -0.003, 1.155, 0.665, S, bev=0.012, seg=3)               # puertas inferiores
+    box(0.003, 0.075, 0.6, 0.335, 1.155, 0.665, S, bev=0.012, seg=3)
+    box(-0.335, 1.168, 0.6, 0.335, 1.79, 0.665, S, bev=0.012, seg=3)                 # puerta superior
+    box(-0.33, 0.03, 0.58, 0.33, 0.072, 0.64, D, bev=0.004, seg=2)                   # zoclo
+    for i in range(10): box(-0.3 + i * 0.065, 0.04, 0.64, -0.27 + i * 0.065, 0.062, 0.645, 'liso|#111213')
+    box(-0.26, 0.72, 0.664, -0.08, 0.98, 0.672, 'negro|#101214', bev=0.01, seg=2)    # dispensador
+    box(-0.2, 0.86, 0.668, -0.14, 0.875, 0.675, 'luz|#bfe3ff')
+    for x, y0, y1 in ((-0.05, 0.3, 1.08), (0.05, 0.3, 1.08), (0.25, 1.24, 1.68)):
+        cyl(x, 0.715, y0, y1, 0.011, 0.011, 'acero|#dde0e2', seg=10)
+        for y in (y0 + 0.03, y1 - 0.03):
+            box(x - 0.008, y - 0.01, 0.665, x + 0.008, y + 0.01, 0.712, 'acero|#dde0e2', bev=0.004, seg=1)
+    box(-0.2, 1.8, 0.45, 0.2, 1.806, 0.6, 'liso|#d0d3d5', bev=0.003, seg=1)
+
+def lavadora():
+    W = 'liso|#f2f2ef'
+    box(-0.3, 0.0, 0.0, 0.3, 0.86, 0.6, W, bev=0.03, seg=3)
+    box(-0.29, 0.73, 0.598, 0.29, 0.85, 0.606, 'liso|#e3e5e6', bev=0.006, seg=2)     # tablero
+    box(-0.26, 0.765, 0.604, -0.06, 0.815, 0.609, 'negro|#1c2228', bev=0.003, seg=1)
+    box(-0.2, 0.78, 0.608, -0.12, 0.8, 0.61, 'luz|#7fd3ff')
+    ob = lathe(0, 0, [(0, -0.006), (0.15, -0.006), (0.15, 0.0)], 'negro|#2f3a44', seg=32)        # cristal
+    ob.rotation_euler = (math.pi / 2, 0, 0); ob.location = (0, 0.42, 0.625)
+    ob = lathe(0, 0, [(0.15, -0.01), (0.2, -0.012), (0.205, 0.0), (0.2, 0.012), (0.15, 0.01)], 'acero|#c9ccce', seg=32)  # aro
+    ob.rotation_euler = (math.pi / 2, 0, 0); ob.location = (0, 0.42, 0.615)
+    ob = lathe(0, 0, [(0, 0.0), (0.028, 0.0), (0.026, 0.022), (0, 0.024)], 'acero|#a6abb0', seg=16)   # perilla
+    ob.rotation_euler = (math.pi / 2, 0, 0); ob.location = (0.18, 0.79, 0.603)
+    box(-0.26, 0.015, 0.598, 0.26, 0.06, 0.603, 'liso|#dadbd8', bev=0.004, seg=1)
+
 # ---------------------------------------------------------------- exportar
-BUDGET = {'sofa2': 5000, 'sofa3': 6500, 'cama': 6500, 'cama1': 5500, 'almohada': 1400, 'almohada1': 1400, 'silla': 1200, 'buro': 1800, 'mesa': 900, 'wc': 2200, 'lavabo': 2000}
+BUDGET = {'plantaFicus': 3000, 'plantaPalma': 3600, 'plantaSans': 1400, 'refri': 2600, 'lavadora': 2400, 'maceta': 900, 'sofa2': 5000, 'sofa3': 6500, 'cama': 6500, 'cama1': 5500, 'almohada': 1400, 'almohada1': 1400, 'silla': 1200, 'buro': 1800, 'mesa': 900, 'wc': 2200, 'lavabo': 2000}
 def finish(name):
     """Aplica modificadores, une, hornea AO en los vértices y devuelve la malla lista para exportar."""
     global PARTS
@@ -352,7 +482,6 @@ def export(models, path):
         f.write(b'GRK1' + struct.pack('<III', len(hj), len(vbuf), len(ibuf)) + hj + vbuf + ibuf)
     print('kit', path, 16 + len(hj) + len(vbuf) + len(ibuf), 'bytes')
 
-reset()
 RECIPES = [
     ('sofa2', lambda: sofa(1.6, 2)), ('sofa3', lambda: sofa(2.1, 3)),
     ('cama', lambda: cama_base(1.4, 1.9)), ('cama1', lambda: cama_base(0.95, 1.9)),
@@ -360,10 +489,14 @@ RECIPES = [
     ('buro', buro), ('mesa', lambda: mesa(1.6, 0.9)), ('mesaDeco', mesa_deco), ('silla', silla),
     ('mesaCentro', lambda: mesa_centro(0.95, 0.55)), ('mcDeco', mc_deco),
     ('tvMueble', lambda: tv_mueble(1.6)), ('tvPantalla', tv_pantalla), ('wc', wc), ('lavabo', lavabo),
+    ('maceta', maceta), ('plantaFicus', planta_ficus), ('plantaPalma', planta_palma), ('plantaSans', planta_sans),
+    ('refri', refri), ('lavadora', lavadora),
 ]
-only = [a for a in sys.argv[sys.argv.index('--') + 2:]] if '--' in sys.argv else []
-done = []
-for name, fn in RECIPES:
+if __name__ == '__main__':
+  reset()
+  only = [a for a in sys.argv[sys.argv.index('--') + 2:]] if '--' in sys.argv else []
+  done = []
+  for name, fn in RECIPES:
     if only and name not in only: continue
     fn(); done.append((name, finish(name)))
-export(done, OUT)
+  export(done, OUT)
