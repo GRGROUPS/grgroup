@@ -592,14 +592,23 @@
     },
     barra: function (g, gt, o) {
       var len = o.len || 2.4, hl = len / 2, d = 0.58, i, n = Math.round(len / 0.45);
+      // estufa de piso (Poly Haven) entre los gabinetes: el mueble se corta donde va
+      var ph = o.estufa != null && KIT && KIT.m.phEstufa && !o.simple, e0 = ph ? o.estufa - 0.3 : 0, e1 = ph ? o.estufa + 0.3 : 0;
+      var segs = ph ? [[-hl, Math.min(hl, e0)], [Math.max(-hl, e1), hl]].filter(function (q) { return q[1] - q[0] > 0.02; }) : [[-hl, hl]];
+      var inE = function (x) { return ph && x > e0 - 0.01 && x < e1 + 0.01; };
       g.foot(-hl, 0, hl, d);
-      g.box(-hl, 0, 0.04, hl, 0.1, d - 0.06, '#8d8a84');                                       // zoclo del mueble
-      g.box(-hl, 0.1, 0, hl, 0.86, d, o.color || COL.white, { mat: o.mat || 0 });
-      g.box(-hl - 0.01, 0.86, -0.0, hl + 0.01, 0.9, d + 0.02, o.cubierta || '#c9c7c2', { mat: 8 });         // cubierta
+      segs.forEach(function (q) {
+        g.box(q[0], 0, 0.04, q[1], 0.1, d - 0.06, '#8d8a84');                                       // zoclo del mueble
+        g.box(q[0], 0.1, 0, q[1], 0.86, d, o.color || COL.white, { mat: o.mat || 0 });
+        g.box(q[0] - (q[0] === -hl ? 0.01 : 0), 0.86, -0.0, q[1] + (q[1] === hl ? 0.01 : 0), 0.9, d + 0.02, o.cubierta || '#c9c7c2', { mat: 8 });   // cubierta
+      });
       if (o.copete !== false) g.box(-hl, 0.9, 0, hl, 1.0, 0.02, o.cubierta || '#c9c7c2', { mat: 8 });                               // copete
-      for (i = 0; i <= n; i++) { var x = -hl + len * i / n; g.box(x - 0.003, 0.12, d, x + 0.003, 0.84, d + 0.004, '#c4c4bf'); }
-      for (i = 0; i < n; i++) { var xc = -hl + len * (i + 0.5) / n; g.box(xc - 0.05, 0.74, d + 0.004, xc + 0.05, 0.755, d + 0.03, COL.steel); }
-      if (o.estufa != null) {
+      for (i = 0; i <= n; i++) { var x = -hl + len * i / n; if (!inE(x)) g.box(x - 0.003, 0.12, d, x + 0.003, 0.84, d + 0.004, '#c4c4bf'); }
+      for (i = 0; i < n; i++) { var xc = -hl + len * (i + 0.5) / n; if (!inE(xc)) g.box(xc - 0.05, 0.74, d + 0.004, xc + 0.05, 0.755, d + 0.03, COL.steel); }
+      if (ph) {
+        g.kit('phEstufa', { sx: 0.596 / 0.502, sy: 0.9 / 0.861, sz: 0.62 / 0.648, dx: o.estufa, dz: 0.31 });
+        g.box(o.estufa - 0.3, 1.5, 0, o.estufa + 0.3, 1.58, 0.46, COL.steel, { mat: 16 }); g.box(o.estufa - 0.12, 1.58, 0.02, o.estufa + 0.12, o.campana || 2.1, 0.3, COL.steel, { mat: 16 });   // campana
+      } else if (o.estufa != null) {
         var ex = o.estufa;
         g.box(ex - 0.3, 0.9, 0.06, ex + 0.3, 0.912, 0.54, '#1d1d1f');
         [[-0.15, 0.18], [0.15, 0.18], [-0.15, 0.42], [0.15, 0.42]].forEach(function (p) {
@@ -838,7 +847,7 @@
   /* ---------- muebles modelados en Blender (recorrido/muebles/kit.bin, fuente en tools/blender/muebles.py) ----------
      Sólo los usan las casas con plan.hq. Mientras el archivo llega (o si no llega) se usan los muebles de LIB.
      Cada modelo trae oclusión ambiental horneada por vértice; los colores con nombre (main, sec, cab…) los pone cada casa. */
-  var LUZV = 2, SKYI = null, skyQ = [], KITV = 3, KIT = null, kitWait = null, KBASE = '';
+  var LUZV = 2, SKYI = null, skyQ = [], KITV = 4, KIT = null, kitWait = null, KBASE = '';
   try { var cs = document.currentScript; if (cs && cs.src) KBASE = cs.src.replace(/[^\/]*$/, ''); } catch (e) {}
 
   /* ---------- pantalla de carga ----------
@@ -881,7 +890,7 @@
       d.head ? d.head.appendChild(st) : d.body.appendChild(st);
       d.body.appendChild(el);
       // lo que falta por llegar, con su tamaño aproximado en bytes; se corrige con el tamaño real que da el servidor
-      LD = { el: el, bar: bar, pc: pc, v: 0, done: false, t0: Date.now(), it: { kit: [0, 742e3], autos: [0, 916e3], lmb: [0, 40e3], lmj: [0, 130e3], sky: [0, 64e3], tx0: [0, 120e3], tx1: [0, 150e3], geo: [0, 60e3] } };
+      LD = { el: el, bar: bar, pc: pc, v: 0, done: false, t0: Date.now(), it: { kit: [0, 742e3], autos: [0, 916e3], lmb: [0, 40e3], lmj: [0, 130e3], sky: [0, 64e3], tx0: [0, 120e3], tx1: [0, 150e3], ph: [0, 486e3], geo: [0, 60e3] } };
     } catch (e) { LD = false; }
     return LD;
   }
@@ -903,42 +912,45 @@
   ldInit();
   function parseKit(buf) {
     var dv = new DataView(buf);
-    if (dv.getUint32(0, true) !== 0x314b5247) return null;
+    var mg = dv.getUint32(0, true), K2 = mg === 0x324b5247, st = K2 ? 16 : 12;   // GRK2: además lleva el color de cada vértice
+    if (mg !== 0x314b5247 && !K2) return null;
     var hl = dv.getUint32(4, true), vl = dv.getUint32(8, true), bytes = new Uint8Array(buf, 16, hl), s = '', i, k;
     for (i = 0; i < hl; i++) s += String.fromCharCode(bytes[i]);
     var head = JSON.parse(s), v0 = 16 + hl, i0 = v0 + vl, mats = head.mats.map(function (m) { return { k: m.k, c: m.c.charAt(0) === '#' ? hex(m.c) : null, role: m.c.charAt(0) === '#' ? null : m.c, t: m.t }; }), out = {};
     Object.keys(head.models).forEach(function (n) {
-      var m = head.models[n], P = new Float32Array(m.nv * 3), N = new Float32Array(m.nv * 3), Ao = new Float32Array(m.nv), S = new Uint8Array(m.nv), I = new Uint16Array(m.ni);
+      var m = head.models[n], P = new Float32Array(m.nv * 3), N = new Float32Array(m.nv * 3), Ao = new Float32Array(m.nv), S = new Uint8Array(m.nv), I = new Uint16Array(m.ni), C = K2 ? new Float32Array(m.nv * 3) : null;
       for (k = 0; k < m.nv; k++) {
-        var o = v0 + (m.v + k) * 12;
+        var o = v0 + (m.v + k) * st;
         P[k * 3] = dv.getInt16(o, true) / 4096; P[k * 3 + 1] = dv.getInt16(o + 2, true) / 4096; P[k * 3 + 2] = dv.getInt16(o + 4, true) / 4096;
         N[k * 3] = dv.getInt8(o + 6) / 127; N[k * 3 + 1] = dv.getInt8(o + 7) / 127; N[k * 3 + 2] = dv.getInt8(o + 8) / 127;
         Ao[k] = 0.4 + 0.6 * Math.pow(dv.getUint8(o + 9) / 255, 0.85); S[k] = dv.getUint8(o + 10);
+        if (C) { C[k * 3] = dv.getUint8(o + 11) / 255; C[k * 3 + 1] = dv.getUint8(o + 12) / 255; C[k * 3 + 2] = dv.getUint8(o + 13) / 255; }
       }
       for (k = 0; k < m.ni; k++) I[k] = dv.getUint16(i0 + (m.i + k) * 2, true);
-      out[n] = { P: P, N: N, A: Ao, S: S, I: I, lo: m.lo, hi: m.hi, mats: mats };
+      out[n] = { P: P, N: N, A: Ao, S: S, I: I, C: C, lo: m.lo, hi: m.hi, mats: mats };
     });
     return { mats: mats, m: out };
   }
-  // muebles (kit.bin) y autos (autos.bin) modelados en Blender; los autos se suman al kit cuando llegan
+  // muebles (kit.bin) y autos (autos.bin) modelados en Blender, y muebles de Poly Haven (ph.bin, CC0); se suman al kit cuando llegan
   function addAutos(A) { if (KIT && A) Object.keys(A.m).forEach(function (n) { KIT.m[n] = A.m[n]; }); }
   function loadKit(done) {
     if (KIT) { done(); return; }
-    if (window.GR_KIT) { try { KIT = parseKit(window.GR_KIT); addAutos(window.GR_AUTOS && parseKit(window.GR_AUTOS)); } catch (e) { KIT = null; } done(); return; }
+    if (window.GR_KIT) { try { KIT = parseKit(window.GR_KIT); addAutos(window.GR_AUTOS && parseKit(window.GR_AUTOS)); addAutos(window.GR_PH && parseKit(window.GR_PH)); } catch (e) { KIT = null; } done(); return; }
     if (kitWait) { kitWait.push(done); return; }
     kitWait = [done];
-    var left = 2, kb = null, ab = null;
+    var left = 3, kb = null, ab = null, pb = null;
     var fin = function () {
       if (--left) return;
       try { KIT = kb && parseKit(kb); } catch (e) { KIT = null; }
       try { addAutos(ab && parseKit(ab)); } catch (e) {}
+      try { addAutos(pb && parseKit(pb)); } catch (e) {}
       var w = kitWait; kitWait = []; w.forEach(function (f) { f(); });
     };
-    ['kit', 'autos'].forEach(function (nm) {
+    ['kit', 'autos', 'ph'].forEach(function (nm) {
       try {
         var x = new XMLHttpRequest();
         x.open('GET', KBASE + 'muebles/' + nm + '.bin?v=' + KITV); x.responseType = 'arraybuffer'; ldXhr(x, nm);
-        x.onload = function () { ldOk(nm); if (x.status === 200 && x.response) { if (nm === 'kit') kb = x.response; else ab = x.response; } fin(); };
+        x.onload = function () { ldOk(nm); if (x.status === 200 && x.response) { if (nm === 'kit') kb = x.response; else if (nm === 'ph') pb = x.response; else ab = x.response; } fin(); };
         x.onerror = function () { ldOk(nm); fin(); }; x.send();
       } catch (e) { ldOk(nm); fin(); }
     });
@@ -958,7 +970,7 @@
     var mats = M.mats || KIT.mats, cols = [], i, j, col = o.col || {}, sx = o.sx || 1, sy = o.sy || 1, sz = o.sz || 1, py = o.py || 0, dx = o.dx || 0, dz = o.dz || 0;
     for (i = 0; i < mats.length; i++) {
       var mt = mats[i];
-      if (mt.t && o.skip && o.skip[mt.t]) { cols.push(null); continue; }
+      if ((mt.t && o.skip && o.skip[mt.t]) || (o.only && mt.t !== o.only)) { cols.push(null); continue; }
       var c = mt.c || hex(col[mt.role] || '#cccccc');
       cols.push([c, mt.k]);
     }
@@ -971,7 +983,7 @@
       }
       var x = M.P[k * 3], y = M.P[k * 3 + 1], z = M.P[k * 3 + 2];
       if (o.fx) x = o.fx(x); if (o.fz) z = o.fz(z);
-      var p = this.X([x * sx + dx, py + (y - py) * sy + (o.dy || 0), z * sz + dz]), n = this.XN([M.N[k * 3] / sx, M.N[k * 3 + 1] / sy, M.N[k * 3 + 2] / sz]), a = M.A[k], cc = cm[0];
+      var p = this.X([x * sx + dx, py + (y - py) * sy + (o.dy || 0), z * sz + dz]), n = this.XN([M.N[k * 3] / sx, M.N[k * 3 + 1] / sy, M.N[k * 3 + 2] / sz]), a = M.A[k], cc = M.C ? [M.C[k * 3], M.C[k * 3 + 1], M.C[k * 3 + 2]] : cm[0];
       var nl = Math.hypot(n[0], n[1], n[2]) || 1;
       this.vert(p, [n[0] / nl, n[1] / nl, n[2] / nl], [cc[0] * a, cc[1] * a, cc[2] * a], 1, cm[1]);
     }
@@ -988,6 +1000,11 @@
     sofa: function (g, gt, o) {
       var w = o.w || 2.0, two = w <= 1.85, ref = two ? 1.6 : 2.1;
       g.foot(-w / 2, -0.45, w / 2, 0.45);
+      if (KIT.m.phSofa3 && !o.propio) {   // modelos de Poly Haven: chesterfield de piel (2 plazas) o sala de tela (3 plazas)
+        var pm = two ? KIT.m.phSofa2 : KIT.m.phSofa3, pw = pm.hi[0] - pm.lo[0], pd = pm.hi[2] - pm.lo[2];
+        g.kit(two ? 'phSofa2' : 'phSofa3', { fx: slice(pw, w, two ? 0.32 : 0.42), sz: Math.min(1, 0.92 / pd) });
+        return;
+      }
       g.kit(two ? 'sofa2' : 'sofa3', { col: { main: o.color || '#7f8c99', sec: o.color2 || o.color || '#93a0ad', acc: o.accent || '#d9a15e' }, fx: slice(ref, w, 0.62) });
     },
     cama: function (g, gt, o) {
@@ -1001,11 +1018,25 @@
     },
     buro: function (g, gt, o) {
       g.foot(-0.22, -0.2, 0.22, 0.2);
+      if (KIT.m.phBuro && !o.propio) {   // buró de Poly Haven (dos modelos, según el lugar) con la lámpara de siempre
+        var t = g.xf, alt = t ? Math.abs(Math.round(t.x * 7 + t.z * 13)) % 2 : 0, bm = KIT.m[alt ? 'phBuro2' : 'phBuro'];
+        var bs = Math.min(0.46 / (bm.hi[0] - bm.lo[0]), 0.42 / (bm.hi[2] - bm.lo[2]), 1), top = bm.hi[1] * Math.min(1, 0.6 / bm.hi[1]);
+        g.kit(alt ? 'phBuro2' : 'phBuro', { sx: bs, sz: bs, sy: top / bm.hi[1] });
+        if (o.lampara !== false) g.kit('buro', { only: 'lamp', dy: top - 0.52 });
+        return;
+      }
       g.kit('buro', { skip: o.lampara === false ? { lamp: 1 } : null });
     },
     mesa: function (g, gt, o) {
       var w = o.w || 0.9, d = o.d || 0.9, hw = w / 2, b, cw = o.color || '#9b6f48';
       g.foot(-hw, -d / 2, hw, d / 2);
+      if (KIT.m.phMesa && !o.propio) {   // mesa de comedor de Poly Haven, a la medida del plano
+        var tm = KIT.m.phMesa, ty = 0.762 / tm.hi[1];
+        g.kit('phMesa', { fx: slice(tm.hi[0] - tm.lo[0], w, 0.2), fz: slice(tm.hi[2] - tm.lo[2], d, 0.2), sy: ty });
+        g.kit('mesaDeco', { dx: hw > 0.6 ? -hw * 0.25 : 0 });
+        if (hw > 0.6 && KIT.m.phMaceta) g.kit('phMaceta', { dx: hw * 0.55, dy: 0.762 });
+        return;
+      }
       g.kit('mesa', { col: { main: cw }, fx: slice(1.6, w, 0.14), fz: slice(0.9, d, 0.14) });
       g.kit('mesaDeco', {});
       if (hw > 0.6) { var vx = hw * 0.55; g.cyl(vx, 0, 0.76, 0.98, 0.04, 0.05, '#cfc7b8', { seg: 16 }); g.cyl(vx, 0, 0.98, 1.0, 0.05, 0.03, '#cfc7b8', { seg: 16 });
@@ -1013,11 +1044,18 @@
     },
     silla: function (g, gt, o) {
       g.foot(-0.22, -0.22, 0.22, 0.22);
+      if (KIT.m.phSilla && !o.propio) { g.kit('phSilla', { sz: 0.85 }); return; }
       g.kit('silla', { col: { main: o.color || '#e4ded2', patas: o.patas || '#6e4e35' } });
     },
     mesaCentro: function (g, gt, o) {
       var w = o.w || 0.95, d = o.d || 0.55;
       g.foot(-w / 2, -d / 2, w / 2, d / 2);
+      if (KIT.m.phCentro && !o.propio) {
+        var cm = KIT.m.phCentro;
+        g.kit('phCentro', { fx: slice(cm.hi[0] - cm.lo[0], w, 0.12), fz: slice(cm.hi[2] - cm.lo[2], d, 0.1) });
+        g.kit('mcDeco', { sx: Math.min(1, w / 0.95), dy: cm.hi[1] - 0.41 });
+        return;
+      }
       g.kit('mesaCentro', { col: { main: o.color || '#8a6142' }, fx: slice(0.95, w, 0.1), fz: slice(0.55, d, 0.1) });
       g.kit('mcDeco', { sx: Math.min(1, w / 0.95) });
     },
