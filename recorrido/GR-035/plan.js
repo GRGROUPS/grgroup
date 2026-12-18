@@ -68,7 +68,7 @@ var plan={
     /* recámara principal */
     ['cama',1.05,2.2,90,{s:1,w:1.6,manta:'#b8c4cc'}],['buro',.3,1.0,90,{s:1}],['buro',.3,3.4,90,{s:1}],
     /* vestidor y baño */
-    ['closet',3.7,5.6,-90,{w:1.8,ropa:1,color:MAD}],['closet',2.0,5.6,90,{w:1.0,ropa:1,color:MAD}],
+    ['closet',3.7,5.6,-90,{w:1.8,ropa:1,color:MAD}],['closet',2.0,6.08,90,{w:1.0,ropa:1,color:MAD}],
     ['regadera',.55,4.68,0,{w:1.0,d:.9}],['wc',.08,5.9,90],['tocadorF',1.0,6.52,180,{w:.9,color:MAD,cubierta:CUB}],
     /* recámara 2 */
     ['cama',1.05,9.6,90,{s:1,w:1.4,manta:'#d6c2a5'}],['buro',.3,8.4,90,{s:1}],['closet',1.9,11.9,180,{s:1,w:1.8,ropa:1,color:MAD}],

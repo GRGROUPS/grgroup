@@ -42,8 +42,8 @@ var plan={
     {ax:'z',c:2.2,from:7.6,to:9.6,open:[{from:8.0,to:8.8,head:2.1,kind:'door',hinge:'from',ang:-1.3}]},
     {ax:'x',c:7.6,from:0,to:2.2},
     {ax:'z',c:3,from:5.4,to:9.6,open:[
-      {from:5.7,to:6.5,head:2.1,kind:'door',hinge:'from',ang:1.35},
-      {from:8.1,to:8.9,head:2.1,kind:'door',hinge:'from',ang:1.35}]},
+      {from:5.7,to:6.5,head:2.1,kind:'door',hinge:'from',ang:-1.35},
+      {from:8.1,to:8.9,head:2.1,kind:'door',hinge:'to',ang:1.35}]},
     {ax:'x',c:7.5,from:3,to:5},
     {ax:'x',c:5.4,from:3,to:5},   // muro entre la sala y la recámara 1
     // bardas
@@ -60,14 +60,14 @@ var plan={
   items:[
     ['camioneta',2.5,-3.8,90,{color:'#b9bdc2'}],
     ['barra',.08,6.6,90,{len:2.0,estufa:.05,tarja:-.7,color:'#eceae4',mat:17,cubierta:'#dcdad4',copete:false}],
-    ['regadera',.08,7.68,0,{w:.8,d:1.9}],['wc',1.3,7.68,0],['lavabo',1.85,7.68,0],
+    ['regadera',.1,7.7,0,{w:.8,d:1.9}],['wc',1.3,7.68,0],['lavabo',1.85,7.68,0],
     ['lavadero',.75,11.93,180],['boiler',4.0,9.68,0],
     ['plafon',2.5,4.0,0],['plafon',1.1,6.5,0],['plafon',1.1,8.6,0],['plafon',4.0,6.4,0],['plafon',4.0,8.5,0],
     ['tapete',3.3,3.9,0,{s:1,w:2.3,d:1.5}],['sofa',3.6,4.92,180,{s:1,w:2.0}],
     ['mesa',1.0,4.0,0,{s:1,w:.75,d:.75}],['silla',1.0,3.4,0,{s:1}],['silla',1.0,4.6,180,{s:1}],
     ['cama',3.95,1.05,0,{s:1,w:1.4,manta:'#8a6a8a'}],['buro',4.82,.3,0,{s:1,lampara:false}],['plafon',3.7,1.3,0],
-    ['cama',4.2,6.4,-90,{s:1,w:1.4,manta:'#b9703f'}],['buro',4.8,5.6,-90,{s:1}],
-    ['cama',4.2,8.5,-90,{s:1,w:1.4,color:'#cfd8dc',manta:'#5f7f8f'}],['buro',4.8,9.3,-90,{s:1,lampara:false}]
+    ['cama',4.05,6.4,-90,{s:1,w:1.4,l:1.7,manta:'#b9703f'}],['buro',4.8,5.6,-90,{s:1}],
+    ['cama',4.05,8.5,-90,{s:1,w:1.4,l:1.7,color:'#cfd8dc',manta:'#5f7f8f'}],['buro',4.8,9.3,-90,{s:1,lampara:false}]
   ]
 };
 

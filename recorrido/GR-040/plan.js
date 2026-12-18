@@ -75,7 +75,7 @@ var plan={
     ['mesa',1.8,4.1,0,{s:1,w:1.5,d:.9,color:'#a88a66'}],['silla',1.4,3.55,0,{s:1,color:'#4a4a4c'}],['silla',2.2,3.55,0,{s:1,color:'#4a4a4c'}],
     ['silla',1.4,4.65,180,{s:1,color:'#4a4a4c'}],['silla',2.2,4.65,180,{s:1,color:'#4a4a4c'}],
     /* cocina en L, blanca con cubierta negra */
-    ['barra',4.75,.1,0,{len:2.1,estufa:-.35,campana:1,color:'#ecebe6',mat:0,cubierta:'#1f1f21',altos:[[-.35,1.2]],colorAltos:'#ecebe6'}],
+    ['barra',4.72,.1,0,{len:2.0,estufa:-.35,campana:1,color:'#ecebe6',mat:0,cubierta:'#1f1f21',altos:[[-.35,1.05]],colorAltos:'#ecebe6'}],
     ['barra',5.7,1.3,-90,{len:1.2,tarja:-.25,copete:true,color:'#ecebe6',mat:0,cubierta:'#1f1f21'}],['refri',4.05,2.9,180,{s:1}],
     /* área de servicio */
     ['lavadero',6.55,.1,0],['lavadora',W-.1,1.55,-90],['boiler',W-.3,2.55,0],

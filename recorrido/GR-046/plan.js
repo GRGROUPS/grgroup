@@ -75,7 +75,7 @@ var baja={
     ['escalera',.47,1.0,0,{w:.9,n:14,huella:.25,alto:2.6,color:'#b98157',mat:13,barandal:1}],
     /* sala */
     ['sofa',W-.5,1.8,-90,{s:1,w:1.9,color:'#6d6a68',color2:'#7a7775'}],['mesaCentro',2.9,1.8,90,{s:1,w:.9,d:.5,color:'#7b5638'}],
-    ['planta',1.25,.4,0,{s:1,h:1.1}],
+    ['planta',W-.22,.38,0,{s:1,h:1.1}],
     /* comedor redondo para 4 */
     ['mesa',2.8,4.6,0,{s:1,w:.95,d:.95,color:'#c99b62'}],
     ['silla',2.8,3.95,0,{s:1,color:'#f2f1ed'}],['silla',2.8,5.25,180,{s:1,color:'#f2f1ed'}],['silla',2.15,4.6,90,{s:1,color:'#f2f1ed'}],['silla',3.45,4.6,-90,{s:1,color:'#f2f1ed'}],

@@ -97,7 +97,7 @@ var alta={
     {ax:'x',c:4.7,from:4.6,to:W,open:[{from:4.8,to:5.6,head:2.1,kind:'door',hinge:'from',ang:1.3,color:MAD,mat:6}]},
     {ax:'x',c:6.4,from:0,to:4.6},
     /* baño completo y estancia */
-    {ax:'z',c:2.3,from:6.4,to:8.6,open:[{from:7.5,to:8.25,head:2.1,kind:'door',hinge:'to',ang:-1.3,color:PUERTA,mat:6}]},
+    {ax:'z',c:2.3,from:6.4,to:8.6,open:[{from:7.5,to:8.25,head:2.1,kind:'door',hinge:'to',ang:1.3,color:PUERTA,mat:6}]},
     /* recámara del fondo y bodega */
     {ax:'x',c:8.6,from:0,to:4.6,open:[{from:3.4,to:4.2,head:2.1,kind:'door',hinge:'to',ang:1.3,color:MAD,mat:6}]},
     {ax:'x',c:8.6,from:4.6,to:W,open:[{from:4.8,to:5.55,head:2.1,kind:'door',hinge:'from',ang:1.3,color:PUERTA,mat:6}]},

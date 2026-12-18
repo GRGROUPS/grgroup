@@ -84,6 +84,20 @@
     f([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], c, mat);
     f([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], c, mat);
   };
+  // barra recta entre dos puntos (pasamanos, tubos): sección w x h, cara superior hacia arriba
+  Geo.prototype.beam = function (a, b, w, h, color, o) {
+    o = o || {};
+    var d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], dl = Math.hypot(d[0], d[1], d[2]) || 1, self = this, col = hex(color), mat = o.mat || 0;
+    d = [d[0] / dl, d[1] / dl, d[2] / dl];
+    var sv = [d[2], 0, -d[0]], sl = Math.hypot(sv[0], sv[2]); sv = sl > 1e-6 ? [sv[0] / sl, 0, sv[2] / sl] : [1, 0, 0];
+    var uv = [sv[1] * d[2] - sv[2] * d[1], sv[2] * d[0] - sv[0] * d[2], sv[0] * d[1] - sv[1] * d[0]];
+    function C(p, i, j) { return self.X([p[0] + sv[0] * i * w / 2 + uv[0] * j * h / 2, p[1] + sv[1] * i * w / 2 + uv[1] * j * h / 2, p[2] + sv[2] * i * w / 2 + uv[2] * j * h / 2]); }
+    function F(i0, j0, i1, j1, n) { var N = self.XN(n), P = [C(a, i0, j0), C(b, i0, j0), C(b, i1, j1), C(a, i1, j1)];
+      self.tri(P[0], P[1], P[2], N, N, N, col, 1, mat); self.tri(P[0], P[2], P[3], N, N, N, col, 1, mat); }
+    F(1, -1, 1, 1, sv); F(-1, -1, -1, 1, [-sv[0], -sv[1], -sv[2]]); F(-1, 1, 1, 1, uv); F(-1, -1, 1, -1, [-uv[0], -uv[1], -uv[2]]);
+    [[a, -1], [b, 1]].forEach(function (e) { var N = self.XN([d[0] * e[1], d[1] * e[1], d[2] * e[1]]), P = [C(e[0], -1, -1), C(e[0], 1, -1), C(e[0], 1, 1), C(e[0], -1, 1)];
+      self.tri(P[0], P[1], P[2], N, N, N, col, 1, mat); self.tri(P[0], P[2], P[3], N, N, N, col, 1, mat); });
+  };
   // caja redondeada (supercuádrica) con sombreado suave: cojines, colchones, loza
   Geo.prototype.rbox = function (x0, y0, z0, x1, y1, z1, color, o) {
     o = o || {};
@@ -671,10 +685,14 @@
       var w = o.w || 0.9, n = o.n || 14, H = o.alto || 2.7, run = o.huella || 0.26, r = H / n, i, c = o.color || '#d9c8ae', y0 = o.y0 || 0;
       g.foot(-w / 2, 0, w / 2, n * run);
       for (i = 0; i < n; i++) {
-        g.box(-w / 2, y0 ? y0 + i * r - 0.12 : 0, i * run, w / 2, y0 + (i + 1) * r - 0.03, (i + 1) * run, '#ecebe6', { mat: 4 });
+        g.box(-w / 2, o.abierta ? Math.max(0, y0 + (i + 1) * r - 0.24) : y0 ? y0 + i * r - 0.12 : 0, i * run, w / 2, y0 + (i + 1) * r - 0.03, (i + 1) * run, '#ecebe6', { mat: 4 });
         g.box(-w / 2, y0 + (i + 1) * r - 0.03, i * run - 0.015, w / 2, y0 + (i + 1) * r, (i + 1) * run, c, { mat: o.mat == null ? 6 : o.mat });
       }
-      if (o.barandal) { var bx = o.barandal > 0 ? w / 2 - 0.03 : -w / 2; for (i = 0; i < n; i += 2) g.box(bx, (i + 1) * r, (i + 0.5) * run - 0.012, bx + 0.03, (i + 1) * r + 0.9, (i + 0.5) * run + 0.012, COL.dark); }
+      if (o.barandal) {   // barandal: un poste por peldaño y pasamanos inclinado que los une arriba
+        var bx = o.barandal > 0 ? w / 2 - 0.035 : -w / 2 + 0.035, bc = o.colorBarandal || COL.dark, ry = function (z) { return y0 + (z / run + 0.5) * r + 0.9; };
+        for (i = 0; i < n; i++) { var pz = (i + 0.5) * run; g.box(bx - 0.011, y0 + (i + 1) * r, pz - 0.011, bx + 0.011, ry(pz), pz + 0.011, bc, { mat: 16 }); }
+        g.beam([bx, ry(0.5 * run) + 0.02, 0.5 * run - 0.04], [bx, ry((n - 0.5) * run) + 0.02, (n - 0.5) * run + 0.04], 0.045, 0.04, bc, { mat: 16 });
+      }
     },
     // hueco de escalera visto en la planta alta: peldaños que bajan y barandal. o = {w, l}
     hueco: function (g, gt, o) {
@@ -918,7 +936,7 @@
   // Con plan.wallIn el muro se pinta distinto por dentro que por fuera: color/mat por fuera, wallIn (o cin) por dentro.
   function buildWall(g, gt, w, plan) {
     var FR = w.frame || plan.frame || COL.frame, t = w.t || 0.12, h = w.h || 2.5, ax = w.ax, c = w.c, out = w.out || 1, IN = indoorRects(plan);
-    var cOut = w.color || plan.wallOut || COL.wall, cIn = plan.wallIn || null, mOut = w.mat || plan.wallMat || 4, E0 = w.from - t / 2, E1 = w.to + t / 2;
+    var cOut = w.color || plan.wallOut || COL.wall, cIn = plan.wallIn || null, mOut = w.mat || plan.wallMat || 4, E0 = w.from - t / 2 - (w._x0 || 0), E1 = w.to + t / 2 + (w._x1 || 0);
     function inside(u, a) {
       var x = ax === 'x' ? u : c + a, z = ax === 'x' ? c + a : u;
       return (plan.floors || []).some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; });
@@ -985,14 +1003,21 @@
         }
       } else if (k === 'door') {
         var hu = op.hinge === 'to' ? op.to : op.from, wd = op.to - op.from, dir = op.hinge === 'to' ? -1 : 1;
-        var rot = ax === 'x' ? { px: hu, pz: c, ang: op.ang || 0 } : { px: c, pz: hu, ang: op.ang || 0 };
+        var oa = op._ang != null ? op._ang : (op.ang || 0), rot = ax === 'x' ? { px: hu, pz: c, ang: oa } : { px: c, pz: hu, ang: oa };
         var dc = op.color || COL.door, hx = hu + dir * (wd - 0.08), dm = op.mat || 0, mc = op.marco || '#e9e6de';
+        // manija de palanca en las dos caras: roseta, cuello y palanca que apunta hacia la bisagra
+        var manija = function (B) { [-1, 1].forEach(function (sd) {
+          B(hx - 0.027, 0.955, sd * 0.02, hx + 0.027, 1.045, sd * 0.029);
+          B(hx - 0.009, 0.991, sd * 0.029, hx + 0.009, 1.009, sd * 0.062);
+          B(Math.min(hx, hx - dir * 0.135), 0.99, sd * 0.052, Math.max(hx, hx - dir * 0.135), 1.01, sd * 0.071);
+          B(hx - 0.012, 0.86, sd * 0.02, hx + 0.012, 0.895, sd * 0.026);
+        }); };
         if (ax === 'x') {
           g.box(hu, 0.01, c - 0.02, hu + dir * wd, head - 0.02, c + 0.02, dc, { rot: rot, mat: dm });
-          g.box(hx - 0.02, 0.98, c - 0.07, hx + 0.02, 1.02, c + 0.07, COL.steel, { rot: rot, mat: 16 });
+          manija(function (a0, y0, b0, a1, y1, b1) { g.box(a0, y0, c + b0, a1, y1, c + b1, COL.steel, { rot: rot, mat: 16 }); });
         } else {
           g.box(c - 0.02, 0.01, hu, c + 0.02, head - 0.02, hu + dir * wd, dc, { rot: rot, mat: dm });
-          g.box(c - 0.07, 0.98, hx - 0.02, c + 0.07, 1.02, hx + 0.02, COL.steel, { rot: rot, mat: 16 });
+          manija(function (a0, y0, b0, a1, y1, b1) { g.box(c + b0, y0, a0, c + b1, y1, a1, COL.steel, { rot: rot, mat: 16 }); });
         }
         bx(g, op.from - 0.03, 0, -t / 2 - 0.012, op.from, head + 0.03, t / 2 + 0.012, mc);   // marco
         bx(g, op.to, 0, -t / 2 - 0.012, op.to + 0.03, head + 0.03, t / 2 + 0.012, mc);
@@ -1001,6 +1026,143 @@
       u = op.to;
     });
     if (end > u) solid(u, 0, end, h, wo);
+  }
+
+  /* ---------- acomodo automático ----------
+     Antes de dibujar, cada mueble que se mete en un muro se recorre lo justo para quedar pegado a él, y cada puerta
+     abre sólo hasta donde no choca con un mueble (como una puerta real que topa). Así no quedan cabeceras enterradas
+     en el muro ni hojas de puerta atravesando una planta o una cama. */
+  var FIT_SKIP = { camioneta: 1, escalera: 1, hueco: 1, plafon: 1, tapete: 1, arbol: 1, pergola: 1, tinaco: 1 };
+  var FITC = {};
+  function itemLocal(plan, it) {
+    var o = it[4] || {}, lib = (KIT && plan.hq && KITLIB[it[0]] && !o.simple) ? KITLIB : LIB, key = (lib === KITLIB ? 'k' : 'l') + it[0] + JSON.stringify(o);
+    if (FITC[key]) return FITC[key];
+    var g = new Geo(), gt = new Geo(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], i, j;
+    if (!lib[it[0]]) return null;
+    lib[it[0]](g, gt, o);
+    var llo = [1e9, 1e9, 1e9], lhi = [-1e9, -1e9, -1e9];
+    [g.v, gt.v].forEach(function (v) { for (i = 0; i < v.length; i += 11) { for (j = 0; j < 3; j++) { if (v[i + j] < lo[j]) lo[j] = v[i + j]; if (v[i + j] > hi[j]) hi[j] = v[i + j]; }
+      if (v[i + 1] < 0.95) for (j = 0; j < 3; j++) { if (v[i + j] < llo[j]) llo[j] = v[i + j]; if (v[i + j] > lhi[j]) lhi[j] = v[i + j]; } } });
+    return (FITC[key] = lo[0] > hi[0] ? null : { lo: lo, hi: hi, low: llo[0] <= lhi[0] ? { lo: llo, hi: lhi } : null });
+  }
+  function obb(b, x, z, deg) {
+    var a = (deg || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return [[b.lo[0], b.lo[2]], [b.hi[0], b.lo[2]], [b.hi[0], b.hi[2]], [b.lo[0], b.hi[2]]].map(function (p) { return [p[0] * c + p[1] * s + x, -p[0] * s + p[1] * c + z]; });
+  }
+  function sat(A, B) {   // penetración mínima entre dos polígonos convexos (0 si no se tocan)
+    var best = 1e9, k, i;
+    for (k = 0; k < 2; k++) { var P = k ? B : A;
+      for (i = 0; i < P.length; i++) {
+        var p = P[i], q = P[(i + 1) % P.length], nx = q[1] - p[1], nz = p[0] - q[0], l = Math.hypot(nx, nz); if (l < 1e-9) continue; nx /= l; nz /= l;
+        var a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+        A.forEach(function (v) { var d = v[0] * nx + v[1] * nz; if (d < a0) a0 = d; if (d > a1) a1 = d; });
+        B.forEach(function (v) { var d = v[0] * nx + v[1] * nz; if (d < b0) b0 = d; if (d > b1) b1 = d; });
+        var o = Math.min(a1, b1) - Math.max(a0, b0); if (o <= 0) return 0; if (o < best) best = o;
+      } }
+    return best;
+  }
+  function fitPlan(plan) {
+    if (plan._fit && plan._fitK === !!KIT) return plan._fit;
+    plan._fitK = !!KIT;
+    var rects = [], fit = { pos: [], boxes: [] }, WS = plan.walls || [];
+    // puntas de muro que quedan a unos centímetros de otro muro: se alargan hasta tocarlo (sin rendijas)
+    WS.forEach(function (w, wi) {
+      var t = w.t || 0.12, c0 = w.c - t / 2, c1 = w.c + t / 2;
+      w._x0 = w._x1 = 0;
+      [0, 1].forEach(function (e) {
+        var E = e ? w.to + t / 2 : w.from - t / 2, best = 1e9, touch = false;
+        WS.forEach(function (v, vi) {
+          if (vi === wi) return;
+          var tv = v.t || 0.12, a0, a1, p0, p1;   // a: a lo largo de w; p: perpendicular
+          if (v.ax === w.ax) { a0 = v.from - tv / 2; a1 = v.to + tv / 2; p0 = v.c - tv / 2; p1 = v.c + tv / 2; }
+          else { a0 = v.c - tv / 2; a1 = v.c + tv / 2; p0 = v.from - tv / 2; p1 = v.to + tv / 2; }
+          if (Math.min(c1, p1) - Math.max(c0, p0) < 0.03) return;
+          if (a0 <= E + 0.002 && a1 >= E - 0.002) { touch = true; return; }
+          var d = e ? a0 - E : E - a1;
+          if (d > 0 && d < best) best = d;
+        });
+        if (!touch && best < 0.15) { if (e) w._x1 = best + 0.01; else w._x0 = best + 0.01; }
+      });
+    });
+    (plan.walls || []).forEach(function (w) {
+      var t = w.t || 0.12, u = w.from - t / 2 - (w._x0 || 0);
+      function seg(u0, u1) { if (u1 - u0 > 0.005) rects.push(w.ax === 'x' ? [u0, w.c - t / 2, u1, w.c + t / 2] : [w.c - t / 2, u0, w.c + t / 2, u1]); }
+      (w.open || []).slice().sort(function (a, b) { return a.from - b.from; }).forEach(function (op) { seg(u, op.from); if (op.kind === 'window' && (op.sill || 0) > 0.6) seg(op.from, op.to); u = op.to; });
+      seg(u, w.to + t / 2 + (w._x1 || 0));
+    });
+    (plan.items || []).forEach(function (it, k) {
+      var x = it[1], z = it[2], b = FIT_SKIP[it[0]] || (it[4] || {}).fijo ? null : itemLocal(plan, it), n, r;
+      if (b) {
+        var dx = 0, dz = 0;
+        for (n = 0; n < 3; n++) {
+          var P = obb(b, x + dx, z + dz, it[3]), x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, moved = false;
+          P.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); });
+          for (r = 0; r < rects.length; r++) {
+            var R = rects[r], ox = Math.min(x1, R[2]) - Math.max(x0, R[0]), oz = Math.min(z1, R[3]) - Math.max(z0, R[1]);
+            if (ox <= 0.005 || oz <= 0.005) continue;
+            var opts = [[R[2] - x0, 0], [R[0] - x1, 0], [0, R[3] - z0], [0, R[1] - z1]].sort(function (a, b) { return Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]); }), mv = opts[0];
+            dx += mv[0]; x0 += mv[0]; x1 += mv[0]; dz += mv[1]; z0 += mv[1]; z1 += mv[1];
+            moved = true;
+          }
+          if (!moved) break;
+        }
+        if (Math.hypot(dx, dz) < 0.62) { x += dx; z += dz; }
+      }
+      fit.pos[k] = [x, z];
+      var bb = itemLocal(plan, it);
+      if (bb && !{ plafon: 1, tapete: 1, camioneta: 1, arbol: 1, tinaco: 1, pergola: 1, hueco: 1 }[it[0]] && bb.lo[1] < 1.9) fit.boxes.push(obb(bb, x, z, it[3]));
+    });
+    // muebles encimados: se recorre el de menor jerarquía (una planta antes que un sofá) lo justo para que no se toquen
+    var RANK = { planta: 0, silla: 1, buro: 2, mesaCentro: 2, boiler: 3, lavadora: 3, lavadero: 4, lavabo: 4, tv: 5, tocadorF: 5, tocador: 5, wc: 6, mesa: 6, sofa: 7, closet: 8, closetM: 8, vestidor: 8, cama: 8, barra: 9, refri: 9, regadera: 9 };
+    var OKP = { 'mesa|silla': 1, 'mesaCentro|sofa': 1, 'buro|cama': 1, 'silla|silla': 1, 'barra|refri': 1, 'barra|barra': 1, 'closet|closet': 1 };
+    var IT = plan.items || [], lows = [];
+    function lowPoly(k) { var it = IT[k], b = RANK[it[0]] == null || (it[4] || {}).fijo ? null : itemLocal(plan, it); return b && b.low ? obb(b.low, fit.pos[k][0], fit.pos[k][1], it[3]) : null; }
+    function aabb(P) { var r = [1e9, 1e9, -1e9, -1e9]; P.forEach(function (p) { r[0] = Math.min(r[0], p[0]); r[1] = Math.min(r[1], p[1]); r[2] = Math.max(r[2], p[0]); r[3] = Math.max(r[3], p[1]); }); return r; }
+    function hitsWall(A) { return rects.some(function (R) { return Math.min(A[2], R[2]) - Math.max(A[0], R[0]) > 0.01 && Math.min(A[3], R[3]) - Math.max(A[1], R[1]) > 0.01; }); }
+    IT.forEach(function (it, k) { lows[k] = lowPoly(k); });
+    for (var pass = 0; pass < 3; pass++) {
+      var any = false;
+      for (var a = 0; a < IT.length; a++) for (var b2 = a + 1; b2 < IT.length; b2++) {
+        if (!lows[a] || !lows[b2]) continue;
+        var ta = IT[a][0], tb = IT[b2][0]; if (OKP[ta < tb ? ta + '|' + tb : tb + '|' + ta]) continue;
+        if (sat(lows[a], lows[b2]) <= 0.01) continue;
+        var first = RANK[ta] < RANK[tb] || (RANK[ta] === RANK[tb] && a > b2) ? a : b2, done = false;
+        [first, first === a ? b2 : a].forEach(function (mv) {
+          if (done) return;
+          var st = mv === a ? b2 : a, A = aabb(lows[mv]), B = aabb(lows[st]);
+          var cand = [[B[2] - A[0] + 0.01, 0], [B[0] - A[2] - 0.01, 0], [0, B[3] - A[1] + 0.01], [0, B[1] - A[3] - 0.01]].sort(function (u, v) { return Math.abs(u[0] + u[1]) - Math.abs(v[0] + v[1]); });
+          for (var ci = 0; ci < 4; ci++) {
+            var c2 = cand[ci], m = Math.abs(c2[0] + c2[1]); if (m > 0.5) break;
+            var A2 = [A[0] + c2[0], A[1] + c2[1], A[2] + c2[0], A[3] + c2[1]];
+            if (hitsWall(A2)) continue;
+            if (lows.some(function (L, q) { return L && q !== mv && q !== st && IT[q][0] !== 'tapete' && !OKP[IT[q][0] < IT[mv][0] ? IT[q][0] + '|' + IT[mv][0] : IT[mv][0] + '|' + IT[q][0]] && sat(L, lows[mv].map(function (p) { return [p[0] + c2[0], p[1] + c2[1]]; })) > 0.01; })) continue;
+            fit.pos[mv] = [fit.pos[mv][0] + c2[0], fit.pos[mv][1] + c2[1]]; lows[mv] = lowPoly(mv); any = true; done = true; break;
+          }
+        });
+      }
+      if (!any) break;
+    }
+    fit.boxes = [];
+    IT.forEach(function (it, k) { var bb = itemLocal(plan, it); if (bb && !{ plafon: 1, tapete: 1, camioneta: 1, arbol: 1, tinaco: 1, pergola: 1, hueco: 1 }[it[0]] && bb.lo[1] < 1.9) fit.boxes.push(obb(bb, fit.pos[k][0], fit.pos[k][1], it[3])); });
+    // puertas: abren hasta donde no topan con un mueble
+    (plan.walls || []).forEach(function (w) {
+      (w.open || []).forEach(function (op) {
+        if (op.kind !== 'door' || !op.ang) return;
+        var hu = op.hinge === 'to' ? op.to : op.from, wd = op.to - op.from, dir = op.hinge === 'to' ? -1 : 1, px = w.ax === 'x' ? hu : w.c, pz = w.ax === 'x' ? w.c : hu, k;
+        function leaf(ang) {
+          var cs = Math.cos(ang), sn = Math.sin(ang), dx = w.ax === 'x' ? dir * wd : 0, dzz = w.ax === 'x' ? 0 : dir * wd;
+          var bx = px + dx * cs + dzz * sn, bz = pz - dx * sn + dzz * cs, l = Math.hypot(bx - px, bz - pz), nx = -(bz - pz) / l * 0.045, nz = (bx - px) / l * 0.045;
+          var ax0 = px + (bx - px) * 0.06, az0 = pz + (bz - pz) * 0.06;
+          return [[ax0 + nx, az0 + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax0 - nx, az0 - nz]];
+        }
+        for (k = 0; k <= 18; k++) {
+          var a = op.ang * (1 - k * 0.045), L = leaf(a);
+          if (!fit.boxes.some(function (B) { return sat(L, B) > 0.002; })) break;
+        }
+        op._ang = op.ang * (1 - Math.min(k, 18) * 0.045);
+      });
+    });
+    return (plan._fit = fit);
   }
 
   function build(plan, withFurn) {
@@ -1013,16 +1175,17 @@
       var y = q[4] || 2.5;
       g.quad([[q[0], y, q[1]], [q[2], y, q[1]], [q[2], y, q[3]], [q[0], y, q[3]]], [0, -1, 0], hex('#fbfaf7'), 1, 5);
     });
+    var fit = fitPlan(plan);
     (plan.walls || []).forEach(function (w) { buildWall(g, gt, w, plan); });
     (plan.boxes || []).forEach(function (b) { // [x0,y0,z0,x1,y1,z1,color,opts]
       var o = b[7] || {};
       if (o.furn && !withFurn) return;
       (o.a != null && o.a < 1 ? gt : g).box(b[0], b[1], b[2], b[3], b[4], b[5], b[6], o);
     });
-    (plan.items || []).forEach(function (it) { // [tipo, x, z, ángulo, opciones]; opciones.s = mueble sugerido
+    (plan.items || []).forEach(function (it, ki) { // [tipo, x, z, ángulo, opciones]; opciones.s = mueble sugerido
       var o = it[4] || {};
       if (o.s && !withFurn) return;
-      g.push(it[1], it[2], it[3]); gt.xf = g.xf;
+      g.push(fit.pos[ki][0], fit.pos[ki][1], it[3]); gt.xf = g.xf;
       (KIT && plan.hq && KITLIB[it[0]] && !o.simple ? KITLIB : LIB)[it[0]](g, gt, o);
       g.pop(); gt.xf = null;
     });
@@ -1471,4 +1634,5 @@
     return api;
   }
   window.GRVisor = GRVisor;
+  window.GRVisor.fit = fitPlan;
 })();

@@ -54,9 +54,9 @@ var baja={
     /* comedor */
     ['mesa',2.3,5.4,90,{s:1,w:.9,d:1.5,color:'#3f2c21'}],['silla',1.65,5.0,90,{s:1,color:'#3a2a20'}],['silla',1.65,5.8,90,{s:1,color:'#3a2a20'}],
     ['silla',2.95,5.0,-90,{s:1,color:'#3a2a20'}],['silla',2.95,5.8,-90,{s:1,color:'#3a2a20'}],
-    ['closetM',.15,5.4,90,{s:1}],
+    ['closetM',.15,5.35,90,{s:1,w:1.3}],
     /* cocina en L de madera oscura */
-    ['barra',1.75,D-.1,180,{len:3.1,estufa:.7,tarja:-.6,campana:0,color:MADO,mat:6,cubierta:'#d7c9b3',altos:[[-.2,2.9]],colorAltos:MADO}],
+    ['barra',1.75,D-.1,180,{len:3.1,estufa:.7,tarja:-.6,campana:0,color:MADO,mat:6,cubierta:'#d7c9b3',altos:[[-1.5,1.5]],colorAltos:MADO}],
     ['barra',.1,6.6,90,{len:1.2,copete:true,color:MADO,mat:6,cubierta:'#d7c9b3'}],
     ['refri',W-.1,6.4,-90,{}],
     /* medio baño */

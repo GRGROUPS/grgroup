@@ -67,7 +67,7 @@ var baja={
     /* escalera */
     ['escalera',.5,2.8,0,{w:.95,n:14,huella:.25,alto:2.6,color:'#e6dccb',mat:1,barandal:1}],['planta',3.4,.5,0,{s:1,h:1.3}],
     /* cocina en L de nogal con granito y barra */
-    ['barra',4.7,.1,0,{len:1.8,tarja:.1,color:NOG,mat:6,cubierta:GRAN}],
+    ['barra',4.7,.1,0,{len:1.62,tarja:.1,color:NOG,mat:6,cubierta:GRAN}],
     ['barra',3.9,2.25,90,{len:3.1,estufa:.2,campana:1,copete:true,color:NOG,mat:6,cubierta:GRAN}],
     ['barra',5.4,5.0,0,{len:2.6,color:NOG,mat:6,cubierta:GRAN}],['refri',W-.1,4.0,-90,{s:1}],
     ['silla',4.6,5.95,180,{s:1,color:'#3a3b3e'}],['silla',5.4,5.95,180,{s:1,color:'#3a3b3e'}],['silla',6.2,5.95,180,{s:1,color:'#3a3b3e'}],
@@ -127,7 +127,7 @@ var alta={
     /* recámara principal */
     ['cama',5.0,D-1.05,180,{s:1,w:1.6,manta:'#6f7378'}],['buro',3.85,D-.3,180,{s:1}],['buro',6.15,D-.3,180,{s:1}],['closetM',3.9,9.4,90,{w:1.8,color:NOG}],
     /* baño principal */
-    ['regadera',W-.1,5.9,-90,{w:1.0,d:.95}],['wc',5.38,7.6,90],['tocadorF',6.2,8.12,180,{w:1.0,color:NOG,cubierta:GRAN}],
+    ['regadera',W-.1,5.9,-90,{w:1.0,d:.95}],['wc',5.38,7.6,90],['tocadorF',6.55,8.12,180,{w:.7,color:NOG,cubierta:GRAN}],
     /* recámara 3 */
     ['cama',2.6,D-1.05,180,{s:1,w:1.4,manta:'#b5aca0'}],['buro',1.45,D-.3,180,{s:1}],['closetM',3.7,8.4,-90,{w:1.6,color:NOG}],
     /* baño 3 */

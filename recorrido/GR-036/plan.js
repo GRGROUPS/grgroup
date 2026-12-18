@@ -33,7 +33,7 @@ var muebles=[
   ['barra',W-.1,3.6,-90,{len:1.9,estufa:-.5,tarja:.4,campana:0,color:'#e9e5dc',mat:0,cubierta:'#8a8c8e'}],['refri',W-.1,2.2,-90,{s:1}],
   /* recámaras */
   ['cama',1.05,6.9,90,{s:1,w:1.35,manta:'#b8a7c6'}],['buro',.3,5.85,90,{s:1}],
-  ['cama',W-1.05,7.5,-90,{s:1,w:1.0,l:1.9,manta:'#9fb4c4'}],
+  ['cama',W-1.0,7.5,-90,{s:1,w:1.0,l:1.75,manta:'#9fb4c4'}],
   /* baño */
   ['wc',W-.08,5.45,-90],['lavabo',3.75,6.52,180],['regadera',W-.45,5.05,0,{w:.8,d:.8}],
   ['plafon',2.2,1.6,0],['plafon',1.25,6.7,0],['plafon',3.5,7.5,0],['plafon',3.9,5.8,0]

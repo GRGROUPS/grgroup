@@ -57,7 +57,7 @@ var baja={
     ['mesa',2.8,5.0,0,{s:1,w:1.5,d:.9,color:'#a48461'}],['silla',2.4,4.45,0,{s:1,color:'#454a50'}],['silla',3.2,4.45,0,{s:1,color:'#454a50'}],
     ['silla',2.4,5.55,180,{s:1,color:'#454a50'}],['silla',3.2,5.55,180,{s:1,color:'#454a50'}],
     /* cocina en L con barra */
-    ['barra',W-.1,7.6,-90,{len:3.0,estufa:.6,tarja:-.6,campana:1,color:'#e9e7e1',mat:0,cubierta:'#9b9590',altos:[[0,2.4]],colorAltos:'#e9e7e1'}],
+    ['barra',W-.1,7.6,-90,{len:3.0,estufa:.6,tarja:-.6,campana:1,color:'#e9e7e1',mat:0,cubierta:'#9b9590',altos:[[-1.5,.25],[.95,1.5]],colorAltos:'#e9e7e1'}],
     ['barra',3.4,D-.1,180,{len:2.0,copete:true,color:'#e9e7e1',mat:0,cubierta:'#9b9590'}],['refri',1.45,D-.1,180,{s:1}],
     /* medio baño */
     ['wc',W-.08,4.9,-90],['lavabo',5.35,4.08,0],

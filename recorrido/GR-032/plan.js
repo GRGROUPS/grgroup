@@ -124,7 +124,7 @@ var alta={
     ['tapete',5.6,9.95,0,{s:1,w:2.4,d:2.0,color:'#d6cfc2',color2:'#c8c0b1'}],['planta',.45,11.0,0,{s:1,h:1.5}],
     /* vestidor de nogal y baño principal */
     ['vestidor',2.65,6.45,0,{w:1.8,color:NOG}],['closet',3.55,7.5,-90,{w:1.0,ropa:1}],
-    ['regadera',.55,6.47,0,{w:1.0,d:1.0}],['wc',.08,7.9,90],['lavabo',1.0,8.42,180],
+    ['regadera',.5,6.47,0,{w:.9,d:1.0}],['wc',.08,7.9,90],['lavabo',1.0,8.42,180],
     ['plafon',1.6,1.8,0],['plafon',5.7,1.9,0],['plafon',1.3,5.1,0],['plafon',5.0,9.95,0],['plafon',2.65,7.5,0],['plafon',.85,7.5,0]
   ]
 };
