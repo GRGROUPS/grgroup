@@ -66,8 +66,19 @@ a { color: var(--lnk); }
 .mi:hover { background: var(--soft); }
 .nmb { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-align: left; }
 .nmb:hover { text-decoration: underline; text-underline-offset: 3px; }
-.tjv { margin: 4px 0 14px; border-radius: var(--r-ctl); overflow: hidden; border: 1px solid var(--line); background: var(--soft); aspect-ratio: 16 / 9; display: grid; place-items: center; }
-.tjv img { width: 100%; height: 100%; object-fit: contain; display: block; } .tjv img:not([src]) { display: none; }
+.tjv { margin: 4px 0 14px; perspective: 900px; }
+/* Vista previa con efecto tipo Wallet: se inclina con el celular (o el mouse) y un brillo recorre la superficie. El PNG que se descarga queda plano. */
+.tj3 { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-ctl); overflow: hidden; background: var(--soft); border: 1px solid var(--line); display: grid; place-items: center;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .14s ease-out, box-shadow .14s ease-out; will-change: transform; box-shadow: 0 10px 28px rgba(24,27,46,.18); }
+.tj3.listo { border-color: transparent; }
+.tj3 img { width: 100%; height: 100%; object-fit: contain; display: block; } .tj3 img:not([src]) { display: none; }
+.tjb { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(60% 80% at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,.38), rgba(255,255,255,0) 60%),
+    linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.22) 47%, rgba(255,255,255,0) 60%);
+  background-size: 100% 100%, 260% 260%; background-position: 0 0, var(--sx, 50%) var(--sy, 50%); mix-blend-mode: soft-light; }
+.tj3.mueve .tjb { opacity: 1; }
+.tjh { font-size: 13.5px; color: var(--mut); margin: 8px 0 0; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .tj3 { transform: none !important; } .tjb, .tjh { display: none; } }
 .chkl { display: flex; gap: 8px; align-items: center; font-size: 15px; margin-top: 12px; }
 .btn[disabled] { opacity: .55; cursor: default; }
 .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .tabs button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
@@ -3669,12 +3680,52 @@ var GOOGLE_CLIENT_ID = "";
     });
     return true;
   }
+  /* Inclinación y brillo de la vista previa: giroscopio en el celular (en iPhone, tras tocar la tarjeta para dar permiso) y mouse en la computadora. Respeta "reducir movimiento". */
+  function efectoTarjeta(dlg) {
+    var c = $("tj3"), v = $("tjV"), h = $("tjH");
+    if (!c || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) { return; }
+    var base = null, cuadro = 0, pend = null, MAX = 12;
+    var lim = function (n) { return Math.max(-MAX, Math.min(MAX, n)); };
+    var poner = function (rx, ry) {
+      pend = [rx, ry]; if (cuadro) { return; }
+      cuadro = (window.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(function () {
+        cuadro = 0; if (!pend || !document.body.contains(c)) { return; }
+        var x = pend[0], y = pend[1];
+        c.style.setProperty("--rx", x.toFixed(2) + "deg"); c.style.setProperty("--ry", y.toFixed(2) + "deg");
+        c.style.setProperty("--sx", (50 - y * 4).toFixed(1) + "%"); c.style.setProperty("--sy", (50 + x * 4).toFixed(1) + "%");
+        c.style.setProperty("--gx", (50 - y * 3.5).toFixed(1) + "%"); c.style.setProperty("--gy", (30 + x * 3).toFixed(1) + "%");
+        c.classList.toggle("mueve", Math.abs(x) + Math.abs(y) > 0.3);
+      });
+    };
+    var giro = function (ev) {
+      if (!document.body.contains(c)) { window.removeEventListener("deviceorientation", giro); return; }
+      if (ev.beta === null || ev.beta === undefined || ev.gamma === null || ev.gamma === undefined) { return; }
+      if (!base) { base = [ev.beta, ev.gamma]; }
+      poner(lim((ev.beta - base[0]) * 0.45), lim((ev.gamma - base[1]) * -0.45));
+    };
+    var conGiro = function () { window.addEventListener("deviceorientation", giro); };
+    var DOE = window.DeviceOrientationEvent;
+    if (DOE && typeof DOE.requestPermission === "function") {
+      h.textContent = "Toca la tarjeta para que se mueva con el celular."; h.hidden = false;
+      c.addEventListener("click", function pide() {
+        DOE.requestPermission().then(function (r) { if (r === "granted") { conGiro(); h.hidden = true; c.removeEventListener("click", pide); } else { h.textContent = "Sin permiso de movimiento, la tarjeta se queda fija."; } }, function () { h.hidden = true; });
+      });
+    } else if (DOE) { conGiro(); }
+    v.addEventListener("pointermove", function (ev) {
+      if (ev.pointerType !== "mouse") { return; }
+      var r = c.getBoundingClientRect(); if (!r.width) { return; }
+      var px = (ev.clientX - r.left) / r.width - 0.5, py = (ev.clientY - r.top) / r.height - 0.5;
+      poner(lim(-py * 2 * MAX), lim(px * 2 * MAX));
+    });
+    v.addEventListener("pointerleave", function (ev) { if (ev.pointerType === "mouse") { poner(0, 0); } });
+    dlg.addEventListener("close", function () { window.removeEventListener("deviceorientation", giro); }, { once: true });
+  }
   function tarjetaDlg(e) {
     if (!e) { return; }
     var hoy = S.d.hoy || ahoraIso().slice(0, 10), anti = antiguedad(e.ingreso, hoy), foto = null, logo = null, cv = document.createElement("canvas"), url = "", tmr;
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Tarjeta de contacto</h2>' +
       '<p class="sub">Sale con los datos de ' + (e.correo === S.d.yo.correo ? "tu perfil" : "su perfil") + '. Lo que cambies aquí es solo para esta imagen.</p>' +
-      '<div class="tjv"><img id="tjI" alt="Vista previa de la tarjeta"><p class="vacio" id="tjM">Armando la tarjeta…</p></div>' +
+      '<div class="tjv" id="tjV"><div class="tj3" id="tj3"><img id="tjI" alt="Vista previa de la tarjeta"><span class="tjb" aria-hidden="true"></span><p class="vacio" id="tjM">Armando la tarjeta…</p></div><p class="tjh" id="tjH" hidden></p></div>' +
       '<div class="frm"><div class="row"><div><label for="tjN">Nombre</label><input id="tjN" value="' + esc(e.nombre || "") + '"></div><div><label for="tjP">Puesto</label><input id="tjP" value="' + esc(e.puesto || (e.rol === "Asesor" ? "Asesor inmobiliario" : "")) + '"></div></div>' +
       '<div class="row"><div><label for="tjT">Teléfono</label><input id="tjT" inputmode="tel" value="' + esc(e.tel || "") + '"></div><div><label for="tjC">Correo</label><input id="tjC" type="email" value="' + esc(e.correo || "") + '"></div></div>' +
       '<div class="row"><div><label for="tjD">Oficinas</label><input id="tjD" value="Central Park, Querétaro"></div><div><label for="tjF">Facebook (opcional)</label><input id="tjF" placeholder="Tu nombre en Facebook"></div></div>' +
@@ -3682,12 +3733,13 @@ var GOOGLE_CLIENT_ID = "";
       '</div><div class="acc"><a class="btn" id="tjG" href="#" download>Descargar PNG</a><button class="btn sec" id="tjX">Cerrar</button></div>';
     var dlg = abrirDlg();
     $("dX").onclick = $("tjX").onclick = function () { dlg.close(); };
+    efectoTarjeta(dlg);
     var datosT = function () { return { nombre: $("tjN").value.trim(), puesto: $("tjP").value.trim(), tel: $("tjT").value, correo: $("tjC").value.trim(), dir: $("tjD").value.trim(), fb: $("tjF").value.trim(), anti: $("tjA") && $("tjA").checked ? anti : "" }; };
     var pintar = function () {
       if (!$("tjN") || !$("tjI")) { return; }
       if (!dibujarTarjeta(cv, datosT(), foto, logo)) { $("tjM").textContent = "Este navegador no puede armar la imagen. Prueba en Chrome o Safari."; $("tjG").setAttribute("aria-disabled", "true"); return; }
       try { url = cv.toDataURL("image/png"); } catch (er) { url = ""; }
-      $("tjI").src = url; $("tjM").textContent = ""; $("tjM").hidden = true;
+      $("tjI").src = url; $("tjM").textContent = ""; $("tjM").hidden = true; $("tj3").classList.add("listo");
       $("tjG").href = url || "#";
       $("tjG").setAttribute("download", "Tarjeta GR GROUP - " + nombreArchivo($("tjN").value || "contacto") + ".png");
     };
