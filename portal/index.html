@@ -209,7 +209,21 @@ th[aria-sort="ascending"] button.ord, th[aria-sort="descending"] button.ord { co
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-it); }
 .nota { font-size: 13.5px; color: var(--mut); margin-top: 10px; }
-.cargando { text-align: center; color: var(--mut); padding: 60px 0; }
+/* Pantalla de carga con la marca: nunca se ve en blanco mientras llegan los datos. */
+.cargando { min-height: calc(100vh - 170px); min-height: calc(100dvh - 170px); display: grid; place-items: center; text-align: center; color: var(--mut); padding: 40px 16px; }
+.pc { display: grid; gap: 18px; justify-items: center; width: min(320px, 100%); }
+.pc .pclogo { height: 42px; width: auto; animation: pcLogo 1.8s ease-in-out infinite; }
+.pc-bar { width: 168px; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; position: relative; }
+.pc-bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: inherit; background: var(--or); animation: pcBar 1.15s ease-in-out infinite; }
+.pc p { margin: 0; font-size: 15px; line-height: 1.45; }
+.pc p a { color: var(--lnk); font-weight: 700; }
+.pc.err .pc-bar { display: none; }
+.pc.err .pclogo { animation: none; }
+.pcarga { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: aparece .18s ease-out; }
+.pcarga[hidden] { display: none; }
+.pcmini { display: grid; gap: 14px; justify-items: center; padding: 34px 16px; color: var(--mut); text-align: center; }
+@keyframes pcBar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes pcLogo { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 .toast .desh { margin-left: 14px; background: none; border: 0; padding: 6px 4px; min-height: 36px; color: #ffb27f; font-weight: 800; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .sync { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: var(--r-it); font-size: 15px; z-index: 50; display: none; max-width: calc(100% - 24px); }
@@ -375,8 +389,11 @@ dialog[open] { animation: dlgEntra .18s ease-out; }
   main { padding-top: 14px; }
 }
 @keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
+.resalta { animation: resalta 2.6s ease-out; border-radius: var(--r-it, 12px); }
+@keyframes resalta { 0%, 35% { box-shadow: 0 0 0 3px var(--or); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @keyframes hoja { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .resalta { box-shadow: 0 0 0 3px var(--or); } }
 /* iPhone: barra de abajo estilo Liquid Glass (vidrio translúcido flotante, lente que se desliza, se encoge al bajar) */
 @property --ang { syntax: "<angle>"; inherits: true; initial-value: 300deg; }
 @property --gira { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
@@ -480,7 +497,8 @@ html.osc { color-scheme: dark; --ink: #e8eaf2; --mut: #a4a9bc; --bg: #0e1017; --
   --lnk: #ff9e63; --warn: #f0b45a; --bad: #ff8a80; --okT: #78d9a0; --okB: rgba(52,170,100,.17); --okL: rgba(120,217,160,.35); --okS: rgba(52,170,100,.12); --badT: #ffa59d; --badB: rgba(255,105,95,.15);
   --warnT: #f2c672; --warnB: rgba(240,170,60,.15); --orT: #ffae80; --orB: rgba(253,102,23,.18); --orS: rgba(253,102,23,.10); --busT: #b7c3ff; --busB: rgba(120,140,255,.18); --segT: #9fc8ff; --segB: rgba(80,150,255,.17);
   --ptsT: #f2d077; --ptsB: rgba(255,200,60,.14); --chipT: #abcaff; --chipB: rgba(80,140,255,.15); --chipL: rgba(120,165,255,.35); --grid: #272c39; --col: #12141c; --colOn: #1b2640; --av: #2a2f3e; --ring: #2a2f3e; }
-html.osc .topin > a:first-child img { content: url("logo-oscuro.svg"); }   /* logo con letras claras para el vidrio oscuro */
+html.osc .topin > a:first-child img { content: url("logo-oscuro.svg"); }
+html.osc .pclogo { content: url("logo-oscuro.svg"); }   /* logo con letras claras para el vidrio oscuro */
 html.osc .toast, html.osc .sync, html.osc .tip { background: #2c3143; color: #f1f2f7; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
 html.osc .stat, html.osc .it, html.osc .tk, html.osc .meta, html.osc .card { box-shadow: none; }
 html.osc button.stat:hover, html.osc .meta:hover, html.osc .it:hover { box-shadow: 0 6px 18px rgba(0,0,0,.35); }
@@ -649,7 +667,8 @@ html.osc { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e2
     <label class="rec"><input type="checkbox" id="lgRec" checked> Recordar este dispositivo 30 días</label>
     <div class="err" id="lgErr"></div><div class="msg" id="lgMsg"></div>
   </section>
-  <div class="cargando" id="cargando">Cargando…</div>
+  <div class="cargando" id="cargando" role="status" aria-live="polite"><div class="pc" id="cargandoPc"><img class="pclogo" src="../logo.svg" alt="GR GROUP"><div class="pc-bar" aria-hidden="true"><i></i></div><p id="cargandoT">Cargando tu portal…</p></div></div>
+  <div class="pcarga" id="pcarga" role="status" aria-live="polite" hidden><div class="pc"><img class="pclogo" src="../logo.svg" alt="GR GROUP"><div class="pc-bar" aria-hidden="true"><i></i></div><p id="pcargaT">Abriendo…</p></div></div>
   <div class="sync" id="sync" hidden>Actualizando…</div>
   <div id="vistas" hidden>
     <section id="v-midia" hidden></section>
@@ -867,7 +886,7 @@ var GOOGLE_CLIENT_ID = "";
     showMsg("Revisando tu cuenta…");
     api({ accion: "google", credential: cred, recordar: $("lgRec").checked }, function (r) { if (!r.ok) { showErr(r.error); return; } empezar(r.s); });
   }
-  function empezar(s) { S.s = s; try { localStorage.setItem("grgp_s", s); } catch (e) {} $("login").hidden = true; $("cargando").hidden = false; cargar(); }
+  function empezar(s) { S.s = s; try { localStorage.setItem("grgp_s", s); } catch (e) {} $("login").hidden = true; cargaTxt("Cargando tu portal…"); $("cargando").hidden = false; cargar(); }
   function salir(silencioso) {
     if (S.s && !silencioso) { api({ accion: "salir", s: S.s }, function () {}, function () {}); }
     S.s = null; S.d = null; try { localStorage.removeItem("grgp_s"); localStorage.removeItem("grgp_d"); } catch (e) {}
@@ -890,14 +909,21 @@ var GOOGLE_CLIENT_ID = "";
     pintar();
   }
   function sync(on) { $("sync").hidden = !on; }
+  function cargaTxt(html, err) { $("cargandoT").innerHTML = html; $("cargandoPc").className = "pc" + (err ? " err" : ""); }
+  /* Velo con la marca mientras se abre algo que todavía está llegando (por ejemplo, al tocar un aviso). */
+  function velo(on, txt) {
+    clearTimeout(velo.t);
+    if (on) { $("pcargaT").textContent = txt || "Abriendo…"; velo.t = setTimeout(function () { $("pcarga").hidden = true; }, 20000); }
+    $("pcarga").hidden = !on;
+  }
   function cargar(cb, intento) {
-    if (!S.d && !intento) { var loc = leerLocal(); if (loc) { S.d = loc; pintar(); } }
+    if (!S.d && !intento) { var loc = leerLocal(); if (loc) { S.d = loc; pintar(); if (ira) { seguirAviso(false); } } }
     var conLocal = !!S.d;
     sync(true);
     api(conS({ accion: "datos" }), function (r) {
-      sync(false);
+      sync(false); velo(false);
       if (r.salir) { salir(true); showErr(r.error); return; }
-      if (!r.ok) { if (conLocal) { toast(r.error || "No se pudo actualizar el portal."); } else { $("cargando").textContent = r.error || "No se pudo cargar el portal."; } return; }
+      if (!r.ok) { if (conLocal) { toast(r.error || "No se pudo actualizar el portal."); } else { cargaTxt(esc(r.error || "No se pudo cargar el portal."), true); } return; }
       // Mientras el inventario se revisa aparte, se queda el que ya se tenía.
       if (r.inventario && r.inventario.cargando && S.d && S.d.inventario && (S.d.inventario.casas || []).length) { r.inventario = S.d.inventario; }
       if (S.pend && conLocal && !cb) { return; }   // otro guardado sigue en camino: su recarga trae lo más nuevo
@@ -905,32 +931,88 @@ var GOOGLE_CLIENT_ID = "";
       if (conLocal) { repintar(); } else { pintar(); }
       if (r.invRevisar) { pedirInventario(); }
       if (cb) { cb(); }
-      if (citaRef) { abrirRef(); }
+      if (ira) { seguirAviso(true); }
     }, function () {
       if (!intento) { setTimeout(function () { cargar(cb, 1); }, 1500); return; }
-      sync(false);
+      sync(false); velo(false);
       if (conLocal) { toast("No se pudo actualizar. Ves lo último que cargó; revisa tu internet."); }
-      else { $("cargando").innerHTML = 'No hubo conexión. <a href="#" id="reintentar">Intentar de nuevo</a>'; $("reintentar").onclick = function (e) { e.preventDefault(); $("cargando").textContent = "Cargando…"; cargar(cb); }; }
+      else { cargaTxt('No hubo conexión. <a href="#" id="reintentar">Intentar de nuevo</a>', true); $("reintentar").onclick = function (e) { e.preventDefault(); cargaTxt("Cargando tu portal…"); cargar(cb); }; }
     }, 90000);
   }
-  /* Enlace directo a una cita (#cita=<huella de su clave>), del aviso por correo o al celular: abre la Agenda y esa cita. */
-  var citaRef = "";
-  function abrirRef() {
-    var ref = citaRef, l = (S.d && S.d.prospectos) || [];
-    citaRef = "";
-    if (!ref || !window.crypto || !crypto.subtle || !window.TextEncoder) { return; }
-    Promise.all(l.map(function (p) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(p.clave))); })).then(function (hs) {
-      for (var i = 0; i < hs.length; i++) {
-        var hx = Array.prototype.map.call(new Uint8Array(hs[i]), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
-        if (hx.slice(0, 16) === ref) { if (S.tab !== "agenda") { ir("agenda"); } fichaProsp(l[i]); return; }
-      }
-      toast("Esa cita ya no está en tu agenda.");
-    }, function () {});
+  /* Enlace directo desde un aviso (al celular o por correo): #seccion/tipo-ref, donde ref es la huella corta de la clave (nunca datos en claro).
+     Abre la sección, marca el renglón y abre su ficha. También acepta el enlace viejo #cita=ref. */
+  var ira = null;
+  function leerAncla(h) {
+    h = String(h || "").replace(/^#/, "");
+    var m = /^cita=([0-9a-f]{16})$/.exec(h);
+    if (m) { return { tab: "agenda", t: "p", ref: m[1] }; }
+    m = /^([a-z]+)\/([pcbkz])-([0-9a-f]{16})$/.exec(h);
+    if (m && TABS.some(function (x) { return x[0] === m[1]; })) { return { tab: m[1], t: m[2], ref: m[3] }; }
+    return null;
   }
-  window.addEventListener("hashchange", function () {
-    var hh = (location.hash || "").replace("#", "");
-    if (/^cita=[0-9a-f]{16}$/.test(hh) && S.d) { citaRef = hh.slice(5); ir("agenda"); abrirRef(); }
-  });
+  function hx16(txt) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(txt))).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("").slice(0, 16);
+    });
+  }
+  function candidatos(t) {
+    var d = S.d || {};
+    if (t === "p") { return (d.prospectos || []).map(function (x) { return [x.clave, x]; }); }
+    if (t === "c") { return (d.procesos || []).map(function (x) { return [x.clave, x]; }); }
+    if (t === "b") { return (d.busquedas || []).map(function (x) { return [x.folio, x]; }); }
+    if (t === "k") { return (d.comisiones || []).slice().sort(function (a, b) { return (b.fila || 0) - (a.fila || 0); }).map(function (x) { return [String(x.code || "").slice(0, 12) + "|" + String(x.cliente || "").slice(0, 160).trim().toLowerCase(), x]; }); }
+    if (t === "z") { return ((piz() || {}).items || []).map(function (x) { return [x.id, x]; }); }
+    return [];
+  }
+  function marcarRenglon(sel) {
+    var el = sel ? document.querySelector("#v-" + S.tab + " " + sel) : null;
+    if (!el) { return; }
+    if (el.scrollIntoView) { try { el.scrollIntoView({ block: "center" }); } catch (e) { el.scrollIntoView(); } }
+    el.classList.add("resalta");
+    setTimeout(function () { el.classList.remove("resalta"); }, 2600);
+  }
+  function abrirAncla(a, x) {
+    if (S.tab !== a.tab || $("v-" + a.tab).hidden) { ir(a.tab); }
+    var sel = a.t === "p" ? '[data-fi="p:' + x.clave + '"]' : a.t === "c" ? '[data-fi="c:' + x.clave + '"]' : a.t === "b" ? '[data-fi="b:' + x.folio + '"]' : a.t === "k" ? '[data-fi="k:' + x.fila + '"]' : '[data-pz="' + x.id + '"]';
+    try { marcarRenglon(window.CSS && CSS.escape ? sel.replace(/"([^"]*)"\]$/, function (m0, v) { return '"' + CSS.escape(v) + '"]'; }) : sel); } catch (e) {}
+    if (a.t === "p") { fichaProsp(x); }
+    else if (a.t === "c") { fichaProc(x); }
+    else if (a.t === "b") { fichaBus(x); }
+    else if (a.t === "k") { fichaCierre(x); }
+    else if (x.seg && buscar(x.prospecto)) { fichaProsp(buscar(x.prospecto)); } else { pizDlg(x); }
+  }
+  /* final: ya llegó lo más nuevo del servidor; si aun así no está, se avisa y se deja la sección abierta. */
+  function seguirAviso(final) {
+    var a = ira;
+    if (!a || !S.d) { return; }
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) { ira = null; velo(false); if (S.tab !== a.tab) { ir(a.tab); } return; }
+    var l = candidatos(a.t);
+    Promise.all(l.map(function (x) { return hx16(x[0]); })).then(function (hs) {
+      if (ira !== a) { return; }
+      for (var i = 0; i < hs.length; i++) { if (hs[i] === a.ref) { ira = null; velo(false); abrirAncla(a, l[i][1]); return; } }
+      if (final) { ira = null; velo(false); if (S.tab !== a.tab) { ir(a.tab); } toast(a.tab === "agenda" ? "Esa cita ya no está en tu agenda." : "Eso ya no está en tu portal."); }
+      else if (!$("vistas").hidden) { velo(true, a.tab === "agenda" ? "Abriendo la cita…" : "Abriendo…"); }
+    }, function () { velo(false); });
+  }
+  function irAviso(h) {
+    var a = leerAncla(h);
+    if (!a) {
+      h = String(h || "").replace(/^#/, "");
+      if (S.d && TABS.some(function (x) { return x[0] === h; }) && S.tab !== h) { ir(h); }
+      return;
+    }
+    ira = a;
+    if (!S.d) { return; }
+    ir(a.tab);
+    seguirAviso(false);
+    cargar();
+  }
+  window.addEventListener("hashchange", function () { if (leerAncla(location.hash)) { irAviso(location.hash); } });
+  /* El aviso tocado con el portal ya abierto llega por aquí (desde sw.js), sin abrir otra ventana. */
+  if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+    navigator.serviceWorker.addEventListener("message", function (ev) { var d = ev.data || {}; if (d && typeof d.irA === "string") { irAviso(d.irA); } });
+    if (navigator.serviceWorker.startMessages) { try { navigator.serviceWorker.startMessages(); } catch (e) {} }
+  }
   function pedirInventario() {
     if (pedirInventario.va) { return; }
     pedirInventario.va = true;
@@ -2325,11 +2407,22 @@ var GOOGLE_CLIENT_ID = "";
     if (p.estado !== "Confirmada") { return '<button class="btn sm" ' + a + '="Confirmada" ' + kk + '="' + k + '">Confirmar</button>'; }
     return '<button class="btn sm" ' + a + '="Realizada" ' + kk + '="' + k + '">' + (p.proceso ? "Ya se hizo" : "Se hizo la visita") + "</button>";
   }
+  /* Al marcar "Se hizo la visita": la etapa pasa a Visitó y, si no hay ya un próximo paso pendiente a futuro, se crea solo el seguimiento a dos días. */
+  var SEG_VISITA = "Dar seguimiento después de la visita";
+  function cambiosCita(p, q) {
+    var c = { estado: q };
+    if (q !== "Realizada" || !p) { return c; }
+    if (["Nuevo", "Contactado", "Cita agendada"].indexOf(p.etapa) >= 0) { c.etapa = "Visitó"; }
+    var hoy = S.d.hoy || ahoraIso().slice(0, 10);
+    var yaHay = p.proximo && p.proximoFecha && p.proximoFecha > hoy && !pasoHecho(p);
+    if (!yaHay) { c.proximo = SEG_VISITA; c.proximoFecha = diaMas(hoy, 2); }
+    return c;
+  }
+  function msjCita(q, c) { return c.proximo === SEG_VISITA ? "Visita hecha. Seguimiento para el " + fechaCorta(c.proximoFecha).replace(/ \d{4}$/, "") + "." : "Cita: " + q.toLowerCase() + "."; }
   function estadoCita(p, q) {
     if (p.proceso) { citaProcRapida(p, { estado: q }); return; }
-    var c = { estado: q };
-    if (q === "Realizada" && ["Nuevo", "Contactado", "Cita agendada"].indexOf(p.etapa) >= 0) { c.etapa = "Visitó"; }
-    guardar(p.clave, c, q === "Realizada" ? function () { editar(p.clave); } : null, "Cita: " + q.toLowerCase() + ".");
+    var c = cambiosCita(p, q);
+    guardar(p.clave, c, q === "Realizada" ? function () { editar(p.clave); } : null, msjCita(q, c));
   }
   function abrirCita(p) { if (p.proceso) { var c = buscarProc(p.clave); if (c) { procesoDlg(c); } } else { editar(p.clave); } }
   function masCita(p) {
@@ -2384,9 +2477,8 @@ var GOOGLE_CLIENT_ID = "";
     });
     Array.prototype.forEach.call(cont.querySelectorAll("[data-q]"), function (b) {
       b.onclick = function () {
-        var k = b.getAttribute("data-k"), q = b.getAttribute("data-q"), c = { estado: q };
-        if (q === "Realizada") { var p = buscar(k); if (p && ["Nuevo", "Contactado", "Cita agendada"].indexOf(p.etapa) >= 0) { c.etapa = "Visitó"; } }
-        guardar(k, c, q === "Realizada" ? function () { editar(k); } : null, "Cita: " + q.toLowerCase() + ".");
+        var k = b.getAttribute("data-k"), q = b.getAttribute("data-q"), c = cambiosCita(buscar(k), q);
+        guardar(k, c, q === "Realizada" ? function () { editar(k); } : null, msjCita(q, c));
       };
     });
     Array.prototype.forEach.call(cont.querySelectorAll("[data-e]"), function (b) { b.onclick = function () { fichaProsp(buscar(b.getAttribute("data-e"))); }; });
@@ -2470,6 +2562,7 @@ var GOOGLE_CLIENT_ID = "";
       var c = { etapa: $("eEt").value, estado: $("eEs").value, notas: $("eNo").value, proximo: $("ePr").value, proximoFecha: $("ePf").value };
       var malX = extrasLeer("eX", $("eAse2"), c);
       if (malX) { toast(malX); return; }
+      if (c.estado === "Realizada" && p.estado !== "Realizada" && !String(c.proximo).trim()) { var cv = cambiosCita(p, "Realizada"); if (cv.proximo) { c.proximo = cv.proximo; c.proximoFecha = cv.proximoFecha; } }
       if ($("eCi").value !== (p.cita || "")) { c.cita = $("eCi").value; }
       if ($("eAse")) { c.asesor = $("eAse").value; }
       if ($("eAse2")) {
@@ -3219,7 +3312,7 @@ var GOOGLE_CLIENT_ID = "";
   }
   function vInventario() {
     var d = S.d, inv = d.inventario || { casas: [] }, q = (S.filtro.iq || "").toLowerCase(), es = S.filtro.ie || "disp", di = d.yo.rol === "Dirección", h = "";
-    if (inv.cargando && !(inv.casas || []).length) { $("v-inventario").innerHTML = '<h1>Inventario</h1><div class="card vacio">Cargando el inventario del Excel…</div>'; return; }
+    if (inv.cargando && !(inv.casas || []).length) { $("v-inventario").innerHTML = '<h1>Inventario</h1><div class="card pcmini" role="status"><div class="pc-bar" aria-hidden="true"><i></i></div><p style="margin:0">Cargando el inventario…</p></div>'; return; }
     var lista = (inv.casas || []).filter(function (c) {
       var st = (c.estatus || "").toLowerCase();
       if (es === "disp" && !/dispon/.test(st)) { return false; }
@@ -4047,7 +4140,7 @@ var GOOGLE_CLIENT_ID = "";
 
   /* ---------- inicio ---------- */
   var t0 = (location.hash || "").replace("#", "");
-  if (/^cita=[0-9a-f]{16}$/.test(t0)) { citaRef = t0.slice(5); t0 = "agenda"; }
+  if (leerAncla(t0)) { ira = leerAncla(t0); t0 = ira.tab; }
   if (TABS.some(function (t) { return t[0] === t0; })) { S.tab = t0; }
   catalogo();
   try { S.s = localStorage.getItem("grgp_s"); } catch (e) {}
