@@ -590,6 +590,10 @@ function nuevo_(u, c) {
   var nombre = String(c.nombre || "").replace(/^\s+|\s+$/g, ""), tel = String(c.tel || "").replace(/\D/g, "");
   if (nombre.length < 2) { return { ok: false, error: "Escribe el nombre." }; }
   if (tel.length < 10) { return { ok: false, error: "Escribe el teléfono a 10 dígitos." }; }
+  if (!c.forzar) {
+    var rep = repetido_(u, tel);
+    if (rep) { return { ok: false, repetido: rep, error: "Ya hay un prospecto con ese teléfono: " + rep.nombre + (rep.asesor ? " (lo lleva " + rep.asesor + ")" : "") + "." }; }
+  }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var it = {
@@ -609,6 +613,18 @@ function nuevo_(u, c) {
   } finally { lock.releaseLock(); }
   avisarAsignado_(it, u, [], "");
   return { ok: true };
+}
+
+/** Prospecto que ya tiene ese teléfono (últimos 10 dígitos), para avisar antes de dar de alta otro igual. Solo da la clave si quien pregunta lo puede abrir. */
+function repetido_(u, tel) {
+  var t = String(tel || "").replace(/\D/g, "").slice(-10), l = prospectos_(), i, it;
+  if (t.length < 10) { return null; }
+  for (i = l.length - 1; i >= 0; i--) {
+    it = l[i];
+    if (String(it.tel || "").replace(/\D/g, "").slice(-10) !== t) { continue; }
+    return { nombre: it.nombre, asesor: it.asesor && u.equipo[it.asesor] ? u.equipo[it.asesor].nombre : "", etapa: it.etapa || "", clave: puedeVer_(u, it) ? it.clave : "" };
+  }
+  return null;
 }
 
 /* ======================= Comisiones ======================= */
