@@ -66,6 +66,9 @@ a { color: var(--lnk); }
 .mi:hover { background: var(--soft); }
 .nmb { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-align: left; }
 .nmb:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tjv { margin: 4px 0 14px; border-radius: var(--r-ctl); overflow: hidden; border: 1px solid var(--line); background: var(--soft); aspect-ratio: 16 / 9; display: grid; place-items: center; }
+.tjv img { width: 100%; height: 100%; object-fit: contain; display: block; } .tjv img:not([src]) { display: none; }
+.chkl { display: flex; gap: 8px; align-items: center; font-size: 15px; margin-top: 12px; }
 .btn[disabled] { opacity: .55; cursor: default; }
 .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .tabs button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
 .tabs { background: var(--nav); }
@@ -3495,6 +3498,7 @@ var GOOGLE_CLIENT_ID = "";
         (di ? '<div class="mt">' + esc(e.rol) + " · " + (e.activo ? "Activo" : "Sin acceso") + " · " + n + " prospecto" + (n === 1 ? "" : "s") + " activo" + (n === 1 ? "" : "s") + "</div>" : "") +
         '<div class="acc">' + (wa && !yo ? '<a class="btn sec sm" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
         (yo || di ? '<button class="btn sec sm" data-pf="' + i + '">' + (yo ? "Editar mi perfil" : "Foto y perfil") + "</button>" : "") +
+        (yo || di ? '<button class="btn sec sm" data-tj="' + i + '">Tarjeta de contacto</button>' : "") +
         (di ? '<button class="btn sec sm" data-m="' + i + '">Acceso y rol</button>' : "") +
         (yo ? '<button class="btn sec sm" data-cs="' + i + '">Cerrar sesión en todos mis dispositivos</button>' : di && e.activo ? '<button class="btn sec sm" data-cs="' + i + '">Cerrar sus sesiones</button>' : "") + "</div></div>";
     }).join("") + "</div>";
@@ -3503,6 +3507,7 @@ var GOOGLE_CLIENT_ID = "";
     if ($("qN")) { $("qN").onclick = function () { miembroDlg(null); }; }
     Array.prototype.forEach.call($("v-equipo").querySelectorAll("[data-m]"), function (b) { b.onclick = function () { miembroDlg(lista[+b.getAttribute("data-m")]); }; });
     Array.prototype.forEach.call($("v-equipo").querySelectorAll("[data-pf]"), function (b) { b.onclick = function () { perfilDlg(lista[+b.getAttribute("data-pf")]); }; });
+    Array.prototype.forEach.call($("v-equipo").querySelectorAll("[data-tj]"), function (b) { b.onclick = function () { tarjetaDlg(lista[+b.getAttribute("data-tj")]); }; });
     Array.prototype.forEach.call($("v-equipo").querySelectorAll("[data-cs]"), function (b) {
       b.onclick = function () {
         var e = lista[+b.getAttribute("data-cs")], yo = e.correo === S.d.yo.correo;
@@ -3550,8 +3555,9 @@ var GOOGLE_CLIENT_ID = "";
         '<p class="kv">' + esc(e.puesto || e.rol) + (e.ingreso ? " · desde " + fechaCorta(e.ingreso) : "") + "</p>") +
       '<label for="pfTe">Teléfono</label><input id="pfTe" inputmode="tel" value="' + esc(e.tel || "") + '">' +
       '<label for="pfSo">Sobre mí</label><textarea id="pfSo" maxlength="400" placeholder="Zonas que conozco, idiomas, qué tipo de clientes atiendo…">' + esc(e.sobre || "") + "</textarea>" +
-      '</div><div class="acc"><button class="btn" id="pfG">Guardar</button><button class="btn sec" id="pfX">Cancelar</button></div>';
+      '</div><div class="acc"><button class="btn" id="pfG">Guardar</button><button class="btn sec" id="pfX">Cancelar</button><button class="btn sec" id="pfTj">' + (yo ? "Mi tarjeta de contacto" : "Su tarjeta de contacto") + '</button></div>';
     var dlg = $("dlg");
+    $("pfTj").onclick = function () { dlg.close(); tarjetaDlg(e); };
     $("dX").onclick = $("pfX").onclick = function () { dlg.close(); };
     $("pfFile").onchange = function () {
       var f = this.files && this.files[0]; if (!f) { return; }
@@ -3568,6 +3574,130 @@ var GOOGLE_CLIENT_ID = "";
       api(conS({ accion: "perfil", campos: o }), function (r) { if (!revisar(r)) { listo(); return; } dlg.close(); toast("Perfil guardado."); cargar(); }, function () { listo(); red(); });
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+  }
+  /* Tarjeta de contacto: imagen PNG con los datos del perfil, al estilo GR GROUP (azul marino, naranja y letra Archivo). Se arma en el teléfono; no se guarda nada. */
+  var MESES_L = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  function antiguedad(ingreso, hoy) {
+    var m = String(ingreso || "").match(/^(\d{4})-(\d{2})-(\d{2})/), h = String(hoy || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m || !h) { return ""; }
+    var meses = (+h[1] - +m[1]) * 12 + (+h[2] - +m[2]) - (+h[3] < +m[3] ? 1 : 0);
+    if (meses < 0) { return ""; }
+    if (meses < 12) { return "En GR GROUP desde " + MESES_L[+m[2] - 1] + " de " + m[1]; }
+    var a = Math.floor(meses / 12);
+    return a + (a === 1 ? " año" : " años") + " en GR GROUP";
+  }
+  function telBonito(t) {
+    var d = String(t || "").replace(/\D/g, "");
+    if (d.length === 12 && d.indexOf("52") === 0) { d = d.slice(2); }
+    return d.length === 10 ? d.slice(0, 3) + " " + d.slice(3, 6) + " " + d.slice(6) : String(t || "").trim();
+  }
+  function cargarImg(src, ok) {
+    if (!src) { ok(null); return; }
+    var im = new Image(), listo = false, fin = function (x) { if (!listo) { listo = true; ok(x); } };
+    im.onload = function () { fin(im); }; im.onerror = function () { fin(null); }; setTimeout(function () { fin(null); }, 6000);
+    im.src = src;
+  }
+  function icono(cx, x, y, tipo) {
+    cx.save();
+    cx.fillStyle = "#FD6617"; cx.beginPath(); cx.arc(x, y, 30, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = "#fff"; cx.fillStyle = "#fff"; cx.lineWidth = 3.5; cx.lineJoin = "round"; cx.lineCap = "round";
+    if (tipo === "tel") {
+      cx.beginPath(); if (cx.roundRect) { cx.roundRect(x - 9, y - 15, 18, 30, 4); } else { cx.rect(x - 9, y - 15, 18, 30); } cx.stroke();
+      cx.beginPath(); cx.moveTo(x - 3, y + 9); cx.lineTo(x + 3, y + 9); cx.stroke();
+    } else if (tipo === "mail") {
+      cx.beginPath(); cx.rect(x - 14, y - 10, 28, 20); cx.stroke();
+      cx.beginPath(); cx.moveTo(x - 14, y - 10); cx.lineTo(x, y + 2); cx.lineTo(x + 14, y - 10); cx.stroke();
+    } else if (tipo === "dir") {
+      cx.beginPath(); cx.arc(x, y - 5, 10, Math.PI * 0.85, Math.PI * 2.15); cx.lineTo(x, y + 15); cx.closePath(); cx.stroke();
+      cx.beginPath(); cx.arc(x, y - 5, 3.5, 0, Math.PI * 2); cx.fill();
+    } else if (tipo === "web") {
+      cx.beginPath(); cx.arc(x, y, 14, 0, Math.PI * 2); cx.stroke();
+      cx.beginPath(); cx.ellipse ? cx.ellipse(x, y, 6, 14, 0, 0, Math.PI * 2) : cx.arc(x, y, 7, 0, Math.PI * 2); cx.stroke();
+      cx.beginPath(); cx.moveTo(x - 14, y); cx.lineTo(x + 14, y); cx.stroke();
+    } else if (tipo === "fb") {
+      cx.font = "800 34px Archivo, Arial, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("f", x + 1, y + 2);
+    }
+    cx.restore();
+  }
+  function ajustar(cx, txt, max, peso, tam, min) {
+    var t = tam;
+    do { cx.font = peso + " " + t + "px Archivo, Arial, sans-serif"; if (cx.measureText(txt).width <= max) { return txt; } t -= 2; } while (t >= min);
+    var s = txt; while (s.length > 1 && cx.measureText(s + "…").width > max) { s = s.slice(0, -1); }
+    return s + "…";
+  }
+  function dibujarTarjeta(cv, t, foto, logo) {
+    var cx = cv.getContext && cv.getContext("2d");
+    if (!cx) { return false; }
+    var W = 1600, H = 900, L = 560, X = 650, MAX = W - X - 80;
+    cv.width = W; cv.height = H;
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H);
+    cx.fillStyle = "#181B2E"; cx.fillRect(0, 0, L, H);
+    cx.fillStyle = "#FD6617"; cx.fillRect(0, H - 16, W, 16);
+    // foto (o iniciales) con aro naranja
+    var fx = L / 2, fy = 330, r = 160;
+    cx.fillStyle = "#FD6617"; cx.beginPath(); cx.arc(fx, fy, r + 12, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(fx, fy, r + 5, 0, Math.PI * 2); cx.fill();
+    cx.save(); cx.beginPath(); cx.arc(fx, fy, r, 0, Math.PI * 2); cx.clip();
+    if (foto) {
+      var lado = Math.min(foto.width, foto.height);
+      cx.drawImage(foto, (foto.width - lado) / 2, (foto.height - lado) / 2, lado, lado, fx - r, fy - r, r * 2, r * 2);
+    } else {
+      cx.fillStyle = "#2c3150"; cx.fillRect(fx - r, fy - r, r * 2, r * 2);
+      cx.fillStyle = "#fff"; cx.font = "800 120px Archivo, Arial, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(iniciales(t.nombre), fx, fy + 6);
+    }
+    cx.restore();
+    // logo
+    if (logo) { var lw = 340, lh = lw * logo.height / logo.width; cx.drawImage(logo, fx - lw / 2, 620, lw, lh); }
+    else {
+      cx.textAlign = "center"; cx.textBaseline = "alphabetic";
+      cx.fillStyle = "#fff"; cx.font = "800 64px Archivo, Arial, sans-serif"; cx.fillText("GR GROUP", fx, 690);
+      cx.fillStyle = "#c9ccd8"; cx.font = "500 28px Archivo, Arial, sans-serif"; cx.fillText("Tu hogar ahora", fx, 736);
+    }
+    // datos
+    cx.textAlign = "left"; cx.textBaseline = "alphabetic";
+    var y = 190, nom = ajustar(cx, t.nombre || "", MAX, "800", 76, 48);
+    cx.fillStyle = "#181B2E"; cx.fillText(nom, X, y);
+    if (t.puesto) { y += 56; cx.fillStyle = "#FD6617"; cx.fillText(ajustar(cx, t.puesto, MAX, "700", 36, 26), X, y); }
+    if (t.anti) { y += 46; cx.fillStyle = "#5b6075"; cx.fillText(ajustar(cx, t.anti, MAX, "500", 28, 22), X, y); }
+    y += 44; cx.fillStyle = "#dfe2ea"; cx.fillRect(X, y, MAX, 3);
+    var filas = [["tel", telBonito(t.tel)], ["mail", t.correo], ["dir", t.dir], ["fb", t.fb], ["web", "grgroups.mx"]].filter(function (f) { return f[1]; });
+    var top = y + 40, alto = H - 60 - top, paso = Math.min(92, alto / filas.length);
+    filas.forEach(function (f, i) {
+      var cy = top + paso * i + paso / 2;
+      icono(cx, X + 30, cy, f[0]);
+      cx.fillStyle = "#181B2E"; cx.textBaseline = "middle"; cx.fillText(ajustar(cx, f[1], MAX - 80, "500", 34, 24), X + 80, cy + 1);
+    });
+    return true;
+  }
+  function tarjetaDlg(e) {
+    if (!e) { return; }
+    var hoy = S.d.hoy || ahoraIso().slice(0, 10), anti = antiguedad(e.ingreso, hoy), foto = null, logo = null, cv = document.createElement("canvas"), url = "", tmr;
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Tarjeta de contacto</h2>' +
+      '<p class="sub">Sale con los datos de ' + (e.correo === S.d.yo.correo ? "tu perfil" : "su perfil") + '. Lo que cambies aquí es solo para esta imagen.</p>' +
+      '<div class="tjv"><img id="tjI" alt="Vista previa de la tarjeta"><p class="vacio" id="tjM">Armando la tarjeta…</p></div>' +
+      '<div class="frm"><div class="row"><div><label for="tjN">Nombre</label><input id="tjN" value="' + esc(e.nombre || "") + '"></div><div><label for="tjP">Puesto</label><input id="tjP" value="' + esc(e.puesto || (e.rol === "Asesor" ? "Asesor inmobiliario" : "")) + '"></div></div>' +
+      '<div class="row"><div><label for="tjT">Teléfono</label><input id="tjT" inputmode="tel" value="' + esc(e.tel || "") + '"></div><div><label for="tjC">Correo</label><input id="tjC" type="email" value="' + esc(e.correo || "") + '"></div></div>' +
+      '<div class="row"><div><label for="tjD">Oficinas</label><input id="tjD" value="Central Park, Querétaro"></div><div><label for="tjF">Facebook (opcional)</label><input id="tjF" placeholder="Tu nombre en Facebook"></div></div>' +
+      (anti ? '<label class="chkl"><input type="checkbox" id="tjA" checked> Poner antigüedad: ' + esc(anti) + "</label>" : "") +
+      '</div><div class="acc"><a class="btn" id="tjG" href="#" download>Descargar PNG</a><button class="btn sec" id="tjX">Cerrar</button></div>';
+    var dlg = abrirDlg();
+    $("dX").onclick = $("tjX").onclick = function () { dlg.close(); };
+    var datosT = function () { return { nombre: $("tjN").value.trim(), puesto: $("tjP").value.trim(), tel: $("tjT").value, correo: $("tjC").value.trim(), dir: $("tjD").value.trim(), fb: $("tjF").value.trim(), anti: $("tjA") && $("tjA").checked ? anti : "" }; };
+    var pintar = function () {
+      if (!$("tjN") || !$("tjI")) { return; }
+      if (!dibujarTarjeta(cv, datosT(), foto, logo)) { $("tjM").textContent = "Este navegador no puede armar la imagen. Prueba en Chrome o Safari."; $("tjG").setAttribute("aria-disabled", "true"); return; }
+      try { url = cv.toDataURL("image/png"); } catch (er) { url = ""; }
+      $("tjI").src = url; $("tjM").textContent = ""; $("tjM").hidden = true;
+      $("tjG").href = url || "#";
+      $("tjG").setAttribute("download", "Tarjeta GR GROUP - " + nombreArchivo($("tjN").value || "contacto") + ".png");
+    };
+    $("tjG").onclick = function (ev) { if (!url) { ev.preventDefault(); toast("La tarjeta aún no está lista."); } };
+    Array.prototype.forEach.call($("dlgIn").querySelectorAll(".frm input"), function (i) { i.addEventListener("input", function () { clearTimeout(tmr); tmr = setTimeout(pintar, 150); }); i.addEventListener("change", pintar); });
+    var faltan = 2, uno = function () { if (--faltan === 0) { pintar(); } };
+    var letra = document.fonts && document.fonts.load ? Promise.all(["800 76px Archivo", "700 36px Archivo", "500 34px Archivo", "500 28px Archivo"].map(function (f) { return document.fonts.load(f); })).catch(function () {}) : null;
+    var conLetra = function (f) { if (letra && letra.then) { letra.then(f, f); } else { f(); } };
+    cargarImg(e.foto && /^data:image\/jpeg;base64,/.test(e.foto) ? e.foto : "", function (im) { foto = im; conLetra(uno); });
+    cargarImg("../logo-w.png", function (im) { logo = im; conLetra(uno); });
   }
   function miembroDlg(e) {
     var nuevo = !e, yo = e && e.correo === S.d.yo.correo;
