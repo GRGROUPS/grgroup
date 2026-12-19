@@ -2469,6 +2469,11 @@ function probarWeb() {
 
 /* ---- lectura pública para el sitio (solo datos públicos del catálogo) ---- */
 function webGet_(q) {
+  if (q.accion === "revisarCitas") {   // el sitio lo pide justo después de agendar: avisa al asesor sin esperar al disparador
+    var ca = CacheService.getScriptCache();
+    if (!ca.get("cw:pide")) { ca.put("cw:pide", "1", 5); try { avisosCitasWeb(true); } catch (e) { console.warn("revisarCitas: " + e.message); } }
+    return { ok: true };
+  }
   if (q.accion === "catalogoWeb") {
     var desde = numW_(q.desde || "W-0");
     return { ok: true, cambios: cambiosWeb_(function (r, m, id) { return numW_(id) > desde; }) };
@@ -2587,7 +2592,8 @@ function avisosCitasWeb(forzar) {
   forzar = forzar === true;
   var props = PropertiesService.getScriptProperties(), sh = hoja_(T_REG);
   if (!sh) { return { ok: true, enviados: 0 }; }
-  var filas = sh.getLastRow(), antes = +(props.getProperty("cw:filas") || 0), ult = +(props.getProperty("cw:ult") || 0);
+  // Huella de la hoja: cuántas filas y cómo es la última (si borran una y llega otra, la cuenta sola no cambia).
+  var nf = sh.getLastRow(), filas = nf + "|" + (nf > 1 ? sh.getRange(nf, 1, 1, 3).getValues()[0].map(texto_).join("|") : ""), antes = props.getProperty("cw:filas") || "", ult = +(props.getProperty("cw:ult") || 0);
   if (!forzar && filas === antes && Date.now() - ult < 30 * 60000) { return { ok: true, enviados: 0 }; }
   var asg = asignacion_(true, true), lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) { return { ok: true, enviados: 0 }; }

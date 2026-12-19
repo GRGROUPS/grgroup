@@ -3420,9 +3420,15 @@ function enviarSheet(r) {
     fr.name = nm; fr.style.display = "none"; f.style.display = "none";
     f.method = "POST"; f.action = SHEET; f.target = nm; f.acceptCharset = "UTF-8";
     for (k in r) { if (r.hasOwnProperty(k) && k !== "id" && k !== "visita") { inp = document.createElement("input"); inp.type = "hidden"; inp.name = k; inp.value = r[k]; f.appendChild(inp); } }
+    if (r.visita) { fr.onload = function () { avisoAsesor(); }; setTimeout(avisoAsesor, 9000); setTimeout(avisoAsesor, 30000); }
     document.body.appendChild(fr); document.body.appendChild(f); f.submit();
     setTimeout(function () { try { document.body.removeChild(f); document.body.removeChild(fr); } catch (e) {} }, 15000);
   } catch (e2) {}
+}
+/* en cuanto la cita queda guardada, le pide al portal que avise al asesor (sin esperar la revisión de cada 5 min) */
+function avisoAsesor() {
+  if (!PORTAL_API || !window.fetch) { return; }
+  try { fetch(PORTAL_API + "?accion=revisarCitas", { mode: "no-cors", keepalive: true }).catch(function () {}); } catch (e) {}
 }
 function sinError() {
   var f = ["r_nombre", "r_tel"], i;
