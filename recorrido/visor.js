@@ -847,7 +847,7 @@
   /* ---------- muebles modelados en Blender (recorrido/muebles/kit.bin, fuente en tools/blender/muebles.py) ----------
      Sólo los usan las casas con plan.hq. Mientras el archivo llega (o si no llega) se usan los muebles de LIB.
      Cada modelo trae oclusión ambiental horneada por vértice; los colores con nombre (main, sec, cab…) los pone cada casa. */
-  var LUZV = 2, SKYI = null, skyQ = [], KITV = 5, KIT = null, kitWait = null, KBASE = '';
+  var LUZV = 3, SKYI = null, skyQ = [], KITV = 5, KIT = null, kitWait = null, KBASE = '';
   try { var cs = document.currentScript; if (cs && cs.src) KBASE = cs.src.replace(/[^\/]*$/, ''); } catch (e) {}
 
   /* ---------- pantalla de carga ----------
