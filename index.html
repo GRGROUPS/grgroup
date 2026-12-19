@@ -1897,6 +1897,17 @@ html.vbform .vbc { display: none !important; }
 .fcasas li { break-inside: avoid; margin: 0 0 4px; }
 .fcasas a { color: inherit; display: inline; }
 @media (min-width:1000px){.gl{overflow-y:hidden}}
+/* menú de abajo en celular: el texto completo, sin cortarse por abajo */
+@media (max-width: 899px) {
+  .vbn button { padding: 3px 1px 4px; gap: 1px; align-content: center; }
+  .vbn button svg { width: 21px; height: 21px; }
+  .vbn button span { line-height: 15px; max-height: 16px; padding-bottom: 1px; }
+  .vbn button[data-t="cliente"] { flex-grow: 1.35; }
+}
+@media (max-width: 374px) {
+  html.vbon .vbn button { font-size: 9.5px; letter-spacing: -.02em; }
+  .vbn button svg { width: 20px; height: 20px; }
+}
 </style>
 <script src="invita.js?v=3" defer></script>
 </head>
