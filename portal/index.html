@@ -66,6 +66,29 @@ a { color: var(--lnk); }
 .mi:hover { background: var(--soft); }
 .nmb { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-align: left; }
 .nmb:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Renglones que abren su ficha rápida */
+[data-fi] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.it[data-fi]:active { background: var(--hover); }
+tr[data-fi]:hover td { background: var(--hover); }
+tr[data-fi] .nmb { font-weight: inherit; }
+.fi h2 { margin: 0 34px 2px 0; }
+.fi .sub { margin: 0 0 6px; }
+.fi-k { margin: 0 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--orT); }
+.fi-foto { display: block; width: calc(100% + 2 * var(--p-dlg)); max-height: 210px; object-fit: cover; margin: calc(-1 * var(--p-dlg)) calc(-1 * var(--p-dlg)) 14px; border-radius: var(--r-dlg) var(--r-dlg) 0 0; }
+.fi-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.fi-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 14px; margin: 14px 0 0; padding: 12px 14px; background: var(--soft); border-radius: var(--r-ctl); font-size: 15px; }
+.fi-dl dt { color: var(--mut); }
+.fi-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.fi-nota { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: 15px; }
+.fi-nota b { display: block; font-size: 13px; color: var(--mut); }
+.fi-nota p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fi-prim { display: grid; gap: 8px; margin-top: 16px; }
+.fi-acc { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+.fi-prim + .fi-acc, .fi-dl + .fi-acc, .fi-nota + .fi-acc, .fi-tags + .fi-acc { margin-top: 16px; }
+.fi-prim .btn, .fi-acc .btn { width: 100%; justify-content: center; min-height: 46px; text-align: center; }
+.fi-malas { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.fi .fmal { color: var(--bad); }
+@media (max-width: 380px) { .fi-dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .fi-dl dd { margin-bottom: 7px; } }
 .tjv { margin: 4px 0 14px; perspective: 900px; }
 /* Vista previa con efecto tipo Wallet: se inclina con el celular (o el mouse) y un brillo recorre la superficie. El PNG que se descarga queda plano. */
 .tj3 { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-ctl); overflow: hidden; background: var(--soft); border: 1px solid var(--line); display: grid; place-items: center;
@@ -899,7 +922,7 @@ var GOOGLE_CLIENT_ID = "";
     Promise.all(l.map(function (p) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(p.clave))); })).then(function (hs) {
       for (var i = 0; i < hs.length; i++) {
         var hx = Array.prototype.map.call(new Uint8Array(hs[i]), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
-        if (hx.slice(0, 16) === ref) { if (S.tab !== "agenda") { ir("agenda"); } editar(l[i].clave); return; }
+        if (hx.slice(0, 16) === ref) { if (S.tab !== "agenda") { ir("agenda"); } fichaProsp(l[i]); return; }
       }
       toast("Esa cita ya no está en tu agenda.");
     }, function () {});
@@ -1514,8 +1537,8 @@ var GOOGLE_CLIENT_ID = "";
     m.citas.forEach(function (p) {
       var dd = p.cita.slice(0, 10);
       if (dd !== dia) { dia = dd; h += '<div class="dia">' + (dd === m.hoy ? "Hoy" : "Mañana") + "</div>"; }
-      h += '<div class="it"><div class="r1"><span class="hora">' + (p.horaPorAcordar && !p.citaManual ? "Por acordar" : hora(p.cita)) + "</span>" + (p.proceso ? '<span class="tag">' + esc(p.tipo) + "</span>" : '<span class="tag">Visita</span>') +
-        (p.proceso ? '<button type="button" class="nm nmb" data-mpe="' + esc(p.clave) + '">' : '<button type="button" class="nm nmb" data-e="' + esc(p.clave) + '">') + esc(p.nombre) + "</button>" + tagEstado(p.estado) + "</div>" +
+      h += '<div class="it" data-fi="' + (p.proceso ? "c:" : "p:") + esc(p.clave) + '"><div class="r1"><span class="hora">' + (p.horaPorAcordar && !p.citaManual ? "Por acordar" : hora(p.cita)) + "</span>" + (p.proceso ? '<span class="tag">' + esc(p.tipo) + "</span>" : '<span class="tag">Visita</span>') +
+        '<button type="button" class="nm nmb">' + esc(p.nombre) + "</button>" + tagEstado(p.estado) + "</div>" +
         '<div class="mt">' + [p.casa || (p.proceso ? "" : "Sin casa elegida"), p.lugar].filter(Boolean).map(esc).join(" · ") + "</div>" +
         (p.asesor2 || p.externo ? '<div class="mt">' + [asesoresDe(p).filter(function (c) { return c !== d.yo.correo; }).map(function (c) { return "Con " + esc(nombreDe(c)); }).join(""),
           p.asesor2 && p.parte !== "" && p.parte !== undefined ? "Reparto " + esc(p.parte) + "% / " + esc(Math.round((100 - p.parte) * 100) / 100) + "%" : "",
@@ -1529,7 +1552,7 @@ var GOOGLE_CLIENT_ID = "";
     if (!pend) { h += '<p class="vacio">Sin pendientes atrasados. Bien.</p>'; }
     if (m.pasos.length) {
       h += '<div class="dia">Próximos pasos de tus prospectos</div><div class="lista">' + m.pasos.map(function (p) {
-        return '<div class="it"><div class="r1"><span class="nm">' + esc(p.nombre) + "</span>" + (p.proximoFecha < m.hoy ? '<span class="tag bad">Era para el ' + esc(fechaCorta(p.proximoFecha).replace(/ \d{4}$/, "")) + "</span>" : '<span class="tag warn">Hoy</span>') + "</div>" +
+        return '<div class="it" data-fi="p:' + esc(p.clave) + '"><div class="r1"><button type="button" class="nm nmb">' + esc(p.nombre) + "</button>" + (p.proximoFecha < m.hoy ? '<span class="tag bad">Era para el ' + esc(fechaCorta(p.proximoFecha).replace(/ \d{4}$/, "")) + "</span>" : '<span class="tag warn">Hoy</span>') + "</div>" +
           '<div class="mt">' + esc(p.proximo) + '</div><div class="acc">' + contacto(p, true) + '<button class="btn sec sm" data-e="' + esc(p.clave) + '">Abrir</button></div></div>';
       }).join("") + "</div>";
     }
@@ -1542,7 +1565,7 @@ var GOOGLE_CLIENT_ID = "";
     // prospectos nuevos sin asesor
     if (m.libres.length) {
       h += '<section class="card"><h2>Prospectos nuevos sin asesor <span class="n">' + m.libres.length + "</span></h2><div class=\"lista\">" + m.libres.slice(0, 6).map(function (p) {
-        return '<div class="it"><div class="r1"><span class="nm">' + esc(p.nombre) + '</span><span class="mt">' + esc(fechaCorta(p.registro).replace(/ \d{4}$/, "")) + "</span></div>" +
+        return '<div class="it" data-fi="p:' + esc(p.clave) + '"><div class="r1"><button type="button" class="nm nmb">' + esc(p.nombre) + '</button><span class="mt">' + esc(fechaCorta(p.registro).replace(/ \d{4}$/, "")) + "</span></div>" +
           '<div class="mt">' + [p.busca, p.zona, p.casa].filter(Boolean).map(esc).join(" · ") + '</div><div class="acc">' +
           (rol() === "Asesor" ? '<button class="btn sm" data-tm="' + esc(p.clave) + '">Tomarlo</button>' : "") + '<button class="btn sec sm" data-e="' + esc(p.clave) + '">Abrir</button></div></div>';
       }).join("") + "</div>" + (m.libres.length > 6 ? '<p class="nota"><button type="button" class="lnk" data-go="pa:_libre">Ver los ' + m.libres.length + "</button></p>" : "") + "</section>";
@@ -1551,7 +1574,7 @@ var GOOGLE_CLIENT_ID = "";
     if (m.bus.length) {
       h += '<section class="card"><h2>Tus búsquedas con casas que les quedan <span class="n">' + m.bus.length + "</span></h2><div class=\"lista\">" + m.bus.map(function (b, i) {
         var n = casasPara(b).length;
-        return '<div class="it"><div class="r1"><span class="folio">' + esc(b.folio || "") + '</span><span class="nm">' + esc(b.nombre) + '</span><span class="tag ok">' + n + (n === 1 ? " casa" : " casas") + "</span></div>" +
+        return '<div class="it" data-fi="b:' + esc(b.folio || "") + '"><div class="r1"><span class="folio">' + esc(b.folio || "") + '</span><button type="button" class="nm nmb">' + esc(b.nombre) + '</button><span class="tag ok">' + n + (n === 1 ? " casa" : " casas") + "</span></div>" +
           '<div class="mt">' + [b.op, b.zona].filter(Boolean).map(esc).join(" · ") + '</div><div class="acc"><button class="btn sec sm" data-mb="' + i + '">Ver casas</button></div></div>';
       }).join("") + "</div></section>";
     }
@@ -2064,6 +2087,178 @@ var GOOGLE_CLIENT_ID = "";
     if (!b || !S.d || !S.masReg || !S.masReg[+b.getAttribute("data-mas")]) { return; }
     ev.preventDefault(); accionesDlg(S.masReg[+b.getAttribute("data-mas")]);
   });
+  /* ---------- ficha rápida: al tocar una cita, un prospecto, un cierre, un cliente, una búsqueda o una casa ----------
+     Muestra lo importante y ahí mismo los botones (WhatsApp, confirmar, editar, borrar…). En celular sale como hoja desde abajo.
+     o: { kick, titulo, sub, tags (html), foto, datos: [[etiqueta, valor]], nota, acciones: [{ t, f | href, prim, wa, mal, fuera }] } */
+  function ficha(o) {
+    var acc = (o.acciones || []).filter(Boolean), prim = acc.filter(function (x) { return x.prim; }), mal = acc.filter(function (x) { return x.mal; }), resto = acc.filter(function (x) { return !x.prim && !x.mal; });
+    function boton(x) {
+      var cls = "btn " + (x.prim ? "" : x.wa ? "wa" : "sec") + (x.mal ? " fmal" : ""), i = acc.indexOf(x);
+      return x.href ? '<a class="' + cls + '" data-fa2="' + i + '" href="' + esc(x.href) + '"' + (x.fuera ? ' target="_blank" rel="noopener"' : "") + ">" + esc(x.t) + "</a>" :
+        '<button type="button" class="' + cls + '" data-fa2="' + i + '">' + esc(x.t) + "</button>";
+    }
+    var datos = (o.datos || []).filter(function (x) { return x && x[1] !== undefined && x[1] !== null && String(x[1]).trim() !== ""; });
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><div class="fi">' +
+      (o.foto ? '<img class="fi-foto" src="' + esc(o.foto) + '" alt="">' : "") +
+      (o.kick ? '<p class="fi-k">' + esc(o.kick) + "</p>" : "") + "<h2>" + esc(o.titulo || "") + "</h2>" + (o.sub ? '<p class="sub">' + esc(o.sub) + "</p>" : "") +
+      (o.tags ? '<div class="fi-tags">' + o.tags + "</div>" : "") +
+      (datos.length ? '<dl class="fi-dl">' + datos.map(function (x) { return "<dt>" + esc(x[0]) + "</dt><dd>" + esc(String(x[1])) + "</dd>"; }).join("") + "</dl>" : "") +
+      (o.nota ? '<div class="fi-nota"><b>Notas</b><p>' + esc(o.nota) + "</p></div>" : "") +
+      (prim.length ? '<div class="fi-prim">' + prim.map(boton).join("") + "</div>" : "") +
+      (resto.length ? '<div class="fi-acc">' + resto.map(boton).join("") + "</div>" : "") +
+      (mal.length ? '<div class="fi-acc fi-malas">' + mal.map(boton).join("") + "</div>" : "") + "</div>";
+    var dlg = abrirDlg();
+    $("dX").onclick = function () { dlg.close(); };
+    Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-fa2]"), function (b) {
+      var x = acc[+b.getAttribute("data-fa2")];
+      b.addEventListener("click", function (ev) {
+        if (x.href) { setTimeout(function () { dlg.close(); }, 300); return; }
+        ev.preventDefault(); dlg.close(); x.f();
+      });
+    });
+    return dlg;
+  }
+  function fechaCita(p) {
+    if (!p.cita) { return p.visita ? String(p.visita) : ""; }
+    return fechaLarga(p.cita) + (p.horaPorAcordar && !p.citaManual ? ", hora por acordar" : " a las " + hora(p.cita));
+  }
+  function asesoresTxt(p) {
+    var l = asesoresDe(p), conP = p.asesor && p.asesor2 && p.parte !== "" && p.parte !== undefined && p.parte !== null;
+    return l.length ? l.map(function (c, i) { return nombreDe(c) + (conP ? " (" + Math.round((i ? 100 - p.parte : p.parte) * 100) / 100 + "%)" : ""); }).join(" y ") : "Sin asesor";
+  }
+  function accWa(p) { return telWa(p.tel) ? { t: "WhatsApp", wa: true, f: function () { waDlg(p); } } : null; }
+  function accTel(p) { return p.tel ? { t: "Llamar", href: "tel:" + String(p.tel).replace(/\D/g, "") } : null; }
+  /* El siguiente paso de una cita como botón principal: Confirmar o Ya se hizo. */
+  function accPaso(p) {
+    if (!tieneCita(p) || p.estado === "Cancelada" || p.estado === "Realizada") { return null; }
+    var q = p.estado !== "Confirmada" ? "Confirmada" : "Realizada";
+    return { t: q === "Confirmada" ? "Confirmar la cita" : (p.proceso ? "Ya se hizo" : "Se hizo la visita"), prim: true, f: function () { estadoCita(p, q); } };
+  }
+  function fichaProsp(p) {
+    if (!p) { return; }
+    var yo = S.d.yo.correo, tk = ticketDe(p), cita = tieneCita(p);
+    ficha({
+      kick: cita ? "Visita" : "Prospecto", titulo: p.nombre,
+      tags: (p.etapa ? '<span class="tag">' + esc(p.etapa) + "</span>" : "") + tagEstado(p.estado),
+      datos: [["Cita", cita ? fechaCita(p) : ""], ["Casa", p.casa || (cita ? "Sin casa elegida" : "")], ["Teléfono", p.tel], ["Correo", p.correo], ["Asesor", asesoresTxt(p)],
+        ["Externo", p.externo ? p.externo + (p.extCom === "Comisión aparte" ? " (comisión aparte)" : " (sin comisión)") : ""],
+        ["Busca", p.busca], ["Presupuesto", p.pres], ["Forma de pago", p.pago], ["Recámaras", p.rec], ["Zona", p.zona], ["Para cuándo", p.cuando],
+        ["Próximo paso", p.proximo ? p.proximo + (p.proximoFecha ? " · " + fechaCorta(p.proximoFecha) : "") + (pasoHecho(p) ? " (hecho)" : "") : ""],
+        ["Búsqueda", tk ? tk.folio + " · " + tk.estado : ""], ["Llegó por", [p.origen, p.registro ? fechaCorta(p.registro) : ""].filter(Boolean).join(" · ")]],
+      nota: p.notas,
+      acciones: [accPaso(p),
+        !p.asesor && rol() === "Asesor" ? { t: "Tomarlo", prim: !accPaso(p), f: function () { guardar(p.clave, { asesor: yo }, null, "Ya es tuyo."); } } : null,
+        accWa(p), accTel(p),
+        { t: "Editar", f: function () { editar(p.clave); } },
+        cita && p.estado !== "Realizada" ? { t: "Reagendar o cancelar", f: function () { citaMasDlg(p); } } : null,
+        { t: tk ? "Ver búsqueda " + tk.folio : "Abrir búsqueda", f: function () { busquedaDlg(tk || desdeProspecto(p)); } },
+        rol() === "Dirección" || (p.asesor && p.asesor === yo) ? { t: "Borrar cliente", mal: true, f: function () { borrarProspDlg(p); } } : null]
+    });
+  }
+  function fichaProc(c) {
+    if (!c) { return; }
+    ficha({
+      kick: c.tipo || "Cita de proceso", titulo: c.nombre, tags: tagEstado(c.estado),
+      datos: [["Cita", fechaCita(c)], ["Casa", c.casa], ["Lugar", c.lugar], ["Teléfono", c.tel], ["Asesor", asesoresTxt(c)],
+        ["Externo", c.externo ? c.externo + (c.extCom === "Comisión aparte" ? " (comisión aparte)" : " (sin comisión)") : ""]],
+      nota: c.notas,
+      acciones: [accPaso(c), accWa(c), accTel(c),
+        { t: "Editar", f: function () { procesoDlg(c); } },
+        tieneCita(c) && c.estado !== "Realizada" ? { t: "Reagendar o cancelar", f: function () { citaMasDlg(c); } } : null,
+        puedeBorrarCita(c) ? { t: "Borrar la cita", mal: true, f: function () { borrarCitaDlg(c, true); } } : null]
+    });
+  }
+  function fichaBus(b) {
+    if (!b) { return; }
+    var ab = abiertaBus(b), cs = ab ? casasPara(b) : [], dd = diasDesde(b.fecha);
+    ficha({
+      kick: "Búsqueda " + (b.folio || ""), titulo: b.nombre, tags: tagBus(b.estado),
+      datos: [["Quiere", [b.op === "Renta" ? "Renta" : "Compra", b.zona, b.pres ? "hasta " + money(b.pres) + (b.op === "Renta" ? " al mes" : "") : "", b.rec ? b.rec + "+ recámaras" : "", b.credito].filter(Boolean).join(" · ")],
+        ["Busca", b.busca], ["Teléfono", b.tel], ["Asesor", b.asesor ? nombreDe(b.asesor) : "Sin asesor"],
+        ["Abierta", dd === 0 ? "Hoy" : dd === 1 ? "Hace 1 día" : "Hace " + dd + " días"], ["Casas enviadas", b.enviadas],
+        ["Le quedan", ab ? (cs.length ? (cs.length === 1 ? "1 casa del inventario" : cs.length + " casas del inventario") : "Ninguna casa del inventario todavía") : ""]],
+      nota: b.notas,
+      acciones: [cs.length ? { t: "Ver las casas que le quedan", prim: true, f: function () { casasDlg(b); } } : null,
+        accWa(b), accTel(b),
+        { t: "Editar", f: function () { busquedaDlg(b); } },
+        { t: "Compartir con el equipo", f: function () { compartirBusDlg(b, false); } },
+        { t: "Compartir con externos", f: function () { compartirBusDlg(b, true); } },
+        puedeBorrarBus(b) ? { t: "Eliminar", mal: true, f: function () { borrarBusDlg(b); } } : null]
+    });
+  }
+  function marcarPagada(fila, v) {
+    api(conS({ accion: "pagada", fila: fila, valor: v }), function (r) {
+      if (!revisar(r)) { cargar(); return; }
+      toast(v ? "Marcada como pagada." : "Guardado.", v ? function () { api(conS({ accion: "pagada", fila: fila, valor: false }), function (r2) { if (!revisar(r2)) { return; } toast("Listo, quedó como pendiente."); cargar(); }); } : null);
+      cargar();
+    });
+  }
+  function fichaCierre(c) {
+    if (!c) { return; }
+    var di = rol() === "Dirección", l = c.asesores || [];
+    var ases = l.length ? l.map(function (x) { return nombreDe(x.correo) + (l.length > 1 ? " (" + pct(x.parte) + (di && x.monto !== null && x.monto !== undefined ? ", " + money(x.monto) : "") + ")" : ""); }).join(" y ") : (c.asesor ? nombreDe(c.asesor) : "");
+    ficha({
+      kick: "Cierre", titulo: [c.code, c.casa].filter(Boolean).join(" "), sub: c.cliente,
+      tags: c.pagada ? '<span class="tag ok">Pagada</span>' : '<span class="tag warn">' + (di ? "Por pagar" : "Pendiente") + "</span>",
+      datos: [["Fecha", c.fecha ? fechaCorta(c.fecha) : ""], ["Operación", c.op], ["Precio", c.precio ? money(c.precio) : ""], ["Asesor", ases],
+        ["Comisión de GR GROUP", di ? money(c.total) : ""], [di ? "Al asesor" : "Para ti", money(c.monto) + (!di && c.miParte !== null && c.miParte !== undefined && c.miParte < 0.999 ? " (tu parte, " + pct(c.miParte) + ")" : (c.pct ? " (" + pct(c.pct) + ")" : ""))],
+        ["Pagada", c.pagada && c.fechaPago ? fechaCorta(c.fechaPago) : ""]],
+      acciones: di ? [{ t: c.pagada ? "Marcar como pendiente" : "Marcar como pagada", prim: !c.pagada, f: function () { marcarPagada(c.fila, !c.pagada); } },
+        { t: "Eliminar el cierre", mal: true, f: function () { borrarCierreDlg(c); } }] : []
+    });
+  }
+  function fichaCli(f) {
+    if (!f) { return; }
+    var c = S.d.clientes, iN = colCli("nombre"), iA = colCli("activo"), act = iA < 0 || !/^\s*no\s*$/i.test(String(f.v[iA]));
+    var datos = c.enc.map(function (e, i) {
+      var b = baja(e.h), v = f.v[i];
+      if (i === iN || b === "activo" || (b.indexOf("codigo") >= 0 && b.indexOf("casa (codigo") !== 0)) { return null; }
+      if (e.t === "fecha" && esIso(v)) { v = fechaCorta(v); } else if (e.t === "dinero" && v !== "" && !isNaN(+v)) { v = money(+v); }
+      return [e.h, v];
+    }).filter(Boolean);
+    datos.push(["Acceso", act ? (f.codigo ? "Activo" : "Activo, usa el código de su otra operación") : "Sin acceso"]);
+    ficha({
+      kick: "Cliente", titulo: f.v[iN] || "Cliente", datos: datos,
+      acciones: [{ t: "Editar", prim: true, f: function () { clienteDlg(f); } }, rol() === "Dirección" ? { t: "Borrar", mal: true, f: function () { borrarClienteDlg(f); } } : null]
+    });
+  }
+  function fichaCasa(c) {
+    if (!c) { return; }
+    var di = rol() === "Dirección", cat = S.cat[c.code], fs = cat && cat.fotos && cat.fotos.length ? cat.fotos : null, fa = fs ? "../" + (fs[(cat.portada || 1) - 1] || fs[0]) : (S.minis[c.code] || "");
+    var com = di ? (c.comision !== null && c.comision !== undefined ? money(c.comision) + (c.pct !== null && c.pct !== undefined ? " (" + pct(c.pct) + ")" : "") : (c.pct !== null && c.pct !== undefined ? pct(c.pct) : "")) : "";
+    ficha({
+      kick: c.code, titulo: c.casa || c.code, foto: fa,
+      tags: '<span class="tag ' + (/dispon/i.test(c.estatus || "") ? "ok" : /apart/i.test(c.estatus || "") ? "warn" : "bad") + '">' + esc(c.estatus || "—") + "</span>",
+      datos: [["Precio", money(c.precio) + (/renta/i.test(c.op) ? " al mes" : "")], ["Operación", c.op], ["Zona", c.zona], ["Recámaras", c.rec], ["Baños", c.banos],
+        ["A cargo", aseCasaTxt(c.code)], ["La comparte", c.comparte || "Propia"], ["Comisión", com]],
+      acciones: [puedeInv() ? { t: "Editar", prim: true, f: function () { casaDlg(c); } } : null,
+        cat && cat.status === "Disponible" ? { t: "Ficha web", href: "../casa/" + c.code + "/", fuera: true } : null,
+        cat && cat.tour ? { t: "Recorrido 3D", href: "../recorrido/" + c.code + "/", fuera: true } : null,
+        c.ficha ? { t: "Copiar ficha", f: function () { copiar(c.ficha); } } : null,
+        c.descripcion ? { t: "Copiar anuncio", f: function () { copiar(c.descripcion); } } : null,
+        { t: "Descargar imágenes", f: function () { toast("Preparando las imágenes…"); bajarFotos(c, { disabled: false, textContent: "" }); } },
+        di ? { t: "Borrar", mal: true, f: function () { borrarCasaDlg(c); } } : null]
+    });
+  }
+  /* Qué ficha abre cada renglón (data-fi="tipo:clave"). */
+  function abrirFicha(v) {
+    var t = v.slice(0, v.indexOf(":")), k = v.slice(v.indexOf(":") + 1), d = S.d;
+    if (t === "p") { fichaProsp(buscar(k)); }
+    else if (t === "c") { fichaProc(buscarProc(k)); }
+    else if (t === "b") { fichaBus((d.busquedas || []).filter(function (b) { return String(b.folio) === k; })[0]); }
+    else if (t === "k") { fichaCierre((d.comisiones || []).filter(function (c) { return String(c.fila) === k; })[0]); }
+    else if (t === "l") { fichaCli(((d.clientes || {}).filas || []).filter(function (f) { return String(f.fila) === k; })[0]); }
+    else if (t === "i") { fichaCasa(((d.inventario || {}).casas || []).filter(function (c) { return c.code === k; })[0]); }
+  }
+  /* Tocar el renglón (no sus botones, ligas ni casillas) abre su ficha. El nombre también. */
+  $("vistas").addEventListener("click", function (ev) {
+    var t = ev.target, r = t && t.closest ? t.closest("[data-fi]") : null;
+    if (!r || !S.d) { return; }
+    var nm = t.closest(".nmb");
+    if (nm ? !r.contains(nm) : t.closest("a,button,input,select,textarea,label,summary,[data-go]")) { return; }
+    if (window.getSelection && String(window.getSelection()).length > 2) { return; }   // estaba seleccionando texto
+    ev.preventDefault(); abrirFicha(r.getAttribute("data-fi"));
+  });
   function vAgenda() {
     var d = S.d, f = S.filtro.ag || "todas", pas = !!S.filtro.agPas, ahora = ahoraIso(), h = "", dia = "";
     var citas = d.prospectos.concat(d.procesos || []).filter(function (p) {
@@ -2084,14 +2279,14 @@ var GOOGLE_CLIENT_ID = "";
       var dd = p.cita ? p.cita.slice(0, 10) : "";
       if (dd !== dia) { dia = dd; h += '<div class="dia">' + (dd ? (dd === ahora.slice(0, 10) ? "Hoy, " : "") + fechaLarga(dd) : "Sin día definido") + "</div>"; }
       if (p.proceso) {
-        h += '<div class="it"><div class="r1"><span class="hora">' + hora(p.cita) + '</span><span class="tag">' + esc(p.tipo) + '</span><button type="button" class="nm nmb" data-pe="' + esc(p.clave) + '">' + esc(p.nombre) + "</button>" + tagEstado(p.estado) +
+        h += '<div class="it" data-fi="c:' + esc(p.clave) + '"><div class="r1"><span class="hora">' + hora(p.cita) + '</span><span class="tag">' + esc(p.tipo) + '</span><button type="button" class="nm nmb">' + esc(p.nombre) + "</button>" + tagEstado(p.estado) +
           tagAsesores(p) + "</div>" +
           '<div class="mt">' + [p.casa, p.tel, p.lugar].filter(Boolean).map(esc).join(" · ") + "</div>" +
           (p.notas ? '<div class="mt">Notas: ' + esc(p.notas) + "</div>" : "") +
           '<div class="acc">' + accCita(p) + contacto(p, true, !!accCita(p)) + masCita(p) + "</div></div>";
         return;
       }
-      h += '<div class="it"><div class="r1"><span class="hora">' + (p.horaPorAcordar && !p.citaManual ? "Por acordar" : hora(p.cita)) + '</span><button type="button" class="nm nmb" data-e="' + esc(p.clave) + '">' + esc(p.nombre) + "</button>" + tagEstado(p.estado) +
+      h += '<div class="it" data-fi="p:' + esc(p.clave) + '"><div class="r1"><span class="hora">' + (p.horaPorAcordar && !p.citaManual ? "Por acordar" : hora(p.cita)) + '</span><button type="button" class="nm nmb">' + esc(p.nombre) + "</button>" + tagEstado(p.estado) +
         '<span class="tag">Visita</span>' + tagAsesores(p, "warn") + "</div>" +
         '<div class="mt">' + esc(p.casa || "Sin casa elegida") + (p.tel ? " · " + esc(p.tel) : "") + "</div>" +
         (p.notas ? '<div class="mt">Notas: ' + esc(p.notas) + "</div>" : "") +
@@ -2194,7 +2389,7 @@ var GOOGLE_CLIENT_ID = "";
         guardar(k, c, q === "Realizada" ? function () { editar(k); } : null, "Cita: " + q.toLowerCase() + ".");
       };
     });
-    Array.prototype.forEach.call(cont.querySelectorAll("[data-e]"), function (b) { b.onclick = function () { editar(b.getAttribute("data-e")); }; });
+    Array.prototype.forEach.call(cont.querySelectorAll("[data-e]"), function (b) { b.onclick = function () { fichaProsp(buscar(b.getAttribute("data-e"))); }; });
   }
   function buscar(k) { return S.d.prospectos.filter(function (p) { return p.clave === k; })[0]; }
   /* El próximo paso de este prospecto ya se marcó como hecho en el pizarrón (mismo texto y fecha). */
@@ -2460,7 +2655,7 @@ var GOOGLE_CLIENT_ID = "";
     else {
       h += '<div class="tw"><table><thead><tr><th>Cliente</th><th>Usuario</th><th>Casa</th><th>Estatus</th><th>Acceso</th><th></th></tr></thead><tbody>' + filas.map(function (f) {
         var act = iA < 0 || !/^\s*no\s*$/i.test(String(f.v[iA]));
-        return "<tr" + (act ? "" : ' style="opacity:.55"') + '><td data-l="Cliente"><b>' + esc(f.v[iN] || "") + "</b>" + (iO >= 0 && f.v[iO] ? " · " + esc(f.v[iO]) : "") + '</td><td data-l="Usuario">' + esc(f.v[iU] || "") +
+        return '<tr data-fi="l:' + f.fila + '"' + (act ? "" : ' style="opacity:.55"') + '><td data-l="Cliente"><button type="button" class="nmb"><b>' + esc(f.v[iN] || "") + "</b></button>" + (iO >= 0 && f.v[iO] ? " · " + esc(f.v[iO]) : "") + '</td><td data-l="Usuario">' + esc(f.v[iU] || "") +
           '</td><td data-l="Casa">' + esc(iC >= 0 ? f.v[iC] || "" : "") + '</td><td data-l="Estatus">' + esc(iE >= 0 ? f.v[iE] || "" : "") + '</td><td data-l="Acceso">' + (act ? (f.codigo ? "Activo" : "Activo, usa el código de su otra operación") : "Sin acceso") +
           '</td><td><button class="btn sec sm" data-cf="' + f.fila + '">Editar</button>' + (rol() === "Dirección" ? ' <button class="btn sec sm" data-cb="' + f.fila + '" style="color:var(--bad)">Borrar</button>' : "") + "</td></tr>";
       }).join("") + "</tbody></table></div>";
@@ -2635,7 +2830,7 @@ var GOOGLE_CLIENT_ID = "";
     h += '<div class="lista">' + lista.map(function (p) {
       var et2 = { "Cerrado": "ok", "Perdido": "bad", "Negociando": "warn", "Apartado": "warn" }[p.etapa] || "";
       var tk = ticketDe(p);
-      return '<div class="it"><div class="r1"><span class="nm">' + esc(p.nombre) + '</span><span class="tag ' + et2 + '">' + esc(p.etapa) + "</span>" + tagAsesores(p, "warn") +
+      return '<div class="it" data-fi="p:' + esc(p.clave) + '"><div class="r1"><button type="button" class="nm nmb">' + esc(p.nombre) + '</button><span class="tag ' + et2 + '">' + esc(p.etapa) + "</span>" + tagAsesores(p, "warn") +
         (tk ? '<span class="tag bus" title="Ticket de búsqueda de casa">Búsqueda ' + esc(tk.folio) + "</span>" : "") +
         '<span class="mt">' + esc(p.origen) + " · " + fechaCorta(p.registro) + "</span></div>" +
         '<div class="mt">' + esc([p.busca, p.casa, p.pres && "Presupuesto " + p.pres, p.pago].filter(Boolean).join(" · ")) + "</div>" +
@@ -2737,7 +2932,7 @@ var GOOGLE_CLIENT_ID = "";
     h += '<div class="lista">' + lista.map(function (b, i) {
       var cr = abiertaBus(b) ? cruce(b) : { si: [], duda: [] }, cs = cr.si, dd = diasDesde(b.fecha);
       var quiere = [b.op === "Renta" ? "Renta" : "Compra", b.zona, b.pres ? "hasta " + money(b.pres) + (b.op === "Renta" ? " al mes" : "") : "", b.rec ? b.rec + "+ rec." : "", b.credito].filter(Boolean).join(" · ");
-      return '<div class="it"><div class="r1"><span class="nm"><span class="folio">' + esc(b.folio) + "</span> " + esc(b.nombre) + "</span>" + tagBus(b.estado) +
+      return '<div class="it" data-fi="b:' + esc(b.folio) + '"><div class="r1"><button type="button" class="nm nmb"><span class="folio">' + esc(b.folio) + "</span> " + esc(b.nombre) + "</button>" + tagBus(b.estado) +
         (b.asesor ? '<span class="tag">' + esc(nombreDe(b.asesor)) + "</span>" : '<span class="tag warn">Sin asesor</span>') +
         '<span class="mt">' + (dd === 0 ? "Abierta hoy" : dd === 1 ? "Abierta hace 1 día" : "Abierta hace " + dd + " días") + "</span></div>" +
         '<div class="mt">' + esc(quiere) + "</div>" + (b.busca ? '<div class="mt">' + esc(b.busca) + "</div>" : "") +
@@ -2751,7 +2946,7 @@ var GOOGLE_CLIENT_ID = "";
     $("bE").onchange = function () { S.filtro.be = this.value; vBusquedas(); };
     $("bA").onchange = function () { S.filtro.ba = this.value; vBusquedas(); };
     $("bN").onclick = function () { busquedaDlg(null); };
-    Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-be]"), function (b) { b.onclick = function () { busquedaDlg(lista[+b.getAttribute("data-be")]); }; });
+    Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-be]"), function (b) { b.onclick = function () { fichaBus(lista[+b.getAttribute("data-be")]); }; });
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bd]"), function (b) { b.onclick = function () { borrarBusDlg(lista[+b.getAttribute("data-bd")]); }; });
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bse]"), function (b) { b.onclick = function () { compartirBusDlg(lista[+b.getAttribute("data-bse")], false); }; });
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bsx]"), function (b) { b.onclick = function () { compartirBusDlg(lista[+b.getAttribute("data-bsx")], true); }; });
@@ -3059,7 +3254,7 @@ var GOOGLE_CLIENT_ID = "";
       var cat = S.cat[c.code], st = c.estatus || "", stc = /dispon/i.test(st) ? "ok" : (/apart/i.test(st) ? "warn" : "bad"), com = "";
       if (di) { com = c.comision !== null ? money(c.comision) : ""; if (c.pct !== null) { com += (com ? "<br>" : "") + '<span class="mt">' + pct(c.pct) + "</span>"; } else if (c.fijo !== null) { com += '<br><span class="mt">monto fijo</span>'; } }
       var fs = cat && cat.fotos && cat.fotos.length ? cat.fotos : null, fa = fs ? "../" + (fs[(cat.portada || 1) - 1] || fs[0]) : (S.minis[c.code] || "");
-      return "<tr><td data-l=\"Casa\"><span class=\"fach\" data-fa=\"" + esc(c.code) + "\">" + (fa ? '<img src="' + esc(fa) + '" alt="Fachada de ' + esc(c.code) + '" loading="lazy">' : esc(c.code.slice(3))) + "</span><b>" + esc(c.code) + "</b> " + esc(c.casa) + '<div class="mt">' + esc(c.zona) + (c.rec ? " · " + esc(c.rec) + " rec." : "") + (c.banos ? " · " + esc(c.banos) + " baños" : "") + '</div><div class="mt">A cargo: ' + esc(aseCasaTxt(c.code)) + "</div></td>" +
+      return '<tr data-fi="i:' + esc(c.code) + '">' + "<td data-l=\"Casa\"><span class=\"fach\" data-fa=\"" + esc(c.code) + "\">" + (fa ? '<img src="' + esc(fa) + '" alt="Fachada de ' + esc(c.code) + '" loading="lazy">' : esc(c.code.slice(3))) + "</span><button type=\"button\" class=\"nmb\"><b>" + esc(c.code) + "</b> " + esc(c.casa) + "</button>" + '<div class="mt">' + esc(c.zona) + (c.rec ? " · " + esc(c.rec) + " rec." : "") + (c.banos ? " · " + esc(c.banos) + " baños" : "") + '</div><div class="mt">A cargo: ' + esc(aseCasaTxt(c.code)) + "</div></td>" +
         '<td class="n" data-l="Precio">' + money(c.precio) + (/renta/i.test(c.op) ? '<div class="mt">al mes</div>' : "") + "</td>" +
         '<td data-l="Estatus"><span class="tag ' + stc + '">' + esc(st || "—") + "</span></td>" +
         '<td data-l="La comparte">' + esc(c.comparte || "Propia") + "</td>" + (di ? '<td class="n" data-l="Comisión">' + (com || "—") + "</td>" : "") +
@@ -3477,7 +3672,7 @@ var GOOGLE_CLIENT_ID = "";
     if (!d.comisiones.length) { h += '<div class="card vacio">Aún no hay cierres registrados.' + (di ? " Registra el primero con el botón de arriba o en la pestaña Comisiones de la hoja." : "") + "</div>"; }
     else {
       h += '<div class="tw"><table><thead><tr><th>Fecha</th><th>Casa y cliente</th>' + (di ? "<th>Asesor</th><th class=\"n\">Comisión GR</th>" : "") + '<th class="n">Al asesor</th><th>Pagada</th>' + (di ? "<th></th>" : "") + '</tr></thead><tbody>' + d.comisiones.map(function (c) {
-        return '<tr><td data-l="Fecha">' + fechaCorta(c.fecha) + '</td><td data-l="Casa"><b>' + esc(c.code) + "</b> " + esc(c.casa) + '<div class="mt">' + esc(c.cliente) + (c.op ? " · " + esc(c.op) : "") + (c.precio ? " · " + money(c.precio) : "") + "</div></td>" +
+        return '<tr data-fi="k:' + c.fila + '"><td data-l="Fecha">' + fechaCorta(c.fecha) + '</td><td data-l="Casa"><button type="button" class="nmb"><b>' + esc(c.code) + "</b> " + esc(c.casa) + "</button>" + '<div class="mt">' + esc(c.cliente) + (c.op ? " · " + esc(c.op) : "") + (c.precio ? " · " + money(c.precio) : "") + "</div></td>" +
           (di ? '<td data-l="Asesor">' + nombresCierre(c) + '</td><td class="n" data-l="Comisión GR">' + money(c.total) + "</td>" : "") +
           '<td class="n" data-l="Al asesor">' + money(c.monto) + (di ? (c.pct ? '<div class="mt">' + pct(c.pct) + "</div>" : "") :
             (c.miParte !== null && c.miParte !== undefined && c.miParte < 0.999 ? '<div class="mt">tu parte, ' + pct(c.miParte) + "</div>" : (c.pct ? '<div class="mt">' + pct(c.pct) + "</div>" : ""))) + "</td>" +
@@ -3489,14 +3684,7 @@ var GOOGLE_CLIENT_ID = "";
     $("v-comisiones").innerHTML = h;
     if ($("cN")) { $("cN").onclick = cierreDlg; }
     Array.prototype.forEach.call($("v-comisiones").querySelectorAll("[data-pg]"), function (b) {
-      b.onchange = function () {
-        var fila = b.getAttribute("data-pg"), v = b.checked;
-        api(conS({ accion: "pagada", fila: fila, valor: v }), function (r) {
-          if (!revisar(r)) { return; }
-          toast(v ? "Marcada como pagada." : "Guardado.", v ? function () { api(conS({ accion: "pagada", fila: fila, valor: false }), function (r2) { if (!revisar(r2)) { return; } toast("Listo, quedó como pendiente."); cargar(); }); } : null);
-          cargar();
-        });
-      };
+      b.onchange = function () { marcarPagada(b.getAttribute("data-pg"), b.checked); };
     });    Array.prototype.forEach.call($("v-comisiones").querySelectorAll("[data-bc]"), function (b) {
       b.onclick = function () { var f = +b.getAttribute("data-bc"); borrarCierreDlg(S.d.comisiones.filter(function (c) { return c.fila === f; })[0]); };
     });
