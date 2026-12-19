@@ -847,7 +847,7 @@
   /* ---------- muebles modelados en Blender (recorrido/muebles/kit.bin, fuente en tools/blender/muebles.py) ----------
      Sólo los usan las casas con plan.hq. Mientras el archivo llega (o si no llega) se usan los muebles de LIB.
      Cada modelo trae oclusión ambiental horneada por vértice; los colores con nombre (main, sec, cab…) los pone cada casa. */
-  var LUZV = 2, SKYI = null, skyQ = [], KITV = 4, KIT = null, kitWait = null, KBASE = '';
+  var LUZV = 2, SKYI = null, skyQ = [], KITV = 5, KIT = null, kitWait = null, KBASE = '';
   try { var cs = document.currentScript; if (cs && cs.src) KBASE = cs.src.replace(/[^\/]*$/, ''); } catch (e) {}
 
   /* ---------- pantalla de carga ----------
@@ -1019,9 +1019,9 @@
     buro: function (g, gt, o) {
       g.foot(-0.22, -0.2, 0.22, 0.2);
       if (KIT.m.phBuro && !o.propio) {   // buró de Poly Haven (dos modelos, según el lugar) con la lámpara de siempre
-        var t = g.xf, alt = t ? Math.abs(Math.round(t.x * 7 + t.z * 13)) % 2 : 0, bm = KIT.m[alt ? 'phBuro2' : 'phBuro'];
+        var t = g.xf, bn = ['phBuro', 'phBuro2', 'phLateral'].filter(function (n) { return KIT.m[n]; }), alt = t ? Math.abs(Math.round(t.x * 7 + t.z * 13)) % bn.length : 0, nm = bn[alt], bm = KIT.m[nm];
         var bs = Math.min(0.46 / (bm.hi[0] - bm.lo[0]), 0.42 / (bm.hi[2] - bm.lo[2]), 1), top = bm.hi[1] * Math.min(1, 0.6 / bm.hi[1]);
-        g.kit(alt ? 'phBuro2' : 'phBuro', { sx: bs, sz: bs, sy: top / bm.hi[1] });
+        g.kit(nm, { sx: bs, sz: bs, sy: top / bm.hi[1] });
         if (o.lampara !== false) g.kit('buro', { only: 'lamp', dy: top - 0.52 });
         return;
       }
@@ -1050,6 +1050,13 @@
     mesaCentro: function (g, gt, o) {
       var w = o.w || 0.95, d = o.d || 0.55;
       g.foot(-w / 2, -d / 2, w / 2, d / 2);
+      var tc = g.xf, rd = KIT.m.phCentro2 && !o.propio && tc && Math.abs(Math.round(tc.x * 5 + tc.z * 11)) % 2 === 1;
+      if (rd) {   // mesa redonda de Poly Haven, del tamaño que cabe en el hueco del plano
+        var rm = KIT.m.phCentro2, rs = Math.min(1, Math.min(w, d * 1.45) / (rm.hi[0] - rm.lo[0]));
+        g.kit('phCentro2', { sx: rs, sz: rs, sy: Math.min(1, 0.42 / rm.hi[1]) });
+        g.kit('mcDeco', { sx: Math.min(1, w / 0.95), dy: rm.hi[1] * Math.min(1, 0.42 / rm.hi[1]) - 0.41 });
+        return;
+      }
       if (KIT.m.phCentro && !o.propio) {
         var cm = KIT.m.phCentro;
         g.kit('phCentro', { fx: slice(cm.hi[0] - cm.lo[0], w, 0.12), fz: slice(cm.hi[2] - cm.lo[2], d, 0.1) });
@@ -1062,7 +1069,9 @@
     tv: function (g, gt, o) {
       var w = o.w || 1.6;
       g.foot(-w / 2, 0, w / 2, 0.4);
-      g.kit('tvMueble', { col: { main: o.color || COL.white }, fx: slice(1.6, w, 0.48) });
+      var cm = KIT.m.phComoda;
+      if (cm && !o.color && !o.propio) g.kit('phComoda', { fx: slice(cm.hi[0] - cm.lo[0], w, 0.3), sz: 0.4 / (cm.hi[2] - cm.lo[2]), sy: 0.52 / cm.hi[1], dz: 0.2 });
+      else g.kit('tvMueble', { col: { main: o.color || COL.white }, fx: slice(1.6, w, 0.48) });
       g.kit('tvPantalla', {});
     },
     wc: function (g, gt, o) { g.foot(-0.2, 0, 0.2, 0.7); g.kit('wc', {}); },
@@ -1071,7 +1080,17 @@
     lavadora: function (g, gt, o) { if (!KIT.m.lavadora) return LIB.lavadora(g, gt, o); g.foot(-0.3, 0, 0.3, 0.62); g.kit('lavadora', {}); },
     planta: function (g, gt, o) {   // maceta y uno de tres follajes: lengua de suegra (baja), ficus o palma (alta)
       var h = o.h || 1.2, t = o.tipo, sd = o.seed || 0;
-      if (!t) t = h <= 1.0 ? 'Sans' : h >= 1.45 ? 'Palma' : ['Ficus', 'Palma', 'Sans'][Math.abs(Math.round(sd)) % 3];
+      if (!t) {
+        var tp = g.xf, hs = Math.abs(Math.round(sd + (tp ? tp.x * 9 + tp.z * 17 : 0)));
+        if (KIT.m.phPlanta1 && !o.propio && h > 0.7 && hs % 5 >= 3) {   // plantas de Poly Haven en maceta, en algunos lugares
+          var pn = hs % 5 === 3 || h < 1.0 ? 'phPlanta2' : 'phPlanta1', pm = KIT.m[pn], pk = Math.max(0.7, Math.min(1.25, h / pm.hi[1]));
+          var pw = Math.min(pk, 0.34 / Math.max(pm.hi[0], -pm.lo[0], pm.hi[2], -pm.lo[2]));
+          g.foot(-0.17, -0.17, 0.17, 0.17);
+          g.kit(pn, { sx: pw, sz: pw, sy: pk });
+          return;
+        }
+        t = h <= 1.0 ? 'Sans' : h >= 1.45 ? 'Palma' : ['Ficus', 'Palma', 'Sans'][hs % 3];
+      }
       else t = t.charAt(0).toUpperCase() + t.slice(1);
       if (!KIT.m.maceta || !KIT.m['planta' + t]) return LIB.planta(g, gt, o);
       var base = { plantaSans: 1.3, plantaFicus: 1.12, plantaPalma: 1.35 }['planta' + t], k = Math.max(0.65, Math.min(1.5, h / base));
@@ -2096,6 +2115,6 @@
     return api;
   }
   window.GRVisor = GRVisor;
-  GRVisor._build = build; GRVisor._loadKit = loadKit; GRVisor._ir = indoorRects; GRVisor._isIn = isIn;   // para hornear la luz fuera del navegador
+  GRVisor._build = build; GRVisor._fit = fitPlan; GRVisor._loc = itemLocal; GRVisor._loadKit = loadKit; GRVisor._ir = indoorRects; GRVisor._isIn = isIn;   // para hornear la luz fuera del navegador
   window.GRVisor.fit = fitPlan;
 })();

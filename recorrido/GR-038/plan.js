@@ -65,7 +65,7 @@ var baja={
     /* medio baño */
     ['wc',W-.08,2.9,-90],['lavabo',4.45,1.98,0],
     /* patio de servicio */
-    ['lavadero',.6,D+1.95,180],['lavadora',1.6,D+1.95,180],['boiler',W-.35,D+1.9,0],
+    ['lavadero',0.6,11.7,-180],['lavadora',1.6,11.7,-180],['boiler',W-.35,D+1.9,0],
     ['plafon',1.4,1.7,0],['plafon',1.6,5.0,0],['plafon',2.4,7.4,0],['plafon',4.4,1.0,0],['plafon',4.4,2.6,0]
   ]
 };

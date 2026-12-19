@@ -69,7 +69,7 @@ var baja={
     ['escalera',4.32,1.0,0,{w:.95,n:14,huella:.25,alto:2.6,color:'#e4dccd',mat:1,barandal:-1}],
     /* sala */
     ['sofa',.55,1.8,90,{s:1,w:2.0,color:'#e5e2dc',color2:'#eeebe5'}],['tapete',1.6,1.8,90,{s:1,w:2.2,d:1.6,color:'#c7c2b8',color2:'#b4aea3'}],
-    ['mesaCentro',1.6,1.8,90,{s:1,w:1.0,d:.55,color:'#6b4a2f'}],['planta',2.9,.4,0,{s:1,h:1.4}],
+    ['mesaCentro',1.6,1.8,90,{s:1,w:1.0,d:.55,color:'#6b4a2f'}],['planta',2.7,0.45,0,{s:1,h:1.4}],
     /* comedor de 4 */
     ['mesa',1.7,4.4,0,{s:1,w:1.0,d:1.0,color:'#6f4a2e'}],
     ['silla',1.7,3.65,0,{s:1,color:'#d8d2c7',patas:'#4a4644'}],['silla',1.7,5.15,180,{s:1,color:'#d8d2c7',patas:'#4a4644'}],
@@ -79,7 +79,7 @@ var baja={
     ['barra',W-.05,7.3,-90,{len:1.6,estufa:.1,campana:1,color:MAD,mat:6,cubierta:GRIS}],
     ['refri',.1,6.6,90,{s:1}],
     /* medio baño */
-    ['wc',W-.1,5.7,-90],['lavabo',4.2,4.65,0],
+    ['wc',W-.1,5.7,-90],['lavabo',4.4,4.71,0],
     /* patio de servicio */
     ['lavadero',.1,D+2.0,90],['boiler',.12,D+.6,90],
     ['mesa',3.2,D+1.6,0,{s:1,w:.9,d:.9,color:'#3b3836'}],['silla',3.2,D+.95,0,{s:1,color:'#3b3836',patas:'#2b2928'}],['silla',3.2,D+2.25,180,{s:1,color:'#3b3836',patas:'#2b2928'}],

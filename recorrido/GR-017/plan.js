@@ -64,7 +64,7 @@ var baja={
     ['lavadero',5.3,8.12,180],['boiler',4.3,8.12,0],
     /* sala-comedor */
     ['tv',.08,2.0,90,{w:1.5}],['tapete',1.8,2.0,90,{s:1,w:2.2,d:1.7,color:'#6f6259',color2:'#5f534b'}],['sofa',3.3,2.0,-90,{s:1,w:2.0,color:'#7f8c99',color2:'#93a0ad'}],['mesaCentro',1.8,2.0,90,{s:1}],
-    ['mesa',3.0,4.2,0,{s:1,w:.9,d:1.4}],['silla',3.0,3.5,0,{s:1}],['silla',3.0,4.9,180,{s:1}],['silla',2.35,4.2,90,{s:1}],['silla',3.65,4.2,-90,{s:1}],
+    ['mesa',3.95,3.95,0,{s:1,w:.9,d:1.4}],['silla',3.95,3.25,0,{s:1}],['silla',3.95,4.65,180,{s:1}],['silla',3.3,3.95,90,{s:1}],['silla',4.6,3.95,-90,{s:1}],
     ['plafon',3.0,1.2,0],['plafon',3.0,3.6,0],['plafon',1.9,6.6,0],['plafon',5.0,6.6,0]
   ]
 };
@@ -83,16 +83,16 @@ var alta={
       {from:.8,to:2.2,sill:.9,head:2.1,kind:'window'},
       {from:3.9,to:5.3,sill:.9,head:2.1,kind:'window'}]},
     /* recámara principal y su baño */
-    {ax:'x',c:3.6,from:0,to:3.6,open:[{from:1.0,to:1.8,head:2.1,kind:'door',hinge:'from',ang:0,color:'#eeece6',mat:6}]},
-    {ax:'z',c:3.6,from:0,to:3.6,open:[{from:.6,to:1.4,head:2.1,kind:'door',hinge:'from',ang:0,color:'#eeece6',mat:6}]},
+    {ax:'x',c:3.6,from:0,to:3.6,open:[{from:2.4,to:3.2,head:2.1,kind:'door',hinge:'from',ang:0,color:'#eeece6',mat:6}]},
+    {ax:'z',c:3.6,from:0,to:3.6,open:[{from:1.0,to:1.7,head:2.1,kind:'door',hinge:'from',ang:0,color:'#eeece6',mat:6}]},
     {ax:'x',c:1.8,from:3.6,to:6},
     /* pasillo y recámaras al fondo */
     {ax:'x',c:5.0,from:0,to:6,open:[
-      {from:1.2,to:2.0,head:2.1,kind:'door',hinge:'from',ang:0,color:'#eeece6',mat:6},
+      {from:2.15,to:2.85,head:2.1,kind:'door',hinge:'from',ang:0,color:'#eeece6',mat:6},
       {from:3.3,to:4.1,head:2.1,kind:'door',hinge:'from',ang:0,color:'#eeece6',mat:6}]},
     {ax:'z',c:3.0,from:5.0,to:8.2},
     /* baño compartido, en el pasillo frente a la escalera */
-    {ax:'z',c:2.0,from:3.6,to:5.0,open:[{from:3.75,to:4.45,head:2.1,kind:'door',hinge:'from',ang:0,color:'#eeece6',mat:6}]}
+    {ax:'z',c:2.0,from:3.6,to:5.0,open:[{from:3.7,to:4.35,head:2.1,kind:'door',hinge:'from',ang:0,color:'#eeece6',mat:6}]}
   ],
   boxes:[[-6.6,0,0,-.09,3.4,8.2,'#e9e8e4',{mat:11}],[6.09,0,0,12,3.4,8.2,'#e9e8e4',{mat:11}]],
   items:[
@@ -101,7 +101,7 @@ var alta={
     /* baño principal */
     ['regadera',3.68,.08,0,{w:.95,d:.9}],['wc',5.92,1.2,-90],['lavabo',5.92,.65,-90],
     /* baño compartido */
-    ['regadera',.55,3.68,0,{w:.9,d:.85}],['wc',1.3,4.92,180],['lavabo',1.7,3.68,0],
+    ['regadera',.08,3.68,0,{w:.9,d:1.2}],['wc',1.2,4.92,180],['lavabo',1.66,4.92,180],
     ['plafon',1.8,1.8,0],['plafon',2.4,4.3,0],['plafon',1.5,6.6,0],['plafon',4.5,6.6,0],['plafon',1.0,4.3,0],['plafon',4.8,.9,0]
   ]
 };

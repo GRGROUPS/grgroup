@@ -83,7 +83,7 @@ var baja={
     ['silla',2.8,3.95,0,{s:1,color:'#f2f1ed'}],['silla',2.8,5.25,180,{s:1,color:'#f2f1ed'}],['silla',2.15,4.6,90,{s:1,color:'#f2f1ed'}],['silla',3.45,4.6,-90,{s:1,color:'#f2f1ed'}],
     /* cocina */
     ['barra',W-.05,6.9,-90,{len:2.0,tarja:.2,estufa:-.4,color:'#e9e5dc',cubierta:'#8a7f73'}],
-    ['refri',2.75,D-.1,180,{s:1}],
+    ['refri',2.3,7.85,-180,{s:1}],
     /* medio baño */
     ['wc',.1,5.3,90],['lavabo',.65,5.88,180],
     /* patio de servicio */

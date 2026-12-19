@@ -21,20 +21,23 @@ var up=[
   /* casas vecinas */
   [-4.5,0,-.15,-.1,5.4,D,'#e3ddd2',{mat:11}],[W+.1,0,-.15,W+4.5,5.4,D,'#d9d2c4',{mat:11}]
 ];
+/* ventanas de la planta alta: vidrio y marco detrás de la protección */
+up.push([.55,3.55,-.14,1.65,4.65,-.1,'#2b3036',{mat:0}],[.6,3.6,-.15,1.6,4.6,-.12,'#3c4248',{mat:31}],
+  [2.55,3.55,-.14,3.95,4.65,-.1,'#2b3036',{mat:0}],[2.6,3.6,-.15,3.9,4.6,-.12,'#3c4248',{mat:31}]);
 reja(up,.6,1.6,3.6,4.6,-.2,31); reja(up,2.6,3.9,3.6,4.6,-.2,31);
 var fr=[]; reja(fr,2.3,3.8,.9,2.05,-.2,0);
 /* portón de herrería de la cochera */
 var porton=[];
-for(var x=.1;x<W-.05;x+=.14) porton.push([x-.015,0,-3.03,x+.015,2.3,-2.98,DARK,{mat:0}]);
-porton.push([0,0,-3.05,W,.06,-2.96,DARK,{mat:0}],[0,1.15,-3.05,W,1.2,-2.96,DARK,{mat:0}],[0,2.24,-3.05,W,2.3,-2.96,DARK,{mat:0}]);
+for(var x=.1;x<W-.05;x+=.14) porton.push([x-.015,0,-4.63,x+.015,2.3,-4.58,DARK,{mat:0}]);
+porton.push([0,0,-4.65,W,.06,-4.56,DARK,{mat:0}],[0,1.15,-4.65,W,1.2,-4.56,DARK,{mat:0}],[0,2.24,-4.65,W,2.3,-4.56,DARK,{mat:0}]);
 var baja={
   sky:'#9fc4ec', center:[2.25,0,4.0], frame:'#f4f2ee', tile:.45, gloss:.6, marble:0, wallOut:EXT, wallMat:14, wallIn:MURO, zoclo:'#bfb8ab',
   ground:[
     [-12,-0.09,-14,W+12,22,'#cfcbc2',3],
-    [-12,-0.07,-11,W+12,-4.4,'#3c3d40',3],
-    [-12,-0.05,-4.4,W+12,-3.1,'#c9c4ba',3],
+    [-12,-0.07,-12.5,W+12,-6.0,'#3c3d40',3],
+    [-12,-0.05,-6.0,W+12,-4.7,'#c9c4ba',3],
     /* cochera de concreto y patio */
-    [-.1,-0.03,-3.1,W+.1,0,'#a9a59d',3],
+    [-.1,-0.03,-4.7,W+.1,0,'#a9a59d',3],
     [0,-0.02,D,W,D+P,'#8f8b84',3]
   ],
   floors:[[0,0,W,D,PISO,1]],
@@ -54,7 +57,7 @@ var baja={
     {ax:'z',c:1.3,from:5.0,to:6.4,open:[DOOR(5.15,5.85,'from',-1.2)]},
     {ax:'x',c:5.0,from:0,to:1.3},{ax:'x',c:6.4,from:0,to:1.3},
     /* cochera: bardas de ladrillo */
-    {ax:'z',c:0,from:-3.0,to:0,h:2.4,color:LAD,mat:12},{ax:'z',c:W,from:-3.0,to:0,h:2.4,color:LAD,mat:12},
+    {ax:'z',c:0,from:-4.6,to:0,h:2.4,color:LAD,mat:12},{ax:'z',c:W,from:-4.6,to:0,h:2.4,color:LAD,mat:12},
     /* patio: bardas blancas con remate de block */
     {ax:'z',c:0,from:D,to:D+P,h:2.6,color:'#f0eee9',mat:14},{ax:'z',c:W,from:D,to:D+P,h:2.6,color:'#f0eee9',mat:14},
     {ax:'x',c:D+P,from:0,to:W,h:2.6,color:'#f0eee9',mat:14}
@@ -73,7 +76,7 @@ var baja={
     [W-.55,0,D+P-.5,W-.2,1.25,D+P-.15,'#3a8dc0',{mat:16}]
   ]),
   items:[
-    ['camioneta',2.25,-1.5,180,{color:'#5d6a76',s:.95}],['planta',W+.3,-3.6,0,{h:1.3}],
+    ['camioneta',2.25,-2.35,180,{color:'#5d6a76',modelo:'hatch'}],['planta',W+.3,-5.2,0,{h:1.3}],
     /* escalera junto al muro izquierdo */
     ['escalera',.47,1.2,0,{w:.9,n:14,huella:.25,alto:2.6,color:'#f2f1ed',mat:1,barandal:1}],
     /* sala */
@@ -131,8 +134,8 @@ var alta={
 };
 var stops=[
   {n:'Planta baja',d:'Sala, comedor, cocina, espacio para medio baño, cochera al frente y patio amplio atrás.',lvl:0,t:[2.25,.2,4.0],yaw:-.6,pitch:.9,dist:17,fov:.62,f:[],v:{dist:21}},
-  {n:'Fachada',d:'Casa de 2 plantas con cochera y portón de herrería.',lvl:0,t:[2.25,2.4,-1.0],yaw:-.25,pitch:.08,dist:12,fov:.75,f:[1,11,6],v:{dist:15}},
-  V('Sala','Sala al frente, con la escalera a un lado.',0,1.8,4.6,3.0,1.0,[5,14,9],{p:.18}),
+  {n:'Fachada',d:'Casa de 2 plantas con cochera y portón de herrería.',lvl:0,t:[2.25,2.4,-1.8],yaw:-.25,pitch:.08,dist:13.5,fov:.75,f:[1,11,6],v:{dist:15}},
+  V('Sala','Sala al frente, con la escalera a un lado.',0,1.6,4.0,3.2,1.0,[5,14,9],{p:.18}),
   V('Comedor y cocina','Comedor en medio y cocina al fondo, con salida al patio.',0,2.0,1.2,3.3,7.0,[2],{p:.2}),
   V('Escalera','Escalera a la planta alta; abajo queda el espacio para medio baño.',0,2.6,3.2,.4,4.4,[3,13],{p:.12}),
   {n:'Patio',d:'Patio amplio con lavadero y boiler; hay espacio para ampliar.',lvl:0,t:[2.25,.5,D+2.6],yaw:.15,pitch:1.0,dist:7,fov:.8,f:[8,18,19]},
@@ -143,7 +146,7 @@ var stops=[
   V('Recámara 2','Recámara al fondo con ventana al patio y tubo de closet.',1,2.4,5.6,3.4,7.6,[10,16])
 ];
 window.TOUR={levels:[
-  {n:'Planta baja',plan:baja,rooms:[['Sala',2.9,2.0],['Comedor',2.6,5.0],['Cocina',3.1,7.1],['Medio baño',.65,5.7],['Patio',2.25,D+2.0],['Cochera',2.25,-1.5]]},
+  {n:'Planta baja',plan:baja,rooms:[['Sala',2.9,2.0],['Comedor',2.6,5.0],['Cocina',3.1,7.1],['Medio baño',.65,5.7],['Patio',2.25,D+2.0],['Cochera',2.25,-2.3]]},
   {n:'Planta alta',plan:alta,rooms:[['Recámara principal',2.8,1.8],['Baño',.8,6.7],['Recámara 2',3.0,6.7]]}
 ],stops:stops};
 window.TOUR.levels.forEach(function(l){l.plan.hq=true});   // muebles modelados en Blender (recorrido/muebles)

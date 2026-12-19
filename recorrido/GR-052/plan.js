@@ -73,7 +73,7 @@ var baja={
     ['barra',1.7,D-.05,180,{len:3.2,tarja:-.0,estufa:1.0,color:'#efede8',cubierta:'#2f2f31'}],
     ['refri',.1,7.4,90,{s:1}],
     /* medio baño */
-    ['wc',W-.1,6.5,-90],['lavabo',W-.5,5.55,0],
+    ['wc',W-.1,6.5,-90],['lavabo',4.8,5.4,-90],
     /* jardín techado */
     ['lavadero',.1,D+P-.6,90],['lavadora',.1,D+P-1.4,90,{s:1}],['boiler',W-.12,D+.5,-90],['planta',W-.4,D+P-.4,0,{h:1.2}],
     ['plafon',1.8,1.9,0],['plafon',2.0,5.1,0],['plafon',2.2,8.4,0],['plafon',W-.5,6.1,0],['plafon',2.5,D+2.2,0]
@@ -133,7 +133,7 @@ var stops=[
   V('Recámara principal','Recámara principal al frente, con ventana a la calle.',1,3.3,3.3,1.2,.6,[11]),
   V('Baño con jacuzzi','Baño completo con jacuzzi, regadera y piso de madera.',1,2.2,3.85,.5,6.2,[3,5,6,2],{p:.42,fov:1.35}),
   V('Recámara 2','Recámara al fondo con ventana al jardín.',1,2.3,7.1,.6,9.2,[]),
-  V('Recámara 3','Recámara infantil al fondo, con muros rosa y menta.',1,3.2,7.05,4.4,9.3,[14,15],{p:.28})
+  V('Recámara 3','Recámara infantil al fondo, con muros rosa y menta.',1,3.6,6.95,3.9,9.4,[14,15],{p:.28})
 ];
 window.TOUR={levels:[
   {n:'Planta baja',plan:baja,rooms:[['Sala',1.8,1.9],['Comedor',2.0,5.1],['Cocina',1.8,8.6],['Medio baño',W-.5,6.1],['Jardín',2.5,D+2.4],['Jardín frontal',2.2,-3.0]]},

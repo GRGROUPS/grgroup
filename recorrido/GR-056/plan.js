@@ -62,7 +62,7 @@ var baja={
     ['silla',1.6,3.8,0,{s:1,color:'#6b4a33'}],['silla',1.6,5.0,180,{s:1,color:'#6b4a33'}],['silla',1.0,4.4,90,{s:1,color:'#6b4a33'}],['silla',2.2,4.4,-90,{s:1,color:'#6b4a33'}],
     /* cocina con gabinetes de madera */
     ['barra',.05,6.3,90,{len:2.2,tarja:.5,estufa:-.4,campana:1,color:'#a0603a',mat:6,cubierta:'#d9d4c8',altos:[[-.9,.9]],colorAltos:'#a0603a'}],
-    ['refri',W-.1,D-.4,-90,{s:1}],
+    ['refri',3.45,6.96,-90,{s:1}],
     /* patio */
     ['lavadero',.1,D+.9,90],['boiler',.12,D+1.8,90],['tinaco',W-.7,D+P-.7,0,{y0:0,r:.55,h:1.4}],
     ['plafon',1.3,2.2,0],['plafon',1.6,4.4,0],['plafon',1.2,6.6,0],['plafon',1.8,D+2.5,0]
@@ -96,7 +96,7 @@ var alta={
     /* baño */
     ['regadera',.1,5.2,90,{w:.9,d:.9}],['wc',.1,3.85,90],['lavabo',1.7,3.75,-90],
     /* recámara 2 */
-    ['cama',1.6,D-1.05,180,{s:1,w:1.35,manta:'#8e9fb1'}],['closet',W-.1,6.0,-90,{s:1,w:1.0}],
+    ['cama',1.2,6.66,90,{s:1,w:1.35,manta:'#8e9fb1'}],['closet',W-.1,6.0,-90,{s:1,w:1.0}],
     ['plafon',1.3,1.8,0],['plafon',.9,4.4,0],['plafon',2.6,4.4,0],['plafon',1.8,6.5,0]
   ]
 };

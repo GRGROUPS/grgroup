@@ -65,7 +65,7 @@ var baja={
     /* medio baño */
     ['wc',.1,1.2,90],['lavabo',1.1,.12,0],
     /* escalera */
-    ['escalera',.5,2.8,0,{w:.95,n:14,huella:.25,alto:2.6,color:'#e6dccb',mat:1,barandal:1}],['planta',3.4,.5,0,{s:1,h:1.3}],
+    ['escalera',.5,2.8,0,{w:.95,n:14,huella:.25,alto:2.6,color:'#e6dccb',mat:1,barandal:1}],['planta',3.5,0.7,0,{s:1,h:1.3}],
     /* cocina en L de nogal con granito y barra */
     ['barra',4.7,.1,0,{len:1.62,tarja:.1,color:NOG,mat:6,cubierta:GRAN}],
     ['barra',3.9,2.25,90,{len:3.1,estufa:.2,campana:1,copete:true,color:NOG,mat:6,cubierta:GRAN}],
@@ -81,7 +81,7 @@ var baja={
     /* sala */
     ['tv',1.7,6.62,0,{s:1,w:1.7,color:NOG}],['sofa',1.7,10.4,180,{s:1,w:2.6,color:'#5f6368',color2:'#6c7075'}],
     ['sofa',3.3,8.5,-90,{s:1,w:1.9,color:'#5f6368',color2:'#6c7075'}],['tapete',1.8,8.6,0,{s:1,w:2.4,d:2.0,color:'#d5cfc4',color2:'#c4bdb0'}],
-    ['mesaCentro',1.8,8.6,0,{s:1,w:1.1,d:.6,color:'#6e4229'}],['planta',.35,11.6,0,{s:1,h:1.5}],
+    ['mesaCentro',1.8,8.6,0,{s:1,w:1.1,d:.6,color:'#6e4229'}],['planta',0.44,9.63,0,{s:1,h:1.5}],
     /* patio trasero */
     ['planta',.4,D+2.8,0,{h:1.4}],['planta',W-.4,D+2.8,0,{h:1.2}],['silla',3.0,D+1.5,30,{color:'#3b3c3f'}],['silla',4.0,D+1.5,-30,{color:'#3b3c3f'}],
     ['plafon',1.1,1.3,0],['plafon',3.0,1.3,0],['plafon',4.8,1.8,0],['plafon',6.3,1.3,0],['plafon',5.3,8.4,0],['plafon',1.8,8.6,0],['plafon',2.2,4.5,0],['plafon',5.4,4.2,0]
@@ -127,7 +127,7 @@ var alta={
     /* recámara principal */
     ['cama',5.0,D-1.05,180,{s:1,w:1.6,manta:'#6f7378'}],['buro',3.85,D-.3,180,{s:1}],['buro',6.15,D-.3,180,{s:1}],['closetM',3.9,9.4,90,{w:1.8,color:NOG}],
     /* baño principal */
-    ['regadera',W-.1,5.9,-90,{w:1.0,d:.95}],['wc',5.38,7.6,90],['tocadorF',6.55,8.12,180,{w:.7,color:NOG,cubierta:GRAN}],
+    ['regadera',W-.1,5.9,-90,{w:1.0,d:.95}],['wc',5.38,7.45,90],['tocadorF',6.55,8.12,180,{w:.7,color:NOG,cubierta:GRAN}],
     /* recámara 3 */
     ['cama',2.6,D-1.05,180,{s:1,w:1.4,manta:'#b5aca0'}],['buro',1.45,D-.3,180,{s:1}],['closetM',3.7,8.4,-90,{w:1.6,color:NOG}],
     /* baño 3 */

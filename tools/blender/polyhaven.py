@@ -23,6 +23,11 @@ MODELS = {
     'phBuro2':   ('p2.glb', 'painted_wooden_nightstand', 600, 6, 0, ()),
     'phEstufa':  ('p3.glb', 'electric_stove', 2000, 0, 0, ()),
     'phMaceta':  ('p2.glb', 'potted_plant_04', 1000, 0, 0, ()),
+    'phComoda':  ('modern_wooden_cabinet/modern_wooden_cabinet_1k.gltf', None, 1400, 6, 0, ()),
+    'phLateral': ('side_table_01/side_table_01_1k.gltf', None, 700, 6, 0, ()),
+    'phCentro2': ('coffee_table_round_01/coffee_table_round_01_1k.gltf', None, 900, 6, 0, ()),
+    'phPlanta1': ('potted_plant_01/potted_plant_01_1k.gltf', None, 1800, 0, 0, ()),
+    'phPlanta2': ('potted_plant_02/potted_plant_02_1k.gltf', None, 1800, 0, 0, ()),
 }
 
 def reset():

@@ -61,20 +61,20 @@ var baja={
     ['camioneta',5.4,-4.2,180,{color:'#8a8f96'}],
     /* sala con la escalera al fondo, junto al muro derecho */
     ['escalera',6.7,4.75,0,{w:.9,n:14,huella:.25,alto:2.8,color:'#e9e6df',mat:1,barandal:1}],
-    ['sofa',3.75,2.2,90,{s:1,w:2.2,color:'#a3492f',color2:'#b4583c'}],['tapete',5.2,2.2,90,{s:1,w:2.3,d:1.6,color:'#d8d1c4',color2:'#c8c0b1'}],['mesaCentro',5.2,2.2,90,{s:1}],
+    ['sofa',3.9,1.85,90,{s:1,w:2.2,color:'#a3492f',color2:'#b4583c'}],['tapete',5.2,2.2,90,{s:1,w:2.3,d:1.6,color:'#d8d1c4',color2:'#c8c0b1'}],['mesaCentro',5.2,2.2,90,{s:1}],
     ['tv',W-.08,2.2,-90,{s:1,w:1.5,color:MAD}],['planta',6.75,.5,0,{s:1}],
     /* comedor de madera para 6 */
     ['mesa',4.85,6.6,0,{s:1,w:.95,d:1.7,color:MAD}],['silla',4.85,5.55,0,{s:1,color:'#7a5236'}],['silla',4.85,7.65,180,{s:1,color:'#7a5236'}],
     ['silla',4.15,6.2,90,{s:1,color:'#7a5236'}],['silla',4.15,7.0,90,{s:1,color:'#7a5236'}],['silla',5.55,6.2,-90,{s:1,color:'#7a5236'}],['silla',5.55,7.0,-90,{s:1,color:'#7a5236'}],
     /* cocina */
     ['barra',1.7,D-.08,180,{len:3.1,estufa:-.6,tarja:.7,color:'#efede8',mat:6,cubierta:'#3a3a3c',altos:[[-1.2,1.0]]}],
-    ['refri',.4,7.25,90,{}],
+    ['refri',0.15,7.25,90,{}],
     /* baño */
     ['regadera',.55,5.72,180,{w:.95,d:.9}],['wc',.08,4.45,90],['lavabo',1.0,3.88,0],
     /* recámara de planta baja */
     ['cama',1.05,1.9,90,{s:1,w:1.5,manta:'#b7a6d6'}],['buro',.3,.8,90,{s:1}],['buro',.3,3.0,90,{s:1}],['closet',3.1,1.4,-90,{s:1,w:1.5}],
     /* patio de servicio */
-    ['lavadora',5.6,D+2.25,180],['lavadero',3.9,D+2.25,180],['boiler',6.75,D+2.3,0],
+    ['lavadora',5.6,13.3,-180],['lavadero',3.9,13.3,-180],['boiler',6.75,D+2.3,0],
     ['plafon',5.2,2.2,0],['plafon',4.85,6.6,0],['plafon',1.7,8.8,0],['plafon',1.6,1.9,0],['plafon',1.05,4.8,0],['plafon',2.7,5.3,0]
   ]
 };
@@ -116,9 +116,9 @@ var alta={
     ['cama',1.1,4.45,90,{s:1,w:1.6,manta:'#5a7fa8'}],['buro',.3,3.3,90,{s:1}],['buro',.3,5.6,90,{s:1}],
     ['tapete',2.7,4.45,90,{s:1,w:2.2,d:1.6,color:'#d7cdbd',color2:'#c4b9a7'}],['closet',4.5,3.4,-90,{s:1,w:1.5}],
     /* recámara chica del frente */
-    ['cama',5.9,3.25,0,{s:1,w:1.0,manta:'#e0b36b'}],['buro',6.75,2.85,-90,{s:1,lampara:false}],
+    ['cama',6,3.54,-90,{s:1,w:1.0,manta:'#e0b36b'}],['buro',6.75,2.85,-90,{s:1,lampara:false}],
     /* estancia */
-    ['sofa',2.75,7.5,90,{s:1,w:1.6,color:'#e9e3d6',color2:'#f1ece1'}],['planta',4.3,6.75,0,{s:1}],
+    ['sofa',3.27,7.3,90,{s:1,w:1.6,color:'#e9e3d6',color2:'#f1ece1'}],['planta',4.3,6.75,0,{s:1}],
     /* baño completo */
     ['regadera',.55,8.52,180,{w:.95,d:.9}],['wc',.08,7.0,90],['lavabo',1.2,6.48,0],
     /* recámara del fondo */

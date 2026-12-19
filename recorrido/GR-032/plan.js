@@ -56,7 +56,7 @@ var baja={
     ['escalera',W-.55,8.4,180,{w:1.0,n:15,huella:.25,alto:3.0,color:'#e4ddd0',mat:1,barandal:1}],
     /* sala al frente */
     ['sofa',5.6,3.9,180,{s:1,w:2.4,color:'#c9c1b3',color2:'#d6cfc2'}],['tapete',5.6,2.4,0,{s:1,w:2.6,d:1.9,color:'#a9a091',color2:'#9b9283'}],
-    ['mesaCentro',5.6,2.4,0,{s:1,w:1.0,d:.6,color:'#6b4a30'}],['planta',3.0,.5,0,{s:1,h:1.6}],['tv',2.75,2.4,90,{s:1,w:1.3}],
+    ['mesaCentro',5.6,2.4,0,{s:1,w:1.0,d:.6,color:'#6b4a30'}],['planta',3.0,.5,0,{s:1,h:1.6}],['tv',2.45,2.3,-180,{s:1,w:1.3}],
     /* cocina: alacenas negras y nogal con granito negro, isla larga de nogal */
     ['refri',.1,7.1,90,{}],
     ['barra',.1,9.4,90,{len:3.4,estufa:.5,tarja:-.9,campana:1,color:NOG,mat:6,cubierta:GRAN,altos:[[.2,2.6]],colorAltos:NOG}],
@@ -114,17 +114,17 @@ var alta={
   items:[
     ['hueco',W-.55,4.65,0,{w:1.0,l:3.75,lados:[],color:'#e4ddd0'}],
     /* recámara 3 (frente izquierda) */
-    ['cama',1.6,1.05,0,{s:1,w:1.4,manta:'#a7b9c6'}],['buro',.5,.3,0,{s:1}],['closet',3.5,2.7,-90,{s:1,w:1.6}],
+    ['cama',1.6,1.05,0,{s:1,w:1.4,manta:'#a7b9c6'}],['buro',.5,.3,0,{s:1}],['closet',3.5,2.45,-90,{s:1,w:1.6}],
     /* recámara 2 (frente derecha) */
     ['cama',5.7,1.05,0,{s:1,w:1.4,manta:'#d8bb93'}],['buro',4.6,.3,0,{s:1}],['buro',6.8,.3,0,{s:1}],['closet',3.7,2.6,90,{s:1,w:1.3}],
     /* baño de recámaras */
-    ['regadera',.55,6.32,180,{w:1.0,d:.9}],['wc',.08,4.4,90],['tocadorF',2.5,5.0,-90,{w:.9,color:NOG,cubierta:'#e6e2dc'}],
+    ['regadera',.55,6.32,180,{w:1.0,d:.9}],['wc',.08,4.4,90],['tocadorF',2.5,5.65,-90,{w:.9,color:NOG,cubierta:'#e6e2dc'}],
     /* recámara principal */
-    ['cama',W-1.05,9.95,-90,{s:1,w:1.8,manta:'#7d8a95'}],['buro',W-.3,8.85,-90,{s:1}],['buro',W-.3,11.05,-90,{s:1}],
+    ['cama',4.05,10.2,-180,{s:1,w:1.8,manta:'#7d8a95'}],['buro',W-.3,8.85,-90,{s:1}],['buro',W-.3,11.05,-90,{s:1}],
     ['tapete',5.6,9.95,0,{s:1,w:2.4,d:2.0,color:'#d6cfc2',color2:'#c8c0b1'}],['planta',.45,11.0,0,{s:1,h:1.5}],
     /* vestidor de nogal y baño principal */
     ['vestidor',2.65,6.45,0,{w:1.8,color:NOG}],['closet',3.55,7.5,-90,{w:1.0,ropa:1}],
-    ['regadera',.5,6.47,0,{w:.9,d:1.0}],['wc',.08,7.9,90],['lavabo',1.0,8.42,180],
+    ['regadera',0.2,6.52,0,{w:.9,d:1.0}],['wc',.08,7.9,90],['lavabo',1.0,8.42,180],
     ['plafon',1.6,1.8,0],['plafon',5.7,1.9,0],['plafon',1.3,5.1,0],['plafon',5.0,9.95,0],['plafon',2.65,7.5,0],['plafon',.85,7.5,0]
   ]
 };

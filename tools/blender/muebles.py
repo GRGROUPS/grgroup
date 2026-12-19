@@ -186,6 +186,114 @@ def cama_base(w, l):
     puff(0, 0.55, -hl + 0.64, w + 0.06, 0.1, 0.24, 'tela|#f8f6f1', edge=0.55, p=8, nu=24, nv=8)
     drape(-hw - 0.03, hw + 0.03, hl - 0.6, hl + 0.03, 0.6, 0.38, 'tela|manta|manta', r=0.05, nu=30, nv=12, thick=0.012, seed=5)
 
+def _grid(x0, x1, z0, z1, y, nx, nz, seed=1, jit=0.004):
+    import random; rnd = random.Random(seed)
+    bm = bmesh.new(); V = {}
+    for j in range(nz + 1):
+        for i in range(nx + 1):
+            x = x0 + (x1 - x0) * i / nx; z = z0 + (z1 - z0) * j / nz
+            V[i, j] = bm.verts.new((x, y + rnd.uniform(-jit, jit), z))
+    for j in range(nz):
+        for i in range(nx):
+            bm.faces.new((V[i, j], V[i, j + 1], V[i + 1, j + 1], V[i + 1, j]))
+    me = bpy.data.meshes.new('g'); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new('cloth', me); bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+def _simulate(ob, frames=70, mass=0.35, bend=0.25, shrink=0.0, selfc=True, pin=None):
+    sc = bpy.context.scene
+    if pin:   # sujeta una franja de la tela para que no resbale de la cama
+        vg = ob.vertex_groups.new(name='pin')
+        vg.add([v.index for v in ob.data.vertices if pin(v.co)], 1.0, 'REPLACE')
+    sc.gravity = (0, -9.81, 0)
+    md = ob.modifiers.new('cloth', 'CLOTH'); st = md.settings
+    st.quality = 7; st.mass = mass; st.air_damping = 2.0
+    st.tension_stiffness = 14; st.compression_stiffness = 14; st.shear_stiffness = 6; st.bending_stiffness = bend
+    st.shrink_min = shrink
+    cs = md.collision_settings; cs.use_collision = True; cs.distance_min = 0.006; cs.collision_quality = 4
+    cs.use_self_collision = selfc; cs.self_distance_min = 0.004
+    if pin: st.vertex_group_mass = 'pin'
+    cs.friction = 60
+    md.point_cache.frame_start = 1; md.point_cache.frame_end = frames
+    sc.frame_start = 1; sc.frame_end = frames
+    for f in range(1, frames + 1): sc.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    bpy.data.objects.remove(ob)
+    sc.frame_set(1)
+    return me
+
+def _cloth_part(me, mat, thick, seed, box=None, maxe=0.12):
+    bm = bmesh.new(); bm.from_mesh(me)
+    # quita lo que la simulación haya roto: aristas estiradas y puntos fuera de la cama
+    bad = [e for e in bm.edges if e.calc_length() > maxe]
+    if box:
+        x0, y0, z0, x1, y1, z1 = box
+        bad += [e for e in bm.edges if any(not (x0 <= v.co.x <= x1 and y0 <= v.co.y <= y1 and z0 <= v.co.z <= z1) for v in e.verts)]
+    if bad: bmesh.ops.delete(bm, geom=list({f for e in bad for f in e.link_faces}), context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    # sólo la pieza más grande
+    seen = set(); best = []
+    for f0 in bm.faces:
+        if f0 in seen: continue
+        comp = []; st_ = [f0]; seen.add(f0)
+        while st_:
+            f = st_.pop(); comp.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g not in seen: seen.add(g); st_.append(g)
+        if len(comp) > len(best): best = comp
+    keep = set(best)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(fc.normal.y * fc.calc_area() for fc in bm.faces) < 0:
+        for fc in bm.faces: fc.normal_flip()
+    return obj_from_bm(bm, mat, [('SOLIDIFY', dict(thickness=thick, offset=-1.0, use_rim=True, use_even_offset=False)), subsurf(1)])
+
+def _collider(ob, outer=0.008):
+    ob.modifiers.new('col', 'COLLISION')
+    ob.collision.thickness_outer = outer; ob.collision.cloth_friction = 10; ob.collision.damping = 1.0
+
+def cama_sim(w, l):
+    """Cama con edredón y cobija simulados con tela de Blender: caen sobre el colchón y forman pliegues reales."""
+    hw, hl = w / 2, l / 2
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cyl(sx * (hw - 0.06), sz * (hl - 0.06), 0, 0.07, 0.024, 0.02, 'madera|#2a2522', seg=10)
+    base = box(-hw - 0.02, 0.06, -hl, hw + 0.02, 0.31, hl + 0.02, 'tela|base', bev=0.035, seg=4)
+    box(-hw - 0.07, 0.1, -hl - 0.1, hw + 0.07, 1.12, -hl - 0.05, 'tela|cab', bev=0.012, seg=2)
+    n = max(4, round((w + 0.14) / 0.2)); cw = (w + 0.14) / n
+    for i in range(n):
+        x0 = -hw - 0.07 + cw * i
+        box(x0 + 0.004, 0.12, -hl - 0.075, x0 + cw - 0.004, 1.17, -hl + 0.015, 'tela|cab', bev=0.04, seg=5)
+    col = box(-hw + 0.01, 0.29, -hl + 0.01, hw - 0.01, 0.53, hl - 0.01, 'tela|#f6f4ef', bev=0.06, seg=6)
+    # sábana: costura alrededor del colchón
+    box(-hw + 0.005, 0.455, -hl + 0.005, hw - 0.005, 0.465, hl - 0.005, 'tela|#ece8e0', bev=0.004, seg=1)
+    _collider(base, 0.01); _collider(col, 0.012)
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=3)
+    bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(-90), 3, 'X'), verts=bm.verts)
+    fme = bpy.data.meshes.new('piso'); bm.to_mesh(fme); bm.free()
+    piso = bpy.data.objects.new('piso', fme); bpy.context.scene.collection.objects.link(piso); _collider(piso, 0.01)
+    # edredón: cubre de la almohada al pie y cae por los lados casi hasta la base
+    nx = max(36, round((w + 0.7) / 0.035)); nz = 46
+    g = _grid(-hw - 0.32, hw + 0.32, -hl + 0.44, hl + 0.3, 0.62, nx, nz, seed=3, jit=0.006)
+    z0d = -hl + 0.44
+    me = _simulate(g, frames=45, mass=0.45, bend=0.6, pin=lambda c: c.z < z0d + 0.01 and abs(c.x) < hw - 0.05)
+    BX = (-hw - 0.45, 0.02, -hl - 0.05, hw + 0.45, 0.9, hl + 0.45)
+    duv = _cloth_part(me, 'tela|main', 0.045, 3, BX)
+    # doblez del edredón a la altura de las almohadas
+    _collider(duv, 0.012)
+    g2 = _grid(-hw - 0.3, hw + 0.3, -hl + 0.46, -hl + 0.8, 0.72, nx, 10, seed=7, jit=0.004)
+    fold = _cloth_part(_simulate(g2, frames=40, mass=0.3, bend=0.5, selfc=False, pin=lambda c: c.z < -hl + 0.47 and abs(c.x) < hw - 0.05), 'tela|main', 0.035, 7, BX)
+    # cobija de pie
+    _collider(fold, 0.01)
+    g3 = _grid(-hw - 0.26, hw + 0.26, hl - 0.66, hl + 0.06, 0.8, nx, 18, seed=11, jit=0.005)
+    _cloth_part(_simulate(g3, frames=45, mass=0.25, bend=0.15, selfc=False, pin=lambda c: abs(c.z - (hl - 0.3)) < 0.03 and abs(c.x) < hw - 0.1), 'tela|manta|manta', 0.016, 11, BX)
+    bpy.data.objects.remove(piso)
+    for ob in (base, col, duv, fold):
+        for md in [m for m in ob.modifiers if m.type == 'COLLISION']: ob.modifiers.remove(md)
+
 def almohadas(pw):
     puff(0, 0.7, -0.04, pw, 0.17, 0.5, 'tela|#fbfaf7', edge=0.1, p=3.2, tilt=math.radians(62), nu=20, nv=16)
     puff(0, 0.62, 0.17, pw - 0.04, 0.15, 0.46, 'tela|#f1eee8', edge=0.1, p=3.2, tilt=math.radians(18), nu=20, nv=16)
@@ -415,7 +523,7 @@ def lavadora():
     box(-0.26, 0.015, 0.598, 0.26, 0.06, 0.603, 'liso|#dadbd8', bev=0.004, seg=1)
 
 # ---------------------------------------------------------------- exportar
-BUDGET = {'plantaFicus': 3000, 'plantaPalma': 3600, 'plantaSans': 1400, 'refri': 2600, 'lavadora': 2400, 'maceta': 900, 'sofa2': 5000, 'sofa3': 6500, 'cama': 6500, 'cama1': 5500, 'almohada': 1400, 'almohada1': 1400, 'silla': 1200, 'buro': 1800, 'mesa': 900, 'wc': 2200, 'lavabo': 2000}
+BUDGET = {'plantaFicus': 3000, 'plantaPalma': 3600, 'plantaSans': 1400, 'refri': 2600, 'lavadora': 2400, 'maceta': 900, 'sofa2': 5000, 'sofa3': 6500, 'cama': 14000, 'cama1': 11000, 'almohada': 1400, 'almohada1': 1400, 'silla': 1200, 'buro': 1800, 'mesa': 900, 'wc': 2200, 'lavabo': 2000}
 def finish(name):
     """Aplica modificadores, une, hornea AO en los vértices y devuelve la malla lista para exportar."""
     global PARTS
@@ -484,7 +592,7 @@ def export(models, path):
 
 RECIPES = [
     ('sofa2', lambda: sofa(1.6, 2)), ('sofa3', lambda: sofa(2.1, 3)),
-    ('cama', lambda: cama_base(1.4, 1.9)), ('cama1', lambda: cama_base(0.95, 1.9)),
+    ('cama', lambda: cama_sim(1.4, 1.9)), ('cama1', lambda: cama_sim(0.95, 1.9)),
     ('almohada', lambda: almohadas(0.62)), ('almohada1', lambda: almohadas(0.72)), ('cojinCama', cojin_cama),
     ('buro', buro), ('mesa', lambda: mesa(1.6, 0.9)), ('mesaDeco', mesa_deco), ('silla', silla),
     ('mesaCentro', lambda: mesa_centro(0.95, 0.55)), ('mcDeco', mc_deco),

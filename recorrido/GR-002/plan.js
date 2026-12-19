@@ -40,7 +40,7 @@ var plan={
     ['camioneta',2.5,-2.7,270,{color:'#8c1d2b'}],
     ['escalera',4.45,.9,0,{w:.9,n:11,huella:.3,mat:3,color:'#c9c6bf'}],
     ['barra',4.92,5.6,-90,{len:1.8,estufa:.35,tarja:-.5,cubierta:'#d9d4cc',color:'#e2ddd2',mat:17,copete:false}],
-    ['regadera',4.92,8.12,180,{w:.8,d:1.44}],['wc',3.78,6.68,0],['lavabo',3.8,8.13,180],
+    ['regadera',4.92,8.12,180,{w:.8,d:1.44}],['wc',3.43,6.88,90],['lavabo',3.8,8.13,180],
     /* banqueta: dos árboles en jardineras blancas, como en la foto */
     ['arbol',1.3,-.85,0,{maceta:'#ecebe6',h:3.3,r:1.5,tronco:'#9a948c',seed:2}],['arbol',3.9,-.85,0,{maceta:'#ecebe6',h:3.1,r:1.4,tronco:'#9a948c',seed:5}],
     ['plafon',1.6,6.4,0],['plafon',4.15,5.6,0],['plafon',4.15,7.4,0],['plafon',1.25,9.9,0],['plafon',3.75,9.9,0],

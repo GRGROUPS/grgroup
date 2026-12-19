@@ -130,7 +130,7 @@ var alta={
     ['cama',2.2,3.15,180,{s:1,w:1.4,manta:'#a9b2b8'}],['buro',1.15,3.95,180,{s:1}],['buro',3.25,3.95,180,{s:1}],
     ['closetM',4.2,1.5,-90,{w:1.6,color:NOG}],
     /* baño 2 */
-    ['regadera',.1,4.3,0,{w:.9,d:.95}],['wc',.1,5.55,90],['tocadorF',1.52,5.3,-90,{w:.7,color:NOG,cubierta:CUB}],
+    ['regadera',1.5,5.9,180,{w:.9,d:.95}],['wc',.35,5.92,180],['tocadorF',1.52,4.6,-90,{w:.7,color:NOG,cubierta:CUB}],
     /* recámara principal */
     ['cama',2.1,D-1.05,180,{s:1,w:1.4,manta:'#c7b9a3'}],['buro',1.05,D-.3,180,{s:1}],['buro',3.15,D-.3,180,{s:1}],
     ['closetM',4.05,8.0,-90,{w:1.8,color:NOG}],

@@ -41,14 +41,14 @@ var plan={
     // cocina integral y barra, como en las fotos
     ['barra',9.27,2.0,-90,{len:3.5,estufa:-.6,tarja:.75,altos:[[-1.7,-1.0],[-.2,.4]],color:WOODC,mat:6,cubierta:'#ecebe7'}],
     ['barra',7.3,1.25,90,{len:1.8,copete:false,color:WOODC,mat:6,cubierta:'#ecebe7'}],
-    ['refri',7.86,4.14,180,{s:1}],
+    ['refri',7.41,3.74,-180,{s:1}],
     ['regadera',5.98,6.36,90,{w:.9,d:1.3}],['wc',5.97,4.85,90],['tocadorF',7.29,4.55,-90,{w:.7,color:WOODC,cubierta:'#ecebe7'}],
     ['lavadero',8.8,6.36,180],
     ['plafon',3.2,1.5,0],['plafon',5.6,1.5,0],['plafon',8.4,2.0,0],['plafon',1.5,4.8,0],['plafon',4.4,4.8,0],['plafon',6.6,5.1,0],['plafon',8.4,5.3,0],
     // sugeridos
     ['lavadora',7.85,6.36,180,{s:1}],
     ['tapete',3.0,1.45,0,{s:1,w:2.2,d:1.5,color:'#b9b4ab',color2:'#a6a199'}],['sofa',3.0,.55,0,{s:1,w:1.9,color:'#cdc6ba',color2:'#d9d3c8',accent:'#8c9a8a'}],['mesaCentro',3.0,1.6,0,{s:1}],
-    ['tv',3.08,2.92,180,{s:1,w:1.6,color:'#f4f3f0'}],['planta',1.75,2.65,0,{s:1}],
+    ['tv',3.08,2.92,180,{s:1,w:1.6,color:'#f4f3f0'}],['planta',2.2,2.2,0,{s:1}],
     ['mesa',5.35,1.55,0,{s:1,w:.95,d:.95}],['silla',5.35,.9,0,{s:1,color:'#d9d2c4'}],['silla',5.35,2.2,180,{s:1,color:'#d9d2c4'}],['silla',4.7,1.55,90,{s:1,color:'#d9d2c4'}],['silla',6.0,1.55,-90,{s:1,color:'#d9d2c4'}],
     ['silla',7.0,.85,90,{s:1}],['silla',7.0,1.65,90,{s:1}],
     ['cama',1.12,4.15,90,{s:1,w:.95,manta:'#c9b18f'}],['cama',1.12,5.8,90,{s:1,w:.95,manta:'#c9b18f'}],['buro',.32,4.98,90,{s:1}],

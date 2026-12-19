@@ -62,7 +62,7 @@ var baja={
     /* medio baño */
     ['wc',W-.08,4.6,-90],['lavabo',4.5,4.92,180],
     /* patio */
-    ['lavadero',.55,D+2.9,180],['planta',4.6,D+2.8,0,{h:1.3,seed:3}],['planta',2.6,D+2.9,0,{h:.8,seed:9}],
+    ['lavadero',0.55,11.1,-180],['planta',4.6,D+2.8,0,{h:1.3,seed:3}],['planta',2.6,D+2.9,0,{h:.8,seed:9}],
     ['plafon',3.0,1.9,0],['plafon',2.3,5.4,0],['plafon',1.6,7.1,0],['plafon',4.55,4.2,0]
   ]
 };

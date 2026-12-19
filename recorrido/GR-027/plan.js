@@ -67,12 +67,12 @@ var baja={
   items:[
     ['camioneta',2.2,-2.7,180,{color:'#2a2d31'}],
     /* medio baño */
-    ['wc',.6,.08,0],['lavabo',1.65,1.52,180],
+    ['wc',.6,.08,0],['lavabo',1.25,1.52,-180],
     /* escalera en U: arranca junto a la cocina, descansa al frente y regresa */
     ['escalera',1.5,4.25,180,{w:.9,n:7,huella:.25,alto:1.35,mat:1,color:'#e1e0dc'}],
     ['escalera',.5,2.5,0,{w:.9,n:7,huella:.25,alto:1.35,y0:1.35,mat:1,color:'#e1e0dc'}],
     /* baño completo de planta baja */
-    ['regadera',2.08,1.68,0,{w:1.05,d:1.0}],['wc',3.12,2.9,-90],['lavabo',3.12,3.75,-90],
+    ['regadera',2.08,1.68,0,{w:1.05,d:1.0}],['wc',3.12,2.9,-90],['lavabo',3.12,3.5,-90],
     /* sala */
     ['tv',3.35,2.6,90,{w:1.6}],
     ['tapete',5.3,2.4,90,{s:1,w:2.4,d:1.9,color:'#6f6259',color2:'#5f534b'}],

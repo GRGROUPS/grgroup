@@ -26,6 +26,7 @@ var up=[
   [W+1.2,3.3,-.2,W+3.4,4.6,-.15,'#3c4248',{mat:31}],[W+2.3,.9,-.2,W+4.1,2.1,-.15,'#3c4248',{mat:31}],[W+.8,0,-.2,W+1.7,2.1,-.15,'#4a2f26',{mat:31}]
 ];
 reja(up,1.6,3.4,3.3,4.6,-.2,31);
+up.push([1.55,3.25,-.14,3.45,4.65,-.1,'#2b3036',{mat:0}],[1.6,3.3,-.15,3.4,4.6,-.12,'#3c4248',{mat:31}]);
 var fr=[]; reja(fr,1.9,3.9,.9,2.1,-.2,0);
 var baja={
   sky:'#c9d6e2', center:[2.25,0,4.8], frame:'#f4f4f2', tile:.45, gloss:.9, marble:0, wallOut:EXT, wallMat:14, wallIn:MURO, zoclo:'#dcdad4',
@@ -76,7 +77,7 @@ var baja={
     [.05,0,D-.07,1.35,2.0,D-.05,AZUL,{mat:17}],[.05,0,7.65,.07,2.0,D-.07,AZUL,{mat:17}]
   ]),
   items:[
-    ['camioneta',2.25,-2.4,180,{color:'#eceae6'}],['planta',-.2,-.4,0,{h:1.2}],
+    ['camioneta',2.25,-2.4,180,{color:'#eceae6',modelo:'hatch'}],['planta',-.2,-.4,0,{h:1.2}],
     /* escalera forrada de loseta junto al muro izquierdo */
     ['escalera',.47,1.6,0,{w:.9,n:14,huella:.25,alto:2.6,color:'#f2f1ee',mat:1}],
     /* sala y comedor */
@@ -85,11 +86,11 @@ var baja={
     ['silla',2.9,3.25,0,{s:1,color:'#2e2a28',patas:'#2e2a28'}],['silla',2.9,4.55,180,{s:1,color:'#2e2a28',patas:'#2e2a28'}],['silla',2.25,3.9,90,{s:1,color:'#2e2a28',patas:'#2e2a28'}],['silla',3.55,3.9,-90,{s:1,color:'#2e2a28',patas:'#2e2a28'}],
     /* cocina integral */
     ['barra',.05,6.55,90,{len:1.9,estufa:.2,campana:1,tarja:-.5,color:'#3b2c27',mat:6,cubierta:'#d9cfbf'}],
-    ['refri',1.95,7.5,180,{s:1}],
+    ['refri',2.32,6.05,-90,{s:1}],
     /* recámara de abajo */
-    ['cama',3.45,D-1.05,180,{s:1,w:1.4,manta:'#6d7f95'}],['buro',2.6,D-.3,180,{s:1}],['closetM',W-.1,6.4,-90,{w:1.2,color:'#cdbfae'}],
+    ['cama',3.45,D-1.05,180,{s:1,w:1.4,manta:'#6d7f95'}],['buro',2.6,D-.3,180,{s:1}],['closetM',W-.1,6.92,-90,{w:1.2,color:'#cdbfae'}],
     /* baño completo de abajo */
-    ['regadera',.05,D-1.0,0,{w:.95,d:.95}],['wc',1.3,8.0,-90],['lavabo',.7,7.7,0],
+    ['regadera',.05,D-1.0,0,{w:.95,d:.95}],['wc',.15,8.35,90],['lavabo',.7,7.7,0],
     /* patio: lavadero, boiler y escalera metálica a la azotea */
     ['lavadero',W-.1,D+1.2,-90],['boiler',W-.12,D+.4,-90],
     ['escalera',.45,D+.1,0,{w:.7,n:12,huella:.19,alto:2.6,color:'#e7e7e4',mat:16}],
