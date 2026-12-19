@@ -16,8 +16,11 @@
 :root{--ink:#14172B;--mut:#545A6D;--bg:#F3F4F8;--line:#DADDE6;--line2:#C3C8D4;--marino:#181B2E;--naranja:#FD6617;--nar-tx:#AD3E05;--wa:#0B7F40;--r:6px;--out:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box}body{margin:0;font-family:Archivo,Arial,sans-serif;color:var(--ink);background:#fff;font-size:17px;line-height:1.5;padding-bottom:84px}
 a{color:inherit}.w{max-width:820px;margin:0 auto;padding:0 16px}:focus-visible{outline:3px solid var(--naranja);outline-offset:2px}
-header{border-bottom:1px solid var(--line)}header .w{display:flex;align-items:center;justify-content:space-between;height:64px}
-header img{height:40px;width:auto;display:block}header a.all{font-size:15px;font-weight:700;color:var(--marino);display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+header{background:var(--marino);position:sticky;top:0;z-index:20}header .w{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:1200px}
+header img{height:34px;width:auto;display:block}header nav{display:flex;align-items:center;gap:4px}
+header nav a{font-size:15px;font-weight:600;color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:var(--r);transition:background-color .2s ease}
+header nav a:hover{background:rgba(255,255,255,.1)}header nav a.ag{background:var(--naranja);color:var(--marino);font-weight:700;margin-left:6px;transition:transform .16s var(--out)}header nav a.ag:active{transform:scale(.97)}
+@media(max-width:699px){header nav a.op{display:none}}
 .eb{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--mut);margin:20px 0 8px}
 .tag{font-size:13px;line-height:1;font-weight:700;padding:7px 9px;border-radius:6px;background:var(--marino);color:#fff}.tag.renta{background:var(--naranja);color:var(--marino)}
 h1{font-size:32px;line-height:1.05;margin:0 0 8px;font-weight:700;font-stretch:82%;letter-spacing:-.01em;color:var(--marino)}
@@ -39,7 +42,10 @@ ul.dst{margin:0;padding-left:22px}ul.dst li{margin-bottom:6px}ul.dst li::marker{
 .cta{margin-top:26px}
 .sim{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px 6px}.sim a{flex:none;width:200px;margin-right:14px;text-decoration:none}
 .sim img{width:200px;height:140px;object-fit:cover;border-radius:var(--r);display:block;background:var(--bg)}.sim b{display:block;margin-top:8px;font-weight:700;color:var(--marino)}.sim span{color:var(--mut);font-size:15px}
-footer{margin-top:40px;padding:24px 0 12px;background:var(--marino);font-size:13px;color:#D9DCEA}footer a{color:#fff}
+footer{margin-top:48px;padding:36px 0 24px;background:var(--marino);font-size:15px;color:#D9DCEA}footer .w{max-width:1200px}footer a{color:#E7E4EE;text-decoration:none}footer a:hover{color:#fff;text-decoration:underline}
+.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:24px}.fcols img{height:44px;background:#fff;padding:6px 10px;border-radius:2px;box-sizing:content-box}
+.fcols b{display:block;color:#fff;font-size:15px;margin-bottom:8px}.fcols a,.fcols span{display:flex;align-items:center;min-height:32px}
+.legal{font-size:13px;color:#B9BDCF;margin:28px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.14)}.copy{font-size:13px;color:#B9BDCF;margin:10px 0 0}
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .bar a{flex:1;margin:0 4px}.bar a.vis{flex:1.5}.bar .btn{margin-bottom:0}
 @media(min-width:700px){h1{font-size:46px}.gal img{height:420px}}
@@ -47,7 +53,7 @@ footer{margin-top:40px;padding:24px 0 12px;background:var(--marino);font-size:13
 @media(prefers-reduced-motion:reduce){.btn{transition:none}}
 </style></head>
 <body>
-<header><div class="w"><a href="../../"><img src="../../logo.png" width="528" height="189" alt="GR GROUP · Tu hogar ahora"></a><a class="all" href="../../#casas">Ver todas las casas</a></div></header>
+<header><div class="w"><a href="../../"><img src="../../logo-w.png" width="346" height="120" alt="GR GROUP, inicio"></a><nav aria-label="Principal"><a href="../../#casas">Casas</a><a class="op" href="../../#venta">Venta</a><a class="op" href="../../#renta">Renta</a><a class="ag" href="../../#visita-GR-055">Agendar visita</a></nav></div></header>
 <main class="w">
 <p class="eb"><span class="tag">En venta</span> Departamento · GR-055</p>
 <h1>Departamento Jerez Plus en Las Haciendas</h1>
@@ -61,16 +67,20 @@ footer{margin-top:40px;padding:24px 0 12px;background:var(--marino);font-size:13
 <h2>Lo más destacado</h2><ul class="dst"><li>Departamento nuevo, modelo Jerez Plus</li><li>2 recámaras y 1 baño completo</li><li>Cocina y clósets de regalo en niveles 2 y PA</li><li>Escritura inmediata, sin DTU</li><li>Sala-comedor, cocina y área de lavado</li><li>Patio trasero en planta baja y balcón trasero</li><li>1 cajón de estacionamiento</li><li>Alberca, juegos infantiles y área canina en el residencial</li><li>Acepta Infonavit Total, Cofinavit, Fovissste, bancarios, CFE y contado</li></ul>
 <div class="cta">
 <a class="btn vis" href="../../#visita-GR-055">Agendar visita</a>
-<a class="btn wa" href="https://wa.me/524921121116?text=Hola%2C%20me%20interesa%20la%20casa%20GR-055%20%E2%80%93%20Departamento%20Jerez%20Plus%20en%20Las%20Haciendas%20%28%241%2C334%2C000%29.%20%C2%BFCu%C3%A1ndo%20la%20puedo%20visitar%3F">WhatsApp por esta casa</a>
+<a class="btn wa" href="https://wa.me/524921121116?text=Hola%2C%20me%20interesa%20la%20casa%20GR-055%2C%20Departamento%20Jerez%20Plus%20en%20Las%20Haciendas%20%28%241%2C334%2C000%29.%20%C2%BFCu%C3%A1ndo%20la%20puedo%20visitar%3F">WhatsApp por esta casa</a>
 <a class="btn ol" href="../../#casa-GR-055">Calcular mensualidad y ver el mapa</a>
-<p class="trust">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</p>
 </div>
 <h2>Otras casas en venta en Querétaro</h2><div class="sim"><a href="../GR-053/"><img src="../../fotos/GR-053/5.jpg" alt="Departamento Veronese en Las Haciendas" loading="lazy" width="200" height="140"><b>Las Haciendas Veronese</b><span>desde $1,470,000 MXN · 2 rec.</span></a><a href="../GR-007/"><img src="../../fotos/GR-007/1.jpg" alt="Casa en Bolaños" loading="lazy" width="200" height="140"><b>Bolaños</b><span>$1,350,000 MXN · 3 rec.</span></a><a href="../GR-040/"><img src="../../fotos/GR-040/1.jpg" alt="Departamento en Privalia Ambienta" loading="lazy" width="200" height="140"><b>Privalia Ambienta</b><span>$1,350,000 MXN · 2 rec.</span></a><a href="../GR-056/"><img src="../../fotos/GR-056/1.jpg" alt="Casa en Ciudad del Sol" loading="lazy" width="200" height="140"><b>Ciudad del Sol</b><span>$1,300,000 MXN · 2 rec.</span></a><a href="../GR-054/"><img src="../../fotos/GR-054/8.jpg" alt="Departamento Bonarda en Las Haciendas" loading="lazy" width="200" height="140"><b>Las Haciendas Bonarda</b><span>desde $1,770,000 MXN · 3 rec.</span></a></div>
 </main>
-<footer><div class="w"><p>Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
-<p>GR GROUP · Tu hogar ahora · Iñaki Guerra · <a href="tel:+524921121116">492 112 1116</a> · <a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a> · Con oficinas en Central Park, Querétaro · <a href="../../">Inicio</a></p></div></footer>
-<div class="bar"><a class="btn vis" href="../../#visita-GR-055">Agendar visita</a><a class="btn wa" href="https://wa.me/524921121116?text=Hola%2C%20me%20interesa%20la%20casa%20GR-055%20%E2%80%93%20Departamento%20Jerez%20Plus%20en%20Las%20Haciendas%20%28%241%2C334%2C000%29.%20%C2%BFCu%C3%A1ndo%20la%20puedo%20visitar%3F">WhatsApp</a></div>
-<script>window.GR_INV={"code": "GR-055", "ms": 25000, "wa": "https://wa.me/524921121116?text=Hola%2C%20estoy%20viendo%20la%20casa%20GR-055%20%E2%80%93%20Departamento%20Jerez%20Plus%20en%20Las%20Haciendas%20%28%241%2C334%2C000%29%20y%20me%20gustar%C3%ADa%20agendar%20una%20visita.%20%C2%BFQu%C3%A9%20d%C3%ADas%20tienen%20disponibles%3F"};</script>
+<footer><div class="w"><div class="fcols">
+<div><img src="../../logo-w.png" width="346" height="120" alt="GR GROUP"></div>
+<div><b>Casas</b><a href="../../#casas">Todas las casas</a><a href="../../#venta">En venta</a><a href="../../#renta">En renta</a></div>
+<div><b>Contacto</b><span>Iñaki Guerra</span><a href="tel:+524921121116">492 112 1116</a><a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a><span>Oficinas en Central Park, Querétaro</span></div>
+</div>
+<p class="legal">Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
+<p class="copy">Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.</p></div></footer>
+<div class="bar"><a class="btn vis" href="../../#visita-GR-055">Agendar visita</a><a class="btn wa" href="https://wa.me/524921121116?text=Hola%2C%20me%20interesa%20la%20casa%20GR-055%2C%20Departamento%20Jerez%20Plus%20en%20Las%20Haciendas%20%28%241%2C334%2C000%29.%20%C2%BFCu%C3%A1ndo%20la%20puedo%20visitar%3F">WhatsApp</a></div>
+<script>window.GR_INV={"code": "GR-055", "ms": 25000, "wa": "https://wa.me/524921121116?text=Hola%2C%20estoy%20viendo%20la%20casa%20GR-055%2C%20Departamento%20Jerez%20Plus%20en%20Las%20Haciendas%20%28%241%2C334%2C000%29%20y%20me%20gustar%C3%ADa%20agendar%20una%20visita.%20%C2%BFQu%C3%A9%20d%C3%ADas%20tienen%20disponibles%3F"};</script>
 <script src="../../invita.js?v=3" defer></script>
 <script src="../../ver3d.js?v=2" defer></script>
 </body></html>

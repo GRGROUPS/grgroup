@@ -7,7 +7,7 @@ var T=window.TOUR, M=window.TOUR_META, levels=T.levels, stops=T.stops, F=M.fotos
 var $=function(i){return document.getElementById(i)}, cur=0, lvl=-1, labs=[], auto=false, timer=0;
 // velocidad del recorrido automático: cambia la pausa en cada espacio y lo que tarda la cámara en moverse
 var VEL=[.5,.75,1,1.5,2], vi=2; try{var vs=+localStorage.getItem('grVel'); if(VEL.indexOf(vs)>=0) vi=VEL.indexOf(vs)}catch(e){}
-function setVel(d){vi=Math.max(0,Math.min(VEL.length-1,vi+d)); var v=VEL[vi]; $('vtxt').textContent=(v===.5?'½':v===.75?'¾':v===1.5?'1½':v)+'×';
+function setVel(d){vi=Math.max(0,Math.min(VEL.length-1,vi+d)); var v=VEL[vi]; $('vtxt').textContent=String(v)+'×';
   $('vmenos').disabled=vi===0; $('vmas').disabled=vi===VEL.length-1; try{localStorage.setItem('grVel',v)}catch(e){}
   if(auto) queue()}
 function stopAuto(){if(!auto) return; auto=false; clearTimeout(timer); $('auto').setAttribute('aria-pressed','false'); $('auto').innerHTML=IPLAY+' Empezar recorrido'}

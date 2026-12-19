@@ -105,8 +105,11 @@ CSS = """
 :root{--ink:#14172B;--mut:#545A6D;--bg:#F3F4F8;--line:#DADDE6;--line2:#C3C8D4;--marino:#181B2E;--naranja:#FD6617;--nar-tx:#AD3E05;--wa:#0B7F40;--r:6px;--out:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box}body{margin:0;font-family:Archivo,Arial,sans-serif;color:var(--ink);background:#fff;font-size:17px;line-height:1.5;padding-bottom:84px}
 a{color:inherit}.w{max-width:820px;margin:0 auto;padding:0 16px}:focus-visible{outline:3px solid var(--naranja);outline-offset:2px}
-header{border-bottom:1px solid var(--line)}header .w{display:flex;align-items:center;justify-content:space-between;height:64px}
-header img{height:40px;width:auto;display:block}header a.all{font-size:15px;font-weight:700;color:var(--marino);display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+header{background:var(--marino);position:sticky;top:0;z-index:20}header .w{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:1200px}
+header img{height:34px;width:auto;display:block}header nav{display:flex;align-items:center;gap:4px}
+header nav a{font-size:15px;font-weight:600;color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:var(--r);transition:background-color .2s ease}
+header nav a:hover{background:rgba(255,255,255,.1)}header nav a.ag{background:var(--naranja);color:var(--marino);font-weight:700;margin-left:6px;transition:transform .16s var(--out)}header nav a.ag:active{transform:scale(.97)}
+@media(max-width:699px){header nav a.op{display:none}}
 .eb{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--mut);margin:20px 0 8px}
 .tag{font-size:13px;line-height:1;font-weight:700;padding:7px 9px;border-radius:6px;background:var(--marino);color:#fff}.tag.renta{background:var(--naranja);color:var(--marino)}
 h1{font-size:32px;line-height:1.05;margin:0 0 8px;font-weight:700;font-stretch:82%;letter-spacing:-.01em;color:var(--marino)}
@@ -128,7 +131,10 @@ ul.dst{margin:0;padding-left:22px}ul.dst li{margin-bottom:6px}ul.dst li::marker{
 .cta{margin-top:26px}
 .sim{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px 6px}.sim a{flex:none;width:200px;margin-right:14px;text-decoration:none}
 .sim img{width:200px;height:140px;object-fit:cover;border-radius:var(--r);display:block;background:var(--bg)}.sim b{display:block;margin-top:8px;font-weight:700;color:var(--marino)}.sim span{color:var(--mut);font-size:15px}
-footer{margin-top:40px;padding:24px 0 12px;background:var(--marino);font-size:13px;color:#D9DCEA}footer a{color:#fff}
+footer{margin-top:48px;padding:36px 0 24px;background:var(--marino);font-size:15px;color:#D9DCEA}footer .w{max-width:1200px}footer a{color:#E7E4EE;text-decoration:none}footer a:hover{color:#fff;text-decoration:underline}
+.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:24px}.fcols img{height:44px;background:#fff;padding:6px 10px;border-radius:2px;box-sizing:content-box}
+.fcols b{display:block;color:#fff;font-size:15px;margin-bottom:8px}.fcols a,.fcols span{display:flex;align-items:center;min-height:32px}
+.legal{font-size:13px;color:#B9BDCF;margin:28px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.14)}.copy{font-size:13px;color:#B9BDCF;margin:10px 0 0}
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .bar a{flex:1;margin:0 4px}.bar a.vis{flex:1.5}.bar .btn{margin-bottom:0}
 @media(min-width:700px){h1{font-size:46px}.gal img{height:420px}}
@@ -190,12 +196,14 @@ def page(h, todas, wa):
     spec_html = f'<ul class="spec">{"".join(_sp)}</ul>' if _sp else ""
     facts_html = "".join(f"<li><b>{esc(a)}</b><span>{esc(b)}</span></li>" for a, b in facts)
     dst = "".join(f"<li>{esc(x)}</li>" for x in limpia_dst(h.get("destacados")))
-    wa_link = wa_url(wa, f"Hola, me interesa la casa {code} – {name} ({money(h['precio'])}). ¿Cuándo la puedo visitar?")
+    wa_link = wa_url(wa, f"Hola, me interesa la casa {code}, {name} ({money(h['precio'])}). ¿Cuándo la puedo visitar?")
+    _nom = lambda o: o.get("corto") or o["name"]
+    _rep = {n for n in map(_nom, todas) if [_nom(o) for o in todas].count(n) > 1}
     otros = sorted((o for o in todas if o["code"] != code and o["op"] == h["op"]),
                    key=lambda o: abs(o["precio"] - h["precio"]) / h["precio"] - (0.3 if o["zona"] == h["zona"] else 0))[:5]
     sim = "".join(
         f'<a href="../{o["code"]}/"><img src="../../{cover(o)}" alt="{esc(o["name"])}" loading="lazy" width="200" height="140">'
-        f'<b>{esc(o.get("corto") or o["name"])}</b><span>{price_txt(o)}{" · " + esc(o["rec"]) + " rec." if o.get("rec") else ""}</span></a>' for o in otros)
+        f'<b>{esc(_nom(o) + (" · " + o["code"] if _nom(o) in _rep else ""))}</b><span>{price_txt(o)}{" · " + esc(o["rec"]) + " rec." if o.get("rec") else ""}</span></a>' for o in otros)
     ld = {
         "@context": "https://schema.org", "@type": "RealEstateListing", "name": name, "url": url,
         "description": desc, "image": [BASE + f for f in fotos[:6]],
@@ -219,7 +227,7 @@ def page(h, todas, wa):
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <style>{CSS}</style></head>
 <body>
-<header><div class="w"><a href="../../"><img src="../../logo.png" width="528" height="189" alt="GR GROUP · Tu hogar ahora"></a><a class="all" href="../../#casas">Ver todas las casas</a></div></header>
+<header><div class="w"><a href="../../"><img src="../../logo-w.png" width="346" height="120" alt="GR GROUP, inicio"></a><nav aria-label="Principal"><a href="../../#casas">Casas</a><a class="op" href="../../#venta">Venta</a><a class="op" href="../../#renta">Renta</a><a class="ag" href="../../#visita-{code}">Agendar visita</a></nav></div></header>
 <main class="w">
 <p class="eb"><span class="tag{" renta" if h["op"] == "Renta" else ""}">{"En renta" if h["op"] == "Renta" else "En venta"}</span> {esc(tipo)} · {esc(code)}</p>
 <h1>{esc(name)}</h1>
@@ -235,14 +243,18 @@ def page(h, todas, wa):
 <a class="btn vis" href="../../#visita-{code}">Agendar visita</a>
 <a class="btn wa" href="{esc(wa_link)}">WhatsApp por esta casa</a>
 <a class="btn ol" href="../../#casa-{code}">{"Calcular mensualidad y ver el mapa" if h["op"] == "Venta" and h.get("creditos") else "Ver el mapa de la zona"}</a>
-<p class="trust">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</p>
 </div>
 {f'<h2>Otras casas en {op} en Querétaro</h2><div class="sim">{sim}</div>' if sim else ''}
 </main>
-<footer><div class="w"><p>Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
-<p>GR GROUP · Tu hogar ahora · Iñaki Guerra · <a href="tel:+524921121116">492 112 1116</a> · <a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a> · Con oficinas en Central Park, Querétaro · <a href="../../">Inicio</a></p></div></footer>
+<footer><div class="w"><div class="fcols">
+<div><img src="../../logo-w.png" width="346" height="120" alt="GR GROUP"></div>
+<div><b>Casas</b><a href="../../#casas">Todas las casas</a><a href="../../#venta">En venta</a><a href="../../#renta">En renta</a></div>
+<div><b>Contacto</b><span>Iñaki Guerra</span><a href="tel:+524921121116">492 112 1116</a><a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a><span>Oficinas en Central Park, Querétaro</span></div>
+</div>
+<p class="legal">Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
+<p class="copy">Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.</p></div></footer>
 <div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
-<script>window.GR_INV={json.dumps(dict(code=code, ms=25000, wa=wa_url(wa, f"Hola, estoy viendo la casa {code} – {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
+<script>window.GR_INV={json.dumps(dict(code=code, ms=25000, wa=wa_url(wa, f"Hola, estoy viendo la casa {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
 <script src="../../invita.js?v=3" defer></script>
 <script src="../../ver3d.js?v=2" defer></script>
 </body></html>
@@ -266,7 +278,7 @@ def recorrido_page(h, wa):
     if h.get("constr"):
         bits.append(f"{num(h['constr'])} m²")
     desc = f"Recorre en 3D desde tu celular: {name}, {h['zona']}. " + ", ".join(bits) + ". Representación ilustrativa."
-    wa_link = wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code} – {name} ({money(h['precio'])}). ¿Cuándo la puedo visitar?")
+    wa_link = wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code}, {name} ({money(h['precio'])}). ¿Cuándo la puedo visitar?")
     meta = {"code": code, "name": name, "precio": precio, "url": url, "fotos": f"../../fotos/{code}/"}
     cr = set(h.get("creditos") or []); ctx = (h.get("credito") or "").lower()
     if {"infonavit", "fovissste"} <= cr: cred = "Infonavit y Fovissste"
@@ -343,7 +355,7 @@ def recorrido_page(h, wa):
 <script src="../visor.js?v={VER}"></script>
 <script src="plan.js?v={VER}"></script>
 <script src="../tour.js?v={VER}"></script>
-<script>window.GR_INV={json.dumps(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Agenda tu visita por WhatsApp. Te contestamos al momento. Visitas todos los días desde las 12 pm.", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code} – {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
+<script>window.GR_INV={json.dumps(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Agenda tu visita por WhatsApp. Te contestamos al momento. Visitas todos los días desde las 12 pm.", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
 <script src="../../invita.js?v=3" defer></script>
 </body>
 </html>
@@ -372,11 +384,11 @@ def main():
     nuevo = re.sub(r"var R3D = \[[^\]]*\];", "var R3D = " + json.dumps(r3d) + ";", src, count=1)
     # enlaces estáticos a cada ficha en el pie de index.html (para que Google las encuentre)
     nombres = [h.get("corto") or h["name"] for h in casas]
-    rep = {n for n in nombres if nombres.count(n) > 1}  # nombres repetidos: se les agrega la zona
-    links = " · ".join(
-        f'<a href="casa/{h["code"]}/" style="display:inline;color:inherit">{esc(n + (" (" + h["zona"].split(",")[0].strip() + ")" if n in rep else ""))}</a>'
+    rep = {n for n in nombres if nombres.count(n) > 1}  # nombres repetidos: se les agrega el código (La Pradera · GR-036)
+    links = "".join(
+        f'<li><a href="casa/{h["code"]}/">{esc(n + (" · " + h["code"] if n in rep else ""))}</a></li>'
         for h, n in zip(casas, nombres))
-    nuevo = re.sub(r"<!--CASAS-->.*?<!--/CASAS-->", lambda m: "<!--CASAS-->Casas en venta: " + links + "<!--/CASAS-->", nuevo, count=1, flags=re.S)
+    nuevo = re.sub(r"<!--CASAS-->.*?<!--/CASAS-->", lambda m: '<!--CASAS-->Casas en venta:<ul class="fcasas">' + links + "</ul><!--/CASAS-->", nuevo, count=1, flags=re.S)
     if nuevo != src:
         open(ip, "w", encoding="utf-8").write(nuevo)
     # catálogo público (todas las casas, también vendidas) para el portal del equipo

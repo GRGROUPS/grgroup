@@ -1812,6 +1812,80 @@ input::placeholder { color: #7A7F93; opacity: 1; }
   html.vbon .foot { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .btn:active, .pill:active, .chip2:active { transform: none; } }
+
+/* ---------- agendar: ventanita, horarios libres y errores junto al botón ---------- */
+.agw { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(24,27,46,.6); animation: agIn .2s var(--out); }
+.agw[hidden] { display: none; }
+.agwb { position: relative; width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: #fff; border-radius: 16px; padding: 28px 28px 24px; box-shadow: 0 24px 60px rgba(10,12,24,.35); animation: agUp .26s var(--out); outline: none; }
+.agwx { position: absolute; top: 14px; right: 14px; z-index: 2; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: var(--cantera, #EEF0F6); color: var(--marino); cursor: pointer; transition: transform 140ms var(--out); }
+.agwx:active { transform: scale(.95); }
+.agwx:focus-visible { outline: 2px solid var(--naranja); outline-offset: 2px; }
+.agwx svg { width: 20px; height: 20px; }
+.agwh h2 { font-size: 30px; line-height: 1.1; margin: 0 52px 6px 0; color: var(--marino); }
+.agwh p { margin: 0 0 18px; color: var(--mut); font-size: 16px; line-height: 1.45; max-width: 44ch; }
+.agwb .form, .agwb #rok { max-width: none; margin: 0; padding: 0; background: transparent; box-shadow: none; border: 0; }
+.agcasa { display: flex; align-items: center; gap: 12px; padding: 10px; margin: 0 0 18px; background: var(--cantera, #EEF0F6); border-radius: var(--r); }
+.agcasa[hidden] { display: none; }
+.agcasa img { width: 64px; height: 48px; object-fit: cover; border-radius: var(--rs, 6px); flex: none; }
+.agcasa div { flex: 1; min-width: 0; }
+.agcasa b { display: block; font-size: 16px; color: var(--marino); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agcasa span { font-size: 14px; color: var(--mut); }
+.agcasa button { flex: none; min-height: 40px; padding: 0 12px; background: transparent; border: 0; color: var(--nar-tx); font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.qslots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.qs { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 12px; text-align: left; background: #fff; border: 1.5px solid var(--line2); border-radius: var(--r); color: var(--marino); font: inherit; cursor: pointer; transition: transform 140ms var(--out), background-color 160ms ease, border-color 160ms ease; }
+.qs b { font-size: 16px; }
+.qs span { font-size: 14px; color: var(--mut); }
+.qs[aria-pressed="true"] { background: var(--marino); border-color: var(--marino); color: #fff; }
+.qs[aria-pressed="true"] span { color: #D5D8E4; }
+.qs:active { transform: scale(.97); }
+.qs:focus-visible, .qotro:focus-visible { outline: 2px solid var(--naranja); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .qs:hover { border-color: var(--marino); } }
+.qotro { display: inline-flex; align-items: center; min-height: 44px; padding: 0; margin: 0 0 6px; background: transparent; border: 0; color: var(--nar-tx); font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#v_full { margin-top: 6px; }
+.ferr { display: none; margin: 10px 0 0; color: #A1231B; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.ferr.on { display: block; }
+.field input.mal, .field select.mal { border-color: #C0392B; box-shadow: 0 0 0 3px rgba(192,57,43,.12); }
+.rpriv { margin: 12px 0 0; font-size: 14px; color: var(--mut); line-height: 1.45; }
+.rpriv a { color: var(--nar-tx); font-weight: 600; }
+.privtx { margin: 8px 0 0; padding: 12px 14px; max-height: 240px; overflow-y: auto; background: var(--cantera, #EEF0F6); border-radius: var(--r); font-size: 14px; line-height: 1.5; color: var(--ink); }
+.privtx[hidden] { display: none; }
+.privtx p { margin: 0 0 8px; }
+.rnota { margin: 8px 0 0; font-size: 14px; color: var(--mut); }
+html.agon .vb, html.agon #vb { display: none !important; }
+html.vbform .vbc { display: none !important; }
+@keyframes agIn { from { opacity: 0; } }
+@keyframes agUp { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+@media (max-width: 700px) {
+  .agw { padding: 0; align-items: stretch; }
+  .agwb { max-width: none; max-height: none; height: 100%; border-radius: 0; box-shadow: none; padding: calc(22px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); }
+  .agwx { top: calc(10px + env(safe-area-inset-top)); right: 10px; }
+  .agwh h2 { font-size: 26px; }
+  .qslots { grid-template-columns: 1fr; }
+  .qs { flex-direction: row; align-items: baseline; gap: 8px; min-height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { .agw, .agwb { animation: none; } .qs:active, .agwx:active { transform: none; } }
+
+/* ---------- inicio en celular: filas de opciones que se deslizan de lado ---------- */
+@media (max-width: 899px) {
+  .hx2q { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); padding-right: 36px; }
+  .hx2q > :first-child, .hx2q > :last-child { margin-left: 0; margin-right: 0; }
+}
+@media (max-width: 599px) {
+  .ayuda .ayp, .pay .opts { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 36px 2px 16px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+  .ayuda .ayp::-webkit-scrollbar, .pay .opts::-webkit-scrollbar { display: none; }
+  .ayuda .ayp button, .pay .opts button { flex: none; white-space: nowrap; }
+}
+/* el botón de girar la maqueta se va a la esquina para no tapar la foto */
+@media (max-width: 700px) {
+  .r3play { left: 12px; top: auto; bottom: 12px; transform: none; min-height: 44px; padding: 0 16px; font-size: 15px; }
+  .r3play:active { transform: scale(.97); }
+}
+
+/* pie: lista de casas en columnas, una por renglón */
+.fcl { margin: 0; }
+.fcasas { list-style: none; margin: 6px 0 0; padding: 0; columns: 4 180px; column-gap: 20px; }
+.fcasas li { break-inside: avoid; margin: 0 0 4px; }
+.fcasas a { color: inherit; display: inline; }
 </style>
 <script src="invita.js?v=3" defer></script>
 </head>
@@ -1873,7 +1947,7 @@ input::placeholder { color: #7A7F93; opacity: 1; }
       <button class="lnk" id="goCmp" type="button" style="display:none">Compara todas</button></div>
     <div class="cgrid" id="fam"></div>
     <div class="more" id="famMore"></div>
-    <div class="cierra"><p>¿Te gustó alguna? <b>Agenda tu visita</b> y conócela en persona.</p><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button><span class="ctr">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</span></div>
+    <div class="cierra"><p>¿Te gustó alguna? <b>Conócela en persona.</b></p><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button></div>
   </div>
 
 
@@ -1911,7 +1985,7 @@ input::placeholder { color: #7A7F93; opacity: 1; }
       <p class="r3n" id="r3dN"></p>
     </div><div class="r3demo" id="r3dDemo"></div></div>
     <div class="scroll gridd" id="r3dList"></div>
-    <div class="cierra dk"><p>¿Ya la recorriste? <b>Ahora conócela en persona.</b></p><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button><span class="ctr">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</span></div>
+    <div class="cierra dk"><p>¿Ya la recorriste? <b>Ahora conócela en persona.</b></p><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button></div>
   </div>
 
   <div class="sec" id="cerSec" style="display:none;padding-bottom:0">
@@ -1927,7 +2001,7 @@ input::placeholder { color: #7A7F93; opacity: 1; }
     <h2>¿Cuánto te presta tu crédito?</h2>
     <div class="tg">Te lo calculamos gratis por WhatsApp. Dinos si tienes Infonavit, Fovissste o crédito bancario y tu salario aproximado, y te decimos qué casas te alcanzan.</div>
     <div class="opts"><button type="button" onclick="goCasas({cred:'infonavit'})">Infonavit</button><button type="button" onclick="goCasas({cred:'fovissste'})">Fovissste</button><button type="button" onclick="goCasas({cred:'banco'})">Crédito bancario</button><button type="button" onclick="goCasas({op:'Venta'})">Recurso propio</button></div>
-    <div class="ctas"><a class="pill wag" id="payWa" target="_blank" href="#">Calcular mi crédito gratis</a><button class="lnk" id="payCalc" type="button">Calcularlo yo en la calculadora</button><button class="lnk" id="payInf" type="button">Ver casas que aceptan Infonavit</button><button class="lnk" id="payReg" type="button">Agendar visita</button></div>
+    <div class="ctas"><a class="pill wag" id="payWa" target="_blank" href="#">Calcular mi crédito gratis</a><button class="lnk" id="payCalc" type="button">Calcularlo yo en la calculadora</button><button class="lnk" id="payInf" type="button">Ver casas que aceptan Infonavit</button><button class="lnk" id="payReg" type="button">Cuéntanos qué buscas</button></div>
   </div></div>
 
   <section class="ayuda" id="ayudaSec" aria-labelledby="ayudaH">
@@ -1936,7 +2010,6 @@ input::placeholder { color: #7A7F93; opacity: 1; }
     <p class="tg">Si ninguna casa del catálogo te queda, escríbenos. Buscamos una que se ajuste a lo que necesitas o te recomendamos opciones, aunque todavía no estén publicadas.</p>
     <div class="ayp"><button type="button" onclick="ayudaIr('hq')">Zona</button><button type="button" onclick="ayudaIr('hmax')">Presupuesto</button><button type="button" onclick="ayudaIr('hrec')">Recámaras</button><button type="button" onclick="goCasas({cred:'infonavit'})">Tu crédito</button></div>
     <div class="ctas"><a class="pill wag" id="ayudaWa" target="_blank" rel="noopener" href="#">Ayúdame a encontrar casa</a></div>
-    <p class="ayn">Te contestamos por WhatsApp.</p>
   </section>
 
   <div class="tiles2" >
@@ -2038,7 +2111,6 @@ input::placeholder { color: #7A7F93; opacity: 1; }
   <div class="ph"><h2>Agenda tu visita.</h2><p>Elige el día y la hora, déjanos tu nombre y tu WhatsApp, y te confirmamos al momento.</p></div>
 
   <div class="form" id="rform">
-    <div id="rerr" class="err"></div>
     <h3 class="opt">¿Qué estás buscando?</h3>
     <div class="pills opt" id="p_busco">
       <label><input type="radio" name="busco" value="Comprar" checked><span>Comprar</span></label>
@@ -2052,16 +2124,21 @@ input::placeholder { color: #7A7F93; opacity: 1; }
         <div class="field"><label for="r_rec">Recámaras</label><select id="r_rec"><option value="">Me da igual</option><option value="2">2 o más</option><option value="3">3 o más</option><option value="4">4 o más</option></select></div>
         <div class="field"><label for="r_cuando">¿Para cuándo?</label><select id="r_cuando"><option value="">Selecciona</option><option>Lo antes posible</option><option>En 1 a 3 meses</option><option>En 3 a 6 meses</option><option>Solo estoy viendo opciones</option></select></div>
       </div>
-      <div class="row"><div class="field w2"><label for="r_casa">¿Alguna casa te interesa?</label><select id="r_casa"></select></div></div>
+      <div class="agcasa" id="agcasa" hidden></div>
+      <div class="row" id="rcasaRow"><div class="field w2"><label for="r_casa">¿Alguna casa te interesa?</label><select id="r_casa"></select></div></div>
 
       <div id="visBlock">
         <hr>
-        <h3>¿Cuándo quieres visitarla? <span id="visReq" class="req"></span></h3>
-        <p class="vhint">Elige el día y la hora. Te confirmamos por WhatsApp. Si ninguna hora te acomoda, elige «Otro horario».</p>
-        <span class="sub2">Día</span>
-        <div class="pills slots" id="v_dias" role="radiogroup" aria-label="Día de la visita"></div>
-        <span class="sub2">Hora</span>
-        <div class="pills slots" id="v_hor" role="radiogroup" aria-label="Hora de la visita"></div>
+        <h3>¿Cuándo quieres visitarla?</h3>
+        <p class="vhint">Estos son los próximos horarios libres. Si no eliges ninguno, lo acordamos por WhatsApp.</p>
+        <div class="qslots" id="v_quick" role="group" aria-label="Próximos horarios libres"></div>
+        <button class="qotro" id="v_otro" type="button" aria-expanded="false" aria-controls="v_full">Elegir otro día u hora</button>
+        <div id="v_full" hidden>
+          <span class="sub2">Día</span>
+          <div class="pills slots" id="v_dias" role="radiogroup" aria-label="Día de la visita"></div>
+          <span class="sub2">Hora</span>
+          <div class="pills slots" id="v_hor" role="radiogroup" aria-label="Hora de la visita"></div>
+        </div>
       </div>
 
       <div id="credBlock" class="opt">
@@ -2091,8 +2168,8 @@ input::placeholder { color: #7A7F93; opacity: 1; }
     <hr>
     <h3>Tus datos</h3>
     <div class="row">
-      <div class="field w2"><label for="r_nombre">Nombre completo *</label><input id="r_nombre" type="text" autocomplete="name" autocapitalize="words"></div>
-      <div class="field"><label for="r_tel">Teléfono / WhatsApp *</label><input id="r_tel" type="tel" placeholder="10 dígitos" autocomplete="tel"></div>
+      <div class="field w2"><label for="r_nombre">Nombre completo</label><input id="r_nombre" type="text" autocomplete="name" autocapitalize="words" aria-describedby="rerr"></div>
+      <div class="field"><label for="r_tel">Tu WhatsApp</label><input id="r_tel" type="tel" inputmode="tel" placeholder="10 dígitos" autocomplete="tel" aria-describedby="rerr"></div>
       <div class="field w2 opt"><label for="r_mail">Correo (opcional)</label><input id="r_mail" type="email" autocomplete="email" autocapitalize="off"></div>
     </div>
 
@@ -2101,9 +2178,11 @@ input::placeholder { color: #7A7F93; opacity: 1; }
 
     <button class="rmore" id="rmore" type="button">+ Agregar presupuesto, forma de pago o comentarios (opcional)</button>
     <div id="favnote" class="infbox" style="display:none"></div>
-    <div class="consent"><label><input id="r_ok" type="checkbox">He leído el <a href="#" id="verPriv">aviso de privacidad</a> y acepto que GR GROUP use mis datos para contactarme.</label></div>
-    <button class="pill" id="rsend" type="button" style="display:block;width:100%;margin:0 0 16px;text-align:center">Agendar mi visita</button>
-    <p class="rnota" id="rnota">Se abre tu WhatsApp con tu cita ya escrita. Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm.</p>
+    <button class="pill" id="rsend" type="button" style="display:block;width:100%;margin:6px 0 0;text-align:center">Agendar mi visita</button>
+    <div id="rerr" class="ferr" role="alert" aria-live="polite"></div>
+    <p class="rpriv">Al agendar aceptas el <a href="#" id="verPriv" aria-expanded="false" aria-controls="rprivTx">aviso de privacidad</a>.</p>
+    <div class="privtx" id="rprivTx" hidden></div>
+    <p class="rnota" id="rnota">Se abre tu WhatsApp con tu cita ya escrita y te confirmamos por ahí.</p>
   </div>
 
   <div class="ok" id="rok">
@@ -2126,7 +2205,7 @@ input::placeholder { color: #7A7F93; opacity: 1; }
     <button class="x" id="cliA2hsX" type="button" aria-label="Cerrar aviso">&times;</button>
   </div>
   <div id="cliIn">
-    <div class="ph"><h2>Ya soy cliente.</h2><p>Entra con el usuario y el código que te dio tu asesor para ver tu casa y cómo va tu compra.</p></div>
+    <div class="ph"><h2>Ya soy cliente.</h2><p>Entra con tu correo o teléfono y el código que te dio tu asesor para ver tu casa y cómo va tu compra.</p></div>
     <form class="form cli-form" id="cliForm" autocomplete="on" onsubmit="cliEntrar(); return false;">
       <div id="cliErr" class="err"></div>
       <div class="row">
@@ -2165,7 +2244,7 @@ input::placeholder { color: #7A7F93; opacity: 1; }
   </div>
   <div class="seo" style="margin:0 0 18px;color:#6e6e73;font-size:13px;line-height:1.5">
     <p style="margin:0 0 6px"><b style="color:var(--ink)">GR GROUP · Casas en venta en Querétaro.</b> Somos asesores inmobiliarios con oficinas en Central Park, Querétaro. Te ayudamos a encontrar casa en Querétaro, Corregidora y El Marqués: Juriquilla, San Isidro Juriquilla, Viñedos, Puertas de San Miguel, El Mirador, Provenza, Santa María Magdalena, Paseos del Bosque y más. Casas que aceptan Infonavit, Fovissste y crédito bancario, con visitas por WhatsApp.</p>
-    <p style="margin:0"><!--CASAS-->Casas en venta: <a href="casa/GR-001/" style="display:inline;color:inherit">Rancho San Pedro</a> · <a href="casa/GR-002/" style="display:inline;color:inherit">Misión de San Juan</a> · <a href="casa/GR-004/" style="display:inline;color:inherit">Colibrí 10</a> · <a href="casa/GR-007/" style="display:inline;color:inherit">Bolaños</a> · <a href="casa/GR-009/" style="display:inline;color:inherit">Viñedos</a> · <a href="casa/GR-010/" style="display:inline;color:inherit">Las Teresas</a> · <a href="casa/GR-013/" style="display:inline;color:inherit">Punta Esmeralda</a> · <a href="casa/GR-015/" style="display:inline;color:inherit">El Mirador</a> · <a href="casa/GR-016/" style="display:inline;color:inherit">Provenza</a> · <a href="casa/GR-017/" style="display:inline;color:inherit">Paseos del Bosque</a> · <a href="casa/GR-018/" style="display:inline;color:inherit">Hacienda Carlota</a> · <a href="casa/GR-019/" style="display:inline;color:inherit">Viñedos (una planta)</a> · <a href="casa/GR-020/" style="display:inline;color:inherit">Lomas de San Pedro</a> · <a href="casa/GR-021/" style="display:inline;color:inherit">Paseo de San Miguel</a> · <a href="casa/GR-022/" style="display:inline;color:inherit">Mykonos II</a> · <a href="casa/GR-023/" style="display:inline;color:inherit">Cardenal</a> · <a href="casa/GR-025/" style="display:inline;color:inherit">Fray Junípero Serra</a> · <a href="casa/GR-026/" style="display:inline;color:inherit">Los Robles Juriquilla</a> · <a href="casa/GR-027/" style="display:inline;color:inherit">Ciprés</a> · <a href="casa/GR-029/" style="display:inline;color:inherit">Puertas del Nogal</a> · <a href="casa/GR-030/" style="display:inline;color:inherit">Jardines de Santiago</a> · <a href="casa/GR-031/" style="display:inline;color:inherit">Zaru</a> · <a href="casa/GR-032/" style="display:inline;color:inherit">Capital Sur</a> · <a href="casa/GR-033/" style="display:inline;color:inherit">Aurora Zákia</a> · <a href="casa/GR-034/" style="display:inline;color:inherit">Capital Sur Fuentes</a> · <a href="casa/GR-035/" style="display:inline;color:inherit">Kaoba Juriquilla</a> · <a href="casa/GR-036/" style="display:inline;color:inherit">La Pradera (Fracc. La Pradera)</a> · <a href="casa/GR-037/" style="display:inline;color:inherit">Torre Momentum</a> · <a href="casa/GR-038/" style="display:inline;color:inherit">Hacienda del Bosque (Hacienda del Bosque)</a> · <a href="casa/GR-039/" style="display:inline;color:inherit">Misión Carrillo</a> · <a href="casa/GR-040/" style="display:inline;color:inherit">Privalia Ambienta</a> · <a href="casa/GR-041/" style="display:inline;color:inherit">Santa Ana</a> · <a href="casa/GR-042/" style="display:inline;color:inherit">La Palma El Refugio</a> · <a href="casa/GR-043/" style="display:inline;color:inherit">Real Solare</a> · <a href="casa/GR-044/" style="display:inline;color:inherit">Real Solare Córdoba</a> · <a href="casa/GR-045/" style="display:inline;color:inherit">Real Solare Cantabria</a> · <a href="casa/GR-046/" style="display:inline;color:inherit">Valle de Santiago</a> · <a href="casa/GR-047/" style="display:inline;color:inherit">La Pradera (Fracc. La Pradera)</a> · <a href="casa/GR-050/" style="display:inline;color:inherit">Cerca de Plaza Portales</a> · <a href="casa/GR-052/" style="display:inline;color:inherit">Hacienda del Bosque (Hacienda del Bosque)</a> · <a href="casa/GR-053/" style="display:inline;color:inherit">Las Haciendas Veronese</a> · <a href="casa/GR-054/" style="display:inline;color:inherit">Las Haciendas Bonarda</a> · <a href="casa/GR-055/" style="display:inline;color:inherit">Las Haciendas Jerez Plus</a> · <a href="casa/GR-056/" style="display:inline;color:inherit">Ciudad del Sol</a><!--/CASAS--></p>
+    <div class="fcl"><!--CASAS-->Casas en venta:<ul class="fcasas"><li><a href="casa/GR-001/">Rancho San Pedro</a></li><li><a href="casa/GR-002/">Misión de San Juan</a></li><li><a href="casa/GR-004/">Colibrí 10</a></li><li><a href="casa/GR-007/">Bolaños</a></li><li><a href="casa/GR-009/">Viñedos</a></li><li><a href="casa/GR-010/">Las Teresas</a></li><li><a href="casa/GR-013/">Punta Esmeralda</a></li><li><a href="casa/GR-015/">El Mirador</a></li><li><a href="casa/GR-016/">Provenza</a></li><li><a href="casa/GR-017/">Paseos del Bosque</a></li><li><a href="casa/GR-018/">Hacienda Carlota</a></li><li><a href="casa/GR-019/">Viñedos (una planta)</a></li><li><a href="casa/GR-020/">Lomas de San Pedro</a></li><li><a href="casa/GR-021/">Paseo de San Miguel</a></li><li><a href="casa/GR-022/">Mykonos II</a></li><li><a href="casa/GR-023/">Cardenal</a></li><li><a href="casa/GR-025/">Fray Junípero Serra</a></li><li><a href="casa/GR-026/">Los Robles Juriquilla</a></li><li><a href="casa/GR-027/">Ciprés</a></li><li><a href="casa/GR-029/">Puertas del Nogal</a></li><li><a href="casa/GR-030/">Jardines de Santiago</a></li><li><a href="casa/GR-031/">Zaru</a></li><li><a href="casa/GR-032/">Capital Sur</a></li><li><a href="casa/GR-033/">Aurora Zákia</a></li><li><a href="casa/GR-034/">Capital Sur Fuentes</a></li><li><a href="casa/GR-035/">Kaoba Juriquilla</a></li><li><a href="casa/GR-036/">La Pradera · GR-036</a></li><li><a href="casa/GR-037/">Torre Momentum</a></li><li><a href="casa/GR-038/">Hacienda del Bosque · GR-038</a></li><li><a href="casa/GR-039/">Misión Carrillo</a></li><li><a href="casa/GR-040/">Privalia Ambienta</a></li><li><a href="casa/GR-041/">Santa Ana</a></li><li><a href="casa/GR-042/">La Palma El Refugio</a></li><li><a href="casa/GR-043/">Real Solare</a></li><li><a href="casa/GR-044/">Real Solare Córdoba</a></li><li><a href="casa/GR-045/">Real Solare Cantabria</a></li><li><a href="casa/GR-046/">Valle de Santiago</a></li><li><a href="casa/GR-047/">La Pradera · GR-047</a></li><li><a href="casa/GR-050/">Cerca de Plaza Portales</a></li><li><a href="casa/GR-052/">Hacienda del Bosque · GR-052</a></li><li><a href="casa/GR-053/">Las Haciendas Veronese</a></li><li><a href="casa/GR-054/">Las Haciendas Bonarda</a></li><li><a href="casa/GR-055/">Las Haciendas Jerez Plus</a></li><li><a href="casa/GR-056/">Ciudad del Sol</a></li></ul><!--/CASAS--></div>
   </div>
   <div class="cols">
     <div class="col"><img src="logo.svg" alt="GR GROUP"></div>
@@ -2180,6 +2259,11 @@ input::placeholder { color: #7A7F93; opacity: 1; }
 <div class="vb" id="vb" hidden></div>
 
 <div id="ov" class="ov"><div class="sheet" id="sheet"></div></div>
+<div class="agw" id="agw" hidden role="dialog" aria-modal="true" aria-labelledby="agwT"><div class="agwb" id="agwb" tabindex="-1">
+  <button class="agwx" id="agwx" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="agwh"><h2 id="agwT">Agenda tu visita</h2><p>Elige un horario y déjanos tu nombre y tu WhatsApp.</p></div>
+  <div id="agwBody"></div>
+</div></div>
 
 <script>
 var DATA = [{"code": "GR-001", "name": "Casa en Rancho San Pedro", "zona": "Fracc. Rancho San Pedro, Querétaro", "op": "Venta", "precio": 1050000, "precioNota": null, "rec": "2", "recN": 2, "banos": 1, "constr": 86, "terr": 84, "credito": "Solo Fovissste o recurso propio", "creditos": ["fovissste"], "destacados": ["Dentro de privada", "Ideal para remodelar a tu gusto"], "estatus": "Disponible", "agregada": null, "orden": 1, "video": null, "fotos": ["fotos/GR-001/1.jpg", "fotos/GR-001/2.jpg", "fotos/GR-001/3.jpg", "fotos/GR-001/4.jpg", "fotos/GR-001/5.jpg"], "status": "Disponible", "corto": "Rancho San Pedro", "portada": 1, "tipo": "Casa"}, {"code": "GR-002", "name": "Casa en Misión de San Juan", "zona": "Misión de San Juan, Corregidora", "op": "Venta", "precio": 1250000, "precioNota": null, "rec": "2", "recN": 2, "banos": 1, "constr": 60, "terr": 75, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Terreno de 5 x 15 m", "Construcción aproximada de 60 m²", "Se puede ampliar a un segundo nivel"], "estatus": "Disponible", "agregada": null, "orden": 2, "video": null, "fotos": ["fotos/GR-002/7.jpg", "fotos/GR-002/8.jpg", "fotos/GR-002/9.jpg", "fotos/GR-002/10.jpg", "fotos/GR-002/11.jpg", "fotos/GR-002/12.jpg", "fotos/GR-002/13.jpg", "fotos/GR-002/14.jpg", "fotos/GR-002/15.jpg", "fotos/GR-002/16.jpg", "fotos/GR-002/17.jpg", "fotos/GR-002/18.jpg", "fotos/GR-002/19.jpg"], "status": "Disponible", "corto": "Misión de San Juan", "portada": 1, "tipo": "Casa"}, {"code": "GR-004", "name": "Departamento Colibrí 10 en Puertas de San Miguel", "zona": "Gran Valle, Puertas de San Miguel, Querétaro", "op": "Venta", "precio": 1170000, "precioNota": null, "rec": "2", "recN": 2, "banos": 1, "constr": 56, "terr": null, "credito": "Infonavit total, Cofinavit, créditos bancarios o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Edificio de 5 pisos, 2 departamentos por piso, con ventanas a la calle", "Sala-comedor, cocina y área de servicio", "Preparación para gas natural y mini-split", "Alberca, gimnasio y áreas verdes", "Último nivel, queda 1 unidad", "Escrituración inmediata"], "estatus": "Disponible", "agregada": null, "orden": 4, "video": null, "fotos": ["fotos/GR-004/1.jpg", "fotos/GR-004/2.jpg", "fotos/GR-004/3.jpg", "fotos/GR-004/4.jpg", "fotos/GR-004/5.jpg", "fotos/GR-004/6.jpg"], "status": "Disponible", "corto": "Colibrí 10", "portada": 1, "tipo": "Departamento"}, {"code": "GR-007", "name": "Casa en Bolaños", "zona": "Bolaños, Querétaro (sobre calle principal)", "op": "Venta", "precio": 1350000, "precioNota": "Precio a tratar", "rec": "3", "recN": 3, "banos": 2, "constr": null, "terr": null, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Sobre calle principal", "Terraza", "Posibilidad de ampliación", "Cuenta con luz, agua y recolección de basura", "Libre de gravamen"], "estatus": "Disponible", "agregada": null, "orden": 7, "video": null, "fotos": ["fotos/GR-007/1.jpg", "fotos/GR-007/2.jpg", "fotos/GR-007/3.jpg", "fotos/GR-007/4.jpg", "fotos/GR-007/5.jpg"], "status": "Disponible", "corto": "Bolaños", "portada": 1, "tipo": "Casa"}, {"code": "GR-009", "name": "Casa en Viñedos", "zona": "Viñedos, cerca del Libramiento Norponiente, Querétaro", "op": "Venta", "precio": 1820000, "precioNota": null, "rec": "3 (una puede ser estudio)", "recN": 3, "banos": 3, "constr": 93.01, "terr": 138.79, "credito": "Se aceptan créditos", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Privada con portón eléctrico", "Cerca de comercios y servicios", "Planta baja: recámara o estudio, sala-comedor, cocina equipada, patio de servicio y estacionamiento", "Planta alta: recámara principal con baño completo y clóset, recámara secundaria, baño completo y sala de TV", "Área de juegos para niños y áreas verdes"], "estatus": "Disponible", "agregada": null, "orden": 9, "video": null, "fotos": ["fotos/GR-009/1.jpg", "fotos/GR-009/2.jpg", "fotos/GR-009/3.jpg", "fotos/GR-009/4.jpg", "fotos/GR-009/5.jpg", "fotos/GR-009/6.jpg"], "status": "Disponible", "corto": "Viñedos", "portada": 1, "tipo": "Casa"}, {"code": "GR-010", "name": "Casa en Las Teresas", "zona": "Col. Las Teresas, a 10 min del Centro y la UAQ, Querétaro", "op": "Venta", "precio": 1600000, "precioNota": null, "rec": "3", "recN": 3, "banos": 1, "constr": null, "terr": 105, "credito": "Infonavit", "creditos": ["infonavit"], "destacados": ["Una sola planta, 3 recámaras con clóset", "Sala, comedor y cocina equipada", "Patio de servicio y cochera para 1 auto", "Planta alta disponible para construir", "Gasomático"], "estatus": "Disponible", "agregada": null, "orden": 10, "video": null, "fotos": ["fotos/GR-010/1.jpg", "fotos/GR-010/2.jpg", "fotos/GR-010/3.jpg", "fotos/GR-010/4.jpg", "fotos/GR-010/5.jpg", "fotos/GR-010/6.jpg", "fotos/GR-010/7.jpg", "fotos/GR-010/8.jpg", "fotos/GR-010/9.jpg", "fotos/GR-010/10.jpg"], "status": "Disponible", "corto": "Las Teresas", "portada": 1, "tipo": "Casa"}, {"code": "GR-013", "name": "Casa en Punta Esmeralda", "zona": "Punta Esmeralda, Corregidora (Libramiento Sur)", "op": "Venta", "precio": 2950000, "precioNota": null, "rec": "3", "recN": 3, "banos": 2.5, "constr": 148.16, "terr": 146.43, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["3 recámaras con clóset (la principal con vestidor)", "Cocina integral con barra de granito", "Sala-comedor y sala de TV", "Cuarto de lavado y patio trasero", "Estacionamiento para 3 autos", "Vigilancia 24 horas", "Terreno de 9 x 16 m"], "estatus": "Disponible", "agregada": null, "orden": 13, "video": null, "fotos": ["fotos/GR-013/1.jpg", "fotos/GR-013/2.jpg", "fotos/GR-013/3.jpg", "fotos/GR-013/4.jpg", "fotos/GR-013/5.jpg", "fotos/GR-013/6.jpg", "fotos/GR-013/7.jpg", "fotos/GR-013/8.jpg", "fotos/GR-013/9.jpg", "fotos/GR-013/10.jpg", "fotos/GR-013/11.jpg"], "status": "Disponible", "corto": "Punta Esmeralda", "portada": 1, "tipo": "Casa"}, {"code": "GR-015", "name": "Casa en El Mirador", "zona": "El Mirador, Querétaro", "op": "Venta", "precio": 3150000, "precioNota": null, "rec": "3 (+ estudio o 4ª recámara)", "recN": 3, "banos": 3.5, "constr": 126, "terr": 117, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["3 niveles", "Recámara principal con vestidor y baño completo", "Estudio o 4ª recámara con baño en el 2º nivel", "2 terrazas y jardín amplio", "Cocina equipada y área de lavado techada", "Gas natural, 2 tinacos de 1,100 L", "Condominio con vigilancia 24 h, portón eléctrico y estacionamiento de visitas", "Alberca, gimnasio y terraza de eventos con asador"], "estatus": "Disponible", "agregada": null, "orden": 15, "video": null, "fotos": ["fotos/GR-015/1.jpg", "fotos/GR-015/2.jpg", "fotos/GR-015/3.jpg", "fotos/GR-015/4.jpg", "fotos/GR-015/5.jpg", "fotos/GR-015/6.jpg", "fotos/GR-015/7.jpg", "fotos/GR-015/8.jpg", "fotos/GR-015/9.jpg", "fotos/GR-015/10.jpg", "fotos/GR-015/11.jpg", "fotos/GR-015/12.jpg", "fotos/GR-015/13.jpg", "fotos/GR-015/14.jpg", "fotos/GR-015/15.jpg", "fotos/GR-015/16.jpg", "fotos/GR-015/17.jpg", "fotos/GR-015/18.jpg"], "status": "Disponible", "corto": "El Mirador", "portada": 1, "tipo": "Casa"}, {"code": "GR-016", "name": "Casa en Provenza", "zona": "Provenza, Querétaro", "op": "Venta", "precio": 1795000, "precioNota": null, "rec": "2", "recN": 2, "banos": 2, "constr": null, "terr": null, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": [], "estatus": "Disponible", "agregada": null, "orden": 16, "video": null, "fotos": ["fotos/GR-016/1.jpg", "fotos/GR-016/2.jpg", "fotos/GR-016/3.jpg", "fotos/GR-016/4.jpg"], "status": "Disponible", "corto": "Provenza", "portada": 1, "tipo": "Casa"}, {"code": "GR-017", "name": "Casa en Paseos del Bosque", "zona": "Paseos del Bosque, Querétaro", "op": "Venta", "precio": 2350000, "precioNota": null, "rec": "3", "recN": 3, "banos": 2.5, "constr": null, "terr": null, "credito": "Por confirmar", "creditos": [], "destacados": ["Planta baja: sala-comedor con buena iluminación natural, cocina equipada, medio baño, área de lavado techada y patio trasero", "Planta alta: recámara principal con clóset y baño completo, 2 recámaras con clóset y baño compartido", "Estacionamiento para 2 autos"], "estatus": "Disponible", "agregada": "2026-10-25", "orden": 17, "video": null, "fotos": ["fotos/GR-017/1.jpg", "fotos/GR-017/2.jpg", "fotos/GR-017/3.jpg", "fotos/GR-017/4.jpg", "fotos/GR-017/5.jpg", "fotos/GR-017/6.jpg"], "status": "Disponible", "corto": "Paseos del Bosque", "portada": 1, "tipo": "Casa"}, {"code": "GR-018", "name": "Casa en Hacienda Carlota (Privada Flandes)", "zona": "Hacienda Carlota, Corregidora", "op": "Venta", "precio": 7500000, "precioNota": null, "rec": "4", "recN": 4, "banos": 7, "constr": 395, "terr": 360, "credito": "Por confirmar", "creditos": [], "destacados": ["Lista para habitar", "4 recámaras, cada una con baño completo y vestidor (1 en planta baja)", "Sala-comedor y sala de TV", "Roof garden", "Cuarto de servicio y área de lavado", "2 estacionamientos", "Residencial con vigilancia y acceso controlado"], "estatus": "Disponible", "agregada": "2026-10-25", "orden": 18, "video": null, "fotos": ["fotos/GR-018/1.jpg", "fotos/GR-018/2.jpg", "fotos/GR-018/3.jpg", "fotos/GR-018/4.jpg", "fotos/GR-018/5.jpg", "fotos/GR-018/6.jpg", "fotos/GR-018/7.jpg", "fotos/GR-018/8.jpg", "fotos/GR-018/9.jpg", "fotos/GR-018/10.jpg", "fotos/GR-018/11.jpg", "fotos/GR-018/12.jpg", "fotos/GR-018/13.jpg", "fotos/GR-018/14.jpg", "fotos/GR-018/15.jpg", "fotos/GR-018/16.jpg", "fotos/GR-018/17.jpg", "fotos/GR-018/18.jpg", "fotos/GR-018/19.jpg", "fotos/GR-018/20.jpg", "fotos/GR-018/21.jpg", "fotos/GR-018/22.jpg"], "status": "Disponible", "corto": "Hacienda Carlota", "portada": 1, "tipo": "Casa"}, {"code": "GR-019", "name": "Casa en Viñedos (una planta)", "zona": "Viñedos, Querétaro", "op": "Venta", "precio": 1250000, "precioNota": null, "rec": "2", "recN": 2, "banos": 1, "constr": null, "terr": null, "credito": "Cualquier crédito", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Una sola planta, fácil circulación y bajo mantenimiento", "Cocina totalmente equipada", "Lista para habitar"], "estatus": "Disponible", "agregada": "2026-10-25", "orden": 19, "video": null, "fotos": ["fotos/GR-019/1.jpg", "fotos/GR-019/2.jpg", "fotos/GR-019/3.jpg", "fotos/GR-019/4.jpg", "fotos/GR-019/5.jpg", "fotos/GR-019/6.jpg", "fotos/GR-019/7.jpg", "fotos/GR-019/8.jpg"], "status": "Disponible", "corto": "Viñedos (una planta)", "portada": 1, "tipo": "Casa"}, {"code": "GR-020", "name": "Casa en Lomas de San Pedro", "zona": "Lomas de San Pedro, Cerrito Colorado, Querétaro", "op": "Venta", "precio": 2300000, "precioNota": null, "rec": "4", "recN": 4, "banos": 3.5, "constr": 117, "terr": 67.5, "credito": "Por confirmar", "creditos": [], "destacados": ["En esquina, 3 pisos", "Recámara principal con baño completo", "Sala, comedor y cocina integral", "Roof garden, jardín frontal y balcón", "1 cajón de estacionamiento", "Alberca, palapa, juegos infantiles y áreas verdes", "Seguridad las 24 horas"], "estatus": "Disponible", "agregada": "2026-11-03", "orden": 20, "video": null, "fotos": ["fotos/GR-020/1.jpg", "fotos/GR-020/2.jpg", "fotos/GR-020/3.jpg", "fotos/GR-020/4.jpg", "fotos/GR-020/5.jpg", "fotos/GR-020/6.jpg"], "status": "Disponible", "corto": "Lomas de San Pedro", "portada": 1, "tipo": "Casa"}, {"code": "GR-021", "name": "Casa remodelada en Paseo de San Miguel", "zona": "Paseo de San Miguel, Querétaro (a 10 min de Juriquilla y Antea)", "op": "Venta", "precio": 1100000, "precioNota": null, "rec": "2", "recN": 2, "banos": 1, "constr": null, "terr": null, "credito": "Solo de contado", "creditos": [], "destacados": ["Remodelada, una sola planta", "Sala, comedor y cocina", "Patio de servicio", "Cochera para 2 autos"], "estatus": "Disponible", "agregada": "2026-11-04", "orden": 21, "video": null, "fotos": ["fotos/GR-021/1.jpg", "fotos/GR-021/2.jpg", "fotos/GR-021/3.jpg", "fotos/GR-021/4.jpg", "fotos/GR-021/5.jpg", "fotos/GR-021/6.jpg"], "status": "Disponible", "corto": "Paseo de San Miguel", "portada": 1, "tipo": "Casa"}, {"code": "GR-022", "name": "Casa nueva en Mykonos Residencial II", "zona": "Mykonos Residencial II, San Isidro Juriquilla, Querétaro", "op": "Venta", "precio": 2486000, "precioNota": "Precio desde", "rec": "3", "recN": 3, "banos": 2.5, "constr": 109, "terr": "90 a 107.16", "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Casa nueva con entrega inmediata, condominio de 2 niveles", "3 recámaras con clóset", "Cocina equipada con barra", "Patio trasero y área de lavado exterior", "Boiler y tanque estacionario", "Alberca, gimnasio, salón de usos múltiples y roof con asador", "Seguridad 24/7"], "estatus": "Disponible", "agregada": "2026-11-04", "orden": 22, "video": null, "fotos": ["fotos/GR-022/1.jpg", "fotos/GR-022/2.jpg", "fotos/GR-022/3.jpg", "fotos/GR-022/4.jpg", "fotos/GR-022/5.jpg", "fotos/GR-022/6.jpg", "fotos/GR-022/7.jpg", "fotos/GR-022/8.jpg", "fotos/GR-022/9.jpg", "fotos/GR-022/10.jpg", "fotos/GR-022/11.jpg"], "status": "Disponible", "corto": "Mykonos II", "portada": 1, "tipo": "Casa"}, {"code": "GR-023", "name": "Casa Cardenal en Puertas de San Miguel", "zona": "Gran Valle, Puertas de San Miguel, Querétaro", "op": "Venta", "precio": 1740000, "precioNota": null, "rec": "3", "recN": 3, "banos": 2.5, "constr": 85.71, "terr": null, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Gas natural", "Área de servicio y espacio para mini-split", "Planta baja adaptable", "Alberca, gimnasio, cancha, juegos infantiles y pet park", "Palapa con asador y áreas verdes"], "estatus": "Disponible", "agregada": "2026-11-07", "orden": 23, "video": null, "fotos": ["fotos/GR-023/1.jpg", "fotos/GR-023/2.jpg", "fotos/GR-023/3.jpg", "fotos/GR-023/4.jpg", "fotos/GR-023/5.jpg", "fotos/GR-023/6.jpg", "fotos/GR-023/7.jpg", "fotos/GR-023/8.jpg", "fotos/GR-023/9.jpg", "fotos/GR-023/10.jpg", "fotos/GR-023/11.jpg", "fotos/GR-023/12.jpg", "fotos/GR-023/13.jpg"], "status": "Disponible", "corto": "Cardenal", "portada": 1, "tipo": "Casa"}, {"code": "GR-025", "name": "Casa en Fray Junípero Serra", "zona": "Fray Junípero Serra, por San José El Alto, Querétaro", "op": "Venta", "precio": 1390000, "precioNota": "Más gastos de escrituración y avalúos", "rec": "3", "recN": 3, "banos": 1, "constr": null, "terr": null, "credito": "Se aceptan créditos", "creditos": [], "destacados": ["Una planta, a pie de calle y con posibilidad de ampliación", "Sala-comedor y cocina", "Patio trasero", "1 estacionamiento", "Libre de gravamen"], "estatus": "Disponible", "agregada": "2026-11-12", "orden": 25, "video": null, "fotos": ["fotos/GR-025/1.jpg", "fotos/GR-025/2.jpg", "fotos/GR-025/3.jpg", "fotos/GR-025/4.jpg", "fotos/GR-025/5.jpg", "fotos/GR-025/6.jpg", "fotos/GR-025/7.jpg", "fotos/GR-025/8.jpg", "fotos/GR-025/9.jpg", "fotos/GR-025/10.jpg", "fotos/GR-025/11.jpg", "fotos/GR-025/12.jpg", "fotos/GR-025/13.jpg", "fotos/GR-025/14.jpg", "fotos/GR-025/15.jpg", "fotos/GR-025/16.jpg", "fotos/GR-025/17.jpg"], "status": "Disponible", "corto": "Fray Junípero Serra", "portada": 1, "tipo": "Casa"}, {"code": "GR-026", "name": "Casa nueva en Los Robles Juriquilla", "zona": "San Isidro Juriquilla, Querétaro", "op": "Venta", "precio": 3000000, "precioNota": "Precio desde", "rec": "3", "recN": 3, "banos": 2.5, "constr": 126.39, "terr": 108.81, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Casa nueva de 2 niveles, modelo Acacia, entrega inmediata", "3 recámaras, la principal con vestidor", "Sala de TV o estudio, sala de estar y comedor", "Cocina equipada con alacena", "Centro de lavado interno", "Jardín exterior y estacionamiento para 2 autos", "Casa club con alberca, gimnasio, cine VIP y área infantil"], "estatus": "Disponible", "agregada": "2026-11-12", "orden": 26, "video": null, "fotos": ["fotos/GR-026/1.jpg", "fotos/GR-026/2.jpg", "fotos/GR-026/3.jpg", "fotos/GR-026/4.jpg", "fotos/GR-026/5.jpg", "fotos/GR-026/6.jpg", "fotos/GR-026/7.jpg"], "status": "Disponible", "corto": "Los Robles Juriquilla", "portada": 1, "tipo": "Casa"}, {"code": "GR-027", "name": "Casa en Condominio Ciprés", "zona": "Condominio Ciprés, San Isidro Juriquilla, Querétaro", "op": "Venta", "precio": 2850000, "precioNota": null, "rec": "3", "recN": 3, "banos": 3.5, "constr": 116, "terr": 128, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Casa de 2 niveles con terraza", "3 recámaras amplias; la principal con vestidor y baño con doble lavabo", "3 baños completos y medio baño para visitas", "Cocina equipada con isla y cubierta de granito", "Tragaluces que dan luz natural a la escalera y los baños", "Jardín privado y zona de lavado", "2 estacionamientos"], "estatus": "Disponible", "agregada": "2026-11-12", "orden": 27, "video": null, "fotos": ["fotos/GR-027/1.jpg", "fotos/GR-027/2.jpg", "fotos/GR-027/3.jpg", "fotos/GR-027/4.jpg", "fotos/GR-027/5.jpg", "fotos/GR-027/6.jpg", "fotos/GR-027/7.jpg", "fotos/GR-027/8.jpg", "fotos/GR-027/9.jpg", "fotos/GR-027/10.jpg", "fotos/GR-027/11.jpg", "fotos/GR-027/12.jpg", "fotos/GR-027/13.jpg", "fotos/GR-027/14.jpg", "fotos/GR-027/15.jpg", "fotos/GR-027/16.jpg", "fotos/GR-027/17.jpg", "fotos/GR-027/18.jpg", "fotos/GR-027/19.jpg", "fotos/GR-027/20.jpg", "fotos/GR-027/21.jpg", "fotos/GR-027/22.jpg", "fotos/GR-027/23.jpg", "fotos/GR-027/24.jpg", "fotos/GR-027/25.jpg", "fotos/GR-027/26.jpg", "fotos/GR-027/27.jpg"], "status": "Disponible", "corto": "Ciprés", "portada": 1, "tipo": "Casa"}, {"code": "GR-028", "name": "Casa nueva en Los Robles Juriquilla (Maple)", "zona": "San Isidro Juriquilla, Querétaro", "op": "Venta", "precio": 3200000, "precioNota": "Precio desde", "rec": "3", "recN": 3, "banos": 2.5, "constr": 132.09, "terr": 108.81, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Casa nueva de 2 niveles, modelo Maple, entrega inmediata", "3 recámaras, la principal con vestidor y baño", "Sala de TV o estudio, sala de estar y comedor", "Cocina equipada con isla y alacena", "Centro de lavado interno", "Jardín exterior y estacionamiento para 2 autos", "Casa club con alberca, gimnasio, cine VIP y área infantil"], "estatus": "Vendida", "agregada": "2026-11-12", "orden": 28, "video": null, "fotos": ["fotos/GR-028/1.jpg", "fotos/GR-028/2.jpg", "fotos/GR-028/3.jpg", "fotos/GR-028/4.jpg", "fotos/GR-028/5.jpg", "fotos/GR-028/6.jpg", "fotos/GR-028/7.jpg"], "status": "Vendida", "corto": "Los Robles Juriquilla", "portada": 1, "tipo": "Casa"}, {"code": "GR-029", "name": "Casa en Puertas del Nogal", "zona": "Puertas del Nogal, Puertas de San Miguel, por Av. San Rafael, Querétaro", "op": "Venta", "precio": 1380000, "precioNota": null, "rec": "2", "recN": 2, "banos": 2, "constr": null, "terr": null, "credito": "Infonavit, bancarios y Cofinavit", "creditos": ["infonavit", "banco"], "destacados": ["Casa de 2 niveles con 2 recámaras y 2 baños", "Sala-comedor, cocina y patio trasero", "Fraccionamiento de 79 casas con pocas unidades disponibles", "Áreas de convivencia con palapa y asador dentro del fraccionamiento", "Acabados nuevos"], "estatus": "Disponible", "agregada": "2026-11-17", "orden": 29, "video": null, "fotos": ["fotos/GR-029/1.jpg", "fotos/GR-029/2.jpg", "fotos/GR-029/3.jpg", "fotos/GR-029/4.jpg", "fotos/GR-029/5.jpg", "fotos/GR-029/6.jpg", "fotos/GR-029/7.jpg", "fotos/GR-029/8.jpg", "fotos/GR-029/9.jpg", "fotos/GR-029/10.jpg", "fotos/GR-029/11.jpg", "fotos/GR-029/12.jpg", "fotos/GR-029/13.jpg", "fotos/GR-029/14.jpg", "fotos/GR-029/15.jpg"], "status": "Disponible", "corto": "Puertas del Nogal", "portada": 1, "tipo": "Casa"}, {"code": "GR-030", "name": "Casa en Jardines de Santiago", "zona": "Jardines de Santiago, Querétaro (sobre Av. Belén)", "op": "Venta", "precio": 2100000, "precioNota": null, "rec": "4", "recN": 4, "banos": 2, "constr": 154, "terr": 104, "credito": "Todos los créditos", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Casa de 2 niveles sobre avenida", "4 recámaras y 2 baños completos", "Sala, comedor, cocina y patio", "2 estacionamientos", "Acceso para personas con discapacidad", "Ideal para vivir o para consultorio, estética u oficina", "Cerca de escuelas, supermercados y transporte"], "estatus": "Disponible", "agregada": "2026-11-21", "orden": 30, "video": null, "fotos": ["fotos/GR-030/1.jpg", "fotos/GR-030/2.jpg", "fotos/GR-030/3.jpg", "fotos/GR-030/4.jpg", "fotos/GR-030/5.jpg", "fotos/GR-030/6.jpg", "fotos/GR-030/7.jpg", "fotos/GR-030/8.jpg", "fotos/GR-030/9.jpg", "fotos/GR-030/10.jpg", "fotos/GR-030/11.jpg", "fotos/GR-030/12.jpg", "fotos/GR-030/13.jpg", "fotos/GR-030/14.jpg", "fotos/GR-030/15.jpg", "fotos/GR-030/16.jpg", "fotos/GR-030/17.jpg", "fotos/GR-030/18.jpg", "fotos/GR-030/19.jpg", "fotos/GR-030/20.jpg", "fotos/GR-030/21.jpg", "fotos/GR-030/22.jpg", "fotos/GR-030/23.jpg", "fotos/GR-030/24.jpg", "fotos/GR-030/25.jpg", "fotos/GR-030/26.jpg", "fotos/GR-030/27.jpg", "fotos/GR-030/28.jpg", "fotos/GR-030/29.jpg", "fotos/GR-030/30.jpg", "fotos/GR-030/31.jpg", "fotos/GR-030/32.jpg", "fotos/GR-030/33.jpg", "fotos/GR-030/34.jpg", "fotos/GR-030/35.jpg", "fotos/GR-030/36.jpg", "fotos/GR-030/37.jpg", "fotos/GR-030/38.jpg"], "status": "Disponible", "corto": "Jardines de Santiago", "portada": 38, "tipo": "Casa"}, {"code": "GR-031", "name": "Casa en preventa en Zaru Residencial", "zona": "Privada Zaru, Zákia, El Marqués, Querétaro", "op": "Venta", "precio": 3850000, "precioNota": null, "rec": "3", "recN": 3, "banos": 2.5, "constr": 173, "terr": 130, "credito": "Por confirmar", "creditos": [], "destacados": ["Preventa: casa nueva de 2 niveles, a estrenar", "3 recámaras con clóset; la principal con vestidor y baño", "Estancia con sala y comedor", "Cocina integral con barra de granito", "Cuarto de lavado y jardín", "2 estacionamientos", "Pisos de porcelanato y cisterna de agua", "Privada con seguridad 24/7 y acceso controlado", "Parque, área de juegos, salón de usos múltiples; mascotas permitidas", "Imágenes de render y avance de obra"], "estatus": "Disponible", "agregada": "2026-11-21", "orden": 31, "video": null, "fotos": ["fotos/GR-031/1.jpg", "fotos/GR-031/2.jpg", "fotos/GR-031/3.jpg", "fotos/GR-031/4.jpg", "fotos/GR-031/5.jpg", "fotos/GR-031/6.jpg", "fotos/GR-031/7.jpg", "fotos/GR-031/8.jpg", "fotos/GR-031/9.jpg", "fotos/GR-031/10.jpg", "fotos/GR-031/11.jpg", "fotos/GR-031/12.jpg", "fotos/GR-031/13.jpg"], "status": "Disponible", "corto": "Zaru", "portada": 1, "tipo": "Casa"}, {"code": "GR-032", "name": "Casa nueva en Capital Sur", "zona": "Capital Sur, El Marqués, Querétaro", "op": "Venta", "precio": 4300000, "precioNota": null, "rec": "3", "recN": 3, "banos": 2.5, "constr": 174, "terr": 166, "credito": "Por confirmar", "creditos": [], "destacados": ["Casa nueva a estrenar, 2 niveles, en privada consolidada", "3 recámaras, 2 baños y medio baño", "2 estacionamientos", "Seguridad 24 horas", "Alberca y áreas comunes", "Juegos infantiles y gimnasio"], "estatus": "Disponible", "agregada": "2026-11-22", "orden": 32, "video": null, "fotos": ["fotos/GR-032/1.jpg", "fotos/GR-032/2.jpg", "fotos/GR-032/3.jpg", "fotos/GR-032/4.jpg", "fotos/GR-032/5.jpg", "fotos/GR-032/6.jpg", "fotos/GR-032/7.jpg"], "status": "Disponible", "corto": "Capital Sur", "portada": 1, "tipo": "Casa"}, {"code": "GR-033", "name": "Casa nueva en Aurora, Zákia", "zona": "Aurora, Zákia, El Marqués, Querétaro", "op": "Venta", "precio": 3205000, "precioNota": "Precio desde", "rec": "2 (hay modelos de 3)", "recN": 2, "banos": 3, "constr": 106, "terr": null, "credito": "Por confirmar", "creditos": [], "destacados": ["Casa a estrenar, 2 niveles (modelos de 106 hasta 130 m²)", "Cocina equipada, jardín y terraza", "2 estacionamientos", "Fraccionamiento privado con seguridad 24 horas", "Alberca climatizada, asoleadero, gazebos y roof top", "Juegos infantiles y salón de usos múltiples", "Cerca de Paseo Zákia, Epic Center, Mercado Urbano y Parque Central"], "estatus": "Disponible", "agregada": "2026-11-22", "orden": 33, "video": null, "fotos": ["fotos/GR-033/1.jpg", "fotos/GR-033/2.jpg", "fotos/GR-033/3.jpg", "fotos/GR-033/4.jpg", "fotos/GR-033/5.jpg", "fotos/GR-033/6.jpg", "fotos/GR-033/7.jpg", "fotos/GR-033/8.jpg", "fotos/GR-033/9.jpg", "fotos/GR-033/10.jpg", "fotos/GR-033/11.jpg", "fotos/GR-033/12.jpg", "fotos/GR-033/13.jpg", "fotos/GR-033/14.jpg"], "status": "Disponible", "corto": "Aurora Zákia", "portada": 1, "tipo": "Casa"}, {"code": "GR-034", "name": "Casa en Capital Sur, modelo Fuentes", "zona": "Coto Capital Sur, Querétaro (a minutos de Bernardo Quintana)", "op": "Venta", "precio": 1970000, "precioNota": "Precio negociable", "rec": "2", "recN": 2, "banos": 1.5, "constr": null, "terr": null, "credito": "Por confirmar", "creditos": [], "destacados": ["Modelo Fuentes, libre de gravamen", "Sala-comedor y cocina", "Patio de servicio y jardín", "Cochera para 1 auto", "Coto con alberca, salón de eventos y baños", "Áreas verdes y zona de fogatas", "Cancha de tenis y cancha de fútbol rápido", "Rápido acceso a la carretera México-Querétaro y a Centro Sur; a 10-15 minutos del centro histórico"], "estatus": "Disponible", "agregada": "2026-11-24", "orden": 34, "video": null, "fotos": ["fotos/GR-034/1.jpg", "fotos/GR-034/2.jpg", "fotos/GR-034/3.jpg", "fotos/GR-034/4.jpg", "fotos/GR-034/5.jpg", "fotos/GR-034/6.jpg", "fotos/GR-034/7.jpg", "fotos/GR-034/8.jpg", "fotos/GR-034/9.jpg", "fotos/GR-034/10.jpg", "fotos/GR-034/11.jpg", "fotos/GR-034/12.jpg", "fotos/GR-034/13.jpg"], "status": "Disponible", "corto": "Capital Sur Fuentes", "portada": 3, "tipo": "Casa"}, {"code": "GR-035", "name": "Departamento en renta en Kaoba Juriquilla", "zona": "Kaoba Juriquilla, Juriquilla, Querétaro", "op": "Renta", "precio": 18000, "precioNota": "Incluye mantenimiento", "rec": "3", "recN": 3, "banos": 2, "constr": null, "terr": null, "credito": "No aplica", "creditos": [], "destacados": ["Recámara principal con vestidor y baño completo", "Cocina equipada, sala y comedor", "Patio de servicio", "2 lugares de estacionamiento", "Alberca, gimnasio, juegos infantiles y coworking"], "estatus": "Disponible", "agregada": "2026-11-24", "orden": 35, "video": null, "fotos": ["fotos/GR-035/24.jpg", "fotos/GR-035/1.jpg", "fotos/GR-035/2.jpg", "fotos/GR-035/3.jpg", "fotos/GR-035/4.jpg", "fotos/GR-035/5.jpg", "fotos/GR-035/6.jpg", "fotos/GR-035/7.jpg", "fotos/GR-035/8.jpg", "fotos/GR-035/9.jpg", "fotos/GR-035/10.jpg", "fotos/GR-035/11.jpg", "fotos/GR-035/12.jpg", "fotos/GR-035/13.jpg", "fotos/GR-035/14.jpg", "fotos/GR-035/15.jpg", "fotos/GR-035/16.jpg", "fotos/GR-035/17.jpg", "fotos/GR-035/18.jpg", "fotos/GR-035/19.jpg", "fotos/GR-035/20.jpg", "fotos/GR-035/21.jpg", "fotos/GR-035/22.jpg", "fotos/GR-035/23.jpg"], "status": "Disponible", "corto": "Kaoba Juriquilla", "portada": 1, "tipo": "Departamento"}, {"code": "GR-036", "name": "Casa en La Pradera, 2 plantas independientes", "zona": "Fracc. La Pradera, Querétaro", "op": "Venta", "precio": 1800000, "precioNota": "Precio negociable", "rec": "4", "recN": 4, "banos": 2, "constr": 75.16, "terr": 69.8, "credito": "Solo de contado", "creditos": [], "destacados": ["2 plantas con entradas independientes (37.58 m² por planta)", "Libre de gravamen", "Cada planta: 2 recámaras, baño completo, sala, cocina y comedor", "Cochera para 1 auto", "Sotehuela con lavadero y azotea para lavar y tender", "Venta de contado", "Aclaración: la segunda planta se construyó después de la vivienda original y su regularización está en trámite"], "estatus": "Disponible", "agregada": "2026-11-24", "orden": 36, "video": null, "fotos": ["fotos/GR-036/1.jpg", "fotos/GR-036/2.jpg", "fotos/GR-036/3.jpg", "fotos/GR-036/4.jpg"], "status": "Disponible", "corto": "La Pradera", "portada": 1, "tipo": "Casa"}, {"code": "GR-037", "name": "Oficina en renta en Torre Momentum Milenio III", "zona": "Torre Momentum Milenio III, Querétaro", "op": "Renta", "precio": 11500, "precioNota": "Incluye mantenimiento; más IVA si requiere factura", "rec": null, "recN": 0, "banos": null, "constr": 38.88, "terr": null, "credito": "No aplica", "creditos": [], "destacados": ["Oficina en 5.º piso", "Disponibilidad inmediata", "Edificio con elevador y recepción", "Mantenimiento incluido en la renta", "Requisitos: depósito, aval con propiedad y contrato mínimo de un año (no se pide póliza)"], "estatus": "Disponible", "agregada": "2026-12-12", "orden": 37, "video": null, "fotos": ["fotos/GR-037/1.jpg", "fotos/GR-037/2.jpg", "fotos/GR-037/3.jpg", "fotos/GR-037/4.jpg", "fotos/GR-037/5.jpg", "fotos/GR-037/6.jpg", "fotos/GR-037/7.jpg", "fotos/GR-037/8.jpg", "fotos/GR-037/9.jpg", "fotos/GR-037/10.jpg", "fotos/GR-037/11.jpg", "fotos/GR-037/12.jpg"], "status": "Disponible", "corto": "Torre Momentum", "portada": 1, "tipo": "Oficina"}, {"code": "GR-038", "name": "Casa en Hacienda del Bosque", "zona": "Hacienda del Bosque, Corregidora (dentro de privada)", "op": "Venta", "precio": 1600000, "precioNota": null, "rec": "3", "recN": 3, "banos": 2.5, "constr": null, "terr": null, "credito": "Por confirmar", "creditos": [], "destacados": ["Casa de 2 plantas dentro de privada", "Planta baja: 1 recámara, medio baño, sala, cocina y comedor", "Patio de servicio y cochera para 2 autos", "Planta alta: 2 recámaras (la principal con baño completo), alcoba o sala de estar y baño completo", "Privada con zona de asadores y estacionamiento de visitas"], "estatus": "Disponible", "agregada": "2026-12-12", "orden": 38, "video": null, "fotos": ["fotos/GR-038/1.jpg", "fotos/GR-038/2.jpg", "fotos/GR-038/3.jpg", "fotos/GR-038/4.jpg", "fotos/GR-038/5.jpg", "fotos/GR-038/6.jpg", "fotos/GR-038/7.jpg", "fotos/GR-038/8.jpg", "fotos/GR-038/9.jpg", "fotos/GR-038/10.jpg", "fotos/GR-038/11.jpg", "fotos/GR-038/12.jpg", "fotos/GR-038/13.jpg", "fotos/GR-038/14.jpg", "fotos/GR-038/15.jpg", "fotos/GR-038/16.jpg", "fotos/GR-038/17.jpg", "fotos/GR-038/18.jpg", "fotos/GR-038/19.jpg", "fotos/GR-038/20.jpg", "fotos/GR-038/21.jpg", "fotos/GR-038/22.jpg", "fotos/GR-038/23.jpg", "fotos/GR-038/24.jpg", "fotos/GR-038/25.jpg"], "status": "Disponible", "corto": "Hacienda del Bosque", "portada": 1, "tipo": "Casa"}, {"code": "GR-039", "name": "Casa en Misión Carrillo", "zona": "Misión Carrillo, Querétaro (sobre avenida importante)", "op": "Venta", "precio": 1950000, "precioNota": null, "rec": "3", "recN": 3, "banos": 2.5, "constr": null, "terr": null, "credito": "Acepta todos los créditos", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["3 recámaras en planta alta", "Sala, cocina y comedor", "2 patios de servicio", "Cochera para 2 autos", "Superficie de 98 m²", "Libre de gravamen"], "estatus": "Disponible", "agregada": "2026-12-12", "orden": 39, "video": null, "fotos": ["fotos/GR-039/1.jpg", "fotos/GR-039/2.jpg", "fotos/GR-039/3.jpg", "fotos/GR-039/4.jpg", "fotos/GR-039/5.jpg", "fotos/GR-039/6.jpg", "fotos/GR-039/7.jpg", "fotos/GR-039/8.jpg", "fotos/GR-039/9.jpg", "fotos/GR-039/10.jpg", "fotos/GR-039/11.jpg", "fotos/GR-039/12.jpg", "fotos/GR-039/13.jpg", "fotos/GR-039/14.jpg", "fotos/GR-039/15.jpg", "fotos/GR-039/16.jpg", "fotos/GR-039/17.jpg"], "status": "Disponible", "corto": "Misión Carrillo", "portada": 1, "tipo": "Casa"}, {"code": "GR-040", "name": "Departamento en Privalia Ambienta", "zona": "Privalia Ambienta, Querétaro", "op": "Venta", "precio": 1350000, "precioNota": "Más gastos notariales", "rec": "2", "recN": 2, "banos": 2, "constr": null, "terr": null, "credito": "Se aceptan créditos", "creditos": [], "destacados": ["Departamento en primer nivel", "2 recámaras y 2 baños completos", "Sala, comedor y cocina", "Área de servicio"], "estatus": "Disponible", "agregada": "2026-12-12", "orden": 40, "video": null, "fotos": ["fotos/GR-040/1.jpg", "fotos/GR-040/2.jpg", "fotos/GR-040/3.jpg", "fotos/GR-040/4.jpg", "fotos/GR-040/5.jpg", "fotos/GR-040/6.jpg", "fotos/GR-040/7.jpg", "fotos/GR-040/8.jpg", "fotos/GR-040/9.jpg", "fotos/GR-040/10.jpg", "fotos/GR-040/11.jpg", "fotos/GR-040/12.jpg", "fotos/GR-040/13.jpg", "fotos/GR-040/14.jpg"], "status": "Disponible", "corto": "Privalia Ambienta", "portada": 1, "tipo": "Departamento"}, {"code": "GR-041", "name": "Casa en Santa Ana", "zona": "Santa Ana, Querétaro (calle abierta)", "op": "Venta", "precio": 2300000, "precioNota": null, "rec": "4", "recN": 4, "banos": 2, "constr": null, "terr": null, "credito": "Infonavit y bancario", "creditos": ["infonavit", "banco"], "destacados": ["Lista para habitarse, en calle abierta", "4 recámaras (una en planta baja); la principal con balcón", "Pequeño estudio en planta alta", "Sala, cocina y comedor", "Cochera techada para 1 auto", "Patio de servicio trasero con área de jacuzzi"], "estatus": "Disponible", "agregada": "2026-12-12", "orden": 41, "video": null, "fotos": ["fotos/GR-041/1.jpg", "fotos/GR-041/2.jpg", "fotos/GR-041/3.jpg", "fotos/GR-041/4.jpg", "fotos/GR-041/5.jpg", "fotos/GR-041/6.jpg", "fotos/GR-041/7.jpg", "fotos/GR-041/8.jpg", "fotos/GR-041/9.jpg", "fotos/GR-041/10.jpg", "fotos/GR-041/11.jpg", "fotos/GR-041/12.jpg", "fotos/GR-041/13.jpg", "fotos/GR-041/14.jpg", "fotos/GR-041/15.jpg", "fotos/GR-041/16.jpg"], "status": "Disponible", "corto": "Santa Ana", "portada": 1, "tipo": "Casa"}, {"code": "GR-042", "name": "Casa en La Palma Residencial, El Refugio", "zona": "La Palma Residencial, El Refugio, Querétaro", "op": "Venta", "precio": 3600000, "precioNota": null, "rec": "3", "recN": 3, "banos": 3.5, "constr": 166, "terr": 140, "credito": "Por confirmar", "creditos": [], "destacados": ["3 recámaras, cada una con baño completo y clóset", "Medio baño de visitas", "Sala y comedor con excelente iluminación, cocina equipada", "Recibidor, estudio y bodega", "Área de lavado independiente y patio trasero", "2 estacionamientos", "Privada con seguridad 24 h, alberca, gimnasio y salón de usos múltiples"], "estatus": "Disponible", "agregada": "2026-12-12", "orden": 42, "video": null, "fotos": ["fotos/GR-042/1.jpg", "fotos/GR-042/2.jpg", "fotos/GR-042/3.jpg", "fotos/GR-042/4.jpg", "fotos/GR-042/5.jpg", "fotos/GR-042/6.jpg", "fotos/GR-042/7.jpg", "fotos/GR-042/8.jpg", "fotos/GR-042/9.jpg", "fotos/GR-042/10.jpg", "fotos/GR-042/11.jpg", "fotos/GR-042/12.jpg", "fotos/GR-042/13.jpg", "fotos/GR-042/14.jpg"], "status": "Disponible", "corto": "La Palma El Refugio", "portada": 1, "tipo": "Casa"}, {"code": "GR-043", "name": "Casa en Real Solare", "zona": "Real Solare, El Marqués, Querétaro (en privada)", "op": "Venta", "precio": 1500000, "precioNota": null, "rec": "2", "recN": 2, "banos": 1.5, "constr": null, "terr": null, "credito": "Solo crédito bancario o recurso propio", "creditos": ["banco"], "destacados": ["Precio de oportunidad, dentro de privada", "2 recámaras, cada una con baño completo", "Medio baño", "Cocina equipada", "Cochera para 1 auto"], "estatus": "Disponible", "agregada": "2026-12-12", "orden": 43, "video": null, "fotos": ["fotos/GR-043/1.jpg", "fotos/GR-043/2.jpg", "fotos/GR-043/3.jpg", "fotos/GR-043/4.jpg", "fotos/GR-043/5.jpg", "fotos/GR-043/6.jpg", "fotos/GR-043/7.jpg", "fotos/GR-043/8.jpg", "fotos/GR-043/9.jpg", "fotos/GR-043/10.jpg", "fotos/GR-043/11.jpg"], "status": "Disponible", "corto": "Real Solare", "portada": 1, "tipo": "Casa"}, {"code": "GR-044", "name": "Casa nueva modelo Córdoba en Real Solare", "zona": "Real Solare, El Marqués, Querétaro", "op": "Venta", "precio": 1699000, "precioNota": "Precio desde", "rec": "2", "recN": 2, "banos": 1.5, "constr": 68.74, "terr": null, "credito": "Por confirmar", "creditos": [], "destacados": ["Casa nueva, modelo Córdoba", "2 recámaras, 1 baño completo y medio baño", "Sala, comedor, cocina y área de servicio", "Jardín y 2 cajones de estacionamiento", "El precio incluye escrituras, sin equipamiento", "Precio válido para operaciones escrituradas en diciembre de 2026"], "estatus": "Disponible", "agregada": "2026-12-12", "orden": 44, "video": null, "fotos": ["fotos/GR-044/1.jpg", "fotos/GR-044/2.jpg", "fotos/GR-044/3.jpg", "fotos/GR-044/4.jpg", "fotos/GR-044/5.jpg", "fotos/GR-044/6.jpg", "fotos/GR-044/7.jpg", "fotos/GR-044/8.jpg", "fotos/GR-044/9.jpg", "fotos/GR-044/10.jpg", "fotos/GR-044/11.jpg", "fotos/GR-044/12.jpg", "fotos/GR-044/13.jpg", "fotos/GR-044/14.jpg"], "status": "Disponible", "corto": "Real Solare Córdoba", "portada": 1, "tipo": "Casa"}, {"code": "GR-045", "name": "Casa nueva modelo Cantabria en Real Solare", "zona": "Real Solare, El Marqués, Querétaro", "op": "Venta", "precio": 1699000, "precioNota": null, "rec": "3", "recN": 3, "banos": 1.5, "constr": 98.74, "terr": 90, "credito": "Infonavit, Fovissste y bancarios", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Casa nueva, modelo Cantabria", "3 recámaras y 1.5 baños", "Sala-comedor y cocina independiente", "Área de servicio techada", "2 estacionamientos", "Acceso controlado y vigilancia 24/7", "Parques infantiles, áreas verdes, canchas y ciclovía; pet friendly", "A 17 min del centro de Querétaro"], "estatus": "Disponible", "agregada": "2026-12-12", "orden": 45, "video": null, "fotos": ["fotos/GR-045/1.jpg", "fotos/GR-045/2.jpg", "fotos/GR-045/3.jpg", "fotos/GR-045/4.jpg", "fotos/GR-045/5.jpg", "fotos/GR-045/6.jpg", "fotos/GR-045/7.jpg", "fotos/GR-045/8.jpg", "fotos/GR-045/9.jpg", "fotos/GR-045/10.jpg"], "status": "Disponible", "corto": "Real Solare Cantabria", "portada": 1, "tipo": "Casa"}, {"code": "GR-046", "name": "Casa en Valle de Santiago", "zona": "Valle de Santiago, Querétaro", "op": "Venta", "precio": 1461784, "precioNota": null, "rec": "2", "recN": 2, "banos": 1.5, "constr": null, "terr": 60, "credito": "Infonavit, bancario o recurso propio", "creditos": ["infonavit", "banco"], "destacados": ["Casa de 2 niveles en condominio", "2 recámaras, 1 baño completo y medio baño", "Sala-comedor y cocina", "Patio de servicio techado", "1 estacionamiento privado", "Mantenimiento de $250 al mes"], "estatus": "Disponible", "agregada": "2026-12-13", "orden": 46, "video": null, "fotos": ["fotos/GR-046/1.jpg", "fotos/GR-046/2.jpg", "fotos/GR-046/3.jpg", "fotos/GR-046/4.jpg", "fotos/GR-046/5.jpg", "fotos/GR-046/6.jpg", "fotos/GR-046/7.jpg"], "status": "Disponible", "corto": "Valle de Santiago", "portada": 1, "tipo": "Casa"}, {"code": "GR-047", "name": "Casa en La Pradera, en privada", "zona": "Fracc. La Pradera, Querétaro", "op": "Venta", "precio": 1700000, "precioNota": null, "rec": "4", "recN": 4, "banos": 3, "constr": null, "terr": null, "credito": "Infonavit y crédito bancario", "creditos": ["infonavit", "banco"], "destacados": ["Casa de 2 niveles dentro de privada", "4 recámaras y 3 baños completos", "Sala-comedor y cocina integral", "Patio de servicio con escalera a la azotea", "Lugar de estacionamiento", "Privada con reja de acceso"], "estatus": "Disponible", "agregada": "2026-12-13", "orden": 47, "video": null, "fotos": ["fotos/GR-047/1.jpg", "fotos/GR-047/2.jpg", "fotos/GR-047/3.jpg", "fotos/GR-047/4.jpg", "fotos/GR-047/5.jpg", "fotos/GR-047/6.jpg", "fotos/GR-047/7.jpg", "fotos/GR-047/8.jpg", "fotos/GR-047/9.jpg", "fotos/GR-047/10.jpg", "fotos/GR-047/11.jpg", "fotos/GR-047/12.jpg"], "status": "Disponible", "corto": "La Pradera", "portada": 1, "tipo": "Casa"}, {"code": "GR-014", "name": "Casa en Cerrito Colorado", "zona": "Cerrito Colorado, Querétaro (cerca de Av. de la Luz, Sams y Walmart)", "op": "Venta", "precio": 1200000, "precioNota": null, "rec": "2", "recN": 2, "banos": 1.5, "constr": 66.1, "terr": 66.1, "credito": "Infonavit, bancarios o recursos propios", "creditos": ["infonavit", "banco"], "destacados": ["Casa sobre calle, 2 niveles", "1 estacionamiento", "Área de lavado"], "estatus": "Apartada", "agregada": "2026-10-18", "orden": 14, "video": null, "fotos": ["fotos/GR-014/1.jpg", "fotos/GR-014/2.jpg", "fotos/GR-014/3.jpg", "fotos/GR-014/4.jpg", "fotos/GR-014/5.jpg", "fotos/GR-014/6.jpg"], "status": "Apartada", "corto": "Cerrito Colorado", "portada": 1, "tipo": "Casa"}, {"code": "GR-050", "name": "Casa cerca de Plaza Portales", "zona": "Por Plaza Portales", "op": "Venta", "precio": 1650000, "precioNota": "", "rec": "2", "recN": 2, "banos": 1, "constr": null, "terr": 67.5, "credito": "Solo de contado", "creditos": [], "destacados": ["Dos plantas", "Dos recamaras", "1 baño", "Opción para medio baño en la parte de abajo", "Patio amplio", "Se puede ampliar sin problema", "Sala", "comedor", "Cocina", "Cochera amplia"], "estatus": "Disponible", "agregada": "2026-12-15", "orden": 48, "video": null, "fotos": ["fotos/GR-050/11.jpg", "fotos/GR-050/1.jpg", "fotos/GR-050/2.jpg", "fotos/GR-050/3.jpg", "fotos/GR-050/4.jpg", "fotos/GR-050/5.jpg", "fotos/GR-050/6.jpg", "fotos/GR-050/7.jpg", "fotos/GR-050/8.jpg", "fotos/GR-050/9.jpg", "fotos/GR-050/10.jpg", "fotos/GR-050/12.jpg", "fotos/GR-050/13.jpg", "fotos/GR-050/14.jpg", "fotos/GR-050/15.jpg", "fotos/GR-050/16.jpg", "fotos/GR-050/17.jpg", "fotos/GR-050/18.jpg", "fotos/GR-050/19.jpg"], "status": "Disponible", "corto": "Cerca de Plaza Portales", "portada": 1, "tipo": "Casa"}, {"code": "GR-052", "name": "Casa en Hacienda del Bosque", "zona": "Hacienda del Bosque, Corregidora", "op": "Venta", "precio": 1547000, "precioNota": "", "rec": "3", "recN": 3, "banos": 2, "constr": null, "terr": null, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["📍Corregidora, Qro.", "Muy cerca de la Zona Industrial Balvanera 🏭 Los Ángeles, El Pueblito y Plaza de Toros.", "✔️ 3 recámaras", "✔️ Jacuzzi", "✔️ Amplio Jardín 🪴", "✔️ 2 baños.", "✔️ Privada de solo 36 casas.", "✔️ Casa libre de gravamen", "Acepta todos los créditos 💳", "🛣️ Con acceso rápido a importantes vialidades y zonas de empleo de Querétaro."], "estatus": "Disponible", "agregada": "2026-12-15", "orden": 49, "video": null, "fotos": ["fotos/GR-052/1.jpg", "fotos/GR-052/2.jpg", "fotos/GR-052/3.jpg", "fotos/GR-052/4.jpg", "fotos/GR-052/5.jpg", "fotos/GR-052/6.jpg", "fotos/GR-052/7.jpg", "fotos/GR-052/8.jpg", "fotos/GR-052/9.jpg", "fotos/GR-052/10.jpg", "fotos/GR-052/11.jpg", "fotos/GR-052/12.jpg", "fotos/GR-052/13.jpg", "fotos/GR-052/14.jpg", "fotos/GR-052/15.jpg", "fotos/GR-052/16.jpg"], "status": "Disponible", "corto": "Hacienda del Bosque", "portada": 1, "tipo": "Casa"}, {"code": "GR-053", "name": "Departamento Veronese en Las Haciendas", "zona": "Residencial Las Haciendas, Querétaro", "op": "Venta", "precio": 1470000, "precioNota": "Desde", "rec": "2", "recN": 2, "banos": 2, "constr": 60, "terr": null, "credito": "Infonavit Total, Cofinavit, Fovissste, bancarios, CFE y contado", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Departamento nuevo, modelo Veronese", "2 recámaras y 2 baños completos", "Cocina de regalo en diciembre", "Escritura inmediata, sin DTU", "Sala-comedor, cocina y área de lavado", "Patio trasero en planta baja y balcón trasero", "1 cajón de estacionamiento", "Alberca, juegos infantiles y área canina en el residencial", "Acepta Infonavit Total, Cofinavit, Fovissste, bancarios, CFE y contado"], "estatus": "Disponible", "agregada": "2026-12-15", "orden": 50, "video": null, "fotos": ["fotos/GR-053/5.jpg", "fotos/GR-053/2.jpg", "fotos/GR-053/3.jpg", "fotos/GR-053/4.jpg", "fotos/GR-053/6.jpg", "fotos/GR-053/7.jpg", "fotos/GR-053/8.jpg", "fotos/GR-053/9.jpg", "fotos/GR-053/10.jpg", "fotos/GR-053/11.jpg", "fotos/GR-053/12.jpg", "fotos/GR-053/13.jpg"], "status": "Disponible", "corto": "Las Haciendas Veronese", "portada": 1, "tipo": "Departamento"}, {"code": "GR-054", "name": "Departamento Bonarda en Las Haciendas", "zona": "Residencial Las Haciendas, Querétaro", "op": "Venta", "precio": 1770000, "precioNota": "Desde", "rec": "3", "recN": 3, "banos": 2, "constr": 82.3, "terr": null, "credito": "Infonavit Total, Cofinavit, Fovissste, bancarios, CFE y contado", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Departamento nuevo, modelo Bonarda", "3 recámaras y 2 baños completos", "Cocina de regalo en diciembre", "Escritura inmediata, sin DTU", "Sala-comedor, cocina y área de lavado", "Patio trasero en planta baja y balcón trasero", "1 cajón de estacionamiento", "Alberca, juegos infantiles y área canina en el residencial", "Acepta Infonavit Total, Cofinavit, Fovissste, bancarios, CFE y contado"], "estatus": "Disponible", "agregada": "2026-12-15", "orden": 51, "video": null, "fotos": ["fotos/GR-054/8.jpg", "fotos/GR-054/5.jpg", "fotos/GR-054/2.jpg", "fotos/GR-054/3.jpg", "fotos/GR-054/4.jpg", "fotos/GR-054/6.jpg", "fotos/GR-054/7.jpg", "fotos/GR-054/9.jpg", "fotos/GR-054/10.jpg", "fotos/GR-054/11.jpg", "fotos/GR-054/12.jpg", "fotos/GR-054/13.jpg"], "status": "Disponible", "corto": "Las Haciendas Bonarda", "portada": 1, "tipo": "Departamento"}, {"code": "GR-055", "name": "Departamento Jerez Plus en Las Haciendas", "zona": "Residencial Las Haciendas, Querétaro", "op": "Venta", "precio": 1334000, "precioNota": "Desde", "rec": "2", "recN": 2, "banos": 1, "constr": 57, "terr": null, "credito": "Infonavit Total, Cofinavit, Fovissste, bancarios, CFE y contado", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Departamento nuevo, modelo Jerez Plus", "2 recámaras y 1 baño completo", "Cocina y clósets de regalo en niveles 2 y PA", "Escritura inmediata, sin DTU", "Sala-comedor, cocina y área de lavado", "Patio trasero en planta baja y balcón trasero", "1 cajón de estacionamiento", "Alberca, juegos infantiles y área canina en el residencial", "Acepta Infonavit Total, Cofinavit, Fovissste, bancarios, CFE y contado"], "estatus": "Disponible", "agregada": "2026-12-15", "orden": 52, "video": null, "fotos": ["fotos/GR-055/12.jpg", "fotos/GR-055/5.jpg", "fotos/GR-055/2.jpg", "fotos/GR-055/3.jpg", "fotos/GR-055/4.jpg", "fotos/GR-055/6.jpg", "fotos/GR-055/7.jpg", "fotos/GR-055/8.jpg", "fotos/GR-055/9.jpg", "fotos/GR-055/10.jpg", "fotos/GR-055/11.jpg", "fotos/GR-055/13.jpg"], "status": "Disponible", "corto": "Las Haciendas Jerez Plus", "portada": 1, "tipo": "Departamento"}, {"code": "GR-056", "name": "Casa en Ciudad del Sol", "zona": "Ciudad del Sol", "op": "Venta", "precio": 1300000, "precioNota": "", "rec": "2", "recN": 2, "banos": 1, "constr": null, "terr": null, "credito": "Cualquier crédito o recurso propio", "creditos": ["infonavit", "fovissste", "banco"], "destacados": ["Dos plantas en privada", "Dos recamaras", "Un baño", "Estacionamiento", "Un patio muy amplio", "Se acepta crédito  Infonavit y/o pago en efectivo."], "estatus": "Disponible", "agregada": "2026-12-15", "orden": 53, "video": null, "fotos": ["fotos/GR-056/1.jpg", "fotos/GR-056/2.jpg", "fotos/GR-056/3.jpg", "fotos/GR-056/4.jpg", "fotos/GR-056/5.jpg", "fotos/GR-056/6.jpg", "fotos/GR-056/7.jpg", "fotos/GR-056/8.jpg"], "status": "Disponible", "corto": "Ciudad del Sol", "portada": 1, "tipo": "Casa"}];
@@ -2276,6 +2360,7 @@ var LZ = (function () {
 function esDesde(h) { return /desde/i.test(h.precioNota || ""); }
 var MENS = { eng: 0.10, anios: 20, tasa: 11 };
 function mensEj(h) { return (h.op === "Venta" && h.precio > 0 && h.creditos && h.creditos.length) ? pmt(h.precio * (1 - MENS.eng), MENS.tasa, MENS.anios) : 0; }
+function soloContado(h) { return h.op === "Venta" && !(h.creditos && h.creditos.length) && /contado/i.test(h.credito || ""); }
 function mensLine(h) { var m = mensEj(h); return m ? "≈ " + mxnT(m) + " al mes" : ""; }
 function mxnH(n) { return money(n) + '<span class="mxn"> MXN</span>'; }
 function mxnT(n) { return money(n) + " MXN"; }
@@ -2348,7 +2433,7 @@ function show(v, noHash) {
   $("n-comparar").className = v === "comparar" ? "on" : "";
   $("n-calc").className = v === "calc" ? "on" : "";
   $("n-favs").className = "navfav" + ((v === "casas" && st.favs) ? " on" : "");
-  document.body.className = (v === "registro" ? "nobar" : "") + (v === "home" ? " home" : "");
+  document.body.className = (v === "registro" || v === "cliente" ? "nobar" : "") + (v === "home" ? " home" : "");
   $("n-registro").className = v === "registro" ? "on" : "";
   $("n-regs").className = v === "regs" ? "on" : "";
   $("n-cliente").className = v === "cliente" ? "on" : "";
@@ -2358,7 +2443,7 @@ function show(v, noHash) {
   if (v === "comparar") { renderCmp(); }
   if (v === "calc") { initCalc(); calc(); }
   if (v === "registro") { updateFavNote(); }
-  if (v === "cliente") { cliAbrir(); a2hsAbrir(); }
+  if (v === "cliente") { $("cliA2hs").style.display = "none"; cliAbrir(); }
   window.scrollTo(0, 0);
   VB.seccion(v);
 }
@@ -2371,7 +2456,8 @@ function fromHash() {
   }
   if (m && byCode(m[1])) { show("home", true); openDetail(m[1]); return; }
   m = /^visita-(GR-\d+)$/.exec(h);
-  if (m && byCode(m[1])) { pedirVisita(m[1]); return; }
+  if (m && byCode(m[1])) { show("home", true); pedirVisita(m[1]); return; }
+  if (h === "venta" || h === "renta") { goCasas({ op: h === "renta" ? "Renta" : "Venta" }); return; }
   if (!inArr(VIEWS, h)) { h = "home"; }
   show(h, true);
 }
@@ -2570,13 +2656,13 @@ function pcard(h, eager) {
   tags = '<span class="tag' + (h.op === "Renta" ? " renta" : "") + '">' + (h.op === "Renta" ? "En renta" : "En venta") + "</span>" + (esNueva(h) ? '<span class="tag nueva">Nueva</span>' : "");
   if (tiene3D(h.code)) { nf += '<div class="r3b">Recorrido 3D</div>'; }
   if (h.fotos && h.fotos.length > 1) { nf += '<div class="nf">' + ic("camera") + " " + h.fotos.length + "</div>"; }
-  wa = waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?");
+  wa = waUrl("Hola, me interesa la casa " + h.code + ", " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?");
   return '<article class="pcard' + off + '"><a class="pimg" href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false" aria-label="Ver ' + esc(h.name) + '">' +
     (cover(h) ? '<img src="' + cover(h) + '" alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600"' + (eager ? "" : ' loading="lazy"') + ' decoding="async">' : "") +
     '<div class="tags">' + tags + "</div>" + stt + nf + "</a>" +
     '<button class="heart' + (fv ? " on" : "") + '" type="button" data-c="' + h.code + '" onclick="toggleFav(\'' + h.code + '\')" aria-label="Guardar ' + esc(h.corto || h.name) + '">' + heartIc(fv) + "</button>" +
-    '<div class="pb"><div class="pp">' + priceLine(h) + "</div>" + (mensEj(h) ? '<div class="pmens">' + mensLine(h) + "*</div>" : "") +
-    '<h3 class="pn"><a href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false">' + esc(h.corto || h.name) + "</a></h3>" +
+    '<div class="pb"><div class="pp">' + priceLine(h) + "</div>" + (mensEj(h) ? '<div class="pmens">' + mensLine(h) + "*</div>" : (soloContado(h) ? '<div class="pmens">Solo de contado</div>' : "")) +
+    '<h3 class="pn"><a href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false">' + esc(nombreCasa(h)) + "</a></h3>" +
     (norm(h.corto || h.name).indexOf(norm(zonaCorta(h.zona))) === -1 ? '<div class="pz">' + ic("pin") + " <span>" + esc(h.zona.split(",").slice(0, 2).join(",")) + "</span></div>" : "") +
     specsTxt(h) + (cr ? '<div class="pcr">' + ic("check") + " " + cr + "</div>" : "") +
     '<div class="pa' + (h.status === "Disponible" ? "" : " sin") + '">' + (h.status === "Disponible" ? '<button class="btn vis" type="button" data-vis onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button>' : "") +
@@ -2665,7 +2751,7 @@ function r3dDemo(r) {
   if (!h) { el.style.display = "none"; return; }
   el.innerHTML = '<div class="r3v" id="r3v">' + (cover(h) ? '<img src="' + cover(h) + '" alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600" loading="lazy" decoding="async">' : "") +
     '<button class="r3play" type="button" id="r3play">' + ic("cube") + ' Girar la maqueta 3D</button></div>' +
-    '<div class="r3vb"><div><b>' + esc(h.corto || h.name) + '</b><span>' + esc(h.zona.split(",")[0]) + " · " + priceLine(h) + '</span></div><a class="lnk" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '">Abrir en grande</a></div>';
+    '<div class="r3vb"><div><b>' + esc(nombreCasa(h)) + '</b><span>' + esc(h.zona.split(",")[0]) + " · " + priceLine(h) + '</span></div><a class="lnk" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '">Abrir en grande</a></div>';
   $("r3play").onclick = function () {
     var f = document.createElement("iframe");
     f.src = r3dUrl(h.code); f.title = "Recorrido 3D de " + (h.corto || h.name); f.setAttribute("allow", "fullscreen");
@@ -2674,7 +2760,7 @@ function r3dDemo(r) {
 }
 function r3card(h) {
   return '<a class="pcard r3c" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '"><div class="pimg">' + (cover(h) ? '<img src="' + cover(h) + '" alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600" loading="lazy" decoding="async">' : "") + '<div class="r3b">Recorrido 3D</div></div>' +
-    '<div class="pb"><div class="pp">' + priceLine(h) + '</div><h3 class="pn">' + esc(h.corto || h.name) + '</h3><div class="pz">' + ic("pin") + " <span>" + esc(h.zona) + "</span></div>" +
+    '<div class="pb"><div class="pp">' + priceLine(h) + '</div><h3 class="pn">' + esc(nombreCasa(h)) + '</h3><div class="pz">' + ic("pin") + " <span>" + esc(h.zona) + "</span></div>" +
     '<div class="pa"><span class="btn ver">Recorrer en 3D</span></div></div></a>';
 }
 function openDetail(code) {
@@ -2701,12 +2787,12 @@ function openDetail(code) {
     '<a class="pill ol" target="_blank" href="' + shareUrl(h) + '">Compartir</a>' +
     '<button class="pill ol" type="button" id="cpBtn" onclick="copiarEnlace(\'' + h.code + '\')">Copiar enlace</button>' +
     '<a class="pill ol" href="tel:+' + WA + '">Llamar</a>' +
-    "<small>La ubicación exacta se da al agendar tu visita.</small>" + (h.status === "Disponible" ? '<p class="ftrust">Te contestamos al momento por WhatsApp · Visitas todos los días desde las 12 pm</p>' : "") + "</div>" +
+    "<small>La ubicación exacta se da al agendar tu visita.</small></div>" +
     zonaHtml(h) + asesorHtml(h) + similaresHtml(h) + "</div>" +
     (h.status !== "Disponible"
-      ? '<div class="fbar"><a class="fwa fsold" target="_blank" href="' + waUrl("Hola, vi la casa " + h.code + " – " + h.name + " en grgroups.mx, que aparece como " + h.estatus + ". ¿Me puedes dar más información?") + '">' + esc(h.estatus) + " · Contactar al vendedor</a></div>"
+      ? '<div class="fbar"><a class="fwa fsold" target="_blank" href="' + waUrl("Hola, vi la casa " + h.code + ", " + h.name + " en grgroups.mx, que aparece como " + h.estatus + ". ¿Me puedes dar más información?") + '">' + esc(h.estatus) + " · Contactar al vendedor</a></div>"
       : '<div class="fbar"><button class="fvis" type="button" data-vis onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button>' +
-        '<a class="fwa" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">WhatsApp</a></div>');
+        '<a class="fwa" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + ", " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">WhatsApp</a></div>');
   $("sheet").innerHTML = html;
   asesorFoto();
   initGallery(h);
@@ -2722,7 +2808,7 @@ function invitaCasa(h, n) {
   /* invita.js carga aparte; si la ficha se abrió desde un enlace directo, espera a que esté listo */
   if (!window.grInvite) { if ((n || 0) < 20) { setTimeout(function () { if ($("ov").style.display === "block" && ZONA.h === h) { invitaCasa(h, (n || 0) + 1); } }, 500); } return; }
   window.grInvite({ code: h.code, ms: 25000, arriba: VB.activa(),
-    wa: waUrl("Hola, estoy viendo la casa " + h.code + " – " + h.name + " (" + money(h.precio) + ") y me gustaría agendar una visita. ¿Qué días tienen disponibles?") });
+    wa: waUrl("Hola, estoy viendo la casa " + h.code + ", " + h.name + " (" + money(h.precio) + ") y me gustaría agendar una visita. ¿Qué días tienen disponibles?") });
 }
 
 /* ---------- ficha: explora la zona (Google Maps + OpenStreetMap), asesor, similares ---------- */
@@ -2825,13 +2911,13 @@ function zonaLista() {
 }
 function asesorHtml(h) {
   return '<div class="asb"><div class="ase">' + avatarHtml(ASEF.v && ASEF.v.foto, "Iñaki Guerra", "data-asefoto") + '<div><h4>Tu asesor</h4><p class="who">Iñaki Guerra · GR GROUP · <a href="tel:+524921121116">492 112 1116</a></p></div></div>' +
-    '<a class="pill wa2 sm" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + ". ¿Me pueden dar más información?") + '">WhatsApp</a>' +
+    '<a class="pill wa2 sm" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + ", " + h.name + ". ¿Me pueden dar más información?") + '">WhatsApp</a>' +
     '<a class="pill nv sm" href="tel:+' + WA + '">Llamar</a>' +
     '<p style="margin:10px 0 8px;font-weight:600">O déjanos tus datos y te contactamos:</p>' +
     '<div class="er" id="ac_er"></div><input id="ac_n" placeholder="Nombre completo" autocomplete="name"><input id="ac_t" type="tel" placeholder="Teléfono a 10 dígitos" autocomplete="tel">' +
-    '<textarea id="ac_m" placeholder="Mensaje (opcional)">Hola, me interesa ' + esc(h.code) + ' – ' + esc(h.name) + '.</textarea>' +
-    '<label><input type="checkbox" id="ac_ok" style="display:inline;width:auto;margin:0 6px 0 0">Acepto el aviso de privacidad (<a href="#" onclick="openPriv();return false">leer</a>).</label>' +
-    '<button class="pill sm" type="button" onclick="enviarContacto(\'' + h.code + '\')">Enviar mensaje</button><div class="ok" id="ac_okm">¡Listo! Recibimos tus datos y te contactamos pronto.</div></div>';
+    '<textarea id="ac_m" placeholder="Mensaje (opcional)">Hola, me interesa ' + esc(h.code) + ', ' + esc(h.name) + '.</textarea>' +
+    '<button class="pill sm" type="button" onclick="enviarContacto(\'' + h.code + '\')">Enviar mensaje</button>' +
+    '<p class="rpriv">Al enviar aceptas el <a href="#" aria-expanded="false" aria-controls="ac_priv" onclick="return privToggle(this, \'ac_priv\')">aviso de privacidad</a>.</p><div class="privtx" id="ac_priv" hidden></div><div class="ok" id="ac_okm">¡Listo! Recibimos tus datos y te contactamos pronto.</div></div>';
 }
 /* foto del asesor (la sube en el portal del equipo; la da el script de clientes) */
 var ASEF = { v: null, pidiendo: false, k: "grg_asef" };
@@ -2858,10 +2944,10 @@ function asesorFoto() {
 function enviarContacto(code) {
   var h = byCode(code), n = $("ac_n").value.replace(/^\s+|\s+$/g, ""), t = digits($("ac_t").value), err = "", r, arr;
   if (t.length === 12 && t.indexOf("52") === 0) { t = t.substring(2); }
-  if (n.length < 3) { err = "Escribe tu nombre."; } else if (t.length !== 10) { err = "Escribe tu teléfono a 10 dígitos."; } else if (!$("ac_ok").checked) { err = "Acepta el aviso de privacidad para continuar."; }
+  if (n.length < 3) { err = "Nos falta tu nombre."; } else if (t.length !== 10) { err = "Revisa tu teléfono, son 10 dígitos."; }
   if (err) { $("ac_er").innerHTML = err; $("ac_er").style.display = "block"; return; }
   $("ac_er").style.display = "none";
-  r = { id: new Date().getTime(), fecha: stamp(new Date()), nombre: n, tel: t, mail: "", busco: "Contacto desde la ficha", casa: h.code + " – " + h.name, pres: "", rec: "", cuando: "", credito: "", precal: "", monto: "", zona: "", coment: $("ac_m").value };
+  r = { id: new Date().getTime(), fecha: stamp(new Date()), nombre: n, tel: t, mail: "", busco: "Contacto desde la ficha", casa: h.code + ", " + h.name, pres: "", rec: "", cuando: "", credito: "", precal: "", monto: "", zona: "", coment: $("ac_m").value };
   if (favsTxt()) { r.coment += " | Casas guardadas: " + favsTxt(); }
   arr = loadRegs(); arr.push(r); saveRegs(arr); enviarSheet(r);
   $("ac_okm").style.display = "block";
@@ -2886,7 +2972,7 @@ function similaresHtml(h) {
   list.sort(function (a, b) { return a.s - b.s; });
   for (i = 0; i < list.length && i < 5; i++) {
     o = list[i].h;
-    html += '<div class="sim" onclick="openDetail(\'' + o.code + '\')"><div class="si" style="' + bg(cover(o)) + '"></div><b>' + esc(o.corto || o.name) + "</b><span>" + priceLine(o) + (o.rec ? " · " + esc(String(o.rec)) + " rec." : "") + "</span></div>";
+    html += '<div class="sim" onclick="openDetail(\'' + o.code + '\')"><div class="si" style="' + bg(cover(o)) + '"></div><b>' + esc(nombreCasa(o)) + "</b><span>" + priceLine(o) + (o.rec ? " · " + esc(String(o.rec)) + " rec." : "") + "</span></div>";
   }
   return html ? '<div class="zsec"><h4 style="margin-top:0">Casas similares</h4><div class="simw">' + html + "</div></div>" : "";
 }
@@ -2896,18 +2982,64 @@ function closeDetail() {
   if (VB.h) { VB.casa(null); }
   try { if (/^#casa-/.test(location.hash)) { history.replaceState(null, "", location.href.split("#")[0]); } } catch (e) {}
 }
-function pedirVisita(code) { var h = byCode(code); closeDetail(); resetForm(); $("r_casa").value = code; if (h && h.op === "Renta") { setRadio("busco", "Rentar"); } VISITA = true; updateReg(); show("registro"); }
-var irVisita = function () { resetForm(); VISITA = true; updateReg(); show("registro"); };
+function pedirVisita(code) { var h = byCode(code); abrirReg(function () { $("r_casa").value = code; if (h && h.op === "Renta") { setRadio("busco", "Rentar"); } VISITA = true; }); }
+var irVisita = function () { abrirReg(function () { VISITA = true; }); };
+/* el aviso de privacidad se abre ahí mismo, debajo del enlace, sin tapar la ficha */
+function privToggle(lnk, id) {
+  var b = $(id), abre = b.hidden;
+  if (abre && !b.innerHTML) { b.innerHTML = privHtml(); }
+  b.hidden = !abre; lnk.setAttribute("aria-expanded", abre ? "true" : "false");
+  return false;
+}
+/* ---------- agendar en una ventana encima de la página o de la ficha (como el recorrido 3D) ---------- */
+var AG = { on: false, ov: "", de: null };
+function agCasa() {
+  var code = $("r_casa").value, h = code ? byCode(code) : null, c = $("agcasa"), f;
+  if (!h) { c.hidden = true; c.innerHTML = ""; $("rcasaRow").hidden = false; return; }
+  f = cover(h);
+  c.innerHTML = (f ? '<img src="' + esc(f) + '" alt="" decoding="async">' : "") + '<div><b>' + esc(nombreCasa(h)) + "</b><span>" + esc(mxnT(h.precio) + (h.op === "Renta" ? " al mes" : "")) + "</span></div>" +
+    '<button class="qotro" type="button" id="agcambia">Cambiar</button>';
+  c.hidden = false; $("rcasaRow").hidden = true;
+  $("agcambia").onclick = function () { c.hidden = true; $("rcasaRow").hidden = false; try { $("r_casa").focus(); } catch (e) {} };
+}
+function agArriba() { if (AG.on) { $("agwb").scrollTop = 0; } else { window.scrollTo(0, 0); } }
+function abrirReg(prep, o) {
+  o = o || {};
+  resetForm(); if (prep) { prep(); } updateReg(); agCasa();
+  if (ASESOR) { show("registro"); return; }
+  updateFavNote();
+  $("agwT").innerHTML = o.t || "Agenda tu visita";
+  $("agwT").nextSibling.innerHTML = o.p || "Elige un horario y déjanos tu nombre y tu WhatsApp.";
+  $("agwBody").appendChild($("rform")); $("agwBody").appendChild($("rok"));
+  if (window.grInviteCancel) { try { window.grInviteCancel(); } catch (e) {} }
+  if (!AG.on) { AG.de = document.activeElement; AG.ov = document.body.style.overflow; }
+  AG.on = true; document.body.style.overflow = "hidden";
+  $("agw").hidden = false; document.documentElement.classList.add("agon");
+  $("agwb").scrollTop = 0;
+  try { $("agwb").focus({ preventScroll: true }); } catch (e) { $("agwb").focus(); }
+}
+function cerrarReg() {
+  if (!AG.on) { return; }
+  var w = document.querySelector("#v-registro .wrap");
+  AG.on = false; $("agw").hidden = true; document.documentElement.classList.remove("agon");
+  w.appendChild($("rform")); w.appendChild($("rok"));
+  document.body.style.overflow = AG.ov || "";
+  try { if (/^#visita-/.test(location.hash)) { history.replaceState(null, "", location.href.split("#")[0]); } } catch (e) {}
+  if (AG.de && AG.de.focus) { try { AG.de.focus({ preventScroll: true }); } catch (e) {} }
+}
 
-function openPriv() {
-  $("sheet").innerHTML = '<button class="x" type="button" onclick="closeDetail()">×</button><div class="priv"><h2>Aviso de privacidad</h2>' +
-    '<p><b>Quién es el responsable.</b> Santiago Iñaki Guerra Arteaga, que opera bajo la marca GR GROUP ("Tu hogar ahora"), con oficinas en Central Park, Querétaro, México, y correo inaki.guerra@grgroups.mx, es el responsable del tratamiento de tus datos personales, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>' +
+function privHtml() {
+  return '<p><b>Quién es el responsable.</b> Santiago Iñaki Guerra Arteaga, que opera bajo la marca GR GROUP ("Tu hogar ahora"), con oficinas en Central Park, Querétaro, México, y correo inaki.guerra@grgroups.mx, es el responsable del tratamiento de tus datos personales, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>' +
     "<p><b>Qué datos pedimos.</b> Nombre, teléfono, correo electrónico (opcional), la casa o zona que te interesa, tu presupuesto, tu forma de pago (por ejemplo, si usarás Infonavit y un monto aproximado de crédito) y los días y horarios en que podrías visitar. No pedimos datos financieros sensibles como números de cuenta o tarjeta.</p>" +
     "<p><b>Para qué los usamos.</b> Para contactarte, agendar y confirmar visitas, mostrarte las casas que se ajustan a tu presupuesto y forma de pago, y darte seguimiento. De forma adicional, para avisarte de casas nuevas parecidas a lo que buscas; si no quieres esto, dínoslo y lo dejamos de hacer.</p>" +
     "<p><b>Con quién los compartimos.</b> No vendemos tus datos. Solo los compartimos con el propietario, desarrollador o asesor de la casa que quieres visitar, y únicamente lo necesario para agendar la visita.</p>" +
     "<p><b>Tus derechos.</b> Puedes pedir en cualquier momento el acceso, la rectificación o la cancelación de tus datos, u oponerte a su uso (derechos ARCO), escribiéndonos por WhatsApp o al correo inaki.guerra@grgroups.mx. Responderemos en un máximo de 20 días hábiles.</p>" +
     "<p><b>Dónde se guardan.</b> En los registros de GR GROUP (una hoja de cálculo de Google) y, para tus favoritas, en tu propio navegador. Este sitio no usa cookies de publicidad.</p>" +
-    "<p><b>Cambios.</b> Si este aviso cambia, lo publicaremos en esta misma página. Última actualización: noviembre de 2026.</p>" +
+    "<p><b>Cambios.</b> Si este aviso cambia, lo publicaremos en esta misma página. Última actualización: noviembre de 2026.</p>";
+}
+function openPriv() {
+  $("sheet").innerHTML = '<button class="x" type="button" onclick="closeDetail()">×</button><div class="priv"><h2>Aviso de privacidad</h2>' +
+    privHtml() +
     '<p style="margin-top:16px"><button class="pill" type="button" style="margin:0" onclick="closeDetail()">Entendido</button></p></div>';
   $("ov").style.display = "block";
   document.body.style.overflow = "hidden";
@@ -3081,7 +3213,7 @@ function rentaCalc() {
     html += '<p class="rntp"><b>' + ok.length + (ok.length === 1 ? " casa" : " casas") + '</b> del catálogo ' + (ok.length === 1 ? "tiene" : "tienen") + ' una mensualidad estimada* igual o menor a tu renta:</p><ul class="rntl">';
     for (i = 0; i < ok.length && i < 3; i++) {
       h = ok[i]; if (h.precio > top) { top = h.precio; }
-      html += '<li><a href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false"><b>' + esc(h.corto || h.name) + '</b><span>' + esc(h.zona) + '</span><em>≈ ' + mxnH(mensEj(h)) + ' al mes*</em></a></li>';
+      html += '<li><a href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false"><b>' + esc(nombreCasa(h)) + '</b><span>' + esc(h.zona) + '</span><em>≈ ' + mxnH(mensEj(h)) + ' al mes*</em></a></li>';
     }
     for (i = 0; i < ok.length; i++) { if (ok[i].precio > top) { top = ok[i].precio; } }
     html += '</ul><div class="ctas"><a class="pill wag" target="_blank" href="' + waUrl("Hola, pago " + mxnT(r) + " de renta al mes y quiero saber cuánto me presta mi crédito para comprar casa.") + '">' + ic("chat") + ' Saber cuánto me prestan</a>' +
@@ -3093,7 +3225,7 @@ function rentaCalc() {
       html += '<p class="rntp">Por <b>' + mxnH(mensEj(ok[0]) - r) + ' más al mes</b> que tu renta ya hay casas en el catálogo. Las más cercanas, con su mensualidad estimada*:</p><ul class="rntl">';
       for (i = 0; i < ok.length && i < 3; i++) {
         h = ok[i]; if (h.precio > top) { top = h.precio; }
-        html += '<li><a href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false"><b>' + esc(h.corto || h.name) + '</b><span>' + esc(h.zona) + '</span><em>≈ ' + mxnH(mensEj(h)) + ' al mes*</em></a></li>';
+        html += '<li><a href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false"><b>' + esc(nombreCasa(h)) + '</b><span>' + esc(h.zona) + '</span><em>≈ ' + mxnH(mensEj(h)) + ' al mes*</em></a></li>';
       }
       html += '</ul>';
     }
@@ -3136,14 +3268,14 @@ function renderCmp() {
   if (!sel.length) { $("cmp").innerHTML = ""; return; }
   function row(label, fn) { var t = "<tr><th>" + label + "</th>", q; for (q = 0; q < sel.length; q++) { t += "<td>" + fn(sel[q]) + "</td>"; } return t + "</tr>"; }
   html = '<table class="cmp">';
-  html += row("", function (x) { return '<div class="cph" style="' + bg(cover(x)) + '"></div><div class="cn">' + esc(x.corto || x.name) + "</div>"; });
+  html += row("", function (x) { return '<div class="cph" style="' + bg(cover(x)) + '"></div><div class="cn">' + esc(nombreCasa(x)) + "</div>"; });
   html += row("Precio", function (x) { return '<div class="cpr">' + priceLine(x) + "</div>"; });
   html += row("Zona", function (x) { return esc(x.zona); });
-  html += row("Recámaras", function (x) { return x.rec ? esc(x.rec) : "—"; });
-  html += row("Baños", function (x) { return x.banos === null || x.banos === undefined ? "—" : num(x.banos); });
-  html += row("Construcción", function (x) { return x.constr ? num(x.constr) + " m²" : "—"; });
-  html += row("Terreno", function (x) { return x.terr ? num(x.terr) + " m²" : "—"; });
-  html += row("Forma de pago", function (x) { return x.op === "Renta" ? "—" : esc(pagoTxt(x)); });
+  html += row("Recámaras", function (x) { return x.rec ? esc(x.rec) : ""; });
+  html += row("Baños", function (x) { return x.banos === null || x.banos === undefined ? "" : num(x.banos); });
+  html += row("Construcción", function (x) { return x.constr ? num(x.constr) + " m²" : ""; });
+  html += row("Terreno", function (x) { return x.terr ? num(x.terr) + " m²" : ""; });
+  html += row("Forma de pago", function (x) { return x.op === "Renta" ? "No aplica" : esc(pagoTxt(x)); });
   html += row("Destacado", function (x) { return esc(limpiaDst(x.destacados).slice(0, 3).join(" · ")); });
   html += row("", function (x) { return '<button class="lnk sm" type="button" onclick="openDetail(\'' + x.code + '\')">Míralo en detalle</button><br><button class="pill sm" type="button" style="margin-top:8px" onclick="pedirVisita(\'' + x.code + '\')">Agendar visita</button>'; });
   $("cmp").innerHTML = html + "</table>";
@@ -3166,16 +3298,40 @@ function isoDia(d) { return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" 
 function diaISO(s) { var p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
 /* una hora sirve si falta al menos hora y media para llegar */
 function slotLibre(d, h) { return d.getTime() + h * 3600000 > new Date().getTime() + 90 * 60000; }
+var NOVIS = ["12-24", "12-25", "12-31", "01-01"];
+function diaCerrado(d) { return NOVIS.indexOf(two(d.getMonth() + 1) + "-" + two(d.getDate())) !== -1; }
 function buildDias() {
   var n = new Date(), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), html = "", i, k, d, lab;
   i = slotLibre(d0, SLOTS[SLOTS.length - 1].h) ? 0 : 1;
-  for (k = 0; k < 7; k++, i++) {
+  for (k = 0; k < 7; i++) {
     d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i);
+    if (diaCerrado(d)) { continue; }
+    k++;
     lab = i === 0 ? "Hoy" : (i === 1 ? "Mañana" : DCORTO[d.getDay()]);
     html += '<label><input type="radio" name="vdia" value="' + isoDia(d) + '"><span>' + lab + "<small>" + d.getDate() + " " + MESC[d.getMonth()] + "</small></span></label>";
   }
   $("v_dias").innerHTML = html;
-  buildHoras();
+  buildHoras(); buildQuick();
+}
+function buildQuick() {
+  var n = new Date(), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), q = [], html = "", i, j, d, lab;
+  for (i = 0; i < 21 && q.length < 3; i++) {
+    d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i);
+    if (diaCerrado(d)) { continue; }
+    lab = i === 0 ? "Hoy" : (i === 1 ? "Mañana" : DLARGO[d.getDay()].charAt(0).toUpperCase() + DLARGO[d.getDay()].substring(1));
+    for (j = 0; j < SLOTS.length && q.length < 3; j++) { if (slotLibre(d, SLOTS[j].h)) { q.push('<button type="button" class="qs" aria-pressed="false" data-d="' + isoDia(d) + '" data-t="' + SLOTS[j].t + '"><b>' + lab + "</b><span>" + d.getDate() + " " + MESC[d.getMonth()] + ", " + SLOTS[j].t + "</span></button>"); } }
+  }
+  $("v_quick").innerHTML = q.join("");
+  markQuick();
+}
+function markQuick() {
+  var dv = getRadio("vdia"), hv = getRadio("vhor"), b = $("v_quick").querySelectorAll(".qs"), i;
+  for (i = 0; i < b.length; i++) { b[i].setAttribute("aria-pressed", (b[i].getAttribute("data-d") === dv && b[i].getAttribute("data-t") === hv) ? "true" : "false"); }
+}
+function pickQuick(e) {
+  var b = e.target.closest ? e.target.closest(".qs") : null; if (!b) { return; }
+  var ya = b.getAttribute("aria-pressed") === "true";
+  setRadio("vdia", ya ? "" : b.getAttribute("data-d")); buildHoras(); setRadio("vhor", ya ? "" : b.getAttribute("data-t")); markQuick();
 }
 function buildHoras() {
   var dv = getRadio("vdia"), prev = getRadio("vhor"), d = dv ? diaISO(dv) : null, html = "", i, ok, sl;
@@ -3192,17 +3348,22 @@ function visitaTxt() {
   if (hv) { t += (t ? " " : "") + (hv === "Otro" ? "(otro horario, lo acordamos por WhatsApp)" : "a las " + hv); }
   return t;
 }
+/* dos casas con el mismo nombre se distinguen por su código (La Pradera · GR-036) */
+function nombreCasa(h) {
+  var n = h.corto || h.name, i, c = 0;
+  for (i = 0; i < DATA.length; i++) { if ((DATA[i].corto || DATA[i].name) === n) { c++; } }
+  return c > 1 ? n + " · " + h.code : n;
+}
 function fillCasaSelect() {
   var html = '<option value="">Aún no sé / quiero ver opciones</option>', i, h;
   for (i = 0; i < DATA.length; i++) {
     h = DATA[i];
-    if (h.status === "Disponible") { html += '<option value="' + h.code + '">' + esc((h.corto || h.name) + " · " + mxnT(h.precio) + (h.op === "Renta" ? " /mes" : "")) + "</option>"; }
+    if (h.status === "Disponible") { html += '<option value="' + h.code + '">' + esc(nombreCasa(h) + ", " + mxnT(h.precio) + (h.op === "Renta" ? " al mes" : "")) + "</option>"; }
   }
   $("r_casa").innerHTML = html;
 }
 function updateReg() {
   var busco = getRadio("busco"), cred = getRadio("credito");
-  $("visReq").innerHTML = (VISITA || $("r_casa").value) ? "(obligatorio para agendar)" : "(opcional)";
   $("buyer").style.display = busco === "Vender o rentar mi casa" ? "none" : "block";
   $("r_presL").innerHTML = busco === "Rentar" ? "Renta mensual aproximada" : "Presupuesto aproximado";
   $("credBlock").style.display = busco === "Rentar" ? "none" : "block";
@@ -3216,7 +3377,9 @@ function resetForm() {
   for (i = 0; i < ids.length; i++) { $(ids[i]).value = ""; }
   buildDias();
   setRadio("busco", "Comprar"); setRadio("credito", "Aún no lo sé"); setRadio("precal", "No sé");
-  $("rform").className = "form"; $("r_ok").checked = false; $("rerr").style.display = "none"; $("rok").style.display = "none"; $("rform").style.display = "block";
+  $("rform").className = "form"; sinError(); $("rok").style.display = "none"; $("rform").style.display = "block";
+  $("v_full").hidden = !ASESOR; $("v_otro").setAttribute("aria-expanded", ASESOR ? "true" : "false"); $("v_otro").hidden = !!ASESOR;
+  $("rprivTx").hidden = true; $("verPriv").setAttribute("aria-expanded", "false");
   updateReg();
 }
 function digits(s) { return String(s).replace(/\D/g, ""); }
@@ -3248,18 +3411,25 @@ function enviarSheet(r) {
     setTimeout(function () { try { document.body.removeChild(f); document.body.removeChild(fr); } catch (e) {} }, 15000);
   } catch (e2) {}
 }
+function sinError() {
+  var f = ["r_nombre", "r_tel"], i;
+  for (i = 0; i < f.length; i++) { $(f[i]).classList.remove("mal"); $(f[i]).removeAttribute("aria-invalid"); }
+  $("rerr").innerHTML = ""; $("rerr").style.display = "none";
+}
+function campoMal(id, msg) {
+  var e = $(id);
+  sinError(); e.classList.add("mal"); e.setAttribute("aria-invalid", "true");
+  $("rerr").innerHTML = msg; $("rerr").style.display = "block";
+  try { e.focus({ preventScroll: true }); } catch (x) {}
+}
 function sendReg() {
   var nombre = $("r_nombre").value.replace(/^\s+|\s+$/g, ""), tel = digits($("r_tel").value), busco = getRadio("busco"), err = "", h, r, arr, cred = getRadio("credito"), code, saved, vt = "", comUsr = $("r_com").value.replace(/^\s+|\s+$/g, ""), wtxt, wu;
-  if (nombre.length < 3) { err = "Escribe tu nombre completo."; }
   if (tel.length === 12 && tel.indexOf("52") === 0) { tel = tel.substring(2); }
-  if (!err && tel.length !== 10) { err = "Escribe tu teléfono a 10 dígitos."; }
-  if (!err && !$("r_ok").checked) { err = "Para continuar, acepta el aviso de privacidad."; }
+  if (nombre.length < 3) { campoMal("r_nombre", "Nos falta tu nombre para apartar la visita."); return; }
+  if (tel.length !== 10) { campoMal("r_tel", tel.length ? "Revisa tu WhatsApp, son 10 dígitos." : "Nos falta tu WhatsApp para confirmarte la visita."); return; }
   code = $("r_casa").value; h = code ? byCode(code) : null;
-  /* para agendar se elige día y hora (o «Otro horario»); en el iPad del asesor es opcional */
-  if (!err && !ASESOR && (VISITA || code) && busco !== "Vender o rentar mi casa" && (!getRadio("vdia") || !getRadio("vhor"))) { err = "Elige el día y la hora de tu visita."; }
-  if (err) { $("rerr").innerHTML = err; $("rerr").style.display = "block"; window.scrollTo(0, 0); return; }
-  $("rerr").style.display = "none";
-  r = { id: new Date().getTime(), fecha: stamp(new Date()), nombre: nombre, tel: tel, mail: $("r_mail").value.replace(/^\s+|\s+$/g, ""), busco: busco, casa: h ? h.code + " – " + h.name : "", pres: "", rec: "", cuando: "", credito: "", precal: "", monto: "", zona: $("r_zona").value.replace(/^\s+|\s+$/g, ""), coment: $("r_com").value.replace(/^\s+|\s+$/g, "") };
+  sinError();
+  r = { id: new Date().getTime(), fecha: stamp(new Date()), nombre: nombre, tel: tel, mail: $("r_mail").value.replace(/^\s+|\s+$/g, ""), busco: busco, casa: h ? h.code + ", " + h.name : "", pres: "", rec: "", cuando: "", credito: "", precal: "", monto: "", zona: $("r_zona").value.replace(/^\s+|\s+$/g, ""), coment: $("r_com").value.replace(/^\s+|\s+$/g, "") };
   if (busco !== "Vender o rentar mi casa") {
     r.pres = $("r_pres").value.replace(/^\s+|\s+$/g, ""); r.rec = $("r_rec").value; r.cuando = $("r_cuando").value;
     if (busco === "Comprar") { r.credito = cred; if (cred === "Infonavit") { r.precal = getRadio("precal"); r.monto = $("r_monto").value.replace(/^\s+|\s+$/g, ""); } }
@@ -3275,8 +3445,8 @@ function sendReg() {
   /* un solo paso: se guarda y se abre WhatsApp con la cita ya escrita */
   if (busco === "Vender o rentar mi casa") { wtxt = "Hola, quiero vender o rentar mi casa con GR GROUP.\n"; }
   else { wtxt = "Hola, quiero agendar una visita con GR GROUP.\n"; }
-  if (h) { wtxt += "\nCasa: " + h.code + " – " + h.name + " (" + money(h.precio) + ")"; }
-  if (vt) { wtxt += "\nDía y hora: " + vt; }
+  if (h) { wtxt += "\nCasa: " + h.code + ", " + h.name + " (" + money(h.precio) + ")"; }
+  if (vt) { wtxt += "\nDía y hora: " + vt; } else if (busco !== "Vender o rentar mi casa") { wtxt += "\nDía y hora: la acordamos por aquí"; }
   wtxt += "\nNombre: " + nombre + "\nMi WhatsApp: " + tel;
   if (r.pres) { wtxt += "\nPresupuesto: " + r.pres; }
   if (r.rec) { wtxt += "\nRecámaras: " + r.rec + " o más"; }
@@ -3292,7 +3462,7 @@ function sendReg() {
     "Abrimos tu WhatsApp con tu cita ya escrita. Solo envía el mensaje y te confirmamos al momento. Si no se abrió, toca el botón de abajo.";
   $("rsum").innerHTML = resumenReg(r);
   $("rform").style.display = "none"; $("rok").style.display = "block";
-  window.scrollTo(0, 0);
+  agArriba();
 }
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 function calUrl(r) {
@@ -3301,7 +3471,7 @@ function calUrl(r) {
   d = diaISO(dv);
   for (i = 0; i < SLOTS.length; i++) { if (SLOTS[i].t === hv) { hh = SLOTS[i].h; } }
   f = function (x, h2) { return x.getFullYear() + pad2(x.getMonth() + 1) + pad2(x.getDate()) + "T" + pad2(h2) + "0000"; };
-  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Visita con GR GROUP" + (r.casa ? " – " + r.casa : "")) +
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Visita con GR GROUP" + (r.casa ? ", " + r.casa : "")) +
     "&dates=" + f(d, hh) + "/" + f(d, hh + 1) + "&ctz=America%2FMexico_City&details=" + encodeURIComponent("GR GROUP te confirma la cita por WhatsApp. Visita: " + visitaTxt());
 }
 function resumenReg(r) {
@@ -3310,7 +3480,7 @@ function resumenReg(r) {
   if (r.visita) { h += "<div>" + ic("cal") + " Tu visita: <b>" + esc(r.visita) + "</b></div>"; }
   h += "<div>" + ic("phone") + " Te confirmamos por WhatsApp al <b>" + esc(r.tel) + "</b>.</div>";
   u = r.visita ? calUrl(r) : "";
-  if (u) { h += '<div><a class="pill ol sm cal" target="_blank" href="' + u + '">Agregar recordatorio a mi calendario</a></div>'; }
+  if (u) { h += '<div><a class="pill ol sm cal" target="_blank" href="' + u + '">Agregar a mi calendario</a></div>'; }
   $("rsum").style.display = "block";
   return h;
 }
@@ -3385,12 +3555,12 @@ var PUBLIC_URL = "https://grgroups.mx/";
 function baseUrl() { var u = location.href.split("#")[0]; return (!ASESOR && u.indexOf("http") === 0) ? u : PUBLIC_URL; }
 function casaUrl(code) { return PUBLIC_URL + "casa/" + code + "/"; }
 function shareUrl(h) {
-  return "https://wa.me/?text=" + encodeURIComponent("Mira esta casa de GR GROUP: " + (h.corto || h.name) + " – " + (h.op === "Renta" ? money(h.precio) + " al mes" : money(h.precio)) + "\n" + casaUrl(h.code));
+  return "https://wa.me/?text=" + encodeURIComponent("Mira esta casa de GR GROUP: " + (h.corto || h.name) + ", " + (h.op === "Renta" ? money(h.precio) + " al mes" : money(h.precio)) + "\n" + casaUrl(h.code));
 }
 function selUrl(codes) { return PUBLIC_URL + "#sel=" + codes.join(","); }
 function enviarSeleccion() {
   var i, out = [], h, nm = [];
-  for (i = 0; i < FAVS.length; i++) { h = byCode(FAVS[i]); if (h && h.status === "Disponible") { out.push(h.code); nm.push("• " + (h.corto || h.name) + " – " + money(h.precio)); } }
+  for (i = 0; i < FAVS.length; i++) { h = byCode(FAVS[i]); if (h && h.status === "Disponible") { out.push(h.code); nm.push("• " + (h.corto || h.name) + ", " + money(h.precio)); } }
   if (!out.length) { return; }
   window.open("https://wa.me/?text=" + encodeURIComponent("Te comparto una selección de casas de GR GROUP:\n" + nm.join("\n") + "\n\nVéelas aquí: " + selUrl(out)), "_blank");
 }
@@ -3464,7 +3634,7 @@ function calc() {
   if (h && mode === "inf" && !inArr(h.creditos, "infonavit")) {
     note = '<div class="warn">' + (/confirmar/i.test(h.credito) ? "Confirma con tu asesor si esta casa acepta Infonavit." : "Esta casa no acepta Infonavit. Forma de pago: " + esc(h.credito) + ".") + "</div>";
   }
-  if (!precio) { $("cres").innerHTML = '<div class="rcard"><div class="k">Mensualidad estimada</div><div class="mon">—</div><div class="warn">Escribe el precio de la casa, o elige una arriba.</div></div>'; $("csrc").innerHTML = srcHtml(); return; }
+  if (!precio) { $("cres").innerHTML = '<div class="rcard"><div class="k">Mensualidad estimada</div><div class="mon">Por calcular</div><div class="warn">Escribe el precio de la casa, o elige una arriba.</div></div>'; $("csrc").innerHTML = srcHtml(); return; }
   if (mode === "banco") {
     eng = Math.max(0, Math.min(90, parseNum($("k_eng").value)));
     tasa = parseNum($("k_tasa").value); plazo = parseInt($("k_bplazo").value, 10) || 20;
@@ -3480,8 +3650,8 @@ function calc() {
     $("cres").innerHTML = html; $("csrc").innerHTML = srcHtml(); return;
   }
   sal = parseNum($("k_sal").value); edad = parseNum($("k_edad").value);
-  if (!sal || !edad) { $("cres").innerHTML = note + '<div class="rcard"><div class="k">Mensualidad estimada</div><div class="mon">—</div><div class="warn">Escribe tu salario mensual y tu edad para ver tu tasa y tu mensualidad.</div></div>'; $("csrc").innerHTML = srcHtml(); return; }
-  if (edad < 18 || edad > 69) { $("cres").innerHTML = note + '<div class="rcard"><div class="k">Mensualidad estimada</div><div class="mon">—</div><div class="warn">Con esa edad no alcanza plazo: Infonavit pide que tu edad más el plazo no pase de 70 años (hombres) o 75 (mujeres).</div></div>'; $("csrc").innerHTML = srcHtml(); return; }
+  if (!sal || !edad) { $("cres").innerHTML = note + '<div class="rcard"><div class="k">Mensualidad estimada</div><div class="mon">Por calcular</div><div class="warn">Escribe tu salario mensual y tu edad para ver tu tasa y tu mensualidad.</div></div>'; $("csrc").innerHTML = srcHtml(); return; }
+  if (edad < 18 || edad > 69) { $("cres").innerHTML = note + '<div class="rcard"><div class="k">Mensualidad estimada</div><div class="mon">Por calcular</div><div class="warn">Con esa edad no alcanza plazo: Infonavit pide que tu edad más el plazo no pase de 70 años (hombres) o 75 (mujeres).</div></div>'; $("csrc").innerHTML = srcHtml(); return; }
   tasa = tasaInfonavit(sal);
   plazo = Math.min(parseInt($("k_plazo").value, 10) || maxP, maxP);
   known = parseNum($("k_monto").value); est = !(known > 0);
@@ -3532,11 +3702,12 @@ function openCalc(code) {
 }
 function calcToRegistro() {
   var code = $("k_casa").value, precio = parseNum($("k_precio").value);
-  resetForm();
-  if (code) { $("r_casa").value = code; }
-  if (precio) { $("r_pres").value = money(precio); }
-  if (getRadio("kmode") === "inf") { setRadio("credito", "Infonavit"); if (lastCred > 0) { $("r_monto").value = money(Math.round(lastCred)); } }
-  formFull(); updateReg(); show("registro");
+  abrirReg(function () {
+    if (code) { $("r_casa").value = code; }
+    if (precio) { $("r_pres").value = money(precio); }
+    if (getRadio("kmode") === "inf") { setRadio("credito", "Infonavit"); if (lastCred > 0) { $("r_monto").value = money(Math.round(lastCred)); } }
+    formFull();
+  }, { t: "Cuéntanos qué buscas", p: "Te mostramos las casas que te alcanzan con este presupuesto." });
 }
 
 /* ---------- ya soy cliente ---------- */
@@ -3589,7 +3760,7 @@ function cliEntrar() {
   cliPost({ accion: "entrar", usuario: u, codigo: c }, function (r) {
     CLI.busy = false; $("cliBtn").disabled = false; $("cliBtn").innerHTML = "Entrar";
     if (r.ok && r.token && (r.cliente || (r.operaciones && r.operaciones.length))) { cliGuardar(r.token); $("cli_c").value = ""; cliPintar(r); window.scrollTo(0, 0); }
-    else { cliErr(r.error || "El usuario o el código no coinciden."); }
+    else { cliErr(r.error || "El correo o teléfono y el código no coinciden. Revísalos e intenta de nuevo."); }
   }, function () { CLI.busy = false; $("cliBtn").disabled = false; $("cliBtn").innerHTML = "Entrar"; cliErr("No pudimos conectarnos. Revisa tu internet e intenta de nuevo."); });
 }
 function cliSalir() {
@@ -3687,6 +3858,8 @@ function cliHistHtml(o) {
     '<div class="hd">' + cliDatosHtml(o, false) + "</div></details>";
 }
 function cliPintar(r) {
+  /* el aviso para añadir el portal al inicio sale ya dentro de la cuenta */
+  setTimeout(a2hsAbrir, 0);
   var ops = r.operaciones || (r.cliente ? [r.cliente] : (r.campos ? [r] : [])), act = [], fin = [], i, nm, p, prox = null, html;
   CLI.data = { operaciones: ops, nombre: r.nombre || "" }; cliModo(true);
   for (i = 0; i < ops.length; i++) {
@@ -3905,13 +4078,13 @@ var VB = (function () {
     if (h) {
       f = cover(h);
       html = CAPAS + '<button class="vbf" type="button" data-arriba aria-label="Ver la casa desde arriba">' + (f ? '<img src="' + esc(f) + '" alt="" decoding="async">' : SV(ICP.home)) + "</button>" +
-        '<button class="vbt" type="button" data-arriba aria-label="' + esc(h.name) + ", " + esc(precio(h)) + '"><b>' + esc(h.corto || h.name) + "</b>" +
+        '<button class="vbt" type="button" data-arriba aria-label="' + esc(h.name) + ", " + esc(precio(h)) + '"><b>' + esc(nombreCasa(h)) + "</b>" +
         (h.status === "Disponible" ? '<span><i class="l">' + esc(precio(h)) + '</i><i class="c">' + esc(corto(h)) + "</i></span>" : '<span class="es">' + esc(h.estatus) + "</span>") + "</button>";
       if (h.status === "Disponible") {
         html += '<button class="vba" type="button" data-vis="' + esc(h.code) + '" aria-label="Agendar visita">' + SV(ICP.cal) + "<span>Agendar</span></button>" +
-          '<a class="vbw ico" target="_blank" rel="noopener" aria-label="WhatsApp por esta casa" href="' + waUrl("Hola, me interesa la casa " + h.code + " – " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">' + SV(WA_P, true) + "</a>";
+          '<a class="vbw ico" target="_blank" rel="noopener" aria-label="WhatsApp por esta casa" href="' + waUrl("Hola, me interesa la casa " + h.code + ", " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">' + SV(WA_P, true) + "</a>";
       } else {
-        html += '<a class="vbw" target="_blank" rel="noopener" aria-label="Contactar por WhatsApp" href="' + waUrl("Hola, vi la casa " + h.code + " – " + h.name + " en grgroups.mx, que aparece como " + h.estatus + ". ¿Me puedes dar más información?") + '">' + SV(WA_P, true) + "<span>Contactar</span></a>";
+        html += '<a class="vbw" target="_blank" rel="noopener" aria-label="Contactar por WhatsApp" href="' + waUrl("Hola, vi la casa " + h.code + ", " + h.name + " en grgroups.mx, que aparece como " + h.estatus + ". ¿Me puedes dar más información?") + '">' + SV(WA_P, true) + "<span>Contactar</span></a>";
       }
     } else {
       html = CAPAS + '<a class="vbf ayu" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1" href="' + waAyuda() + '">' + SV('<path d="M4 5h16v11H9l-5 4z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/>') + "</a>" +
@@ -3995,6 +4168,8 @@ var VB = (function () {
   /* la página cambió de sección */
   o.seccion = function (v) {
     cur = v;
+    /* en los formularios (agendar, Ya soy cliente) no estorba la cápsula de "¿Buscas casa?" */
+    document.documentElement.classList.toggle("vbform", v === "registro" || v === "cliente");
     if (!nav()) { return; }
     var x0 = xDe(L()); marcar(TAB[v] || ""); mini(false); lente(x0); el("gnav").classList.remove("oculta");
   };
@@ -4027,7 +4202,7 @@ function init() {
   $("n-renta").onclick = function () { goCasas({ op: "Renta" }); };
   $("n-inf").onclick = function () { goCasas({ cred: "infonavit" }); };
   $("n-comparar").onclick = function () { show("comparar"); };
-  $("n-registro").onclick = function () { resetForm(); VISITA = true; updateReg(); show("registro"); };
+  $("n-registro").onclick = function () { abrirReg(function () { VISITA = true; }); };
   $("n-regs").onclick = function () { show("regs"); };
   $("n-cliente").onclick = function () { show("cliente"); };
   $("f-cliente").onclick = $("n-cliente").onclick;
@@ -4042,11 +4217,11 @@ function init() {
   $("ayudaWa").href = waAyuda(); $("ayudaCatWa").href = waAyuda();
   setTimeout(LZ.scan, 0);
   $("rentaIn").addEventListener("input", function () { var n = parseNum(this.value); this.value = n ? money(n) : ""; rentaCalc(); }, false);
-  $("bVisita").onclick = function () { resetForm(); VISITA = true; updateReg(); show("registro"); };
+  $("bVisita").onclick = $("n-registro").onclick;
   $("ftog").onclick = function () { var b = $("fbody"); b.className = b.className === "open" ? "" : "open"; render(); };
   updateFavCount();
   $("f-venta").onclick = $("n-venta").onclick; $("f-renta").onclick = $("n-renta").onclick; $("f-inf").onclick = $("n-inf").onclick; $("f-cmp").onclick = $("n-comparar").onclick; $("f-reg").onclick = $("n-registro").onclick;
-  $("f-vender").onclick = function () { resetForm(); formFull(); setRadio("busco", "Vender o rentar mi casa"); updateReg(); show("registro"); };
+  $("f-vender").onclick = function () { abrirReg(function () { formFull(); setRadio("busco", "Vender o rentar mi casa"); }, { t: "Vende o renta tu casa", p: "Déjanos tu nombre y tu WhatsApp y te contactamos." }); };
   /* inicio */
   renderHome(); zmInit();
   setTimeout(function () {
@@ -4063,9 +4238,9 @@ function init() {
   $("hgo").onclick = function () { goCasas({ op: hs.op, q: $("hq").value, max: sliderGet("hmax", hs.op), rec: parseInt($("hrec").value, 10) || 0 }); };
   attachSug("q", function () { return st.op; }, function (lab) { st.q = lab; render(); });
   $("goCmp").onclick = function () { show("comparar"); };
-  $("cerReg").onclick = function () { resetForm(); formFull(); show("registro"); };
+  $("cerReg").onclick = function () { abrirReg(formFull, { t: "Te buscamos algo parecido", p: "Cuéntanos qué buscas y te mandamos opciones por WhatsApp." }); };
   $("payInf").onclick = function () { goCasas({ cred: "infonavit" }); };
-  $("payReg").onclick = function () { resetForm(); formFull(); setRadio("credito", "Infonavit"); updateReg(); show("registro"); };
+  $("payReg").onclick = function () { abrirReg(function () { formFull(); setRadio("credito", "Infonavit"); }, { t: "Cuéntanos qué buscas", p: "Te mostramos las casas que aceptan tu crédito." }); };
   $("ctaReg").onclick = $("n-registro").onclick;
   irVisita = $("n-registro").onclick;
   $("ctaVender").onclick = $("f-vender").onclick;
@@ -4085,7 +4260,14 @@ function init() {
   /* registro */
   fillCasaSelect();
   buildDias();
-  $("v_dias").onchange = buildHoras;
+  $("v_dias").onchange = function () { buildHoras(); markQuick(); };
+  $("v_hor").onchange = markQuick;
+  $("v_quick").onclick = pickQuick;
+  $("v_otro").onclick = function () { var f = $("v_full"), ab = f.hidden; f.hidden = !ab; this.setAttribute("aria-expanded", ab ? "true" : "false"); };
+  $("r_nombre").oninput = $("r_tel").oninput = function () { if (this.classList.contains("mal")) { sinError(); } };
+  $("agwx").onclick = cerrarReg;
+  $("agw").onclick = function (e) { if (e.target === this) { cerrarReg(); } };
+  document.addEventListener("keydown", function (e) { if (AG.on && (e.key === "Escape" || e.key === "Esc")) { e.preventDefault(); e.stopPropagation(); cerrarReg(); } }, true);
   $("heroVis").onclick = function () { irVisita(); };
   if (ASESOR) { $("rnota").style.display = "none"; }
   rs = document.getElementsByName("busco"); rc = document.getElementsByName("credito");
@@ -4093,10 +4275,10 @@ function init() {
   for (i = 0; i < rc.length; i++) { rc[i].onchange = updateReg; }
   $("rsend").onclick = sendReg;
   $("rmore").onclick = formFull;
-  $("rnuevo").onclick = function () { resetForm(); window.scrollTo(0, 0); };
-  $("rver").onclick = function () { goCasas(); };
+  $("rnuevo").onclick = function () { resetForm(); VISITA = true; updateReg(); agCasa(); agArriba(); };
+  $("rver").onclick = function () { cerrarReg(); closeDetail(); goCasas(); };
   $("verInf").onclick = function () { goCasas({ cred: "infonavit" }); return false; };
-  $("verPriv").onclick = function () { openPriv(); return false; };
+  $("verPriv").onclick = function () { return privToggle(this, "rprivTx"); };
   $("verPriv2").onclick = function () { openPriv(); return false; };
   /* las opciones del pie sin dirección también se pueden usar con teclado */
   (function () {
@@ -4108,7 +4290,7 @@ function init() {
   })();
   $("rcopy").onclick = copyRegs;
   $("ov").onclick = function (e) { if (e.target === this) { closeDetail(); } };
-  $("foot").innerHTML = "Copyright © 2026 GR GROUP · Tu hogar ahora. Todos los derechos reservados.";
+  $("foot").innerHTML = "Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.";
   syncUI(); updateReg();
   $("cliA2hsBtn").onclick = a2hsAgregar; $("cliA2hsX").onclick = a2hsCerrar;
   VB.iniciar();

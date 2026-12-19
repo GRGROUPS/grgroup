@@ -216,3 +216,8 @@ dialog button{border-radius:999px}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.id,.ficha,.dock,.foto,.side button:not([aria-pressed=true]){background:rgba(255,255,255,.96)}}
 @media (prefers-reduced-transparency:reduce){.id,.ficha,.dock,.foto,.side button:not([aria-pressed=true]){background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (prefers-reduced-motion:reduce){.ficha,.side button,.auto,.wa,.stops button,.vel button{transition:none}}
+
+/* laptops de poca altura: los botones redondos suben para no chocar con Agendar por WhatsApp */
+@media (min-width:641px) and (max-height:760px){.side{top:calc(92px + env(safe-area-inset-top));transform:none}}
+/* el aviso de girar se lee sobre cualquier fondo */
+.hint{background:rgba(24,27,46,.94);color:#fff;font-weight:600;box-shadow:0 6px 20px rgba(24,27,46,.25)}
