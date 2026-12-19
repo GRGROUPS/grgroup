@@ -776,6 +776,12 @@ var GOOGLE_CLIENT_ID = "";
     return "";
   }
   function nombreDe(c) { var e = (S.d.equipo || []).filter(function (x) { return x.correo === c; })[0]; return e && e.nombre ? e.nombre : (c || ""); }
+  /* Asesores a cargo de una casa (hasta 2); sin asesores le toca a Dirección (asesorBase). */
+  function aseCasa(code) { return ((S.d.asesoresCasa || {})[code] || []).slice(); }
+  function aseCasaTxt(code) {
+    var l = aseCasa(code).map(function (c) { return nombreDe(c).split(" ")[0]; });
+    return l.length ? l.join(" y ") : (S.d.asesorBase ? "Sin asesor: le llega a " + nombreDe(S.d.asesorBase).split(" ")[0] : "Sin asesor");
+  }
   function ahoraIso() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function rol() { return S.d.yo.rol; }
 
@@ -876,6 +882,7 @@ var GOOGLE_CLIENT_ID = "";
       if (conLocal) { repintar(); } else { pintar(); }
       if (r.invRevisar) { pedirInventario(); }
       if (cb) { cb(); }
+      if (citaRef) { abrirRef(); }
     }, function () {
       if (!intento) { setTimeout(function () { cargar(cb, 1); }, 1500); return; }
       sync(false);
@@ -883,6 +890,24 @@ var GOOGLE_CLIENT_ID = "";
       else { $("cargando").innerHTML = 'No hubo conexión. <a href="#" id="reintentar">Intentar de nuevo</a>'; $("reintentar").onclick = function (e) { e.preventDefault(); $("cargando").textContent = "Cargando…"; cargar(cb); }; }
     }, 90000);
   }
+  /* Enlace directo a una cita (#cita=<huella de su clave>), del aviso por correo o al celular: abre la Agenda y esa cita. */
+  var citaRef = "";
+  function abrirRef() {
+    var ref = citaRef, l = (S.d && S.d.prospectos) || [];
+    citaRef = "";
+    if (!ref || !window.crypto || !crypto.subtle || !window.TextEncoder) { return; }
+    Promise.all(l.map(function (p) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(p.clave))); })).then(function (hs) {
+      for (var i = 0; i < hs.length; i++) {
+        var hx = Array.prototype.map.call(new Uint8Array(hs[i]), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        if (hx.slice(0, 16) === ref) { if (S.tab !== "agenda") { ir("agenda"); } editar(l[i].clave); return; }
+      }
+      toast("Esa cita ya no está en tu agenda.");
+    }, function () {});
+  }
+  window.addEventListener("hashchange", function () {
+    var hh = (location.hash || "").replace("#", "");
+    if (/^cita=[0-9a-f]{16}$/.test(hh) && S.d) { citaRef = hh.slice(5); ir("agenda"); abrirRef(); }
+  });
   function pedirInventario() {
     if (pedirInventario.va) { return; }
     pedirInventario.va = true;
@@ -2042,7 +2067,7 @@ var GOOGLE_CLIENT_ID = "";
   function vAgenda() {
     var d = S.d, f = S.filtro.ag || "todas", pas = !!S.filtro.agPas, ahora = ahoraIso(), h = "", dia = "";
     var citas = d.prospectos.concat(d.procesos || []).filter(function (p) {
-      if (!p.cita && !p.visita) { return false; }
+      if (!tieneCita(p)) { return false; }   // una visita del sitio cuya cita se borró ya no sale
       if (f === "mias" && asesoresDe(p).indexOf(d.yo.correo) < 0) { return false; }
       if (f === "libres" && p.asesor) { return false; }
       if (!pas && p.cita && p.cita.slice(0, 10) < ahora.slice(0, 10)) { return false; }
@@ -2097,8 +2122,9 @@ var GOOGLE_CLIENT_ID = "";
   }
   /* Botones de una cita: Confirmar, Ya se hizo y Más (reagendar, no llegó, cancelar o borrar). */
   /* Botón principal de una cita: el siguiente paso (Confirmar o Ya se hizo). Lo demás va en "Más". */
+  function tieneCita(p) { return !p.sinCita && !!(p.cita || p.visita); }
   function accCita(p) {
-    if (!p.cita && !p.visita) { return ""; }
+    if (!tieneCita(p)) { return ""; }
     var k = esc(p.clave), a = p.proceso ? "data-pq" : "data-q", kk = p.proceso ? "data-pk" : "data-k";
     if (p.estado === "Cancelada" || p.estado === "Realizada") { return ""; }
     if (p.estado !== "Confirmada") { return '<button class="btn sm" ' + a + '="Confirmada" ' + kk + '="' + k + '">Confirmar</button>'; }
@@ -2113,7 +2139,7 @@ var GOOGLE_CLIENT_ID = "";
   function abrirCita(p) { if (p.proceso) { var c = buscarProc(p.clave); if (c) { procesoDlg(c); } } else { editar(p.clave); } }
   function masCita(p) {
     var it = [];
-    if (p.cita || p.visita) {
+    if (tieneCita(p)) {
       if (p.estado !== "Confirmada" && p.estado !== "Realizada" && p.estado !== "Cancelada") { it.push({ t: p.proceso ? "Ya se hizo" : "Se hizo la visita", f: function () { estadoCita(p, "Realizada"); } }); }
       it.push({ t: "Reagendar, no llegó o cancelar", f: function () { citaMasDlg(p); } });
     }
@@ -3000,7 +3026,7 @@ var GOOGLE_CLIENT_ID = "";
       var cat = S.cat[c.code], st = c.estatus || "", stc = /dispon/i.test(st) ? "ok" : (/apart/i.test(st) ? "warn" : "bad"), com = "";
       if (di) { com = c.comision !== null ? money(c.comision) : ""; if (c.pct !== null) { com += (com ? "<br>" : "") + '<span class="mt">' + pct(c.pct) + "</span>"; } else if (c.fijo !== null) { com += '<br><span class="mt">monto fijo</span>'; } }
       var fs = cat && cat.fotos && cat.fotos.length ? cat.fotos : null, fa = fs ? "../" + (fs[(cat.portada || 1) - 1] || fs[0]) : (S.minis[c.code] || "");
-      return "<tr><td data-l=\"Casa\"><span class=\"fach\" data-fa=\"" + esc(c.code) + "\">" + (fa ? '<img src="' + esc(fa) + '" alt="Fachada de ' + esc(c.code) + '" loading="lazy">' : esc(c.code.slice(3))) + "</span><b>" + esc(c.code) + "</b> " + esc(c.casa) + '<div class="mt">' + esc(c.zona) + (c.rec ? " · " + esc(c.rec) + " rec." : "") + (c.banos ? " · " + esc(c.banos) + " baños" : "") + "</div></td>" +
+      return "<tr><td data-l=\"Casa\"><span class=\"fach\" data-fa=\"" + esc(c.code) + "\">" + (fa ? '<img src="' + esc(fa) + '" alt="Fachada de ' + esc(c.code) + '" loading="lazy">' : esc(c.code.slice(3))) + "</span><b>" + esc(c.code) + "</b> " + esc(c.casa) + '<div class="mt">' + esc(c.zona) + (c.rec ? " · " + esc(c.rec) + " rec." : "") + (c.banos ? " · " + esc(c.banos) + " baños" : "") + '</div><div class="mt">A cargo: ' + esc(aseCasaTxt(c.code)) + "</div></td>" +
         '<td class="n" data-l="Precio">' + money(c.precio) + (/renta/i.test(c.op) ? '<div class="mt">al mes</div>' : "") + "</td>" +
         '<td data-l="Estatus"><span class="tag ' + stc + '">' + esc(st || "—") + "</span></td>" +
         '<td data-l="La comparte">' + esc(c.comparte || "Propia") + "</td>" + (di ? '<td class="n" data-l="Comisión">' + (com || "—") + "</td>" : "") +
@@ -3134,6 +3160,7 @@ var GOOGLE_CLIENT_ID = "";
     var nuevo = !c, di = rol() === "Dirección", dlg = $("dlg"), cat = c ? S.cat[c.code] : null, det = null, ultimo = "W-0000", guardando = false;
     c = c || { code: "", casa: "", zona: "", op: "Venta", precio: null, rec: "", banos: "", constr: "", terr: "", credito: "", comparte: "", pct: null, fijo: null, estatus: "Disponible", notas: "", ficha: "", descripcion: "" };
     var base = cat ? JSON.parse(JSON.stringify(cat)) : webDeInventario(c), web = JSON.parse(JSON.stringify(base)), enWeb = !!cat, fotos = [], fotosBase = "[]", pendiente = 0;
+    var aseAntes = nuevo ? [] : aseCasa(c.code), aseOps = (S.d.equipo || []).filter(function (e) { return e.rol !== "Empleado" || aseAntes.indexOf(e.correo) >= 0; }).map(function (e) { return [e.correo, e.nombre]; });
     function src(ref) {
       if (/^drive:/.test(ref)) { var f = det && det.fotos.filter(function (x) { return "drive:" + x.id === ref; })[0]; return f && f.mini ? f.mini : ""; }
       return "../" + ref;
@@ -3156,6 +3183,9 @@ var GOOGLE_CLIENT_ID = "";
       '<div class="row">' + campoTxt("ceCo", "Construcción m²", c.constr, ' inputmode="decimal"') + campoTxt("ceTe", "Terreno m²", c.terr, ' inputmode="decimal"') + "</div>" +
       '<label for="ceCr">Crédito</label><input id="ceCr" list="ceCrL" value="' + esc(c.credito) + '" placeholder="Infonavit, bancario o recurso propio"><datalist id="ceCrL">' + ["Cualquier crédito o recurso propio", "Infonavit, bancario o recurso propio", "Infonavit y crédito bancario", "Solo contado", "Por confirmar"].map(function (x) { return '<option value="' + x + '">'; }).join("") + "</datalist>" +
       '<div id="ceCompW"' + (nuevo || c.comparte ? "" : "") + '><label for="ceCm">Quién la comparte</label><input id="ceCm" value="' + esc(c.comparte) + '" placeholder="' + (nuevo ? "Nombre del asesor e inmobiliaria" : "Propia") + '"></div>' +
+      '<div class="row"><div><label for="ceA1">Asesor a cargo</label><select id="ceA1">' + opts(aseOps, aseAntes[0] || (nuevo && /^(Asesor|Dirección)$/.test(rol()) ? S.d.yo.correo : ""), "Sin asesor") + "</select></div>" +
+        '<div><label for="ceA2">Segundo asesor</label><select id="ceA2">' + opts(aseOps, aseAntes[1] || "", "Ninguno") + "</select></div></div>" +
+        '<p class="ayuda">Les llega el aviso cuando un cliente agenda esta casa en el sitio' + (S.d.asesorBase ? "; sin asesor le llega a " + esc(nombreDe(S.d.asesorBase).split(" ")[0]) : "") + ".</p>" +
       (di ? '<div class="row">' + campoTxt("cePc", "% comisión (ej. 2.5)", c.pct === null ? "" : Math.round(c.pct * 10000) / 100, ' inputmode="decimal"') + campoTxt("ceFi", "Monto fijo de comisión", c.fijo === null ? "" : c.fijo, ' inputmode="numeric" placeholder="Si no es por porcentaje"') + "</div>" : "") +
       '<label for="ceNo">Notas (solo para el equipo)</label><textarea id="ceNo" placeholder="Llaves, dueño, lo que falta confirmar…">' + esc(c.notas) + "</textarea>" +
       "<h3>Catálogo web</h3>" +
@@ -3305,8 +3335,12 @@ var GOOGLE_CLIENT_ID = "";
           if (JSON.stringify(b) !== JSON.stringify(x) && String(b) !== String(x)) { camWeb[k] = w[k]; }
         }
       }
+      var aseSel = [v("ceA1"), v("ceA2")].filter(function (x, j, l) { return x && l.indexOf(x) === j; });
+      if (!aseSel[0] && aseSel[1]) { aseSel = [aseSel[1]]; }
+      var aseCambio = (nuevo && !!aseSel.length) || JSON.stringify(aseSel) !== JSON.stringify(aseAntes);
       var subir = fotos.filter(function (f) { return f.data; });
-      if (!nuevo && !Object.keys(cambiosInv).length && !Object.keys(camWeb).length && !subir.length && JSON.stringify(fotos.map(function (f) { return f.ref; })) === fotosBase && !(publicar && !enWeb)) { dlg.close(); toast("No hubo cambios."); return; }
+      if (!nuevo && !aseCambio && !Object.keys(cambiosInv).length && !Object.keys(camWeb).length && !subir.length && JSON.stringify(fotos.map(function (f) { return f.ref; })) === fotosBase && !(publicar && !enWeb)) { dlg.close(); toast("No hubo cambios."); return; }
+      var soloAse = !nuevo && !Object.keys(cambiosInv).length && !Object.keys(camWeb).length && !subir.length && JSON.stringify(fotos.map(function (f) { return f.ref; })) === fotosBase && !(publicar && !enWeb);
       guardando = true; $("ceE").style.display = "none";
       var bG = $("ceG"), P = $("ceP"); bG.disabled = true; bG.textContent = "Guardando…";
       function fallo(m) { guardando = false; bG.disabled = false; bG.textContent = nuevo && !c.code ? "Agregar casa" : "Guardar"; P.textContent = ""; if (m) { var e = $("ceE"); e.textContent = m; e.style.display = "block"; e.scrollIntoView && e.scrollIntoView({ block: "nearest" }); } }
@@ -3322,7 +3356,7 @@ var GOOGLE_CLIENT_ID = "";
         return false;
       }
       function paso3() {   // catálogo web
-        if (!publicar && !enWeb) { listo(); return; }
+        if ((!publicar && !enWeb) || soloAse) { listo(); return; }
         var refs = fotos.map(function (f) { return f.ref; }), o = { code: c.code, publicar: !enWeb && publicar, cambios: camWeb };
         if (JSON.stringify(refs) !== fotosBase || (!enWeb && publicar)) { o.fotos = refs; }
         P.textContent = "Actualizando la web…";
@@ -3330,6 +3364,15 @@ var GOOGLE_CLIENT_ID = "";
           if (!okCasa(r)) { return; }
           enWeb = enWeb || o.publicar; fotosBase = JSON.stringify(refs); camWeb = {}; listo(r.web === "publicando" ? 2 : 1);
         }, function () { fallo("No hubo conexión al actualizar la web. Lo del Excel y las fotos ya quedó; vuelve a darle Guardar."); }, 60000);
+      }
+      function pasoA() {   // asesores a cargo
+        if (!aseCambio) { paso2(); return; }
+        P.textContent = "Guardando los asesores…";
+        api(conS({ accion: "asesoresCasa", campos: { code: c.code, asesores: aseSel } }), function (r) {
+          if (!okCasa(r)) { return; }
+          if (S.d) { S.d.asesoresCasa = S.d.asesoresCasa || {}; S.d.asesoresCasa[c.code] = r.asesores || aseSel; guardarLocal(); repintar(["inventario"]); }
+          aseAntes = aseSel.slice(); aseCambio = false; paso2();
+        }, function () { fallo("No hubo conexión al guardar los asesores. Lo demás ya quedó; vuelve a darle Guardar."); }, 60000);
       }
       function paso2() {   // fotos nuevas a Drive, varias a la vez
         var pend = fotos.filter(function (f) { return f.data; }), total = pend.length, hechas = 0, sig = 0, activos = 0, malo = null, corte = false;
@@ -3358,10 +3401,11 @@ var GOOGLE_CLIENT_ID = "";
       }
       function listo(conWeb) {
         guardando = false; dlg.close();
+        if (repintar.t) { clearTimeout(repintar.t); repintar.t = 0; repintar(); }
         var w = conWeb === 2 ? "; ya se está publicando en la web, sale en unos 2 minutos." : conWeb ? "; sale en la web en la próxima revisión." : ".";
         toast(nuevo ? c.code + " agregada al inventario" + w : "Guardado" + w);
       }
-      if (!Object.keys(cambiosInv).length || (nuevo && c.code)) { paso2(); return; }
+      if (!Object.keys(cambiosInv).length || (nuevo && c.code)) { pasoA(); return; }
       P.textContent = "Guardando en el Excel…";
       api(conS({ accion: "casa", code: nuevo ? "" : c.code, seccion: nuevo ? seccion() : "", campos: cambiosInv }), function (r) {
         if (!okCasa(r)) { return; }
@@ -3369,7 +3413,7 @@ var GOOGLE_CLIENT_ID = "";
         if (nuevo) { c.code = r.code; c.casa = inv.casa; $("dlgIn").querySelector("h2").textContent = "Nueva casa · " + r.code; }
         else { for (k in cambiosInv) { if (cambiosInv.hasOwnProperty(k)) { c[k] = cambiosInv[k]; } } }
         cambiosInv = {};
-        paso2();
+        pasoA();
       }, function () { fallo("No hubo conexión. No se guardó nada; intenta de nuevo."); }, 120000);
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
@@ -3782,6 +3826,7 @@ var GOOGLE_CLIENT_ID = "";
 
   /* ---------- inicio ---------- */
   var t0 = (location.hash || "").replace("#", "");
+  if (/^cita=[0-9a-f]{16}$/.test(t0)) { citaRef = t0.slice(5); t0 = "agenda"; }
   if (TABS.some(function (t) { return t[0] === t0; })) { S.tab = t0; }
   catalogo();
   try { S.s = localStorage.getItem("grgp_s"); } catch (e) {}

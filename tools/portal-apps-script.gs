@@ -188,6 +188,7 @@ function doPost(e) {
       case "borrarBusqueda": return json_(conSesion_(p.s, function (u) { return borrarBusqueda_(u, p.folio); }));
       case "pizarron": return json_(conSesion_(p.s, function (u) { return pizarron_(u, p.campos || {}); }));
       case "casa": return json_(conSesion_(p.s, function (u) { return casa_(u, { code: p.code, seccion: p.seccion, campos: p.campos || {} }); }));
+      case "asesoresCasa": return json_(conSesion_(p.s, function (u) { return asesoresCasa_(u, p.campos || {}); }));
       case "casaWeb": return json_(conSesion_(p.s, function (u) { return casaWeb_(u, p.campos || {}); }));
       case "fotoCasa": return json_(conSesion_(p.s, function (u) { return fotoCasa_(u, p.campos || {}); }));
       case "casaDetalle": return json_(conSesion_(p.s, function (u) { return casaDetalle_(u, p.code); }));
@@ -463,7 +464,7 @@ function limpiarExtras_(it) {
 }
 
 function prospectos_() {
-  var reg = valores_(T_REG), seg = valores_(T_SEG), porClave = {}, out = [], i, f, it, clave, s, com, vis, fr;
+  var reg = valores_(T_REG), seg = valores_(T_SEG), porClave = {}, out = [], i, f, it, clave, s, com, vis, fr, asg = null;
   for (i = 1; i < seg.v.length; i++) {
     clave = String(celda_(seg.v[i], seg.m, "Clave"));
     if (clave) { porClave[clave] = { fila: i + 1, v: seg.v[i] }; }
@@ -504,6 +505,10 @@ function prospectos_() {
       visita: vis, cita: iso_(vis ? fechaVisita_(vis, fr) : null), horaPorAcordar: /otro horario/i.test(vis),
       estado: vis ? "Por confirmar" : "", etapa: vis ? "Cita agendada" : "Nuevo", asesor: ""
     };
+    if (vis && !porClave[clave]) {   // cita del sitio que nadie ha movido: va con los asesores de su casa
+      if (!asg) { try { asg = asignacion_(false); } catch (e) { asg = { mapa: {}, dueno: "", desde: "9999" }; } }
+      if (it.registro >= asg.desde) { var la = asesoresDe_(it.casa, asg); it.asesor = la[0] || ""; it.asesor2 = la[1] || ""; it.deCasa = true; }
+    }
     out.push(aplicar(it, porClave[clave]));
     delete porClave[clave];
   }
@@ -2397,7 +2402,162 @@ function webGet_(q) {
     }
     return { ok: false, error: "No está en la lista de fotos." };
   }
+  if (q.accion === "atiende") { return atiendeWeb_(q.casa); }
   return { ok: true, servicio: "GR GROUP portal" };
+}
+
+/* ======================= Asesores a cargo de cada casa ======================= */
+/* Cada casa tiene hasta 2 asesores a cargo (pestaña "Asesores por casa", se crea sola). Se eligen en el portal,
+ * en la ficha de la casa o al darla de alta. La primera vez, todas las casas del inventario quedan con la gente de
+ * Dirección del equipo (las 2 primeras de la pestaña Equipo). Una casa sin asesores le toca a la primera persona de
+ * Dirección de la pestaña Equipo.
+ * Una cita que el cliente agenda en el sitio queda a nombre de los asesores de su casa (sin escribir nada en la hoja
+ * hasta que alguien la mueve en el portal) y a ellos les llega el aviso por correo y al celular. */
+var T_ACA = "Asesores por casa";
+ENC[T_ACA] = ["Código GR", "Asesores", "Actualizado por", "Actualizado"];
+var ACA_SEG = 120;   // caché de la asignación (segundos)
+
+/** Primera persona de Dirección en la pestaña Equipo (a quien le llegan las casas sin asesor). */
+function dueno_(eq) { var k; for (k in eq) { if (eq.hasOwnProperty(k) && eq[k].rol === "Dirección") { return k; } } return ""; }
+
+/** La pestaña se crea una sola vez y se llena con todas las casas del inventario de ese momento. */
+function acaCrear_(eq) {
+  var ss = ss_(), sh = ss.getSheetByName(T_ACA), props = PropertiesService.getScriptProperties();
+  if (sh) { return sh; }
+  try { sh = ss.insertSheet(T_ACA); } catch (e) { sh = ss.getSheetByName(T_ACA); if (sh) { return sh; } throw e; }   // otra llamada la creó al mismo tiempo
+  var base = Object.keys(eq).filter(function (c) { return eq[c].rol === "Dirección"; }).slice(0, 2), casas = (inventario_(false).casas || []), ahora = new Date();
+  sh.getRange(1, 1, 1, ENC[T_ACA].length).setValues([ENC[T_ACA]]).setFontWeight("bold");
+  sh.setFrozenRows(1);
+  if (casas.length && base.length) {
+    sh.getRange(2, 1, casas.length, 4).setValues(casas.map(function (c) { return [c.code, base.join(", "), "Asignación inicial", ahora]; }));
+  }
+  if (!props.getProperty("aca:desde")) { props.setProperty("aca:desde", iso_(ahora)); }
+  return sh;
+}
+
+/** { mapa: {code: [correos activos]}, dueno, desde } con caché corta. */
+function asignacion_(sinCache, crear) {
+  var cache = CacheService.getScriptCache(), raw = sinCache ? null : cache.get("aca:v1");
+  if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+  var eq = equipo_(), sh = hoja_(T_ACA), mapa = {}, i, v;
+  if (!sh && !crear) {   // las lecturas no tocan la hoja: hasta que se cree la pestaña, todas con la asignación inicial
+    var base = Object.keys(eq).filter(function (c) { return eq[c].rol === "Dirección"; }).slice(0, 2);
+    (inventario_(false).casas || []).forEach(function (c) { mapa[c.code] = base.slice(); });
+    return { mapa: mapa, dueno: dueno_(eq), desde: "9999" };
+  }
+  sh = sh || acaCrear_(eq);
+  v = sh.getLastRow() > 1 ? sh.getRange(1, 1, sh.getLastRow(), 2).getValues() : [];
+  for (i = 1; i < v.length; i++) {
+    var code = String(v[i][0] || "").toUpperCase().replace(/\s/g, "");
+    if (!/^GR-\d{3,4}$/.test(code)) { continue; }
+    mapa[code] = String(v[i][1] || "").split(/[,;\s]+/).map(normCorreo_).filter(function (c, j, l) { return c && eq[c] && l.indexOf(c) === j; }).slice(0, 2);
+  }
+  var props = PropertiesService.getScriptProperties(), desde = props.getProperty("aca:desde");
+  if (!desde) { desde = iso_(new Date()); props.setProperty("aca:desde", desde); }
+  var out = { mapa: mapa, dueno: dueno_(eq), desde: desde };
+  try { cache.put("aca:v1", JSON.stringify(out), ACA_SEG); } catch (e2) {}
+  return out;
+}
+
+/** Asesores de una casa ("GR-012, Casa en ..." o "GR-012"); sin casa o sin asesores, el dueño. */
+function asesoresDe_(casa, asg) {
+  var code = (String(casa || "").toUpperCase().match(/GR-\d{3,4}/) || [""])[0], l = code && asg.mapa[code] ? asg.mapa[code] : [];
+  return l.length ? l : (asg.dueno ? [asg.dueno] : []);
+}
+
+/** Cambia los asesores de una casa (Dirección y oficina). c = { code, asesores: [correo, correo] } */
+function asesoresCasa_(u, c) {
+  if (!puedeInv_(u)) { return { ok: false, error: "Solo Dirección y oficina eligen los asesores de una casa." }; }
+  var code = String(c.code || "").toUpperCase();
+  if (!/^GR-\d{3,4}$/.test(code)) { return { ok: false, error: "Código no válido." }; }
+  var l = (c.asesores instanceof Array ? c.asesores : []).map(normCorreo_).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  if (l.length > 2) { return { ok: false, error: "Una casa lleva como máximo 2 asesores." }; }
+  for (var i = 0; i < l.length; i++) { if (!u.equipo[l[i]]) { return { ok: false, error: "Ese asesor no está activo en el portal." }; } }
+  var sh = hoja_(T_ACA) || acaCrear_(u.equipo);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues(), fila = 0;
+    for (i = 1; i < v.length; i++) { if (String(v[i][0] || "").toUpperCase().replace(/\s/g, "") === code) { fila = i + 1; break; } }
+    var row = [code, l.join(", "), u.nombre, new Date()];
+    if (fila) { sh.getRange(fila, 1, 1, 4).setValues([row]); } else { sh.appendRow(row); }
+  } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().remove("aca:v1");
+  return { ok: true, code: code, asesores: l };
+}
+
+/** Lo que ve el cliente en el sitio al agendar: solo nombre y foto de quien lo atiende. */
+function atiendeWeb_(casa) {
+  var code = (String(casa || "").toUpperCase().match(/^GR-\d{3,4}$/) || [""])[0], cache = CacheService.getScriptCache(), k = "at:" + (code || "-"), raw = cache.get(k);
+  if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+  var asg = asignacion_(false), eq = equipo_(), fotos = fotos_();
+  var out = { ok: true, asesores: asesoresDe_(code, asg).filter(function (c) { return eq[c]; }).map(function (c) { return { nombre: eq[c].nombre, foto: fotos[c] || "" }; }) };
+  try { var s = JSON.stringify(out); if (s.length < 95000) { cache.put(k, s, 60); } } catch (e2) {}
+  return out;
+}
+
+/* ---------- Aviso al asesor cuando un cliente agenda en el sitio ----------
+ * Lo revisa el activador avisosCitasWeb cada 5 minutos (y también avisosPush cada 10, por si acaso).
+ * Si "Hoja 1" no tiene filas nuevas no lee nada más. Cada cita se avisa una sola vez (marca "cw:" en Propiedades).
+ * Va por correo (llega siempre) y al celular o la compu si la persona activó los avisos del portal. */
+function refCita_(clave) { return huella_(clave).slice(0, 16); }
+
+function avisosCitasWeb(forzar) {
+  forzar = forzar === true;
+  var props = PropertiesService.getScriptProperties(), sh = hoja_(T_REG);
+  if (!sh) { return { ok: true, enviados: 0 }; }
+  var filas = sh.getLastRow(), antes = +(props.getProperty("cw:filas") || 0), ult = +(props.getProperty("cw:ult") || 0);
+  if (!forzar && filas === antes && Date.now() - ult < 30 * 60000) { return { ok: true, enviados: 0 }; }
+  var asg = asignacion_(true, true), lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) { return { ok: true, enviados: 0 }; }
+  var env = 0;
+  try {
+    var eq = equipo_(), todo = props.getProperties(), ahora = Date.now(), k;
+    var desde = asg.desde, hace2 = iso_(new Date(ahora - 2 * 86400000));
+    if (hace2 > desde) { desde = hace2; }
+    for (k in todo) { if (todo.hasOwnProperty(k) && k.indexOf("cw:p:") === 0 && +todo[k] < ahora - 5 * 86400000) { props.deleteProperty(k); } }
+    prospectos_().forEach(function (p) {
+      if (!p.web || !p.visita || p.sinCita || (p.registro || "") < desde) { return; }
+      var marca = "cw:p:" + refCita_(p.clave);
+      if (todo[marca] || props.getProperty(marca)) { return; }
+      props.setProperty(marca, String(ahora));
+      var a = [p.asesor, p.asesor2].filter(function (c, i, l) { return c && eq[c] && l.indexOf(c) === i; });
+      if (!a.length && asg.dueno && eq[asg.dueno]) { a = [asg.dueno]; }
+      if (!a.length) { return; }
+      env += avisarCitaWeb_(p, a, eq);
+    });
+    props.setProperty("cw:filas", String(filas)); props.setProperty("cw:ult", String(ahora));
+  } finally { lock.releaseLock(); }
+  return { ok: true, enviados: env };
+}
+
+/** "sábado 20 de diciembre a las 1:00 pm" o la fecha de la cita si ya se movió en el portal. */
+function cuandoCita_(p) {
+  if (p.citaManual && p.cita) {
+    var d = fecha_(p.cita), h = +p.cita.slice(11, 13);
+    return ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][+Utilities.formatDate(d, ZONA, "u") % 7] + " " + (+p.cita.slice(8, 10)) + " de " + MESES[+p.cita.slice(5, 7) - 1] +
+      " a las " + (h % 12 || 12) + ":" + p.cita.slice(14, 16) + (h < 12 ? " am" : " pm");
+  }
+  return p.horaPorAcordar ? String(p.visita || "").replace(/,?\s*otro horario.*$/i, "") + " (hora por acordar)" : String(p.visita || "");
+}
+
+function avisarCitaWeb_(p, correos, eq) {
+  var cuando = cuandoCita_(p), link = PORTAL_URL + "#cita=" + refCita_(p.clave), tel = String(p.tel || "").replace(/\D/g, "").slice(-10), n = 0;
+  var titulo = "Cita nueva del sitio: " + p.nombre, cuerpo = (p.casa || "Sin casa elegida") + " · " + cuando;
+  try { n += enviarPush_(correos, titulo, cuerpo, "cita=" + refCita_(p.clave)); } catch (e) { console.warn("push cita web: " + e.message); }
+  correos.forEach(function (c) {
+    try {
+      if (MailApp.getRemainingDailyQuota() < 1) { return; }
+      var otros = correos.filter(function (x) { return x !== c; }).map(function (x) { return eq[x] ? eq[x].nombre : x; });
+      MailApp.sendEmail({ to: c, name: "GR GROUP", subject: "Cita nueva del sitio: " + p.nombre + " · " + cuando,
+        body: "Hola, " + String((eq[c] || {}).nombre || "").split(" ")[0] + ".\n\n" +
+          "Un cliente agendó una visita en grgroups.mx y la casa está a tu cargo" + (otros.length ? " (también a cargo de " + otros.join(" y ") + ")" : "") + ".\n\n" +
+          "Cliente: " + p.nombre + "\n" + (tel ? "WhatsApp: " + tel + " · https://wa.me/52" + tel + "\n" : "") +
+          "Casa: " + (p.casa || "No eligió casa") + "\n" + "Día y hora: " + cuando + "\n" + (p.estado ? "Estado: " + p.estado + "\n" : "") +
+          "\nÁbrela en el portal: " + link + "\n" });
+      n++;
+    } catch (e2) { console.warn("correo cita web: " + e2.message); }
+  });
+  return n;
 }
 
 /** La fórmula "Comisión estimada" del Excel (precio × % o el monto fijo) viene sin valor guardado: se calcula igual. */
@@ -2486,6 +2646,7 @@ function datos_(u) {
   // El inventario no frena la carga: va el que está en caché y, si hace falta revisar el Excel,
   // la página lo pide aparte (acción "inventario") mientras ya se ve todo lo demás.
   var guardado = inventarioGuardado_(), invRevisar = !guardado || guardado.revisar;
+  var aca = { mapa: {}, dueno: "" }; try { aca = asignacion_(false); } catch (e) { console.warn("asesores por casa: " + e.message); }
   var inv = invPara_(u, guardado || { casas: [], cargando: true }), vistas = vistas_(30);
   if (inv) { delete inv.revisar; }
   return {
@@ -2500,6 +2661,7 @@ function datos_(u) {
       cerrados: cerr, cerradosMes: cerrMes, vistas: vistas, comisiones: u.rol === "Empleado" ? null : cm,
       busquedas: bus.filter(abiertaBus_).length },
     inventario: inv, invRevisar: invRevisar,
+    asesoresCasa: aca.mapa, asesorBase: aca.dueno,
     comisiones: com,
     miembros: u.rol === "Dirección" ? miembros_().map(function (x) { x.foto = fotos[x.correo] || ""; return x; }) : null,
     procesos: procesos.filter(function (c) { return puedeVer_(u, c); }),
@@ -2523,10 +2685,12 @@ function activarAvisos() {
   var ya = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
   if (ya.indexOf("calendarioSync") < 0) { ScriptApp.newTrigger("calendarioSync").timeBased().everyMinutes(15).create(); }
   if (ya.indexOf("avisosPush") < 0) { ScriptApp.newTrigger("avisosPush").timeBased().everyMinutes(10).create(); }
+  if (ya.indexOf("avisosCitasWeb") < 0) { ScriptApp.newTrigger("avisosCitasWeb").timeBased().everyMinutes(5).create(); }
+  try { asignacion_(true, true); } catch (e) { Logger.log("Asesores por casa: " + e.message); }
   if (ya.indexOf("correoDiario") < 0) { ScriptApp.newTrigger("correoDiario").timeBased().atHour(7).nearMinute(30).everyDays(1).inTimezone(ZONA).create(); }
   var r = calendarioSync();
   Logger.log("Listo. Calendario \"" + CAL_NOMBRE + "\": " + r.creadas + " citas nuevas, " + r.cambiadas + " cambiadas, " + r.quitadas + " quitadas. " +
-    "Se revisa solo cada 15 minutos y el correo del día sale a las 7:30. Avisos al celular: " + (pushCuenta_() ? "listos." : "falta pegar FCM_CUENTA en Propiedades del script."));
+    "Se revisa solo cada 15 minutos y el correo del día sale a las 7:30. Las citas del sitio se avisan al asesor de la casa cada 5 minutos. Avisos al celular: " + (pushCuenta_() ? "listos." : "falta pegar FCM_CUENTA en Propiedades del script."));
 }
 
 function calendario_() {
@@ -2774,6 +2938,7 @@ function enviarPush_(correos, titulo, cuerpo, ancla) {
 
 /** La llama el activador cada 10 minutos: avisa de citas en la siguiente hora y de prospectos nuevos sin asesor. */
 function avisosPush() {
+  try { avisosCitasWeb(); } catch (e) { console.warn("citas web: " + e.message); }   // por si aún no está su activador de 5 minutos
   if (!pushCuenta_()) { return { ok: false }; }
   var props = PropertiesService.getScriptProperties(), todo = props.getProperties(), hay = false, k;
   for (k in todo) { if (todo.hasOwnProperty(k) && k.indexOf("push:") === 0) { hay = true; break; } }
