@@ -220,7 +220,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .pc.err .pc-bar { display: none; }
 .pc.err .pclogo { animation: none; }
 .pcarga { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: aparece .18s ease-out; }
-.pcarga[hidden] { display: none; }
+.pcarga[hidden], .cargando[hidden] { display: none !important; }   /* el display: grid de arriba no debe ganarle a hidden */
 .pcmini { display: grid; gap: 14px; justify-items: center; padding: 34px 16px; color: var(--mut); text-align: center; }
 @keyframes pcBar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @keyframes pcLogo { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
@@ -909,7 +909,7 @@ var GOOGLE_CLIENT_ID = "";
     pintar();
   }
   function sync(on) { $("sync").hidden = !on; }
-  function cargaTxt(html, err) { $("cargandoT").innerHTML = html; $("cargandoPc").className = "pc" + (err ? " err" : ""); }
+  function cargaTxt(html, err) { $("cargandoT").innerHTML = html; $("cargandoPc").className = "pc" + (err ? " err" : ""); $("cargando").style.display = ""; }
   /* Velo con la marca mientras se abre algo que todavía está llegando (por ejemplo, al tocar un aviso). */
   function velo(on, txt) {
     clearTimeout(velo.t);
@@ -1048,7 +1048,7 @@ var GOOGLE_CLIENT_ID = "";
   /* ---------- armado ---------- */
   function pintar() {
     var d = S.d;
-    $("cargando").hidden = true; $("vistas").hidden = false; $("tabs").hidden = false; $("yo").hidden = false;
+    $("cargando").hidden = true; $("cargando").style.display = "none"; $("vistas").hidden = false; $("tabs").hidden = false; $("yo").hidden = false; velo(false);
     $("yoN").textContent = d.yo.nombre; $("yoR").textContent = d.yo.puesto || d.yo.rol;
     $("yoF").outerHTML = '<span class="avw" id="yoF" aria-hidden="true">' + avatar({ nombre: d.yo.nombre, foto: d.yo.foto }, "") + "</span>";   // burbuja de vidrio sobre la foto
     $("yoF").onclick = function () { if (getComputedStyle($("bnav")).display === "none") { return; } masDlg(); };
@@ -4145,6 +4145,8 @@ var GOOGLE_CLIENT_ID = "";
   catalogo();
   try { S.s = localStorage.getItem("grgp_s"); } catch (e) {}
   if (S.s && PORTAL_API) { cargar(); } else { verLogin(); }
+  /* Tope de seguridad: si ya hay datos en pantalla, la pantalla de carga no se queda puesta. */
+  setInterval(function () { if (S.d && !$("vistas").hidden && $("cargando").style.display !== "none") { $("cargando").hidden = true; $("cargando").style.display = "none"; } if (!ira && !$("pcarga").hidden && S.d) { velo(false); } }, 4000);
 })();
 </script>
 </body>
