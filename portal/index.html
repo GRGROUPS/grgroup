@@ -2253,7 +2253,8 @@ var GOOGLE_CLIENT_ID = "";
       "<label>Asesor</label>" + aseSel + extrasHtml("eX", { asesor2: p.asesor2, parte: p.parte, externo: p.externo || (p.externo ? "" : compartePor(p.casa)), extCom: p.extCom, auto: !p.externo && !!compartePor(p.casa) }, rol() !== "Asesor" || p.asesor === yo.correo) +
       "</details>" +
       '</div><div class="acc"><button class="btn" id="eG">Guardar</button><button class="btn sec" id="eC">Cancelar</button>' +
-      (p.cita && (rol() !== "Asesor" || p.asesor === yo.correo) ? '<button class="btn sec" id="eBo" style="color:var(--bad);margin-left:auto">Borrar cita</button>' : "") + "</div>";
+      (p.cita && (rol() !== "Asesor" || p.asesor === yo.correo) ? '<button class="btn sec" id="eBo" style="color:var(--bad);margin-left:auto">Borrar cita</button>' : "") + "</div>" +
+      (rol() === "Dirección" || (p.asesor && p.asesor === yo.correo) ? '<div class="acc"><button class="btn sec sm" id="eBp" style="color:var(--bad)">Borrar cliente</button></div>' : "");
     Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-et]"), function (b) {
       b.onclick = function () {
         $("eEt").value = b.getAttribute("data-et");
@@ -2264,6 +2265,7 @@ var GOOGLE_CLIENT_ID = "";
     var dlg = $("dlg");
     $("dX").onclick = $("eC").onclick = function () { dlg.close(); };
     if ($("eBo")) { $("eBo").onclick = function () { borrarCitaDlg(p, false); }; }
+    if ($("eBp")) { $("eBp").onclick = function () { borrarProspDlg(p); }; }
     $("eBus").onclick = function () { dlg.close(); busquedaDlg(tk || desdeProspecto(p)); };
     if ($("eTomar")) { $("eTomar").onclick = function () { dlg.close(); guardar(k, { asesor: yo.correo }, null, "Ya es tuyo."); }; }
     if ($("eSoltar")) { $("eSoltar").onclick = function (e) { e.preventDefault(); dlg.close(); guardar(k, { asesor: "" }, null, "Lo soltaste."); }; }
@@ -2380,6 +2382,37 @@ var GOOGLE_CLIENT_ID = "";
   }
 
   /* Borrar una cita por si se agendó por error: se confirma y queda unos segundos para deshacerlo. */
+  function tel10(t) { return String(t || "").replace(/\D/g, "").slice(-10); }
+  function borrarProspDlg(p) {
+    var dlg = $("dlg"), t = tel10(p.tel), procs = t.length === 10 ? (S.d.procesos || []).filter(function (c) { return tel10(c.tel) === t; }) : [];
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>¿Borrar a ' + esc(p.nombre) + "?</h2>" +
+      '<div class="kv"><div>Teléfono: <b>' + esc(p.tel || "Sin teléfono") + "</b></div>" + (p.casa ? "<div>Casa: <b>" + esc(p.casa) + "</b></div>" : "") +
+      (asesoresDe(p).length ? "<div>Asesor: <b>" + esc(asesoresDe(p).map(nombreDe).join(" y ")) + "</b></div>" : "") + "</div>" +
+      '<p class="nota">Se borra de Prospectos, de la Agenda, de Mi día y del calendario, con sus notas' + (p.web ? " y su registro del sitio" : "") + "." +
+      (procs.length ? " También se borran " + (procs.length === 1 ? "su cita de " + esc(procs[0].tipo) : "sus " + procs.length + " citas de proceso") + " con este teléfono." : "") +
+      " Tendrás unos segundos para deshacerlo.</p>" +
+      '<div class="acc"><button class="btn" id="bpG" style="background:#b3261e;color:#fff">Borrar cliente</button><button class="btn sec" id="bpX">Cancelar</button></div>';
+    $("dX").onclick = $("bpX").onclick = function () { dlg.close(); };
+    $("bpG").onclick = function () {
+      var bG = $("bpG"); if (bG.disabled) { return; }
+      bG.disabled = true; bG.textContent = "Borrando…";
+      api(conS({ accion: "borrarProspecto", campos: { clave: p.clave } }), function (r) {
+        if (!revisar(r)) { bG.disabled = false; bG.textContent = "Borrar cliente"; return; }
+        dlg.close();
+        if (S.d) {
+          S.d.prospectos = S.d.prospectos.filter(function (x) { return x.clave !== p.clave; });
+          if (t.length === 10 && S.d.procesos) { S.d.procesos = S.d.procesos.filter(function (c) { return tel10(c.tel) !== t; }); }
+          guardarLocal(); repintar();
+        }
+        var key = r.deshacer;
+        toast("Se borró a " + p.nombre + ".", key ? function () {
+          api(conS({ accion: "restaurarProspecto", key: key }), function (r2) { if (!revisar(r2)) { return; } toast("Listo, " + p.nombre + " volvió."); cargar(); }, function () { red(); });
+        } : null);
+        cargar();
+      }, function () { bG.disabled = false; bG.textContent = "Borrar cliente"; red(); });
+    };
+    if (!dlg.open) { if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); } }
+  }
   function borrarCitaDlg(x, proceso) {
     var dlg = $("dlg"), titulo = proceso ? x.tipo + " con " + x.nombre : "Visita de " + x.nombre;
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>¿Borrar esta cita?</h2>' +

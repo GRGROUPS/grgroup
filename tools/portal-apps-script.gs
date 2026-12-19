@@ -180,6 +180,8 @@ function doPost(e) {
       case "borrarCierre": return json_(conSesion_(p.s, function (u) { return borrarCierre_(u, p.fila, p.firma || {}); }));
       case "borrarCita": return json_(conSesion_(p.s, function (u) { return borrarCita_(u, p.campos || {}); }));
       case "restaurarCita": return json_(conSesion_(p.s, function (u) { return restaurarCita_(u, p.key); }));
+      case "borrarProspecto": return json_(conSesion_(p.s, function (u) { return borrarProspecto_(u, p.campos || {}); }));
+      case "restaurarProspecto": return json_(conSesion_(p.s, function (u) { return restaurarProspecto_(u, p.key); }));
       case "miembro": return json_(conSesion_(p.s, function (u) { return miembro_(u, p.campos || {}); }));
       case "cita": return json_(conSesion_(p.s, function (u) { return cita_(u, p.campos || {}); }));
       case "perfil": return json_(conSesion_(p.s, function (u) { return perfil_(u, p.campos || {}); }));
@@ -1005,6 +1007,86 @@ function restaurarCita_(u, key) {
       escribirSeg_(it, u);
     }
     cache.remove(key);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+/* ======================= Borrar un prospecto (cliente) ======================= */
+
+function digitos10_(t) { return String(t || "").replace(/\D/g, "").slice(-10); }
+
+/** Quita filas de una hoja (de abajo hacia arriba) y regresa la copia para deshacer. */
+function quitarFilas_(nombre, filas) {
+  var sh = hoja_(nombre);
+  if (!sh || !filas.length) { return null; }
+  var n = sh.getLastColumn(), enc = sh.getRange(1, 1, 1, n).getValues()[0], copia = [];
+  filas.sort(function (a, b) { return a - b; });
+  filas.forEach(function (f) { copia.push({ fila: f, v: sh.getRange(f, 1, 1, n).getValues()[0].map(function (x) { return x instanceof Date ? { d: x.getTime() } : x; }) }); });
+  for (var i = filas.length - 1; i >= 0; i--) { sh.deleteRow(filas[i]); }
+  return { hoja: nombre, enc: enc, filas: copia };
+}
+
+/** Vuelve a poner filas quitadas con quitarFilas_, acomodadas por el nombre de la columna. */
+function ponerFilas_(o) {
+  if (!o) { return; }
+  var sh = hoja_(o.hoja) || hojaCrear_(o.hoja), n = Math.max(sh.getLastColumn(), o.enc.length), h = sh.getRange(1, 1, 1, n).getValues()[0], m = mapa_(h);
+  o.filas.forEach(function (fv) {
+    var row = h.map(function () { return ""; });
+    o.enc.forEach(function (nom, j) {
+      var k = m[String(nom).replace(/^\s+|\s+$/g, "").toLowerCase()]; if (k === undefined) { return; }
+      var x = fv.v[j];
+      if (x && typeof x === "object" && x.d !== undefined) { x = new Date(x.d); }
+      else if (typeof x === "string" && /^tel/i.test(String(nom)) && x !== "" && x.charAt(0) !== "'") { x = "'" + x; }
+      row[k] = x;
+    });
+    var last = sh.getLastRow();
+    if (fv.fila <= last) { sh.insertRowBefore(fv.fila); sh.getRange(fv.fila, 1, 1, row.length).setValues([row]); } else { sh.appendRow(row); }
+  });
+}
+
+/** Borra un prospecto: su registro del sitio (Hoja 1), su seguimiento y las citas de proceso con su mismo teléfono.
+ *  Solo Dirección o el asesor que lo lleva. Guarda todo 10 minutos para poder deshacer. */
+function borrarProspecto_(u, c) {
+  var clave = String(c.clave || "");
+  if (!clave) { return { ok: false, error: "Falta el prospecto." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var it = prospectos_().filter(function (x) { return x.clave === clave; })[0];
+    if (!it) { return { ok: false, error: "Ese prospecto ya no existe. Recarga el portal." }; }
+    if (u.rol !== "Dirección" && !(it.asesor && it.asesor === u.correo)) { return { ok: false, error: "Solo Dirección o el asesor que lo lleva pueden borrar este cliente." }; }
+    var tel = digitos10_(it.tel), i, reg = [], seg = [], cit = [];
+    if (it.web) {
+      var r = valores_(T_REG);
+      for (i = 1; i < r.v.length; i++) { if ("W|" + texto_(celda_(r.v[i], r.m, "Fecha")) + "|" + String(celda_(r.v[i], r.m, "Teléfono")) === clave) { reg.push(i + 1); } }
+    }
+    var sg = valores_(T_SEG);
+    for (i = 1; i < sg.v.length; i++) { if (String(celda_(sg.v[i], sg.m, "Clave")) === clave) { seg.push(i + 1); } }
+    if (tel.length === 10) {
+      var ct = valores_(T_CIT);
+      for (i = 1; i < ct.v.length; i++) { if (digitos10_(celda_(ct.v[i], ct.m, "Teléfono")) === tel) { cit.push(i + 1); } }
+    }
+    var guardado = { clave: clave, nombre: it.nombre, por: u.correo, partes: [quitarFilas_(T_REG, reg), quitarFilas_(T_SEG, seg), quitarFilas_(T_CIT, cit)].filter(Boolean) };
+    var key = "prospBorrado:" + Utilities.getUuid().replace(/-/g, "");
+    try { CacheService.getScriptCache().put(key, JSON.stringify(guardado), 600); } catch (e) { key = ""; }
+    PropertiesService.getScriptProperties().deleteProperty("cw:filas");   // que el aviso de citas vuelva a revisar el sitio
+    return { ok: true, deshacer: key, citas: cit.length };
+  } finally { lock.releaseLock(); }
+}
+
+/** Deshace un borrado de prospecto reciente. Solo quien lo borró o Dirección. */
+function restaurarProspecto_(u, key) {
+  key = String(key || "");
+  if (key.indexOf("prospBorrado:") !== 0) { return { ok: false, error: "Ya no se puede deshacer." }; }
+  var cache = CacheService.getScriptCache(), s = cache.get(key);
+  if (!s) { return { ok: false, error: "Ya pasó mucho tiempo para deshacer." }; }
+  var o = JSON.parse(s);
+  if (o.por !== u.correo && u.rol !== "Dirección") { return { ok: false, error: "Solo quien lo borró puede deshacerlo." }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (prospectos_().some(function (x) { return x.clave === o.clave; })) { cache.remove(key); return { ok: true }; }
+    o.partes.forEach(ponerFilas_);
+    cache.remove(key);
+    PropertiesService.getScriptProperties().deleteProperty("cw:filas");
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
