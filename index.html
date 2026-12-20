@@ -3384,7 +3384,7 @@ function zm3Draw() {
         var lugar = zmLugar(g);
         if (usados[lugar]) { lugar = zmLugarAlt(g, usados); }
         usados[lugar] = 1;
-        pon(llave, '<button type="button" class="zpt" aria-label="' + esc(lugar) + ": ver " + g.length + ' casas"><i>' + g.length + "</i><b>" + esc(lugar) + "</b></button>", lo / g.length, la / g.length, null, function () {
+        pon(llave, '<button type="button" class="zpt" aria-label="' + esc(lugar) + ": ver " + g.length + ' casas"><i>' + g.length + "</i><b data-l=\"" + esc(lugar) + "\" data-c=\"" + esc(zmCorto(lugar)) + "\">" + esc(lugar) + "</b></button>", lo / g.length, la / g.length, null, function () {
           zmLista(lugar, g, [[w, s], [e, n]]);
         });
       })(g, w, e, s, n);
@@ -3412,10 +3412,21 @@ function zmEtiquetas() {
   choca = function (r) { if (r.left < bx.left + 4 || r.right > bx.right - 4) { return true; } for (var k = 0; k < puestos.length; k++) { var q = puestos[k]; if (r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 2 && r.bottom > q.top - 2) { return true; } } return false; };
   for (i = 0; i < ps.length; i++) {
     b = ps[i].querySelector("b"); ps[i].classList.remove("izq", "oc");
-    r = b.getBoundingClientRect();
-    if (choca(r)) { ps[i].classList.add("izq"); r = b.getBoundingClientRect(); if (choca(r)) { ps[i].classList.remove("izq"); ps[i].classList.add("oc"); continue; } }
+    var textos = [b.getAttribute("data-l") || b.textContent], ok = false, t, lado;
+    if (b.getAttribute("data-c") && b.getAttribute("data-c") !== textos[0]) { textos.push(b.getAttribute("data-c")); }
+    for (t = 0; t < textos.length && !ok; t++) {
+      b.textContent = textos[t];
+      for (lado = 0; lado < 2 && !ok; lado++) { ps[i].classList.toggle("izq", lado === 1); r = b.getBoundingClientRect(); if (!choca(r)) { ok = true; } }
+    }
+    if (!ok) { b.textContent = textos[0]; ps[i].classList.remove("izq"); ps[i].classList.add("oc"); continue; }
     puestos.push(r);
   }
+}
+/* nombre corto para pantallas angostas: "Puertas de San Miguel y alrededores" -> "Puertas de San Miguel" */
+function zmCorto(l) {
+  var c = String(l).replace(/ y alrededores$/, "").replace(/ \(\d+\)$/, "").replace(/^Querétaro (?=\S+$)/, "Qro. ");
+  if (c.indexOf(" y ") !== -1 && c !== l) { c = c.split(" y ")[0]; } else if (c === l && c.indexOf(" y ") !== -1) { c = c.split(" y ")[0]; }
+  return c.charAt(0).toUpperCase() + c.slice(1);
 }
 function zmZoom(d) {
   var z2 = Math.max(9, Math.min(16, ZM.z + d)), f;
