@@ -26,7 +26,7 @@ BASE = "https://grgroups.mx/"
 
 # versión de los archivos del recorrido 3D: cambia cuando cambian, para que el navegador no use una copia vieja
 VER = str(int(max(os.path.getmtime(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "recorrido", f))
-                  for f in ("visor.js", "tour.js", "tour.css", "llegada.js"))))
+                  for f in ("visor.js", "tour.js", "tour.css", "llegada.js", "../mapa3d.js"))))
 
 
 def esc(s):
@@ -403,13 +403,17 @@ def recorrido_page(h, wa):
 #lleg .ltx b{{display:block;font-size:19px;font-weight:700;font-stretch:90%}}
 #lleg .ltx span{{font-size:14px;opacity:.75}}
 #lleg .lsk{{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:600 14px Archivo,system-ui,sans-serif;padding:9px 16px;border-radius:999px;cursor:pointer}}
-#lleg .lcr{{position:absolute;right:6px;bottom:4px;font-size:9px;color:#555;background:rgba(255,255,255,.7);padding:0 4px;border-radius:4px}}
+#lleg .lcr{{position:absolute;right:6px;bottom:4px;font-size:9px;color:#555;background:rgba(255,255,255,.7);padding:0 4px;border-radius:4px;z-index:3}}
+#lleg .l3d{{position:absolute;inset:0}}
+#lleg.tres .lmap{{width:min(90vw,460px);height:min(90vw,460px);max-height:56vh;max-width:56vh}}
+#lleg.tres .lmap>.lpin{{display:none}}
+#lleg .l3d .lpin{{position:absolute;opacity:1}}
 @media (prefers-reduced-motion:reduce){{#lleg{{display:none}}}}
 </style>
 </head>
 <body>
 <div id="lleg" data-code="{code}" role="dialog" aria-label="Ubicación de {la}"><button class="lsk" type="button">Saltar</button><div class="lmap"><div class="lpin"></div><span class="lcr">© OpenStreetMap</span></div><div class="ltx"><b>{esc(corto)}</b><span>{esc(og_lineas(h)[3])}</span></div></div>
-<script src="../llegada.js?v={VER}"></script>
+<script src="../../mapa3d.js?v={VER}"></script><script src="../llegada.js?v={VER}"></script>
 <canvas id="c" aria-label="Maqueta 3D de {la}. Arrastra para girar."></canvas>
 
 <div class="top">
