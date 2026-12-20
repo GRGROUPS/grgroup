@@ -335,8 +335,8 @@ def page(h, todas, wa):
 <p class="legal">Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
 <p class="copy">Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.</p></div></footer>
 <div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
-<script>window.GR_INV={json.dumps(dict(code=code, ms=25000, wa=wa_url(wa, f"Hola, estoy viendo la casa {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
-<script src="../../invita.js?v=3" defer></script>
+<script>window.GR_INV={json.dumps(dict(code=code, nombre=h.get("corto") or name, r3d=(f"../../recorrido/{code}/" if tiene_recorrido(code) else ""), waAyuda=wa_url(wa, "Hola, estoy viendo casas en su página y me gustaría que me ayudaran a escoger. Busco: "), wa=wa_url(wa, f"Hola, estoy viendo la casa {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
+<script src="../../invita.js?v=4" defer></script>
 <script src="../../ver3d.js?v=2" defer></script>
 </body></html>
 """
@@ -463,7 +463,7 @@ def recorrido_page(h, wa):
 <script src="plan.js?v={VER}"></script>
 <script src="../tour.js?v={VER}"></script>
 <script>window.GR_INV={json.dumps(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Agenda tu visita por WhatsApp. Te contestamos al momento. Visitas todos los días desde las 12 pm.", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
-<script src="../../invita.js?v=3" defer></script>
+<script src="../../invita.js?v=4" defer></script>
 </body>
 </html>
 """

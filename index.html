@@ -2037,7 +2037,7 @@ html.vbform .vbc { display: none !important; }
   .vbn button svg { width: 20px; height: 20px; }
 }
 </style>
-<script src="invita.js?v=3" defer></script>
+<script src="invita.js?v=4" defer></script>
 </head>
 <body class="home">
 
@@ -3046,6 +3046,7 @@ function gShow(i, noAnim) {
   if (!n) { return; }
   gFinish();
   gi = (i + n) % n;
+  if (window.grSenal) { window.grSenal("foto", gi); }
   try { (new Image()).src = gl[(gi + 1) % n]; (new Image()).src = gl[(gi + n - 1) % n]; } catch (e) {}
   $("gcount").innerHTML = (gi + 1) + " / " + n;
   if ($("gbk")) { $("gbk").style.backgroundImage = gBg(gl[gi]); }
@@ -3150,7 +3151,8 @@ function invitaCasa(h, n) {
   if (ASESOR || h.status !== "Disponible") { return; }
   /* invita.js carga aparte; si la ficha se abrió desde un enlace directo, espera a que esté listo */
   if (!window.grInvite) { if ((n || 0) < 20) { setTimeout(function () { if ($("ov").style.display === "block" && ZONA.h === h) { invitaCasa(h, (n || 0) + 1); } }, 500); } return; }
-  window.grInvite({ code: h.code, ms: 25000, arriba: VB.activa(),
+  window.grInvite({ code: h.code, arriba: VB.activa(), nombre: h.corto || h.name, r3d: tiene3D(h.code) ? r3dUrl(h.code) : "",
+    waAyuda: waUrl("Hola, estoy viendo casas en su página y me gustaría que me ayudaran a escoger. Busco: "),
     wa: waUrl("Hola, estoy viendo la casa " + h.code + ", " + h.name + " (" + money(h.precio) + ") y me gustaría agendar una visita. ¿Qué días tienen disponibles?") });
 }
 
