@@ -502,9 +502,19 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zpt b { margin-top: 3px; }
 .zpt:hover i { transform: translateY(-2px); }
 .zpt b { white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--marino, #181B2E); background: rgba(255,255,255,.94); padding: 4px 9px; border-radius: 999px; box-shadow: 0 2px 8px rgba(24,27,46,.25); }
-.zpt:active i { transform: scale(.92); } .zm.pantalla { position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; z-index: 100000 !important; } html.zm-pantalla, html.zm-pantalla body { overflow: hidden; } .zm-pc { display: flex; align-items: center; justify-content: center; } .zpt.izq { flex-direction: row-reverse; transform: translate(calc(-100% + 15px), -40px); } .zpt.aba { flex-direction: column; align-items: center; gap: 1px; transform: translate(-50%, -40px); } .zpt.aba b { margin-top: 0; } .zpt.chico b { font-size: 11px; padding: 2px 6px; margin-top: 6px; } .zpt.chico.aba b { margin-top: 0; } .zpt.oc b { display: none; position: absolute; left: 34px; top: 0; } .zpt.oc:hover b, .zpt.oc:focus-visible b { display: block; } .maplibregl-marker:hover { z-index: 3; }
+.zpt:active i { transform: scale(.92); } .zm.pantalla { position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; z-index: 55 !important; } html.zm-pantalla, html.zm-pantalla body { overflow: hidden; } .zm-pc { display: flex; align-items: center; justify-content: center; } .zpt.izq { flex-direction: row-reverse; transform: translate(calc(-100% + 15px), -40px); } .zpt.aba { flex-direction: column; align-items: center; gap: 1px; transform: translate(-50%, -40px); } .zpt.aba b { margin-top: 0; } .zpt.chico b { font-size: 11px; padding: 2px 6px; margin-top: 6px; } .zpt.chico.aba b { margin-top: 0; } .zpt.oc b { display: none; position: absolute; left: 34px; top: 0; } .zpt.oc:hover b, .zpt.oc:focus-visible b { display: block; } .maplibregl-marker:hover { z-index: 3; }
 .zmp { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 64%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(24,27,46,.3); z-index: 5; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s ease, transform .2s ease; text-align: left; }
 .zmp.ab { opacity: 1; transform: none; pointer-events: auto; }
+/* pantalla completa: botón claro para salir; en celular quedan visibles el menú y Agendar de abajo, y la lista sube para no taparse */
+.zm-salir { display: none; position: absolute; z-index: 6; left: 10px; top: calc(10px + env(safe-area-inset-top)); align-items: center; gap: 4px; height: 40px; padding: 0 16px 0 10px; border: 0; border-radius: 20px;
+  background: #fff; color: #181B2E; font: inherit; font-size: 15px; font-weight: 700; box-shadow: 0 4px 14px rgba(24,27,46,.25); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zm-salir svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.zm.pantalla .zm-salir { display: inline-flex; }
+.zm.pantalla .maplibregl-ctrl-top-right { top: env(safe-area-inset-top); }
+@media (max-width: 899px) {
+  html.vbon .zm.pantalla .zmp { bottom: calc(150px + env(safe-area-inset-bottom)); max-height: calc(100% - 220px - env(safe-area-inset-bottom)); }
+  html.vbon .zm.pantalla .maplibregl-ctrl-bottom-left, html.vbon .zm.pantalla .maplibregl-ctrl-bottom-right { bottom: calc(142px + env(safe-area-inset-bottom)); }
+}
 .zmph { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; border-bottom: 1px solid #eee; }
 .zmph div { flex: 1; min-width: 0; } .zmph b { display: block; font-size: 17px; color: var(--marino, #181B2E); } .zmph span { font-size: 12px; color: var(--mut); }
 .zmpz, .zmpx { border: 1px solid #d8d8de; background: #fff; border-radius: 999px; padding: 7px 12px; font: 600 13px Archivo, Arial, sans-serif; color: var(--marino, #181B2E); cursor: pointer; }
@@ -2541,7 +2551,7 @@ function closeMenu() { var g = document.getElementById("gnav"); if (g) { g.class
 var VIEWS = ["home", "casas", "calc", "comparar", "registro", "regs", "cliente"];
 function show(v, noHash) {
   var i;
-  closeMenu(); rvKick();
+  closeMenu(); rvKick(); zmSalir();
   if (v === "regs" && !ASESOR) { v = "home"; }
   for (i = 0; i < VIEWS.length; i++) { $("v-" + VIEWS[i]).style.display = VIEWS[i] === v ? "block" : "none"; }
   $("n-casas").className = v === "casas" ? "on" : "";
@@ -3240,6 +3250,7 @@ function zmClu(wx, wy) {
   ZM.cx = wx * f; ZM.cy = wy * f; ZM.z = z2; zmDraw();
 }
 /* botón Mapa de la barra de abajo: lleva al mapa y lo abre en pantalla completa (si el 3D no está, solo lleva a él) */
+function zmSalir() { if (ZM.pantalla && $("zm") && $("zm").classList.contains("pantalla")) { ZM.pantalla(false); } }
 function abrirMapa() {
   var n = 0;
   function abre() {
@@ -3348,6 +3359,7 @@ function zmPantallaCtrl(box, m) {
   var div, btn, ico = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="#181B2E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', icoX = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="#181B2E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function pon(si) {
     box.classList.toggle("pantalla", si); document.documentElement.classList.toggle("zm-pantalla", si);
+    if (window.VB && VB.mapa) { VB.mapa(si); }
     btn.innerHTML = si ? icoX : ico; btn.title = si ? "Salir de pantalla completa" : "Ver en pantalla completa"; btn.setAttribute("aria-label", btn.title);
     setTimeout(function () { m.resize(); }, 30);
   }
@@ -3355,7 +3367,10 @@ function zmPantallaCtrl(box, m) {
     div = document.createElement("div"); div.className = "maplibregl-ctrl maplibregl-ctrl-group";
     btn = document.createElement("button"); btn.type = "button"; btn.className = "zm-pc";
     btn.onclick = function () { pon(!box.classList.contains("pantalla")); };
-    div.appendChild(btn); pon(false);
+    div.appendChild(btn); pon(false); ZM.pantalla = pon;
+    var sal = document.createElement("button"); sal.type = "button"; sal.className = "zm-salir";
+    sal.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Salir del mapa';
+    sal.onclick = function () { pon(false); }; box.appendChild(sal);
     document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && box.classList.contains("pantalla")) { pon(false); } });
     return div;
   }, onRemove: function () { if (div && div.parentNode) { div.parentNode.removeChild(div); } } };
@@ -4497,6 +4512,7 @@ var VB = (function () {
     if (t === "buscar") { buscar(); return; }
     if (ficha) { closeDetail(); }
     if (t === "mapa") { abrirMapa(); return; }
+    zmSalir();
     if (t === cur && !ficha) { window.scrollTo({ top: 0, behavior: quieto ? "auto" : "smooth" }); return; }
     var x0 = xDe(L()); marcar(t); lente(x0);
     /* la barra responde al instante y la página se pinta un momento después, para que no trabe la animación */
@@ -4617,6 +4633,11 @@ var VB = (function () {
     if (h && o.on && !quieto) { try { el("vbc").animate([{ opacity: .4, transform: "translateY(8px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: RESORTE }); } catch (e) {} }
   };
   o.activa = function () { return o.on; };
+  /* el mapa entró o salió de pantalla completa: marca Mapa y deja el menú abierto */
+  o.mapa = function (si) {
+    if (!nav()) { return; }
+    var x0 = xDe(L()); marcar(si ? "mapa" : (TAB[cur] || "")); mini(false); lente(x0);
+  };
   return o;
 })();
 
