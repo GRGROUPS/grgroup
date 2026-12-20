@@ -77,7 +77,7 @@
       try {
         var p = document.createElement("div");
         p.className = "lpin " + (exacta ? "exacta" : "zona"); p.style.opacity = 1;
-        new window.maplibregl.Marker({ element: p, anchor: "center" }).setLngLat([u.lon, u.lat]).addTo(m);
+        new window.maplibregl.Marker({ element: p, anchor: "center", opacityWhenCovered: "1" }).setLngLat([u.lon, u.lat]).addTo(m);
         var fin = false;
         function llega() { if (fin || done) { return; } fin = true; el.className += " llego"; timer = setTimeout(cerrar, 900); }
         m.once("moveend", llega);

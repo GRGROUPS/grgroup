@@ -73,7 +73,7 @@
           "CooperativeGesturesHandler.WindowsHelpText": "Usa Ctrl + rueda del mouse para acercar el mapa",
           "CooperativeGesturesHandler.MacHelpText": "Usa ⌘ + rueda del mouse para acercar el mapa",
           "CooperativeGesturesHandler.MobileHelpText": "Usa dos dedos para mover el mapa",
-          "NavigationControl.ZoomIn": "Acercar", "NavigationControl.ZoomOut": "Alejar", "NavigationControl.ResetBearing": "Volver al norte",
+          "FullscreenControl.Enter": "Ver en pantalla completa", "FullscreenControl.Exit": "Salir de pantalla completa", "NavigationControl.ZoomIn": "Acercar", "NavigationControl.ZoomOut": "Alejar", "NavigationControl.ResetBearing": "Volver al norte",
           "AttributionControl.ToggleAttribution": "Créditos del mapa" } });
       map._grRelieve = o.relieve;
     } catch (e) { if (mal) { mal(); } return null; }

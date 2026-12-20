@@ -502,7 +502,7 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zpt b { margin-top: 3px; }
 .zpt:hover i { transform: translateY(-2px); }
 .zpt b { white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--marino, #181B2E); background: rgba(255,255,255,.94); padding: 4px 9px; border-radius: 999px; box-shadow: 0 2px 8px rgba(24,27,46,.25); }
-.zpt:active i { transform: scale(.92); } .zpt.izq { flex-direction: row-reverse; transform: translate(calc(-100% + 15px), -40px); } .zpt.aba { flex-direction: column; align-items: center; gap: 1px; transform: translate(-50%, -40px); } .zpt.aba b { margin-top: 0; } .zpt.oc b { display: none; position: absolute; left: 34px; top: 0; } .zpt.oc:hover b, .zpt.oc:focus-visible b { display: block; } .maplibregl-marker:hover { z-index: 3; }
+.zpt:active i { transform: scale(.92); } .zm.maplibregl-pseudo-fullscreen, .zm:fullscreen { border-radius: 0 !important; max-width: none !important; } .zpt.izq { flex-direction: row-reverse; transform: translate(calc(-100% + 15px), -40px); } .zpt.aba { flex-direction: column; align-items: center; gap: 1px; transform: translate(-50%, -40px); } .zpt.aba b { margin-top: 0; } .zpt.oc b { display: none; position: absolute; left: 34px; top: 0; } .zpt.oc:hover b, .zpt.oc:focus-visible b { display: block; } .maplibregl-marker:hover { z-index: 3; }
 .zmp { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 64%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(24,27,46,.3); z-index: 5; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s ease, transform .2s ease; text-align: left; }
 .zmp.ab { opacity: 1; transform: none; pointer-events: auto; }
 .zmph { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; border-bottom: 1px solid #eee; }
@@ -3235,7 +3235,7 @@ function zmStart() {
     ZM.ready = true;
     var txt = (exactas ? "Las casas con ubicación exacta están en su lugar; las demás, en el centro de su colonia." : "Cada casa está en el centro de su colonia; la ubicación exacta te la damos al agendar.");
     function plano() { $("zmmsg").innerHTML = "Toca un grupo para acercarte o un precio para ver la casa. " + txt; zmFit(); zmDraw(); }
-    if (window.Mapa3D && Mapa3D.ok()) { zm3(function () { $("zmmsg").innerHTML = "Toca un punto para ver las casas de esa zona, o un precio para ver la casa. Usa dos dedos para mover el mapa; deslízalos hacia arriba para inclinarlo. " + txt; }, plano); }
+    if (window.Mapa3D && Mapa3D.ok()) { zm3(function () { $("zmmsg").innerHTML = "Toca un punto para ver las casas de esa zona, o un precio para ver la casa. Mueve el mapa con un dedo y acércalo pellizcando; con el botón ⛶ lo ves en pantalla completa. " + txt; }, plano); }
     else { plano(); }
   });
 }
@@ -3249,12 +3249,12 @@ function zm3(bien, mal) {
   Mapa3D.carga("", function (ml) {
     if (falla) { return; }
     var m = Mapa3D.crea({ container: caja, center: [(w + e) / 2, (s + n) / 2], zoom: 11, pitch: 45, bearing: 0, espera: 6000,
-      minZoom: 9, maxZoom: 18, maxBounds: [[-100.85, 20.25], [-99.90, 21.00]], cooperativo: true, relieve: 1.25 }, function (m) {
+      minZoom: 9, maxZoom: 18, maxBounds: [[-100.85, 20.25], [-99.90, 21.00]], cooperativo: false, relieve: 1.25 }, function (m) {
       ZM.m3 = m;
-      m.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right");
+      m.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right"); if (ml.FullscreenControl) { m.addControl(new ml.FullscreenControl({ container: box }), "top-right"); }
       m.fitBounds([[w, s], [e, n]], { padding: (box.clientWidth < 600 ? 22 : 50), maxZoom: 14, pitch: (box.clientWidth < 600 ? 30 : 45), bearing: 0, duration: 0 });
       m.touchZoomRotate.disableRotation();   /* con dos dedos: mover, acercar e inclinar; girar, con la brújula */
-      m.on("moveend", zm3Draw);
+      m.on("moveend", zm3Draw); m.on("resize", function () { setTimeout(zm3Draw, 50); });
       m.on("click", function (ev) { var t = ev.originalEvent && ev.originalEvent.target; if (t && t.closest && t.closest(".maplibregl-marker")) { return; } zmListaCierra(); });
       document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { zmListaCierra(); } });
       zm3Draw(); bien();
@@ -3377,7 +3377,7 @@ function zm3Draw() {
     if (viejos[llave]) { nuevos[llave] = viejos[llave]; delete viejos[llave]; return; }
     var el = document.createElement("div"); el.className = "zmw"; el.innerHTML = html;
     if (alTocar) { el.firstChild.onclick = alTocar; }
-    nuevos[llave] = new ml.Marker({ element: el, anchor: "center", offset: off || [0, 0] }).setLngLat([lng, lat]).addTo(m);
+    nuevos[llave] = new ml.Marker({ element: el, anchor: "center", offset: off || [0, 0], opacityWhenCovered: "1" }).setLngLat([lng, lat]).addTo(m);
   }
   var usados = {};
   for (k = 0; k < cl.length; k++) {
@@ -3412,17 +3412,17 @@ function zmEtiquetas() {
   var box = $("zm"), ps, puestos = [], i, j, b, r, choca;
   if (!box) { return; }
   ps = Array.prototype.slice.call(box.querySelectorAll(".zpt"));
-  box.querySelectorAll(".zpt i, .zhp").forEach(function (x) { puestos.push(x.getBoundingClientRect()); });
+  box.querySelectorAll(".zpt i, .zhp").forEach(function (x) { var q = x.getBoundingClientRect(); q = { left: q.left, right: q.right, top: q.top, bottom: q.bottom, el: x.parentNode }; puestos.push(q); });
   ps.sort(function (x, y) { return (+y.querySelector("i").textContent) - (+x.querySelector("i").textContent); });
   var bx = box.getBoundingClientRect();
-  choca = function (r) { if (r.left < bx.left + 4 || r.right > bx.right - 4) { return true; } for (var k = 0; k < puestos.length; k++) { var q = puestos[k]; if (r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 2 && r.bottom > q.top - 2) { return true; } } return false; };
+  choca = function (r, yo) { if (r.left < bx.left + 4 || r.right > bx.right - 4 || r.bottom > bx.bottom - 4) { return true; } for (var k = 0; k < puestos.length; k++) { var q = puestos[k]; if (q.el === yo) { continue; } if (r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 2 && r.bottom > q.top - 2) { return true; } } return false; };
   for (i = 0; i < ps.length; i++) {
     b = ps[i].querySelector("b"); ps[i].classList.remove("izq", "aba", "oc");
     var textos = [b.getAttribute("data-l") || b.textContent], ok = false, t, lado;
     if (b.getAttribute("data-c") && b.getAttribute("data-c") !== textos[0]) { textos.push(b.getAttribute("data-c")); }
     for (t = 0; t < textos.length && !ok; t++) {
       b.textContent = textos[t];
-      for (lado = 0; lado < 3 && !ok; lado++) { ps[i].classList.toggle("izq", lado === 1); ps[i].classList.toggle("aba", lado === 2); r = b.getBoundingClientRect(); if (!choca(r)) { ok = true; } }
+      for (lado = 0; lado < 3 && !ok; lado++) { ps[i].classList.toggle("izq", lado === 1); ps[i].classList.toggle("aba", lado === 2); r = b.getBoundingClientRect(); if (!choca(r, ps[i])) { ok = true; } }
     }
     if (!ok) { b.textContent = textos[0]; ps[i].classList.remove("izq", "aba"); ps[i].classList.add("oc"); continue; }
     puestos.push(r);
@@ -4655,6 +4655,6 @@ function init() {
 init();
 </script>
 <script src="ver3d.js?v=2" defer></script>
-<script src="mapa3d.js?v=5"></script>
+<script src="mapa3d.js?v=6"></script>
 </body>
 </html>
