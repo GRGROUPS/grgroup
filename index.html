@@ -33,6 +33,7 @@ h3, h4, .pn, .pp, .pr, .big, .cpr, .eyebrow, .ph p { font-family: "Archivo", -ap
 .eyebrow, .sheet .eb, .pcard .pbad { text-transform: uppercase; letter-spacing: 1.6px; font-weight: 500; }
 a { color: inherit; }
 .wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+.qint { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--mut); }
 .aviso { background: #b3261e; color: #fff; padding: 9px 16px; font-size: 15px; font-weight: 600; text-align: center; display: none; }
 
 /* ---------- barra superior ---------- */
@@ -2683,6 +2684,145 @@ function fillZonas(selId, op) {
 function norm(s) {
   return String(s).toLowerCase().replace(/[áàä]/g, "a").replace(/[éèë]/g, "e").replace(/[íìï]/g, "i").replace(/[óòö]/g, "o").replace(/[úùü]/g, "u").replace(/ñ/g, "n");
 }
+/* ---------- buscador inteligente: entiende frases, errores de dedo, sinónimos, precio, recámaras y renta/venta ---------- */
+var QSTOP = { casa: 1, casas: 1, con: 1, en: 1, de: 1, del: 1, la: 1, el: 1, los: 1, las: 1, que: 1, tenga: 1, tengan: 1, tiene: 1, y: 1, e: 1, para: 1, un: 1, una: 1, unos: 1, unas: 1, cerca: 1, quiero: 1, busco: 1, buscar: 1, buscando: 1, necesito: 1, por: 1, a: 1, al: 1, mi: 1, me: 1, o: 1, u: 1, zona: 1, colonia: 1, col: 1, fraccionamiento: 1, queretaro: 1, qro: 1, bonita: 1, bonito: 1, linda: 1, algo: 1, como: 1, hay: 1, tienen: 1, alguna: 1, algun: 1, vivir: 1, familia: 1, mas: 1, menos: 1, hasta: 1, maximo: 1, minimo: 1, desde: 1, pesos: 1, precio: 1, presupuesto: 1, mxn: 1, entre: 1, recamara: 1, recamaras: 1, cuarto: 1, cuartos: 1, habitacion: 1, habitaciones: 1, bano: 1, banos: 1, sea: 1, este: 1, esta: 1, muy: 1, grande: 0, barata: 1, barato: 1, economica: 1, economico: 1, mes: 1, mensual: 1, al: 1 };
+var QFRASE = [[/\buna sola planta\b|\bun solo piso\b|\buna planta\b|\bun piso\b|\bun solo nivel\b|\bun nivel\b/g, " unaplanta "], [/\broof garden\b|\broofgarden\b/g, " roofgarden "], [/\bareas? verdes?\b/g, " jardin "], [/\bcasa club\b/g, " club "], [/\bplanta baja\b/g, " plantabaja "], [/\bcuarto de servicio\b/g, " cuartoservicio "], [/\bsala de tv\b/g, " salatv "]];
+var QSYN = [
+  ["jardin", "jardines", "area verde", "areas verdes", "garden"],
+  ["alberca", "albercas", "piscina", "pileta"],
+  ["cochera", "estacionamiento", "estacionamientos", "cajon", "garage", "garaje", "autos", "auto", "carro", "carros", "coche", "coches"],
+  ["privada", "coto", "condominio", "porton", "caseta", "acceso controlado", "residencial", "cerrada"],
+  ["vigilancia", "seguridad", "segura", "seguro", "caseta", "acceso controlado", "24 h"],
+  ["gimnasio", "gym", "gimnacio"],
+  ["terraza", "terrazas", "roof", "balcon", "azotea"],
+  ["roofgarden", "roof garden", "roof"],
+  ["estudio", "oficina"],
+  ["remodelar", "remodelada", "remodelacion", "ampliar", "ampliacion", "ampliarse"],
+  ["juegos", "infantiles", "infantil", "ninos", "nino", "hijos", "area infantil"],
+  ["mascotas", "mascota", "perro", "perros", "canina"],
+  ["equipada", "equipado", "integral"],
+  ["closet", "closets", "vestidor", "vestidores"],
+  ["infonavit", "cofinavit"],
+  ["fovissste", "fovisste", "fovi"],
+  ["credito", "creditos", "bancario", "bancarios", "hipotecario", "infonavit", "fovissste"],
+  ["contado", "efectivo", "recurso propio"],
+  ["escriturada", "escritura", "escrituracion", "gravamen"],
+  ["unaplanta", "una sola planta", "una planta", "un nivel"],
+  ["plantabaja", "planta baja"],
+  ["cuartoservicio", "cuarto de servicio"],
+  ["salatv", "sala de tv"],
+  ["lavado", "lavanderia", "lavar"],
+  ["club", "casa club", "amenidades", "alberca", "gimnasio"],
+  ["nueva", "nuevo", "estrenar", "preventa"],
+  ["lista", "habitar", "inmediata", "entrega"],
+  ["esquina"],
+  ["gas", "gas natural"],
+  ["clima", "minisplit", "mini-split", "aire"]
+];
+var QNUM = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
+function qNum(t) { return QNUM[t] || parseInt(t, 10) || 0; }
+function qMonto(num, uni) {
+  var s = String(num), v;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) { v = parseFloat(s.replace(/[.,]/g, "")); } else { v = parseFloat(s.replace(",", ".")); }
+  if (!isFinite(v)) { return 0; }
+  uni = uni || "";
+  if (/^(m|mm|mdp|mill|millon|millones)$/.test(uni)) { return v * 1000000; }
+  if (/^(k|mil)$/.test(uni)) { return v * 1000; }
+  return v;
+}
+function qParse(raw) {
+  var s = " " + norm(String(raw || "")).replace(/[¿?¡!"'“”()]/g, " ") + " ", P = { op: "", min: 0, max: 0, rec: 0, banos: 0, tipo: "", nueva: false, r3d: false, words: [], no: [], txt: [] }, m, re, ant, val, i, toks, t, k;
+  /* renta o venta */
+  if (/\b(renta|rentar|rento|rentas|alquiler|alquilar|arrendamiento|arrendar)\b/.test(s)) { P.op = "Renta"; P.txt.push("en renta"); }
+  else if (/\b(venta|vender|vendo|comprar|compra|compro|ventas)\b/.test(s)) { P.op = "Venta"; P.txt.push("en venta"); }
+  s = s.replace(/\b(renta|rentar|rento|rentas|alquiler|alquilar|arrendamiento|arrendar|venta|vender|vendo|comprar|compra|compro|ventas|en)\b/g, function (x) { return x === "en" ? x : " "; });
+  /* recámaras y baños */
+  s = s.replace(/\b(\d|un|una|dos|tres|cuatro|cinco|seis)\s*(recamaras?|recs?|habitaciones?|cuartos?|dormitorios?|cuartos)\b/g, function (x, n) { P.rec = qNum(n); return " "; });
+  s = s.replace(/\b(\d(?:[.,]5)?|un|uno|dos|tres|cuatro)\s*(banos?|wc)\b/g, function (x, n) { P.banos = parseFloat(String(n).replace(",", ".")) || qNum(n); return " "; });
+  /* precio: "menos de 15 mil", "hasta 2 millones", "entre 1 y 1.5 mdp", "$1,500,000", "15k" */
+  m = /\bentre\s*\$?\s*(\d+(?:[.,]\d+)*)\s*(mil|k|millones|millon|mdp|mill|mm|m)?\s*(?:y|a|-)\s*\$?\s*(\d+(?:[.,]\d+)*)\s*(mil|k|millones|millon|mdp|mill|mm|m)?\b/.exec(s);
+  if (m) { var u2 = m[4] || m[2] || ""; P.min = qMonto(m[1], m[2] || u2); P.max = qMonto(m[3], u2); s = s.replace(m[0], " "); }
+  re = /\$?\s*(\d+(?:[.,]\d+)*)\s*(mil|k|millones|millon|mdp|mill|mm|m)?\b/g;
+  s = s.replace(re, function (x, n, u, pos, all) {
+    val = qMonto(n, u);
+    if (!u && val < 1000) { return x; }
+    if (val < 1000) { return " "; }
+    if (!u && /^gr\s*-?\s*$/.test(all.slice(Math.max(0, pos - 4), pos).replace(/^\s+/, ""))) { return x; }
+    ant = all.slice(Math.max(0, pos - 22), pos);
+    if (/(mas de|desde|minimo|arriba de|mayor a|mayor de|por encima de)\s*$/.test(ant)) { P.min = val; } else { P.max = val; }
+    return " ";
+  });
+  /* frases de varias palabras */
+  for (i = 0; i < QFRASE.length; i++) { s = s.replace(QFRASE[i][0], QFRASE[i][1]); }
+  toks = s.split(/[^a-z0-9]+/);
+  for (i = 0; i < toks.length; i++) {
+    t = toks[i]; if (!t) { continue; }
+    if (t === "sin" && toks[i + 1] && !QSTOP[toks[i + 1]]) { P.no.push(toks[i + 1]); P.txt.push("sin " + toks[i + 1]); i++; continue; }
+    if (t === "sin") { continue; }
+    if (/^(departamentos?|depas?|deptos?|departamento)$/.test(t)) { P.tipo = "Departamento"; P.txt.push("departamento"); continue; }
+    if (/^(oficinas?|local|locales)$/.test(t) && !P.tipo) { P.tipo = "Oficina"; P.txt.push("oficina"); continue; }
+    if (/^(nuevas?|nuevos?|estrenar)$/.test(t)) { P.nueva = true; P.txt.push("nuevas"); continue; }
+    if (/^(3d|recorrido|recorridos|virtual)$/.test(t)) { P.r3d = true; P.txt.push("con recorrido 3D"); continue; }
+    if (QSTOP[t]) { continue; }
+    if (/^\d+$/.test(t)) {
+      if (i > 0 && toks[i - 1] === "gr") { P.words.pop(); P.txt.pop(); k = "gr-" + ("00" + t).slice(-3); P.words.push(k); P.txt.push(k.toUpperCase()); }
+      continue;
+    }
+    if (t.length < 2) { continue; }
+    P.words.push(t); P.txt.push(t);
+  }
+  if (P.rec) { P.txt.push(P.rec + "+ recámaras"); } if (P.banos) { P.txt.push(P.banos + "+ baños"); }
+  if (P.min) { P.txt.push("desde " + money(P.min)); } if (P.max) { P.txt.push("hasta " + money(P.max)); }
+  return P;
+}
+/* distancia de edición con tope: cuántas letras cambian de una palabra a otra */
+function qLev(a, b, tope) {
+  var i, j, prev, cur, min, la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > tope) { return tope + 1; }
+  prev = []; for (j = 0; j <= lb; j++) { prev[j] = j; }
+  for (i = 1; i <= la; i++) {
+    cur = [i]; min = i;
+    for (j = 1; j <= lb; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) { cur[j] = Math.min(cur[j], prev[j - 2] + 1); }
+      if (cur[j] < min) { min = cur[j]; }
+    }
+    if (min > tope) { return tope + 1; }
+    prev = cur;
+  }
+  return prev[lb];
+}
+/* ¿la palabra que escribieron aparece en estas palabras, aunque esté mal escrita, a medias o en plural? */
+function qPalabra(w, lista, ultima) {
+  var i, hw, tol = w.length >= 8 ? 2 : (w.length >= 4 ? 1 : 0);
+  for (i = 0; i < lista.length; i++) {
+    hw = lista[i];
+    if (hw === w) { return 2; }
+    if ((w.length >= 3 || (ultima && w.length >= 2)) && hw.indexOf(w) === 0) { return 1.5; }
+    if (hw.length >= 4 && w.indexOf(hw) === 0 && w.length - hw.length <= 3) { return 1.5; }
+    if (tol && hw.length >= 3 && qLev(w, hw, tol) <= tol) { return 1; }
+  }
+  return 0;
+}
+function qCasa(h) {
+  if (!h._qs) { h._qs = norm([h.name, h.corto || "", h.zona, h.tipo || "", h.destacados.join(" · "), h.credito, h.code, h.op].join(" · ")); h._qw = h._qs.split(/[^a-z0-9-]+/).filter(function (x) { return x; }); }
+  return h;
+}
+/* cuánto le queda a la casa una palabra: por sí misma o por sus sinónimos */
+function qPega(h, w, ultima) {
+  var i, j, g, sc;
+  if (w.indexOf("gr-") === 0) { return h._qs.indexOf(w) !== -1 ? 2 : 0; }
+  sc = qPalabra(w, h._qw, ultima);
+  if (sc) { return sc; }
+  for (i = 0; i < QSYN.length; i++) {
+    g = QSYN[i];
+    if (!qPalabra(w, g.filter(function (x) { return x.indexOf(" ") === -1; }), ultima)) { continue; }
+    for (j = 0; j < g.length; j++) {
+      if (g[j].indexOf(" ") !== -1 ? h._qs.indexOf(g[j]) !== -1 : qPalabra(g[j], h._qw, false) >= 1.5) { return 1; }
+    }
+  }
+  return 0;
+}
 function haystack(h) { return norm(h.name + " " + h.zona + " " + h.destacados.join(" ") + " " + h.credito + " " + h.code); }
 
 /* ---------- sugerencias de zona al escribir ---------- */
@@ -2703,10 +2843,17 @@ function zonaLabels() {
 }
 var ZLAB = null;
 function zonaSug(q, op) {
-  var qn = norm(q.replace(/^\s+|\s+$/g, "")), res = [], i, j, z, n, h, pos;
+  var qn = norm(q.replace(/^\s+|\s+$/g, "")), res = [], i, j, z, n, h, pos, cola = 0, m, hay = false;
   if (!ZLAB) { ZLAB = zonaLabels(); }
+  /* en una frase como "casa con jardín en juriq", sugerimos la zona con lo último que escribieron */
+  for (i = 0; i < ZLAB.length && qn; i++) { if (ZLAB[i].key.indexOf(qn) !== -1) { hay = true; break; } }
+  if (!hay && qn) {
+    m = /(?:^|\s)(?:en|por|cerca de|zona)\s+([^\s].*)$/.exec(q) || /(?:^|\s)(\S+)$/.exec(q);
+    if (m && m[1].length >= 3) { cola = m[1].replace(/\s+$/, "").length; qn = norm(m[1].replace(/\s+$/, "")); }
+  }
   for (i = 0; i < ZLAB.length; i++) {
     z = ZLAB[i]; pos = qn ? z.key.indexOf(qn) : 0;
+    if (pos === -1 && qn.length >= 4 && qPalabra(qn, z.key.split(" "), true)) { pos = 1; }
     if (pos === -1) { continue; }
     n = 0;
     for (j = 0; j < DATA.length; j++) {
@@ -2714,7 +2861,7 @@ function zonaSug(q, op) {
       if (h.op !== op || h.status !== "Disponible") { continue; }
       if (norm(h.zona + " " + h.name).indexOf(z.key) !== -1) { n++; }
     }
-    if (n > 0) { res.push({ label: z.label, n: n, w: (pos === 0 || z.key.charAt(pos - 1) === " ") ? 0 : 1 }); }
+    if (n > 0) { res.push({ label: z.label, n: n, cola: cola, w: (pos === 0 || z.key.charAt(pos - 1) === " ") ? 0 : 1 }); }
   }
   res.sort(function (a, b) { return a.w - b.w || b.n - a.n || (a.label < b.label ? -1 : 1); });
   return res.slice(0, 6);
@@ -2731,8 +2878,8 @@ function attachSug(inputId, getOp, onPick) {
   }
   function pick(k) {
     if (!items[k]) { return; }
-    inp.value = items[k].label; close();
-    onPick(items[k].label);
+    inp.value = items[k].cola ? inp.value.replace(/\s+$/, "").slice(0, inp.value.replace(/\s+$/, "").length - items[k].cola) + items[k].label : items[k].label; close();
+    onPick(inp.value);
   }
   function open() {
     var k, li, s, c;
@@ -2765,20 +2912,37 @@ function attachSug(inputId, getOp, onPick) {
   return { close: close };
 }
 
+var QP = null;
 function filtered() {
-  var out = [], i, h, q = norm(st.q.replace(/^\s+|\s+$/g, ""));
+  var out = [], parcial = [], i, j, h, P = qParse(st.q), op = P.op || st.op, sc, pegan, w, ult = /\S$/.test(st.q || ""), maxP = st.max;
+  QP = P; P.parcial = false;
+  if (P.max) { maxP = maxP ? Math.min(maxP, P.max) : P.max; }
   for (i = 0; i < DATA.length; i++) {
-    h = DATA[i];
-    if (st.sel) { if (!inArr(st.sel, h.code)) { continue; } } else if (st.favs) { if (!isFav(h.code)) { continue; } } else if (h.op !== st.op) { continue; }
+    h = qCasa(DATA[i]);
+    if (st.sel) { if (!inArr(st.sel, h.code)) { continue; } } else if (st.favs) { if (!isFav(h.code)) { continue; } } else if (h.op !== op) { continue; }
     if (h.status !== "Disponible" && !(ASESOR && (st.verTodas || st.favs))) { continue; }
-    if (st.rec && h.recN < st.rec) { continue; }
-    if (st.max && h.precio > st.max) { continue; }
+    if (Math.max(st.rec, P.rec) && h.recN < Math.max(st.rec, P.rec)) { continue; }
+    if (P.banos && (h.banos || 0) < P.banos) { continue; }
+    if (maxP && h.precio > maxP) { continue; }
+    if (P.min && h.precio < P.min) { continue; }
+    if (P.tipo && (h.tipo || "Casa") !== P.tipo) { continue; }
     if (st.cred && !inArr(h.creditos, st.cred)) { continue; }
-    if (st.soloNuevas && !esNueva(h)) { continue; }
-    if (st.solo3d && !tiene3D(h.code)) { continue; }
-    if (q && haystack(h).indexOf(q) === -1) { continue; }
-    out.push(h);
+    if ((st.soloNuevas || P.nueva) && !esNueva(h)) { continue; }
+    if ((st.solo3d || P.r3d) && !tiene3D(h.code)) { continue; }
+    for (j = 0, w = false; j < P.no.length; j++) { if (qPega(h, P.no[j], false)) { w = true; } }
+    if (w) { continue; }
+    sc = 0; pegan = 0;
+    for (j = 0; j < P.words.length; j++) { w = qPega(h, P.words[j], ult && j === P.words.length - 1); if (w) { pegan++; sc += w; } }
+    h._qsc = sc;
+    if (pegan === P.words.length) { out.push(h); } else if (pegan > 0) { h._qsc = pegan * 10 + sc; parcial.push(h); }
   }
+  /* si ninguna tiene todo, enseñamos las que tienen más de lo que pidieron */
+  /* nada en venta pero sí en renta (o al revés): lo avisamos */
+  P.otro = 0;
+  if (!out.length && !P.op && !st.favs && !st.sel && P.words.length) {
+    for (i = 0; i < DATA.length; i++) { h = qCasa(DATA[i]); if (h.op === op || h.status !== "Disponible") { continue; } for (j = 0, pegan = 0; j < P.words.length; j++) { if (qPega(h, P.words[j], false)) { pegan++; } } if (pegan === P.words.length) { P.otro++; } }
+  }
+  if (!out.length && parcial.length && P.words.length > 1) { P.parcial = true; out = parcial.sort(function (a, b) { return b._qsc - a._qsc || a.precio - b.precio; }).slice(0, 12); return out; }
   out.sort(function (a, b) {
     if (st.sort === "asc") { return a.precio - b.precio; }
     if (st.sort === "nuevas") { return b.orden - a.orden; }
@@ -2849,10 +3013,12 @@ function pcard(h, eager) {
 function render() {
   var shown = filtered(), html = "", i, n = 0;
   for (i = 0; i < shown.length; i++) { html += pcard(shown[i], i < 2); }
-  if (!shown.length) { html = '<div class="vacio">' + (st.favs ? "Aún no guardas casas.<br>Toca el corazón en las que te gusten." : "No hay casas con esos filtros.<br>Prueba quitando alguno, o dinos qué buscas y te ayudamos.<br><a class=\"pill wag\" target=\"_blank\" rel=\"noopener\" href=\"" + waAyuda() + "\">Ayúdame a encontrar casa</a>") + "</div>"; }
+  if (!shown.length && QP && QP.otro) { html = '<div class="vacio">No hay en ' + (st.op === "Renta" ? "renta" : "venta") + ', pero ' + (QP.otro === 1 ? "hay 1 casa en " : "hay " + QP.otro + " casas en ") + (st.op === "Renta" ? "venta" : "renta") + ' con eso.<br><button class="pill" type="button" onclick="$(\'' + (st.op === "Renta" ? "opV" : "opR") + '\').click()">Ver ' + (QP.otro === 1 ? "la" : "las") + ' de ' + (st.op === "Renta" ? "venta" : "renta") + '</button></div>'; }
+  else if (!shown.length) { html = '<div class="vacio">' + (st.favs ? "Aún no guardas casas.<br>Toca el corazón en las que te gusten." : "No hay casas con esos filtros.<br>Prueba quitando alguno, o dinos qué buscas y te ayudamos.<br><a class=\"pill wag\" target=\"_blank\" rel=\"noopener\" href=\"" + waAyuda() + "\">Ayúdame a encontrar casa</a>") + "</div>"; }
   $("list").innerHTML = html;
   if ($("ayudaCat")) { $("ayudaCat").style.display = (st.favs || !shown.length) ? "none" : ""; }
-  $("count").innerHTML = shown.length + (shown.length === 1 ? " casa" : " casas") + " · " + (st.sel ? "selección para ti" : (st.favs ? "guardadas" : (st.op === "Renta" ? "en renta" : "en venta")));
+  $("count").innerHTML = shown.length + (shown.length === 1 ? " casa" : " casas") + " · " + (st.sel ? "selección para ti" : (st.favs ? "guardadas" : ((QP && QP.op || st.op) === "Renta" ? "en renta" : "en venta"))) +
+    (QP && QP.txt.length && !st.sel ? '<span class="qint">' + (QP.parcial ? "Ninguna tiene todo eso; estas son las más parecidas a: " : "Buscando: ") + esc(QP.txt.join(" · ")) + "</span>" : "");
   $("selShare").innerHTML = (st.favs && !st.sel && shown.length) ? '<button class="pill" type="button" onclick="enviarSeleccion()">Enviar mi selección por WhatsApp</button><span class="selh">Se manda un enlace con solo estas casas.</span>' : "";
   if (st.cred) { n++; } if (st.q && $("zsel").value !== st.q) { n++; } if (st.sort !== "asc") { n++; } if (st.soloNuevas) { n++; } if (st.solo3d) { n++; } if (st.verTodas) { n++; } if (st.op === "Renta" && !st.favs) { n++; }
   $("ftog").innerHTML = "Más filtros" + (n ? " (" + n + ")" : "") + ($("fbody").className === "open" ? " ▴" : " ▾"); $("ftog").setAttribute("aria-expanded", $("fbody").className === "open" ? "true" : "false");
@@ -3522,7 +3688,7 @@ function zmBuscar() {
 }
 function zmBusQuita() { if (ZB.mk) { ZB.mk.remove(); ZB.mk = null; } }
 function zmBusca(q) {
-  q = String(q || "").replace(/^\s+|\s+$/g, ""); var l = $("zmbl"); if (!l) { return; }
+  q = zmBusLimpia(q); var l = $("zmbl"); if (!l) { return; }
   if (q.length < 3) { l.innerHTML = '<p class="zmbn">Escribe al menos 3 letras.</p>'; return; }
   ZB.q = q; var k = norm(q), n = ZB.n;
   if (ZB.cache[k]) { ZB.res = ZB.cache[k]; ZB.i = 0; zmBusPinta(); return; }
@@ -3571,7 +3737,7 @@ function zmBusIco(nom) {
   return "pin";
 }
 function zmBusSugiere(q) {
-  q = String(q || "").replace(/^\s+|\s+$/g, ""); var l = $("zmbl"), n = ++ZB.n; if (!l) { return; }
+  q = zmBusLimpia(q); var l = $("zmbl"), n = ++ZB.n; if (!l) { return; }
   zmBusHead("Busca un lugar", "Te mostramos las casas más cercanas");
   if (q.length < 2) { l.innerHTML = '<p class="zmbn">Escribe la colonia que te gusta, tu trabajo o la escuela de tus hijos, y te decimos qué casas te quedan más cerca.</p>'; return; }
   var k = norm(q);
@@ -3594,7 +3760,7 @@ function zmBusSugiere(q) {
     });
   })).then(function (es) {
     if (n !== ZB.n || !$("zmbl")) { return; }
-    var loc = zmBusLocal(q).slice(0, 2), lista = [], i, h = "";
+    var loc = zmBusLocal(q).slice(0, 2), lista = zmBusCasas(q), i, h = "";
     for (i = 0; i < loc.length; i++) { lista.push({ nom: loc[i].lab, dir: "Zona con casas de GR GROUP", ico: "casa", lug: loc[i] }); }
     for (i = 0; i < es.length && lista.length < 7; i++) { lista.push({ nom: es[i].nom, dir: es[i].dir, ico: zmBusIco(es[i].nom), mk: es[i].mk, txt: es[i].txt, lug: es[i].lug }); }
     if (!lista.length) { $("zmbl").innerHTML = '<p class="zmbn">Sigue escribiendo, o toca <b>Buscar</b> para buscar en más lugares.</p>'; return; }
@@ -3607,6 +3773,7 @@ function zmBusSugiere(q) {
 function zmBusElige(s) {
   var l = $("zmbl"), q = $("zmbq"); if (!s || !l) { return; }
   var n = ++ZB.n; clearTimeout(ZB.t); if (q) { q.value = s.nom; q.blur(); } ZB.q = s.nom;
+  if (s.code) { openDetail(s.code); return; }
   if (s.lug) { ZB.res = [s.lug]; ZB.i = 0; zmBusPinta(); return; }
   l.innerHTML = '<p class="zmbn">Buscando…</p>';
   zmBusFetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&forStorage=false&maxLocations=1&outFields=Type&magicKey=" + encodeURIComponent(s.mk) + "&SingleLine=" + encodeURIComponent(s.txt)).then(function (js) {
@@ -3673,6 +3840,27 @@ function zmBusPhoton(q) {
   });
 }
 /* si ningún buscador lo conoce, quizá es la zona de una de nuestras casas (p. ej. "Plaza Portales") */
+/* "Juriqilla" ≈ "Juriquilla": cada palabra que escribieron se parece a una del nombre */
+function zmBusParece(k, t) {
+  var ws = k.split(/\s+/).filter(function (x) { return x.length >= 3 && !QSTOP[x]; }), tw = t.split(/[^a-z0-9]+/), i;
+  if (!ws.length || k.length < 4) { return false; }
+  for (i = 0; i < ws.length; i++) { if (!qPalabra(ws[i], tw, i === ws.length - 1)) { return false; } }
+  return true;
+}
+/* quita lo que no es lugar: "casas cerca del Tec" → "Tec" */
+function zmBusLimpia(q) {
+  return String(q || "").replace(/^\s*(quiero|busco|me gustar[ií]a)?\s*(vivir|una casa|casas?|departamentos?|algo)?\s*(que (me )?quede )?(cerca|junto|alrededor|a lado|al lado)\s+(de la|del|de los|de las|de|a la|al)\s+/i, "").replace(/^\s*(por|en)\s+(el|la|los|las)?\s*/i, "").replace(/^\s+|\s+$/g, "");
+}
+/* nuestras casas por su nombre: "Torre Mom" → Torre Momentum */
+function zmBusCasas(q) {
+  var k = norm(q), i, h, n, out = [];
+  if (k.length < 3) { return out; }
+  for (i = 0; i < ZM.pts.length && out.length < 2; i++) {
+    h = ZM.pts[i].h; n = norm(h.corto || h.name);
+    if (n.indexOf(k) !== -1 || zmBusParece(k, n)) { out.push({ nom: nombreCasa(h), dir: (h.op === "Renta" ? money(h.precio) + " al mes" : money(h.precio)) + " · " + String(h.zona || "").split(",")[0], ico: "casa", code: h.code }); }
+  }
+  return out;
+}
 function zmBusLocal(q) {
   var k = norm(q), i, h, segs, j, out = [], vistos = {};
   for (i = 0; i < ZM.pts.length; i++) {
@@ -3680,7 +3868,7 @@ function zmBusLocal(q) {
     for (j = 0; j < segs.length; j++) {
       var t = segs[j].replace(/^\s+|\s+$/g, "").replace(/^(por|cerca de)\s+/i, "");
       if (/\bmin\b|^a\s/i.test(t)) { continue; }
-      if (t.length > 3 && norm(t).indexOf(k) !== -1 && !vistos[norm(t)]) { vistos[norm(t)] = 1; out.push({ lab: t, lat: ZM.pts[i].lat, lon: ZM.pts[i].lon }); break; }
+      if (t.length > 3 && (norm(t).indexOf(k) !== -1 || zmBusParece(k, norm(t))) && !vistos[norm(t)]) { vistos[norm(t)] = 1; out.push({ lab: t, lat: ZM.pts[i].lat, lon: ZM.pts[i].lon }); break; }
     }
   }
   return out;
@@ -5020,7 +5208,13 @@ function init() {
   $("hmax").onchange = function () { sliderPaint("hmax", hs.op); };
   $("cred").onchange = function () { st.cred = this.value; render(); };
   $("sort").onchange = function () { st.sort = this.value; render(); };
-  $("q").oninput = function () { st.q = this.value; render(); };
+  $("q").oninput = function () {
+    st.q = this.value;
+    /* si escriben "renta" o "comprar", cambiamos solos a Rentar o Comprar */
+    var P = qParse(st.q);
+    if (P.op && P.op !== st.op && !st.favs && !st.sel) { st.op = P.op; $("opV").className = st.op === "Venta" ? "on" : ""; $("opR").className = st.op === "Renta" ? "on" : ""; $("credF").style.display = st.op === "Renta" ? "none" : ""; st.max = 0; st.cred = ""; fillMax("max", "maxL", st.op); sliderSet("max", st.op, 0); fillZonas("zsel", st.op); }
+    render();
+  };
   $("soloNuevas").onchange = function () { st.soloNuevas = this.checked; render(); };
   $("solo3d").onchange = function () { st.solo3d = this.checked; render(); };
   $("verTodasC").onchange = function () { st.verTodas = this.checked; render(); };
