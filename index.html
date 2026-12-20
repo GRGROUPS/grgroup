@@ -532,7 +532,7 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zmbo { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 8px 10px; align-items: center; font-size: 13px; color: var(--mut); }
 .zmbo button { border: 1px solid #d8d8de; background: #fff; border-radius: 999px; padding: 6px 11px; font: 600 13px Archivo, Arial, sans-serif; color: #181B2E; cursor: pointer; }
 .zmpt i { font-style: normal; font-size: 13px; font-weight: 700; color: #1d5fd1; }
-.zm-yo { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.zm-yo { display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; z-index: 2; }
 .zm-yo .zm-yop { width: 34px; height: 45px; overflow: visible; filter: drop-shadow(0 2px 3px rgba(24,27,46,.35)); }
 .zm-lc { pointer-events: none; z-index: 6; }
 .zm-lc button { pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; margin: 0 0 9px; padding: 5px 11px 6px; border: 2px solid #fff; border-radius: 12px; background: var(--naranja, #FD6617); color: #fff; font-family: Archivo, Arial, sans-serif; cursor: pointer; box-shadow: 0 4px 12px rgba(24,27,46,.35); white-space: nowrap; animation: zmlc .45s ease both; }
@@ -3911,14 +3911,13 @@ function zmBusPinta() {
     ZB.cerca = lista[0] && lista[0].d < 40 ? { code: lista[0].x.h.code, d: lista[0].d } : null;
     var el = document.createElement("div"); el.className = "zm-yo"; el.innerHTML = "<b>" + esc(lug.lab.split(",")[0]) + "</b>" + ZM_PINL;
     ZB.mk = new ml.Marker({ element: el, anchor: "bottom" }).setLngLat([lug.lon, lug.lat]).addTo(m);
-    if (el.parentNode) { el.parentNode.insertBefore(el, el.parentNode.firstChild); }   /* los precios de las casas quedan encima */
     zm3Draw();
     var w = lug.lon, e = lug.lon, s2 = lug.lat, n2 = lug.lat;
     for (i = 0; i < Math.min(1, lista.length); i++) { if (lista[i].d < 40) { w = Math.min(w, lista[i].x.lon); e = Math.max(e, lista[i].x.lon); s2 = Math.min(s2, lista[i].x.lat); n2 = Math.max(n2, lista[i].x.lat); } }
     setTimeout(function () {
       var bb = box.getBoundingClientRect(), pr = p.getBoundingClientRect(), pad;
       if (bb.width >= 700) { pad = { top: 130, bottom: 80, left: Math.min(bb.width * .5, pr.right - bb.left + 80), right: 110 }; }
-      else { pad = { top: 130, left: 70, right: 70, bottom: Math.max(60, bb.bottom - pr.top + 30) }; }
+      else { pad = { top: 130, left: 70, right: 70, bottom: Math.max(60, bb.bottom - pr.top + 45) }; }
       if (bb.height - pad.top - pad.bottom < 80) { pad.bottom = Math.max(20, bb.height - pad.top - 80); }
       try { m.fitBounds([[w, s2], [e, n2]], { padding: pad, maxZoom: 16, duration: 1100, pitch: m.getPitch(), bearing: m.getBearing() }); } catch (err) {}
     }, 40);
