@@ -398,12 +398,10 @@
   "osm": "La Pradera, Delegación Felipe Carrillo Puerto, Tlacote el Bajo, Municipio de Querétaro, Querétaro, 76229, México"
  },
  "GR-050": {
-  "tipo": "zona",
+  "tipo": "aprox",
   "zona": "Por Plaza Portales",
-  "lat": null,
-  "lon": null,
-  "intento": 1797791950,
-  "v": 3
+  "lat": 20.645653,
+  "lon": -100.411797
  },
  "GR-052": {
   "tipo": "zona",

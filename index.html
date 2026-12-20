@@ -510,6 +510,23 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
   background: #fff; color: #181B2E; font: inherit; font-size: 15px; font-weight: 700; box-shadow: 0 4px 14px rgba(24,27,46,.25); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .zm-salir svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .zm.pantalla .zm-salir { display: inline-flex; }
+/* buscar un lugar dentro del mapa: las casas más cercanas a donde escriban */
+.zm-top { position: absolute; z-index: 6; left: 10px; top: calc(10px + env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; pointer-events: none; }
+.zm-top > * { pointer-events: auto; } .zm-top .zm-salir { position: static; }
+.zm-bus { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 20px; background: #fff; color: #181B2E; font: inherit; font-size: 15px; font-weight: 700; box-shadow: 0 4px 14px rgba(24,27,46,.25); cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+.zm-bus svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.zmbf { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eee; }
+.zmbf input { flex: 1; min-width: 0; height: 42px; border: 1.5px solid #d8d8de; border-radius: 12px; padding: 0 12px; font: 500 16px Archivo, Arial, sans-serif; color: #181B2E; background: #fff; }
+.zmbf input:focus { outline: none; border-color: #181B2E; }
+.zmbf button { flex: none; height: 42px; padding: 0 16px; border: 0; border-radius: 12px; background: #181B2E; color: #fff; font: 700 15px Archivo, Arial, sans-serif; cursor: pointer; }
+.zmbn { margin: 10px 8px; font-size: 14px; line-height: 1.45; color: var(--mut); }
+.zmbo { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 8px 10px; align-items: center; font-size: 13px; color: var(--mut); }
+.zmbo button { border: 1px solid #d8d8de; background: #fff; border-radius: 999px; padding: 6px 11px; font: 600 13px Archivo, Arial, sans-serif; color: #181B2E; cursor: pointer; }
+.zmpt i { font-style: normal; font-size: 13px; font-weight: 700; color: #1d5fd1; }
+.zm-yo { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.zm-yo span { width: 18px; height: 18px; border-radius: 50%; background: #1d6ff2; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(29,111,242,.22), 0 2px 8px rgba(0,0,0,.3); }
+.zm-yo b { background: #1d6ff2; color: #fff; font: 700 12px Archivo, Arial, sans-serif; padding: 3px 8px; border-radius: 999px; white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+@media (max-width: 699px) { .zmp.bus { max-height: 56%; } html.vbon .zm.pantalla .zmp.bus { max-height: calc(100% - 200px - env(safe-area-inset-bottom)); } }
 .zm.pantalla .maplibregl-ctrl-top-right { top: env(safe-area-inset-top); }
 @media (max-width: 899px) {
   html.vbon .zm.pantalla .zmp { bottom: calc(80px + env(safe-area-inset-bottom)); max-height: calc(100% - 200px - env(safe-area-inset-bottom)); }
@@ -3294,7 +3311,7 @@ function zmStart() {
     if (!ZM.pts.length) { $("zmmsg").innerHTML = "No pudimos cargar el mapa ahora. Usa las zonas de arriba."; $("zmapBox").style.display = "none"; $("zmapBtn").style.display = ""; return; }
     ZM.ready = true;
     var txt = (exactas ? "Las casas con ubicación exacta están en su lugar; las demás, en el centro de su colonia." : "Cada casa está en el centro de su colonia; la ubicación exacta te la damos al agendar.");
-    function plano() { $("zmmsg").innerHTML = "Toca un grupo para acercarte o un precio para ver la casa. " + txt; zmFit(); zmDraw(); }
+    function plano() { zmBusBoton(); $("zmmsg").innerHTML = "Toca un grupo para acercarte o un precio para ver la casa. " + txt; zmFit(); zmDraw(); }
     if (window.Mapa3D && Mapa3D.ok()) { zm3(function () { $("zmmsg").innerHTML = "Toca un punto para ver las casas de esa zona, o un precio para ver la casa. Mueve el mapa con un dedo y acércalo pellizcando; con el botón de las esquinas lo ves en pantalla completa. " + txt; }, plano); }
     else { plano(); }
   });
@@ -3319,7 +3336,7 @@ function zm3(bien, mal) {
       m.on("movestart", function (ev) { if (ev && ev.originalEvent && box.classList.contains("pantalla") && window.VB && VB.mapa) { VB.mapa(true); } });
       m.on("click", function (ev) { var t = ev.originalEvent && ev.originalEvent.target; if (t && t.closest && t.closest(".maplibregl-marker")) { return; } zmListaCierra(); });
       document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { zmListaCierra(); } });
-      zm3Draw(); bien();
+      zmBusBoton(); zm3Draw(); bien();
     }, regresa);
     if (!m) { regresa(); }
   }, regresa);
@@ -3384,7 +3401,9 @@ function zmPantallaCtrl(box, m) {
     div.appendChild(btn); pon(false); ZM.pantalla = pon;
     var sal = document.createElement("button"); sal.type = "button"; sal.className = "zm-salir";
     sal.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Salir del mapa';
-    sal.onclick = function () { pon(false); }; box.appendChild(sal);
+    sal.onclick = function () { pon(false); };
+    var top = box.querySelector(".zm-top"); if (!top) { top = document.createElement("div"); top.className = "zm-top"; box.appendChild(top); }
+    top.insertBefore(sal, top.firstChild);
     document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && box.classList.contains("pantalla")) { pon(false); } });
     return div;
   }, onRemove: function () { if (div && div.parentNode) { div.parentNode.removeChild(div); } } };
@@ -3445,6 +3464,102 @@ function zmLista(lugar, g, caja) {
   $("zmpz").onclick = function () { zmListaCierra(); if (ZM.m3) { ZM.m3.fitBounds(caja, { padding: 80, maxZoom: 16.5, duration: 900, pitch: ZM.m3.getPitch(), bearing: ZM.m3.getBearing() }); } };
 }
 function zmListaCierra() { var p = $("zmp"); if (p) { p.className = "zmp"; } }
+/* buscar un lugar (colonia, calle, escuela, trabajo) y ver qué casas quedan más cerca; busca en OpenStreetMap (Nominatim), solo dentro de Querétaro */
+var ZB = { q: "", res: null, i: 0, mk: null, cache: {} };
+function zmBusBoton() {
+  var box = $("zm"), top, b; if (!box || box.querySelector(".zm-bus")) { return; }
+  top = box.querySelector(".zm-top"); if (!top) { top = document.createElement("div"); top.className = "zm-top"; box.appendChild(top); }
+  b = document.createElement("button"); b.type = "button"; b.className = "zm-bus";
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>Buscar lugar';
+  b.onclick = function () { zmBuscar(); }; top.appendChild(b);
+}
+function zmKm(a1, o1, a2, o2) {
+  var r = Math.PI / 180, dA = (a2 - a1) * r, dO = (o2 - o1) * r, x = Math.sin(dA / 2) * Math.sin(dA / 2) + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(dO / 2) * Math.sin(dO / 2);
+  return 12742 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+function zmKmTxt(d) { return d < 1 ? "a menos de 1 km" : "a ~" + (d < 10 ? (Math.round(d * 10) / 10).toFixed(1) : Math.round(d)) + " km"; }
+function zmPanel() {
+  var box = $("zm"), p = $("zmp");
+  if (!p) { p = document.createElement("div"); p.id = "zmp"; p.className = "zmp"; p.setAttribute("role", "dialog"); box.appendChild(p); }
+  return p;
+}
+function zmBuscar() {
+  if (!ZM.ready) { return; }
+  var p = zmPanel();
+  p.innerHTML = '<div class="zmph"><div><b>Busca un lugar</b><span>Te mostramos las casas más cercanas</span></div><button type="button" class="zmpx" id="zmpx" aria-label="Cerrar">✕</button></div>' +
+    '<form class="zmbf" id="zmbf" role="search"><input id="zmbq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Colonia, calle o lugar" aria-label="Colonia, calle o lugar en Querétaro" value="' + esc(ZB.q) + '"><button type="submit">Buscar</button></form>' +
+    '<div class="zmpl" id="zmbl"></div>';
+  p.className = "zmp ab bus";
+  $("zmpx").onclick = function () { zmListaCierra(); zmBusQuita(); };
+  $("zmbf").onsubmit = function (ev) { ev.preventDefault(); zmBusca($("zmbq").value); };
+  if (ZB.res && ZB.res.length) { zmBusPinta(); }
+  else { $("zmbl").innerHTML = '<p class="zmbn">Escribe la colonia que te gusta, tu trabajo o la escuela de tus hijos, y te decimos qué casas te quedan más cerca.</p>'; }
+  setTimeout(function () { var q = $("zmbq"); if (q) { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } } }, 60);
+}
+function zmBusQuita() { if (ZB.mk) { ZB.mk.remove(); ZB.mk = null; } }
+function zmBusca(q) {
+  q = String(q || "").replace(/^\s+|\s+$/g, ""); var l = $("zmbl"); if (!l) { return; }
+  if (q.length < 3) { l.innerHTML = '<p class="zmbn">Escribe al menos 3 letras.</p>'; return; }
+  ZB.q = q; var k = norm(q);
+  if (ZB.cache[k]) { ZB.res = ZB.cache[k]; ZB.i = 0; zmBusPinta(); return; }
+  l.innerHTML = '<p class="zmbn">Buscando…</p>';
+  var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=mx&bounded=1&viewbox=-100.75,20.95,-100.05,20.30&accept-language=es&q=" + encodeURIComponent(q);
+  var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) { ctl.abort(); } }, 9000);
+  fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.json(); }).then(function (js) {
+    clearTimeout(t); if (ZB.q !== q) { return; }
+    var out = [], vistos = {}, i, r, a, nom, ctx, lab;
+    for (i = 0; i < (js || []).length; i++) {
+      r = js[i]; a = r.address || {};
+      nom = r.name || String(r.display_name || "").split(",")[0];
+      ctx = a.suburb || a.neighbourhood || a.quarter || a.city_district || a.town || a.village || a.city || a.municipality || "";
+      lab = nom + (ctx && norm(ctx) !== norm(nom) ? ", " + ctx : "");
+      if (!nom || vistos[norm(lab)]) { continue; } vistos[norm(lab)] = 1;
+      out.push({ lab: lab, lat: +r.lat, lon: +r.lon });
+    }
+    ZB.cache[k] = out; ZB.res = out; ZB.i = 0;
+    if (!out.length) { l.innerHTML = '<p class="zmbn">No encontramos <b>' + esc(q) + '</b> en Querétaro. Prueba con el nombre de la colonia, una calle conocida o un lugar cercano.</p>'; zmBusQuita(); return; }
+    zmBusPinta();
+  }).catch(function () { clearTimeout(t); if (ZB.q === q && $("zmbl")) { $("zmbl").innerHTML = '<p class="zmbn">No pudimos buscar ahora. Intenta de nuevo en un momento.</p>'; } });
+}
+function zmBusPinta() {
+  var l = $("zmbl"), p = $("zmp"), lug = ZB.res[ZB.i], i, h, d, html, lista, box = $("zm"), m = ZM.m3, ml = window.maplibregl, n;
+  if (!l || !lug) { return; }
+  lista = ZM.pts.map(function (x) { return { x: x, d: zmKm(lug.lat, lug.lon, x.lat, x.lon) }; }).sort(function (a, b) { return a.d - b.d; });
+  n = Math.min(lista.length, 10);
+  p.querySelector(".zmph b").textContent = "Cerca de " + lug.lab;
+  p.querySelector(".zmph span").textContent = (lista[0] ? "La más cercana, " + zmKmTxt(lista[0].d) : "") + " · toca una para verla";
+  html = "";
+  for (i = 0; i < n; i++) {
+    h = lista[i].x.h; d = lista[i].d;
+    html += '<button type="button" class="zmpi" onclick="openDetail(\'' + h.code + '\')"><span class="zmpf" style="background-image:url(\'' + cover(h) + '\')"></span><span class="zmpt"><b>' + esc(nombreCasa(h)) + "</b><em>" + esc(h.op === "Renta" ? money(h.precio) + " al mes" : (esDesde(h) ? "desde " : "") + money(h.precio)) + "</em><small><i>" + zmKmTxt(d) + "</i> · " + esc(String(h.zona || "").split(",")[0].replace(/\([^)]*\)/g, "")) + "</small></span></button>";
+  }
+  if (ZB.res.length > 1) {
+    html += '<div class="zmbo">¿Buscabas otro lugar?';
+    for (i = 0; i < ZB.res.length && i < 5; i++) { if (i !== ZB.i) { html += '<button type="button" data-zb="' + i + '">' + esc(ZB.res[i].lab) + "</button>"; } }
+    html += "</div>";
+  }
+  html += '<p class="zmbn">Distancia en línea recta. Casi todas las casas están marcadas en el centro de su colonia; la ubicación exacta te la damos al agendar.</p>';
+  l.innerHTML = html; l.scrollTop = 0;
+  var bs = l.querySelectorAll("[data-zb]"); for (i = 0; i < bs.length; i++) { bs[i].onclick = function () { ZB.i = +this.getAttribute("data-zb"); zmBusPinta(); }; }
+  var q = $("zmbq"); if (q && document.activeElement === q) { q.blur(); }
+  /* el mapa va al lugar y enseña las casas más cercanas */
+  if (m && ml) {
+    zmBusQuita();
+    var el = document.createElement("div"); el.className = "zm-yo"; el.innerHTML = "<span></span><b>" + esc(lug.lab.split(",")[0]) + "</b>";
+    ZB.mk = new ml.Marker({ element: el, anchor: "top", offset: [0, -12] }).setLngLat([lug.lon, lug.lat]).addTo(m);
+    var w = lug.lon, e = lug.lon, s2 = lug.lat, n2 = lug.lat;
+    for (i = 0; i < Math.min(3, lista.length); i++) { if (lista[i].d < 25) { w = Math.min(w, lista[i].x.lon); e = Math.max(e, lista[i].x.lon); s2 = Math.min(s2, lista[i].x.lat); n2 = Math.max(n2, lista[i].x.lat); } }
+    setTimeout(function () {
+      var bb = box.getBoundingClientRect(), pr = p.getBoundingClientRect(), pad;
+      if (bb.width >= 700) { pad = { top: 70, bottom: 50, left: Math.min(bb.width * .5, pr.right - bb.left + 50), right: 70 }; }
+      else { pad = { top: 80, left: 40, right: 50, bottom: Math.max(60, bb.bottom - pr.top + 40) }; }
+      if (bb.height - pad.top - pad.bottom < 80) { pad.bottom = Math.max(20, bb.height - pad.top - 80); }
+      try { m.fitBounds([[w, s2], [e, n2]], { padding: pad, maxZoom: 15, duration: 1100, pitch: m.getPitch(), bearing: m.getBearing() }); } catch (err) {}
+    }, 40);
+  } else if (!m) {
+    var c = zmPx(lug.lat, lug.lon, 13); ZM.z = 13; ZM.cx = c.x; ZM.cy = c.y; zmDraw();
+  }
+}
 function zm3Draw() {
   var m = ZM.m3, ml = window.maplibregl, z, i, k, j, c, g, p, cl = [], r, ang, nuevos = {}, viejos = ZM.mk3 || {}, llave;
   if (!m) { return; }
@@ -4526,7 +4641,7 @@ var VB = (function () {
   }
   function ir(t) {
     var ficha = el("ov").style.display === "block";
-    if (t === "buscar") { buscar(); return; }
+    if (t === "buscar") { if (enMapa() && window.zmBuscar) { if (ficha) { closeDetail(); } zmBuscar(); return; } buscar(); return; }
     if (ficha) { closeDetail(); }
     if (t === "mapa") { abrirMapa(); return; }
     zmSalir();
