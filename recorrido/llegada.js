@@ -48,7 +48,7 @@
   function espera3d(u) {
     if (done) { return; }
     if (lib) { tres(u); return; }
-    if (libMal || Date.now() - T0 > 1300) { dos(u); return; }
+    if (libMal || Date.now() - T0 > 1700) { dos(u); return; }
     setTimeout(function () { espera3d(u); }, 60);
   }
   function dos(u) { try { vuela(u); } catch (e) { cerrar(); } }
@@ -58,7 +58,7 @@
     var cr = el.querySelector(".lcr"); if (cr) { cr.textContent = "© OpenFreeMap · OpenMapTiles · OpenStreetMap"; }
     el.className += " tres";
     box3.appendChild(caja);
-    mapa = M3.crea({ container: caja, center: [-100.40, 20.61], zoom: 10.2, pitch: 20, bearing: 0, interactive: false, atribucion: false, espera: 1600 },
+    mapa = M3.crea({ container: caja, center: [-100.40, 20.61], zoom: 10.2, pitch: 20, bearing: 0, interactive: false, atribucion: false, espera: 1800 },
       function (m) {
         if (done) { return; }
         listo = true;

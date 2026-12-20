@@ -3219,7 +3219,7 @@ function zm3(bien, mal) {
   $("zmmsg").innerHTML = "Cargando el mapa 3D…";
   Mapa3D.carga("", function (ml) {
     if (falla) { return; }
-    var m = Mapa3D.crea({ container: caja, center: [(w + e) / 2, (s + n) / 2], zoom: 11, pitch: 50, bearing: -15, espera: 9000 }, function (m) {
+    var m = Mapa3D.crea({ container: caja, center: [(w + e) / 2, (s + n) / 2], zoom: 11, pitch: 50, bearing: -15, espera: 6000 }, function (m) {
       ZM.m3 = m;
       m.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right");
       m.fitBounds([[w, s], [e, n]], { padding: 50, maxZoom: 14, pitch: 50, bearing: -15, duration: 0 });
@@ -4475,6 +4475,6 @@ function init() {
 init();
 </script>
 <script src="ver3d.js?v=2" defer></script>
-<script src="mapa3d.js?v=1"></script>
+<script src="mapa3d.js?v=2"></script>
 </body>
 </html>
