@@ -3917,7 +3917,7 @@ function zmBusPinta() {
     setTimeout(function () {
       var bb = box.getBoundingClientRect(), pr = p.getBoundingClientRect(), pad;
       if (bb.width >= 700) { pad = { top: 130, bottom: 80, left: Math.min(bb.width * .5, pr.right - bb.left + 80), right: 110 }; }
-      else { pad = { top: 130, left: 70, right: 70, bottom: Math.max(60, bb.bottom - pr.top + 45) }; }
+      else { pad = { top: 130, left: 100, right: 100, bottom: Math.max(60, bb.bottom - pr.top + 45) }; }
       if (bb.height - pad.top - pad.bottom < 80) { pad.bottom = Math.max(20, bb.height - pad.top - 80); }
       try { m.fitBounds([[w, s2], [e, n2]], { padding: pad, maxZoom: 16, duration: 1100, pitch: m.getPitch(), bearing: m.getBearing() }); } catch (err) {}
     }, 40);
