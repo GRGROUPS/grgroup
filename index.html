@@ -4637,13 +4637,15 @@ var VB = (function () {
   }
   function buscar() {
     var b = el("fbody"), q = el("q");
+    /* dentro del mapa, Buscar busca un lugar y enseña las casas más cercanas */
+    if (enMapa() && window.zmBuscar) { if (el("ov").style.display === "block") { closeDetail(); } zmBuscar(); return; }
     if (cur !== "casas" || el("ov").style.display === "block") { closeDetail(); goCasas(); }
     if (b && b.className !== "open") { b.className = "open"; el("ftog").setAttribute("aria-expanded", "true"); render(); }
     if (q) { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } q.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" }); }
   }
   function ir(t) {
     var ficha = el("ov").style.display === "block";
-    if (t === "buscar") { if (enMapa() && window.zmBuscar) { if (ficha) { closeDetail(); } zmBuscar(); return; } buscar(); return; }
+    if (t === "buscar") { buscar(); return; }
     if (ficha) { closeDetail(); }
     if (t === "mapa") { abrirMapa(); return; }
     zmSalir();
