@@ -3251,7 +3251,7 @@ function zm3(bien, mal) {
       m.fitBounds([[w, s], [e, n]], { padding: 50, maxZoom: 14, pitch: 45, bearing: 0, duration: 0 });
       m.touchZoomRotate.disableRotation();   /* con dos dedos: mover, acercar e inclinar; girar, con la brújula */
       m.on("moveend", zm3Draw);
-      m.on("click", zmListaCierra);
+      m.on("click", function (ev) { var t = ev.originalEvent && ev.originalEvent.target; if (t && t.closest && t.closest(".maplibregl-marker")) { return; } zmListaCierra(); });
       document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { zmListaCierra(); } });
       zm3Draw(); bien();
     }, regresa);
@@ -3283,6 +3283,14 @@ function zmLugar(g) {
   for (k in cuenta) { if (cuenta[k] > mc || (cuenta[k] === mc && orden[k] > orden[mejor])) { mc = cuenta[k]; mejor = k; } }
   if (mc === g.length) { return nombre[mejor]; }
   if (mc >= Math.ceil(g.length * 0.6)) { return nombre[mejor] + " y alrededores"; }
+  /* dos nombres que juntos cubren todas las casas: "Juriquilla y Jurica" */
+  var cand = Object.keys(cuenta).filter(function (x) { return cuenta[x] >= 2 || g.length <= 3; }).sort(function (x, y) { return cuenta[y] - cuenta[x]; }).slice(0, 6), a1, a2, ok;
+  for (a1 = 0; a1 < cand.length; a1++) { for (a2 = a1 + 1; a2 < cand.length; a2++) {
+    ok = true;
+    for (i = 0; i < g.length && ok; i++) { ps = zmPartes(g[i].h).map(norm); ok = ps.indexOf(cand[a1]) !== -1 || ps.indexOf(cand[a2]) !== -1; }
+    if (ok && nombre[cand[a1]].length + nombre[cand[a2]].length < 30) { return nombre[cand[a1]] + " y " + nombre[cand[a2]]; }
+  } }
+  if (mc >= 2 && mc >= Math.ceil(g.length * 0.4)) { return nombre[mejor] + " y alrededores"; }
   for (k in mun) { if (mun[k] >= Math.ceil(g.length * 0.6)) { return k; } }
   la /= g.length; lo /= g.length;
   var dy = (la - 20.593) * 111, dx = (lo + 100.392) * 104, d = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx) * 180 / Math.PI;
