@@ -404,7 +404,7 @@ def recorrido_page(h, wa):
 #lleg .ltx span{{font-size:14px;opacity:.75}}
 #lleg .lsk{{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:600 14px Archivo,system-ui,sans-serif;padding:9px 16px;border-radius:999px;cursor:pointer}}
 #lleg .lcr{{position:absolute;right:6px;bottom:4px;font-size:9px;color:#555;background:rgba(255,255,255,.7);padding:0 4px;border-radius:4px;z-index:3}}
-#lleg .l3d{{position:absolute;inset:0}}
+#lleg .lmap .l3d{{position:absolute;left:0;top:0;width:100%;height:100%}}
 #lleg.tres .lmap{{width:min(90vw,460px);height:min(90vw,460px);max-height:56vh;max-width:56vh}}
 #lleg.tres .lmap>.lpin{{display:none}}
 #lleg .l3d .lpin{{position:absolute;opacity:1}}

@@ -492,7 +492,7 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zmc { position: absolute; right: 10px; top: 10px; } .zmc button { display: block; width: 38px; height: 38px; margin-bottom: 6px; background: #fff; border: 1px solid var(--gold); font-size: 22px; line-height: 1; cursor: pointer; color: var(--ink); }
 .zma { position: absolute; left: 0; bottom: 0; background: rgba(255,255,255,.85); font-size: 11px; color: #4a463f; padding: 2px 6px; }
 .zmmsg { font-size: 14px; color: var(--mut); margin: 10px 0 0; }
-.zm3 { position: absolute; inset: 0; } .zm.tres { background: #dfe9f2; cursor: auto; }
+.zm .zm3 { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } /* MapLibre le pone position:relative; sin esto mide 0 de alto */ .zm.tres { background: #dfe9f2; cursor: auto; }
 .zm.tres .zmt, .zm.tres .zmk, .zm.tres .zmc, .zm.tres .zma { display: none; }
 .zm3 .zmw { width: 0; height: 0; } .zm3 .zmw .zhp { transition: none; }
 @media (min-width: 700px) { .zm.tres { height: 440px; } }
@@ -4475,6 +4475,6 @@ function init() {
 init();
 </script>
 <script src="ver3d.js?v=2" defer></script>
-<script src="mapa3d.js?v=2"></script>
+<script src="mapa3d.js?v=3"></script>
 </body>
 </html>
