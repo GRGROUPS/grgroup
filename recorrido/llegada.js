@@ -1,7 +1,7 @@
 /* Llegada al recorrido: un mapa corto del área metropolitana de Querétaro que vuela a la casa
  * y luego deja ver el recorrido. Se salta con un toque, con Esc o con "Saltar".
  * Primero intenta el mapa 3D (relieve y edificios, /mapa3d.js); si el teléfono no puede o no está listo
- * en ~1.5 s, usa el mapa 2D ligero (pocos mosaicos de OpenStreetMap). La ubicación sale de /ubicaciones.json
+ * a los 2.6 s, usa el mapa 2D ligero (pocos mosaicos de OpenStreetMap). La ubicación sale de /ubicaciones.json
  * ("exacta" = la casa; "zona" = el centro de su colonia, se marca como zona). */
 (function () {
   var el = document.getElementById("lleg");
@@ -23,10 +23,21 @@
   timer = setTimeout(cerrar, 1500);
   setTimeout(cerrar, 7500);          // pase lo que pase, a los 7.5 s se ve el recorrido
 
-  // el mapa 3D empieza a cargar ya, a la par de la ubicación
-  var M3 = window.Mapa3D && window.Mapa3D.ok() ? window.Mapa3D : null, lib = null, libMal = !M3;
-  if (M3) { M3.carga("../../", function (ml) { lib = ml; }, function () { libMal = true; }); }
-
+  // el mapa 3D empieza a cargar ya, a la par de la ubicación (el arranque siempre es Querétaro)
+  var M3 = window.Mapa3D && window.Mapa3D.ok() ? window.Mapa3D : null, U = null, modo = "", mapaListo = false, malo3 = !M3, plazo = false, caja = null;
+  var cr = el.querySelector(".lcr");
+  if (M3) {
+    el.className += " tres";
+    caja = document.createElement("div"); caja.className = "l3d";
+    el.querySelector(".lmap").appendChild(caja);
+    M3.carga("../../", function () {
+      if (done || modo) { return; }
+      mapa = M3.crea({ container: caja, center: [-100.40, 20.61], zoom: 10.2, pitch: 20, bearing: 0, interactive: false, atribucion: false, espera: 9000 },
+        function () { mapaListo = true; intenta(); }, function () { malo3 = true; intenta(); });
+      if (!mapa) { malo3 = true; intenta(); }
+    }, function () { malo3 = true; intenta(); });
+    setTimeout(function () { plazo = true; intenta(); }, 2600);   // si el 3D no está a los 2.6 s, va el 2D
+  }
   var box = el.querySelector(".lmap"), W = box.clientWidth || 300, H = box.clientHeight || 300;
   function px(lat, lon, z) { var s = 256 * Math.pow(2, z), sn = Math.sin(lat * Math.PI / 180); return { x: (lon + 180) / 360 * s, y: (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * s }; }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -39,44 +50,41 @@
     try { u = JSON.parse(x.responseText)[code]; } catch (e) {}
     if (done || !u || typeof u.lat !== "number") { cerrar(); return; }
     clearTimeout(timer);
-    espera3d(u);
+    U = u; intenta();
   };
   x.onerror = x.ontimeout = cerrar;
   x.send();
 
-  /* espera la librería 3D hasta 1.3 s desde que abrió la página; si no, 2D */
-  function espera3d(u) {
-    if (done) { return; }
-    if (lib) { tres(u); return; }
-    if (libMal || Date.now() - T0 > 1700) { dos(u); return; }
-    setTimeout(function () { espera3d(u); }, 60);
+  function intenta() {
+    if (done || modo || !U) { return; }
+    if (!M3) { modo = "2d"; dos(U); return; }
+    if (mapaListo) { modo = "3d"; tres(U); return; }
+    if (!malo3 && !plazo) { return; }
+    if (!malo3 && mapa && mapa.isStyleLoaded && mapa.isStyleLoaded()) { modo = "3d"; tres(U); return; }   // calles listas; el resto carga en el vuelo
+    modo = "2d";
+    if (mapa) { try { mapa.remove(); } catch (e) {} mapa = null; }
+    if (caja && caja.parentNode) { caja.parentNode.removeChild(caja); }
+    el.className = el.className.replace(" tres", "");
+    dos(U);
   }
   function dos(u) { try { vuela(u); } catch (e) { cerrar(); } }
   function tres(u) {
-    var exacta = u.tipo === "exacta", caja = document.createElement("div"), box3 = el.querySelector(".lmap"), listo = false;
-    caja.className = "l3d";
-    var cr = el.querySelector(".lcr"); if (cr) { cr.textContent = "© OpenFreeMap · OpenMapTiles · OpenStreetMap"; }
-    el.className += " tres";
-    box3.appendChild(caja);
-    mapa = M3.crea({ container: caja, center: [-100.40, 20.61], zoom: 10.2, pitch: 20, bearing: 0, interactive: false, atribucion: false, espera: 1800 },
-      function (m) {
-        if (done) { return; }
-        listo = true;
-        el.className += " vuela";
-        setTimeout(function () {
-          if (done) { return; }
-          var p = document.createElement("div");
-          p.className = "lpin " + (exacta ? "exacta" : "zona"); p.style.opacity = 1;
-          new window.maplibregl.Marker({ element: p, anchor: "center" }).setLngLat([u.lon, u.lat]).addTo(m);
-          var fin = false;
-          function llega() { if (fin || done) { return; } fin = true; el.className += " llego"; timer = setTimeout(cerrar, 900); }
-          m.once("moveend", llega);
-          setTimeout(llega, 3600);
-          m.flyTo({ center: [u.lon, u.lat], zoom: exacta ? 16.4 : 15.2, pitch: 62, bearing: -28, duration: 2800, curve: 1.25, essential: true });
-        }, 200);
-      },
-      function () { mapa = null; if (cr) { cr.textContent = "© OpenStreetMap"; } if (caja.parentNode) { caja.parentNode.removeChild(caja); } el.className = el.className.replace(" tres", ""); if (!done) { dos(u); } });
-    if (!mapa && !listo && !done && caja.parentNode) { caja.parentNode.removeChild(caja); el.className = el.className.replace(" tres", ""); dos(u); }
+    var exacta = u.tipo === "exacta", m = mapa;
+    if (cr) { cr.textContent = "© OpenFreeMap · OpenMapTiles · OpenStreetMap"; }
+    el.className += " vuela";
+    setTimeout(function () {
+      if (done) { return; }
+      try {
+        var p = document.createElement("div");
+        p.className = "lpin " + (exacta ? "exacta" : "zona"); p.style.opacity = 1;
+        new window.maplibregl.Marker({ element: p, anchor: "center" }).setLngLat([u.lon, u.lat]).addTo(m);
+        var fin = false;
+        function llega() { if (fin || done) { return; } fin = true; el.className += " llego"; timer = setTimeout(cerrar, 900); }
+        m.once("moveend", llega);
+        setTimeout(llega, 3600);
+        m.flyTo({ center: [u.lon, u.lat], zoom: exacta ? 16.4 : 15.2, pitch: 62, bearing: -28, duration: 2800, curve: 1.25, essential: true });
+      } catch (e) { cerrar(); }
+    }, 200);
   }
 
   function vuela(u) {

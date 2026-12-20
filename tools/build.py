@@ -413,7 +413,7 @@ def recorrido_page(h, wa):
 </head>
 <body>
 <div id="lleg" data-code="{code}" role="dialog" aria-label="Ubicación de {la}"><button class="lsk" type="button">Saltar</button><div class="lmap"><div class="lpin"></div><span class="lcr">© OpenStreetMap</span></div><div class="ltx"><b>{esc(corto)}</b><span>{esc(og_lineas(h)[3])}</span></div></div>
-<script src="../../mapa3d.js?v={VER}"></script><script src="../llegada.js?v={VER}"></script>
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin><link rel="preconnect" href="https://s3.amazonaws.com" crossorigin><script src="../../mapa3d.js?v={VER}"></script><script src="../llegada.js?v={VER}"></script>
 <canvas id="c" aria-label="Maqueta 3D de {la}. Arrastra para girar."></canvas>
 
 <div class="top">
