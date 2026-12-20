@@ -2891,7 +2891,7 @@ function r3dDemo(r) {
     '<div class="r3vb"><div><b>' + esc(nombreCasa(h)) + '</b><span>' + esc(h.zona.split(",")[0]) + " · " + priceLine(h) + '</span></div><a class="lnk" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '">Abrir en grande</a></div>';
   $("r3play").onclick = function () {
     var f = document.createElement("iframe");
-    f.src = r3dUrl(h.code); f.title = "Recorrido 3D de " + (h.corto || h.name); f.setAttribute("allow", "fullscreen");
+    f.src = r3dUrl(h.code) + "?v=" + Math.floor(Date.now() / 600000); f.title = "Recorrido 3D de " + (h.corto || h.name); f.setAttribute("allow", "fullscreen");
     $("r3v").innerHTML = ""; $("r3v").appendChild(f); $("r3v").className = "r3v on";
   };
 }

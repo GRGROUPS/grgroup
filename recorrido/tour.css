@@ -230,4 +230,13 @@ dialog button{border-radius:999px}
   .foto{width:auto;padding:3px;position:relative;border-radius:16px}.foto b{display:none}
   .foto .th button{width:104px;flex:none;aspect-ratio:4/3;border-radius:13px}.foto .th button:nth-child(n+2){display:none}
   .foto i{display:block;position:absolute;left:3px;right:3px;bottom:3px;background:var(--navy);color:#fff;font-style:normal;font-size:11px;font-weight:600;padding:2px 5px;border-radius:0 0 13px 13px;text-align:center;pointer-events:none;white-space:nowrap}
+  /* la miniatura sube a la izquierda, bajo la tarjeta de la casa, y el panel de abajo queda en dos renglones */
+  .foto{position:fixed;left:14px;top:calc(104px + env(safe-area-inset-top))}
+  .row{margin-bottom:8px}.wa{padding:10px 16px}
+  .dock{padding:8px 8px 6px}.cap{margin-bottom:6px;gap:8px}
+  .cap strong{white-space:nowrap;font-size:20px}
+  .cap span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;font-size:14px}
+  .cap span.full{display:block}
+  .stops button{min-height:38px;padding:6px 13px;font-size:14px}
+  .nota{font-size:11px;margin-top:4px}.nota .lg{display:none}.nota .sm{display:inline}
 }
