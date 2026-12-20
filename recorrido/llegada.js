@@ -82,7 +82,7 @@
         function llega() { if (fin || done) { return; } fin = true; el.className += " llego"; timer = setTimeout(cerrar, 900); }
         m.once("moveend", llega);
         setTimeout(llega, 3600);
-        m.flyTo({ center: [u.lon, u.lat], zoom: exacta ? 16.4 : 15.2, pitch: 62, bearing: -28, duration: 2800, curve: 1.25, essential: true });
+        m.flyTo({ center: [u.lon, u.lat], zoom: exacta ? 16.4 : 15.2, pitch: 60, bearing: -20, duration: 2800, curve: 1, essential: true, easing: function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; } });
       } catch (e) { cerrar(); }
     }, 200);
   }

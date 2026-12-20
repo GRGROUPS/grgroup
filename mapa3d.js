@@ -42,7 +42,7 @@
       map.addSource("gr-dem-s", { type: "raster-dem", tiles: [DEM], encoding: "terrarium", tileSize: 256, maxzoom: 14 });
       map.addLayer({ id: "gr-sombra", type: "hillshade", source: "gr-dem-s",
         paint: { "hillshade-exaggeration": 0.38, "hillshade-shadow-color": "#3d3528", "hillshade-highlight-color": "#fffdf6", "hillshade-accent-color": "#5c5040" } }, primerTexto || undefined);
-      map.setTerrain({ source: "gr-dem", exaggeration: 1.6 });
+      map.setTerrain({ source: "gr-dem", exaggeration: map._grRelieve || 1.6 });
     } catch (e) {}
     try {
       if (map.getLayer("building-3d")) {
@@ -67,7 +67,15 @@
       map = new ml.Map({ container: o.container, style: ESTILO, center: o.center, zoom: o.zoom, pitch: o.pitch || 0, bearing: o.bearing || 0,
         interactive: o.interactive !== false, attributionControl: o.atribucion === false ? false : { compact: true, customAttribution: "Relieve: Terrain Tiles (AWS)" },
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 0, maxPitch: 70, dragRotate: o.interactive !== false,
-        localIdeographFontFamily: false });
+        localIdeographFontFamily: false,
+        minZoom: o.minZoom, maxZoom: o.maxZoom || 18, maxBounds: o.maxBounds, cooperativeGestures: !!o.cooperativo,
+        locale: {
+          "CooperativeGesturesHandler.WindowsHelpText": "Usa Ctrl + rueda del mouse para acercar el mapa",
+          "CooperativeGesturesHandler.MacHelpText": "Usa ⌘ + rueda del mouse para acercar el mapa",
+          "CooperativeGesturesHandler.MobileHelpText": "Usa dos dedos para mover el mapa",
+          "NavigationControl.ZoomIn": "Acercar", "NavigationControl.ZoomOut": "Alejar", "NavigationControl.ResetBearing": "Volver al norte",
+          "AttributionControl.ToggleAttribution": "Créditos del mapa" } });
+      map._grRelieve = o.relieve;
     } catch (e) { if (mal) { mal(); } return null; }
     map.on("style.load", function () { viste(map); });
     map.on("load", function () { if (hecho) { return; } hecho = true; clearTimeout(t); listo(map); });
