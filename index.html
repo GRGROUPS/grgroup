@@ -494,7 +494,26 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zmmsg { font-size: 14px; color: var(--mut); margin: 10px 0 0; }
 .zm .zm3 { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } /* MapLibre le pone position:relative; sin esto mide 0 de alto */ .zm.tres { background: #dfe9f2; cursor: auto; }
 .zm.tres .zmt, .zm.tres .zmk, .zm.tres .zmc, .zm.tres .zma { display: none; }
-.zm.tres { touch-action: auto; } .zm3 .zmw { width: 0; height: 0; } .zm3 .zmw .zhp { transition: none; }
+.zm.tres { touch-action: auto; }
+.zpt { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; transform: translate(-13px, -13px); font-family: Archivo, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+.zpt i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--naranja, #FD6617); color: #fff; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(24,27,46,.4); font: 700 12px/20px Archivo, Arial, sans-serif; font-style: normal; text-align: center; }
+.zpt b { white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--marino, #181B2E); background: rgba(255,255,255,.94); padding: 4px 9px; border-radius: 999px; box-shadow: 0 2px 8px rgba(24,27,46,.25); }
+.zpt:active i { transform: scale(.92); }
+.zmp { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 64%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(24,27,46,.3); z-index: 5; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s ease, transform .2s ease; text-align: left; }
+.zmp.ab { opacity: 1; transform: none; pointer-events: auto; }
+.zmph { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; border-bottom: 1px solid #eee; }
+.zmph div { flex: 1; min-width: 0; } .zmph b { display: block; font-size: 17px; color: var(--marino, #181B2E); } .zmph span { font-size: 12px; color: var(--mut); }
+.zmpz, .zmpx { border: 1px solid #d8d8de; background: #fff; border-radius: 999px; padding: 7px 12px; font: 600 13px Archivo, Arial, sans-serif; color: var(--marino, #181B2E); cursor: pointer; }
+.zmpx { width: 34px; padding: 7px 0; }
+.zmpl { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 8px 8px; overscroll-behavior: contain; }
+.zmpi { display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px; border: 0; border-radius: 12px; background: none; text-align: left; cursor: pointer; font-family: inherit; }
+.zmpi:hover, .zmpi:focus-visible { background: #f4f4f7; }
+.zmpf { flex: none; width: 64px; height: 64px; border-radius: 10px; background: #e8e3d8 center/cover no-repeat; }
+.zmpt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.zmpt b { font-size: 15px; color: var(--marino, #181B2E); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zmpt em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--nar-tx, #b44a0c); }
+.zmpt small { font-size: 13px; color: var(--mut); }
+@media (min-width: 700px) { .zmp { right: auto; left: 12px; top: 12px; bottom: 12px; width: 360px; max-height: none; } } .zm3 .zmw { width: 0; height: 0; } .zm3 .zmw .zhp { transition: none; }
 .mapsec { padding-top: 48px; } .mapsec h2 { font-size: 26px; line-height: 1.15; margin: 0; color: var(--marino); }
 @media (min-width: 980px) { .mapsec h2 { font-size: 32px; } .mapsec { padding-top: 64px; } }
 .mapsec .zm { max-width: 1200px; height: 440px; border-radius: 20px; margin-top: 16px; }
@@ -3212,7 +3231,7 @@ function zmStart() {
     ZM.ready = true;
     var txt = (exactas ? "Las casas con ubicación exacta están en su lugar; las demás, en el centro de su colonia." : "Cada casa está en el centro de su colonia; la ubicación exacta te la damos al agendar.");
     function plano() { $("zmmsg").innerHTML = "Toca un grupo para acercarte o un precio para ver la casa. " + txt; zmFit(); zmDraw(); }
-    if (window.Mapa3D && Mapa3D.ok()) { zm3(function () { $("zmmsg").innerHTML = "Toca un grupo para acercarte o un precio para ver la casa. Usa dos dedos para mover el mapa; deslízalos hacia arriba para inclinarlo. " + txt; }, plano); }
+    if (window.Mapa3D && Mapa3D.ok()) { zm3(function () { $("zmmsg").innerHTML = "Toca un punto para ver las casas de esa zona, o un precio para ver la casa. Usa dos dedos para mover el mapa; deslízalos hacia arriba para inclinarlo. " + txt; }, plano); }
     else { plano(); }
   });
 }
@@ -3232,18 +3251,98 @@ function zm3(bien, mal) {
       m.fitBounds([[w, s], [e, n]], { padding: 50, maxZoom: 14, pitch: 45, bearing: 0, duration: 0 });
       m.touchZoomRotate.disableRotation();   /* con dos dedos: mover, acercar e inclinar; girar, con la brújula */
       m.on("moveend", zm3Draw);
+      m.on("click", zmListaCierra);
+      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { zmListaCierra(); } });
       zm3Draw(); bien();
     }, regresa);
     if (!m) { regresa(); }
   }, regresa);
 }
+/* nombre general de un grupo de casas: la colonia o zona que comparten; si no, la parte de la ciudad */
+function zmPartes(h) {
+  var out = [], segs = String(h.zona || "").replace(/\([^)]*\)/g, "").split(","), i, t, k, hs = haystack(h);
+  for (i = 0; i < segs.length; i++) {
+    t = segs[i].replace(/^\s+|\s+$/g, "").replace(/^(fraccionamiento|fracc\.?|coto|colonia|col\.?|por|residencial|privada|priv\.?|condominio)\s+/i, "").replace(/\s+residencial(\s+ii)?$/i, "");
+    if (!t || /^(quer[eé]taro|qro\.?)$/i.test(t) || /^(a|cerca|sobre)\s/i.test(t)) { continue; }
+    out.push(t);
+  }
+  for (k = 0; k < ZONAS.length; k++) { if (hs.indexOf(norm(ZONAS[k])) !== -1) { out.push(ZONAS[k]); } }
+  return out;
+}
+function zmLugar(g) {
+  var cuenta = {}, nombre = {}, orden = {}, i, j, ps, k, vist, mejor = "", mc = 0, la = 0, lo = 0, mun = { "Corregidora": 0, "El Marqués": 0 };
+  for (i = 0; i < g.length; i++) {
+    ps = zmPartes(g[i].h); vist = {};
+    for (j = 0; j < ps.length; j++) {
+      k = norm(ps[j]); if (vist[k]) { continue; } vist[k] = 1;
+      cuenta[k] = (cuenta[k] || 0) + 1; nombre[k] = ps[j]; orden[k] = Math.max(orden[k] || 0, j);
+    }
+    la += g[i].lat; lo += g[i].lon;
+    if (/corregidora/i.test(g[i].h.zona)) { mun["Corregidora"]++; } if (/marqu[eé]s/i.test(g[i].h.zona)) { mun["El Marqués"]++; }
+  }
+  for (k in cuenta) { if (cuenta[k] > mc || (cuenta[k] === mc && orden[k] > orden[mejor])) { mc = cuenta[k]; mejor = k; } }
+  if (mc === g.length) { return nombre[mejor]; }
+  if (mc >= Math.ceil(g.length * 0.6)) { return nombre[mejor] + " y alrededores"; }
+  for (k in mun) { if (mun[k] >= Math.ceil(g.length * 0.6)) { return k; } }
+  la /= g.length; lo /= g.length;
+  var dy = (la - 20.593) * 111, dx = (lo + 100.392) * 104, d = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx) * 180 / Math.PI;
+  if (d < 2.5) { return "Centro de Querétaro"; }
+  var rumbo = ["oriente", "nororiente", "norte", "norponiente", "poniente", "surponiente", "sur", "suroriente"][((Math.round(a / 45) % 8) + 8) % 8];
+  return "Querétaro " + rumbo;
+}
+/* 1 o 2 detalles que distinguen a cada casa frente a las otras del mismo grupo (de los datos del inventario) */
+var ZM_RASGOS = [
+  [/alberca/, "Alberca", 1], [/jard[ií]n/, "Jardín", 1], [/terraza|roof/, "Terraza", 1], [/una sola planta|una planta/, "Una sola planta", 1],
+  [/(rec[aá]mara[^.,;]*planta baja|planta baja[^.,;]*rec[aá]mara)/, "Recámara en planta baja", 1], [/vestidor/, "Con vestidor", 2], [/estudio/, "Estudio", 2],
+  [/esquina/, "En esquina", 2], [/elevador/, "Con elevador", 2], [/ampli(ar|aci[oó]n)/, "Se puede ampliar", 2], [/remodelad/, "Remodelada", 2],
+  [/preventa/, "Preventa", 1], [/nueva|a estrenar/, "Nueva", 2], [/entrega inmediata|lista para habitar/, "Lista para habitar", 2],
+  [/privada|coto|port[oó]n/, "En privada", 3], [/libre de gravamen/, "Libre de gravamen", 3], [/de regalo/, "Cocina de regalo", 2], [/calle principal|sobre av/, "Sobre avenida", 3]
+];
+function zmRasgos(g) {
+  var todos = [], cuenta = {}, i, j, h, t, f, r, mn = Infinity, mx = 0, mxm = 0;
+  for (i = 0; i < g.length; i++) { h = g[i].h; mn = Math.min(mn, h.precio || Infinity); mxm = Math.max(mxm, +h.constr || 0); mx = Math.max(mx, h.recN || 0); }
+  for (i = 0; i < g.length; i++) {
+    h = g[i].h; t = norm((h.name || "") + " " + (h.destacados || []).join(" | ")); f = [];
+    if (h.op === "Renta") { f.push(["renta", "En renta", 0]); }
+    if (h.tipo && h.tipo !== "Casa") { f.push(["tipo:" + h.tipo, h.tipo, 0]); }
+    if (g.length > 2 && h.precio === mn) { f.push(["barata", "La de menor precio aquí", 0]); }
+    if (g.length > 2 && +h.constr && +h.constr === mxm) { f.push(["amplia", "La más amplia aquí", 0]); }
+    for (j = 0; j < ZM_RASGOS.length; j++) { if (ZM_RASGOS[j][0].test(t)) { f.push([ZM_RASGOS[j][1], ZM_RASGOS[j][1], ZM_RASGOS[j][2]]); } }
+    if (h.recN) { f.push(["rec" + h.recN, h.recN + (h.recN === 1 ? " recámara" : " recámaras"), 4]); }
+    if (+h.constr) { f.push(["m2", Math.round(+h.constr) + " m² construidos", 5]); }
+    if (h.creditos && h.creditos.indexOf("infonavit") !== -1) { f.push(["infonavit", "Acepta Infonavit", 6]); }
+    todos.push(f);
+    for (j = 0; j < f.length; j++) { cuenta[f[j][0]] = (cuenta[f[j][0]] || 0) + 1; }
+  }
+  return todos.map(function (f) {
+    var vistos = {}, out = [];
+    f.sort(function (a, b) { return (cuenta[a[0]] - cuenta[b[0]]) || (a[2] - b[2]); });
+    for (var k = 0; k < f.length && out.length < 2; k++) { if (!vistos[f[k][1]]) { vistos[f[k][1]] = 1; out.push(f[k][1]); } }
+    return out.join(" · ");
+  });
+}
+function zmLista(lugar, g, caja) {
+  var box = $("zm"), p = $("zmp"), i, h, html, d = zmRasgos(g), orden = g.map(function (x, i) { return i; });
+  orden.sort(function (a, b) { return (g[a].h.precio || 0) - (g[b].h.precio || 0); });
+  if (!p) { p = document.createElement("div"); p.id = "zmp"; p.className = "zmp"; p.setAttribute("role", "dialog"); box.appendChild(p); }
+  html = '<div class="zmph"><div><b>' + esc(lugar) + "</b><span>" + g.length + ' casas · toca una para verla</span></div><button type="button" class="zmpz" id="zmpz">Acercar</button><button type="button" class="zmpx" id="zmpx" aria-label="Cerrar">✕</button></div><div class="zmpl">';
+  for (i = 0; i < orden.length; i++) {
+    h = g[orden[i]].h;
+    html += '<button type="button" class="zmpi" onclick="openDetail(\'' + h.code + '\')"><span class="zmpf" style="background-image:url(\'' + cover(h) + '\')"></span><span class="zmpt"><b>' + esc(nombreCasa(h)) + "</b><em>" + esc(h.op === "Renta" ? money(h.precio) + " al mes" : (esDesde(h) ? "desde " : "") + money(h.precio)) + "</em><small>" + esc(d[orden[i]]) + "</small></span></button>";
+  }
+  p.innerHTML = html + "</div>";
+  p.className = "zmp ab";
+  $("zmpx").onclick = zmListaCierra;
+  $("zmpz").onclick = function () { zmListaCierra(); if (ZM.m3) { ZM.m3.fitBounds(caja, { padding: 80, maxZoom: 16.5, duration: 900, pitch: ZM.m3.getPitch(), bearing: ZM.m3.getBearing() }); } };
+}
+function zmListaCierra() { var p = $("zmp"); if (p) { p.className = "zmp"; } }
 function zm3Draw() {
   var m = ZM.m3, ml = window.maplibregl, z, i, k, j, c, g, p, cl = [], r, ang, nuevos = {}, viejos = ZM.mk3 || {}, llave;
   if (!m) { return; }
   z = m.getZoom();
   for (i = 0; i < ZM.pts.length; i++) {
     p = m.project([ZM.pts[i].lon, ZM.pts[i].lat]); c = null;
-    for (k = 0; k < cl.length; k++) { if (Math.abs(cl[k].x - p.x) < 54 && Math.abs(cl[k].y - p.y) < 30) { c = cl[k]; break; } }
+    for (k = 0; k < cl.length; k++) { if (Math.abs(cl[k].x - p.x) < 96 && Math.abs(cl[k].y - p.y) < 34) { c = cl[k]; break; } }
     if (c) { c.pts.push(ZM.pts[i]); c.sx += p.x; c.sy += p.y; c.x = c.sx / c.pts.length; c.y = c.sy / c.pts.length; }
     else { cl.push({ x: p.x, y: p.y, sx: p.x, sy: p.y, pts: [ZM.pts[i]] }); }
   }
@@ -3260,13 +3359,12 @@ function zm3Draw() {
       var w = 180, e = -180, s = 90, n = -90, la = 0, lo = 0;
       for (j = 0; j < g.length; j++) { w = Math.min(w, g[j].lon); e = Math.max(e, g[j].lon); s = Math.min(s, g[j].lat); n = Math.max(n, g[j].lat); la += g[j].lat; lo += g[j].lon; }
       llave = "g:" + g.map(function (x) { return x.h.code; }).sort().join(",");
-      (function (w, e, s, n, la, lo) {
-        pon(llave, '<button type="button" class="zhp zcl" aria-label="' + g.length + ' casas aquí; acercar el mapa">' + g.length + " casas</button>", lo, la, null, function () {
-          var zz = m.getZoom();
-          if (e - w < 0.002 && n - s < 0.002) { m.easeTo({ center: [lo, la], zoom: Math.min(16.5, Math.max(zz + 2, 15)), duration: 700 }); }
-          else { m.fitBounds([[w, s], [e, n]], { padding: { top: 70, bottom: 70, left: 70, right: 70 }, maxZoom: 16.5, duration: 800, pitch: m.getPitch(), bearing: m.getBearing() }); }
+      (function (g, w, e, s, n) {
+        var lugar = zmLugar(g);
+        pon(llave, '<button type="button" class="zpt" aria-label="' + esc(lugar) + ": ver " + g.length + ' casas"><i>' + g.length + "</i><b>" + esc(lugar) + "</b></button>", lo / g.length, la / g.length, null, function () {
+          zmLista(lugar, g, [[w, s], [e, n]]);
         });
-      })(w, e, s, n, la / g.length, lo / g.length);
+      })(g, w, e, s, n);
       continue;
     }
     for (j = 0; j < g.length; j++) {
@@ -4500,6 +4598,6 @@ function init() {
 init();
 </script>
 <script src="ver3d.js?v=2" defer></script>
-<script src="mapa3d.js?v=4"></script>
+<script src="mapa3d.js?v=5"></script>
 </body>
 </html>
