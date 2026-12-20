@@ -484,6 +484,7 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zpin b { font-size: 15px; font-weight: 500; } .zpin span { position: absolute; left: 50%; top: 38px; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: rgba(255,255,255,.94); color: var(--ink); font-size: 11px; line-height: 1.2; padding: 2px 6px; white-space: nowrap; border: 1px solid var(--gold); }
 .zpin:hover, .zpin:focus { z-index: 5; }
 .zhp { position: absolute; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); min-height: 30px; padding: 4px 9px; border-radius: 999px; background: var(--marino, #181B2E); color: #fff; border: 2px solid #fff; font: 700 13px/1 Archivo, Arial, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; box-shadow: 0 3px 10px rgba(24,27,46,.35); transition: transform .16s cubic-bezier(.23,1,.32,1); }
+.zhp.zcl { background: #fff; color: var(--marino); border-color: var(--marino); }
 .zhp.rt { background: var(--naranja, #FD6617); color: var(--marino, #181B2E); }
 .zhp:hover, .zhp:focus-visible { z-index: 5; }
 .zhp:active { -webkit-transform: translate(-50%, -50%) scale(.96); transform: translate(-50%, -50%) scale(.96); }
@@ -3157,18 +3158,32 @@ function zmDraw() {
     }
   }
   $("zmt").innerHTML = html;
-  var grupos = {}, g, k, j, r, ang;
-  for (i = 0; i < ZM.pts.length; i++) { k = ZM.pts[i].lat.toFixed(4) + "," + ZM.pts[i].lon.toFixed(4); (grupos[k] = grupos[k] || []).push(ZM.pts[i]); }
-  for (k in grupos) {
-    if (!grupos.hasOwnProperty(k)) { continue; }
-    g = grupos[k]; p = zmPx(g[0].lat, g[0].lon, z);
+  // Casas cercanas en pantalla se juntan en un globo "N casas"; al tocarlo, el mapa se acerca ahí
+  var cl = [], c, q, k, j, r, ang, g;
+  for (i = 0; i < ZM.pts.length; i++) {
+    p = zmPx(ZM.pts[i].lat, ZM.pts[i].lon, z); a = p.x - x0; b = p.y - y0; c = null;
+    for (k = 0; k < cl.length; k++) { if (Math.abs(cl[k].x - a) < 54 && Math.abs(cl[k].y - b) < 30) { c = cl[k]; break; } }
+    if (c) { c.pts.push(ZM.pts[i]); c.sx += a; c.sy += b; c.x = c.sx / c.pts.length; c.y = c.sy / c.pts.length; }
+    else { cl.push({ x: a, y: b, sx: a, sy: b, pts: [ZM.pts[i]] }); }
+  }
+  for (k = 0; k < cl.length; k++) {
+    c = cl[k]; g = c.pts;
+    if (g.length > 1 && z < 15) {
+      mk += '<button type="button" class="zhp zcl" style="left:' + Math.round(c.x) + "px;top:" + Math.round(c.y) + 'px" onclick="zmClu(' + Math.round(c.x + x0) + "," + Math.round(c.y + y0) + ')" aria-label="' + g.length + ' casas aquí; acercar el mapa">' + g.length + " casas</button>";
+      continue;
+    }
     for (j = 0; j < g.length; j++) {
+      q = zmPx(g[j].lat, g[j].lon, z);
       r = g.length > 1 ? 18 + 4 * g.length : 0; ang = j / g.length * 2 * Math.PI - Math.PI / 2;
-      a = Math.round(p.x - x0 + r * Math.cos(ang)); b = Math.round(p.y - y0 + r * 0.8 * Math.sin(ang));
-      mk += '<button type="button" class="zhp' + (g[j].h.op === "Renta" ? " rt" : "") + '" style="left:' + a + "px;top:" + b + 'px" onclick="openDetail(\'' + g[j].h.code + '\')" title="' + esc(nombreCasa(g[j].h)) + '" aria-label="' + esc(nombreCasa(g[j].h) + ", " + money(g[j].h.precio) + (g[j].h.op === "Renta" ? " al mes" : "")) + '">' + esc(precioCorto(g[j].h)) + "</button>";
+      a = Math.round(q.x - x0 + r * Math.cos(ang)); b = Math.round(q.y - y0 + r * 0.8 * Math.sin(ang));
+      mk += '<button type="button" class="zhp' + (g[j].h.op === "Renta" ? " rt" : "") + '" style="left:' + a + "px;top:" + b + 'px" onclick="openDetail(\'' + g[j].h.code + '\')" title="' + esc(nombreCasa(g[j].h)) + '" aria-label="' + esc(nombreCasa(g[j].h)) + ", " + esc(g[j].h.op === "Renta" ? money(g[j].h.precio) + " al mes" : money(g[j].h.precio)) + '">' + precioCorto(g[j].h) + "</button>";
     }
   }
   $("zmk").innerHTML = mk;
+}
+function zmClu(wx, wy) {
+  var z2 = Math.min(16, ZM.z + 2), f = Math.pow(2, z2 - ZM.z);
+  ZM.cx = wx * f; ZM.cy = wy * f; ZM.z = z2; zmDraw();
 }
 function zmStart() {
   if (ZM.loading || ZM.ready) { return; }
