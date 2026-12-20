@@ -3259,7 +3259,7 @@ function abrirMapa() {
     zmStart();
     (function espera() {
       var b = document.querySelector("#zm .zm-pc");
-      if (b) { if (!$("zm").classList.contains("pantalla")) { b.click(); } return; }
+      if (b) { if (!$("zm").classList.contains("pantalla")) { b.click(); } else if (window.VB && VB.mapa) { VB.mapa(true); } return; }
       if (ZM.ready && !ZM.loading && !ZM.m3 && !(window.Mapa3D && Mapa3D.ok())) { return; }
       if (++n < 120) { setTimeout(espera, 100); }
     })();
@@ -3303,6 +3303,8 @@ function zm3(bien, mal) {
       m.fitBounds([[w, s], [e, n]], { padding: (box.clientWidth < 600 ? 22 : 50), maxZoom: 14, pitch: (box.clientWidth < 600 ? 30 : 45), bearing: 0, duration: 0 });
       m.touchZoomRotate.disableRotation();   /* con dos dedos: mover, acercar e inclinar; girar, con la brújula */
       m.on("moveend", zm3Draw); m.on("resize", function () { setTimeout(zm3Draw, 50); });
+      /* si abrieron el menú estando en pantalla completa, al mover el mapa se vuelve a encoger */
+      m.on("movestart", function (ev) { if (ev && ev.originalEvent && box.classList.contains("pantalla") && window.VB && VB.mapa) { VB.mapa(true); } });
       m.on("click", function (ev) { var t = ev.originalEvent && ev.originalEvent.target; if (t && t.closest && t.closest(".maplibregl-marker")) { return; } zmListaCierra(); });
       document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { zmListaCierra(); } });
       zm3Draw(); bien();
@@ -4486,7 +4488,10 @@ var VB = (function () {
     (vis || bs[0]).classList.add("vis");
     o.tab = t;
   }
-  function mini(si) {
+  /* dentro del mapa en pantalla completa el menú va encogido; solo se abre si lo tocan */
+  function enMapa() { return document.documentElement.classList.contains("zm-pantalla"); }
+  function mini(si, mano) {
+    if (!si && !mano && enMapa()) { si = true; }
     var v = el("vb"); if (!o.on || si === v.classList.contains("mini")) { return; }
     var x0 = xDe(L());
     v.classList.toggle("mini", si);
@@ -4577,7 +4582,7 @@ var VB = (function () {
     v.hidden = false;
     nav().addEventListener("click", function (e) {
       var b = e.target.closest ? e.target.closest("button[data-t]") : null;
-      if (v.classList.contains("mini")) { e.preventDefault(); mini(false); return; }
+      if (v.classList.contains("mini")) { e.preventDefault(); mini(false, true); return; }
       if (b) { ir(b.getAttribute("data-t")); }
     });
     el("vbs").onclick = buscar;
@@ -4636,7 +4641,7 @@ var VB = (function () {
   /* el mapa entró o salió de pantalla completa: marca Mapa y deja el menú abierto */
   o.mapa = function (si) {
     if (!nav()) { return; }
-    var x0 = xDe(L()); marcar(si ? "mapa" : (TAB[cur] || "")); mini(false); lente(x0);
+    var x0 = xDe(L()); marcar(si ? "mapa" : (TAB[cur] || "")); mini(!!si); if (!si) { lente(x0); }
   };
   return o;
 })();
