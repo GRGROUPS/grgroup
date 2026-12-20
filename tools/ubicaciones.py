@@ -26,7 +26,7 @@ UA = "grgroups.mx catalogo (https://grgroups.mx)"
 # zona metropolitana de Querétaro: lo que caiga fuera se descarta
 CAJA = (20.30, 20.95, -100.75, -100.05)
 REINTENTO_DIAS = 7
-VERSION = 2   # al subirla se vuelven a buscar todas las de tipo "zona"
+VERSION = 3   # al subirla se vuelven a buscar todas las de tipo "zona"
 
 
 def datos():
@@ -36,7 +36,7 @@ def datos():
 
 def limpia(seg):
     seg = re.sub(r"\(.*?\)", "", seg)
-    seg = re.sub(r"^\s*(fracc(ionamiento)?\.?|col(onia)?\.?|privada|coto|condominio)\s+", "", seg, flags=re.I)
+    seg = re.sub(r"^\s*(fracc(ionamiento)?\.?|col(onia)?\.?|privada|coto|condominio|residencial)\s+", "", seg, flags=re.I)
     return seg.strip(" .")
 
 
@@ -78,6 +78,22 @@ def intentos(zona):
             vistos.add(q)
             out.append((q, req))
     return out
+
+
+def pista(zona):
+    """Lo que dice "por X" o "cerca de X" en la zona (p. ej. "por San José El Alto"), para comprobar el resultado."""
+    for seg in re.sub(r"\(.*?\)", "", zona or "").split(","):
+        m = re.match(r"^\s*(por|cerca de(l)?|junto a(l)?|a un lado de(l)?)\s+(.+)$", seg.strip(), re.I)
+        if m and not re.match(r"^(av|avenida|calle|carretera|libramiento|blvd|boulevard)\b", m.group(5), re.I):
+            return m.group(5).strip(" .")
+    return None
+
+
+def km(a, b):
+    import math
+    dy = (a[0] - b[0]) * 111.0
+    dx = (a[1] - b[1]) * 111.0 * math.cos(math.radians(a[0]))
+    return (dx * dx + dy * dy) ** 0.5
 
 
 def busca(q, req, mun):
@@ -135,6 +151,17 @@ def main():
             if r:
                 nuevo["lat"], nuevo["lon"], nuevo["q"], nuevo["osm"] = r[0], r[1], q, r[2][:160]
                 break
+        p = pista(zona)
+        if p and nuevo["lat"] is not None:
+            try:
+                rp = busca(p + ", Querétaro", [], municipio(zona))
+                buscadas += 1
+            except Exception:
+                rp = None
+            # si la colonia encontrada queda lejos de la referencia ("por San José El Alto"), es otra colonia
+            # con el mismo nombre: mejor marcar la zona de referencia
+            if rp and km((nuevo["lat"], nuevo["lon"]), rp[:2]) > 4:
+                nuevo["lat"], nuevo["lon"], nuevo["q"], nuevo["osm"] = rp[0], rp[1], p + ", Querétaro", rp[2][:160]
         ub[code] = nuevo
         cambios += 1
         print(code, "→", (nuevo["lat"], nuevo["lon"]) if nuevo["lat"] is not None else "sin ubicación", "|", zona)
