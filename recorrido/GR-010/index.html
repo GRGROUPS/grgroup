@@ -8,15 +8,37 @@
 <link rel="canonical" href="https://grgroups.mx/recorrido/GR-010/">
 <meta property="og:title" content="Recorrido 3D: Las Teresas · $1,600,000 MXN | GR GROUP">
 <meta property="og:description" content="Recorre en 3D desde tu celular: Casa en Las Teresas, Col. Las Teresas, a 10 min del Centro y la UAQ, Querétaro. 3 recámaras, 1 baños. Representación ilustrativa.">
-<meta property="og:image" content="https://grgroups.mx/casa/GR-010/og.jpg">
+<meta property="og:image" content="https://grgroups.mx/casa/GR-010/og.jpg?v=d739a1e5">
 <link rel="icon" type="image/png" href="../../icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
-<link rel="stylesheet" href="../tour.css?v=1797698821">
+<link rel="stylesheet" href="../tour.css?v=1797791318">
 <script>if (window.top !== window.self) { document.documentElement.className += " emb"; document.write('<base target="_top">'); }</script>
-<style>.emb .top .ficha{display:none}</style>
+<style>.emb .top .ficha{display:none}
+#lleg{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#0f1d33;color:#fff;font-family:Archivo,system-ui,sans-serif;transition:opacity .45s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#lleg.fin{opacity:0;pointer-events:none}
+#lleg .lmap{position:relative;width:min(78vw,340px);height:min(78vw,340px);max-height:46vh;max-width:46vh;border-radius:24px;overflow:hidden;background:#e9e5dc;box-shadow:0 24px 60px rgba(0,0,0,.45);opacity:0;transform:scale(.96);transition:opacity .3s ease,transform .3s ease}
+#lleg.vuela .lmap{opacity:1;transform:none}
+#lleg .lcapa{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity}
+#lleg .lcapa img{position:absolute;width:256px;height:256px;max-width:none;user-select:none}
+#lleg .lpin{position:absolute;left:0;top:0;width:0;height:0;opacity:0}
+#lleg .lpin.exacta::before{content:"";position:absolute;left:-13px;top:-34px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#f26b1d;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+#lleg .lpin.zona::before{content:"";position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;background:rgba(242,107,29,.22);border:2px solid #f26b1d}
+#lleg.llego .lpin::before{animation:llpop .35s ease-out}
+@keyframes llpop{from{transform:scale(.6) rotate(-45deg)}}
+#lleg .lpin.zona::before{animation-name:llpop2}
+@keyframes llpop2{from{transform:scale(.6)}}
+#lleg .ltx{text-align:center;line-height:1.25;opacity:.92}
+#lleg .ltx b{display:block;font-size:19px;font-weight:700;font-stretch:90%}
+#lleg .ltx span{font-size:14px;opacity:.75}
+#lleg .lsk{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:600 14px Archivo,system-ui,sans-serif;padding:9px 16px;border-radius:999px;cursor:pointer}
+#lleg .lcr{position:absolute;right:6px;bottom:4px;font-size:9px;color:#555;background:rgba(255,255,255,.7);padding:0 4px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){#lleg{display:none}}
+</style>
 </head>
 <body>
+<div id="lleg" data-code="GR-010" role="dialog" aria-label="Ubicación de la casa"><button class="lsk" type="button">Saltar</button><div class="lmap"><div class="lpin"></div><span class="lcr">© OpenStreetMap</span></div><div class="ltx"><b>Las Teresas</b><span>Col. Las Teresas, a 10 min del Centro y la UAQ</span></div></div>
+<script src="../llegada.js?v=1797791318"></script>
 <canvas id="c" aria-label="Maqueta 3D de la casa. Arrastra para girar."></canvas>
 
 <div class="top">
@@ -62,9 +84,9 @@
 <div class="fail" id="fail" hidden><p>Tu navegador no pudo mostrar el recorrido 3D.<br><a href="../../casa/GR-010/">Ver las fotos de la casa</a></p></div>
 
 <script>window.TOUR_META={"code": "GR-010", "name": "Casa en Las Teresas", "precio": "$1,600,000 MXN", "url": "https://grgroups.mx/recorrido/GR-010/", "fotos": "../../fotos/GR-010/"};</script>
-<script src="../visor.js?v=1797782900"></script>
-<script src="plan.js?v=1797698821"></script>
-<script src="../tour.js?v=1797698821"></script>
+<script src="../visor.js?v=1797791318"></script>
+<script src="plan.js?v=1797791318"></script>
+<script src="../tour.js?v=1797791318"></script>
 <script>window.GR_INV={"code": "GR-010", "ms": 120000, "tour": true, "arriba": true, "titulo": "¿Te gustó? Conócela en persona", "texto": "Agenda tu visita por WhatsApp. Te contestamos al momento. Visitas todos los días desde las 12 pm.", "wa": "https://wa.me/524921121116?text=Hola%2C%20vi%20el%20recorrido%203D%20de%20la%20casa%20GR-010%2C%20Casa%20en%20Las%20Teresas%20%28%241%2C600%2C000%29%20y%20me%20gustar%C3%ADa%20agendar%20una%20visita.%20%C2%BFQu%C3%A9%20d%C3%ADas%20tienen%20disponibles%3F"};</script>
 <script src="../../invita.js?v=3" defer></script>
 </body>

@@ -32,6 +32,10 @@ jobs:
       - name: Traer cambios del portal
         run: python3 tools/sync_portal.py
 
+      - name: Ubicar las casas nuevas en el mapa (por colonia)
+        continue-on-error: true
+        run: python3 tools/ubicaciones.py
+
       - name: Publicar si hubo cambios
         env:
           GH_TOKEN: ${{ github.token }}

@@ -2781,6 +2781,7 @@ function activarAvisos() {
   if (ya.indexOf("avisosPush") < 0) { ScriptApp.newTrigger("avisosPush").timeBased().everyMinutes(10).create(); }
   if (ya.indexOf("avisosCitasWeb") < 0) { ScriptApp.newTrigger("avisosCitasWeb").timeBased().everyMinutes(5).create(); }
   try { asignacion_(true, true); } catch (e) { Logger.log("Asesores por casa: " + e.message); }
+  if (ya.indexOf("recordatoriosClientes") < 0) { ScriptApp.newTrigger("recordatoriosClientes").timeBased().atHour(10).nearMinute(0).everyDays(1).inTimezone(ZONA).create(); }
   if (ya.indexOf("correoDiario") < 0) { ScriptApp.newTrigger("correoDiario").timeBased().atHour(7).nearMinute(30).everyDays(1).inTimezone(ZONA).create(); }
   var r = calendarioSync();
   Logger.log("Listo. Calendario \"" + CAL_NOMBRE + "\": " + r.creadas + " citas nuevas, " + r.cambiadas + " cambiadas, " + r.quitadas + " quitadas. " +
@@ -2938,6 +2939,86 @@ function correoDiario() {
     enviados++;
   });
   return { ok: true, enviados: enviados };
+}
+
+/* ======================= Recordatorio de visita al cliente (un día antes) ======================= */
+/* Todos los días a las 10:00 revisa las visitas de mañana (Por confirmar o Confirmada, con hora fija).
+ * - Si el cliente dejó correo, le llega un recordatorio con día, hora, casa y zona, y cómo cambiar la hora.
+ * - Al asesor de la cita (o a Dirección si no tiene asesor) le llega un correo y un aviso con un botón
+ *   de WhatsApp por cliente, con el recordatorio ya escrito: lo revisa y lo manda él.
+ * Cada visita se recuerda una sola vez (marca "rc:" en Propiedades). */
+function recordatoriosClientes() {
+  var props = PropertiesService.getScriptProperties(), eq = equipo_(), ahora = new Date();
+  var man = iso_(new Date(ahora.getTime() + 86400000)).slice(0, 10), todo = props.getProperties(), k;
+  for (k in todo) { if (todo.hasOwnProperty(k) && k.indexOf("rc:") === 0 && +todo[k] < ahora.getTime() - 4 * 86400000) { props.deleteProperty(k); } }
+  var zonas = {};
+  try { (inventario_(false).casas || []).forEach(function (c) { zonas[c.code] = c.zona; }); } catch (e) { console.warn("recordatorio zonas: " + e.message); }
+  var asg = null, porAsesor = {}, clientes = 0;
+  function hora(iso) { var h = +iso.slice(11, 13); return (h % 12 || 12) + ":" + iso.slice(14, 16) + (h < 12 ? " am" : " pm"); }
+  function dia(iso) { var d = fecha_(iso.slice(0, 10) + "T12:00"); return ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][+Utilities.formatDate(d, ZONA, "u") % 7] + " " + (+iso.slice(8, 10)) + " de " + MESES[+iso.slice(5, 7) - 1]; }
+  prospectos_().forEach(function (p) {
+    if (!p.cita || p.cita.slice(0, 10) !== man || p.horaPorAcordar) { return; }
+    if (p.estado !== "Por confirmar" && p.estado !== "Confirmada") { return; }
+    var marca = "rc:" + refCita_(p.clave + "|" + p.cita);
+    if (todo[marca]) { return; }
+    var a = [p.asesor, p.asesor2].filter(function (c, i, l) { return c && eq[c] && l.indexOf(c) === i; });
+    if (!a.length) {
+      if (!asg) { try { asg = asignacion_(false); } catch (e) { asg = { mapa: {}, dueno: "" }; } }
+      a = asesoresDe_(p.casa, asg).filter(function (c) { return eq[c]; });
+    }
+    var code = (String(p.casa || "").toUpperCase().match(/GR-\d{3,4}/) || [""])[0], zona = zonas[code] || "";
+    var casa = String(p.casa || "").replace(/\s*\(?GR-\d{3,4}\)?\s*/i, " ").replace(/\s+/g, " ").trim() || "la casa que eligió";
+    // "a la casa en Hacienda del Bosque, Corregidora" (sin repetir la zona si ya va en el nombre)
+    var lugar = "la casa que eligió";
+    if (String(p.casa || "").replace(/GR-\d{3,4}/i, "").replace(/[()\s]/g, "")) {
+      var art = /^(casa|oficina)/i.test(casa) ? "la " : (/^departamento/i.test(casa) ? "el " : ""), nom = art ? casa.charAt(0).toLowerCase() + casa.slice(1) : casa;
+      var z0 = zona.split(",")[0].trim(), resto = zona.indexOf(",") >= 0 ? zona.slice(zona.indexOf(",") + 1).trim() : "";
+      lugar = art + nom + (z0 && nom.toLowerCase().indexOf(z0.toLowerCase()) >= 0 ? (resto ? ", " + resto : "") : (zona ? " en " + zona : ""));
+    } else if (zona) { lugar = "la casa en " + zona; }
+    var r = { nombre: String(p.nombre || "").trim(), primer: String(p.nombre || "").trim().split(" ")[0], tel: digitos10_(p.tel), correo: String(p.correo || "").trim(),
+      dia: dia(p.cita), hora: hora(p.cita), casa: casa, a: ("a " + lugar).replace(/^a el /, "al "), estado: p.estado };
+    var ase = a.length ? eq[a[0]] : null, aTel = ase ? digitos10_(ase.tel) : "";
+    // 1) correo al cliente, si dejó uno
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.correo) && MailApp.getRemainingDailyQuota() > 0) {
+      try {
+        MailApp.sendEmail({ to: r.correo, name: "GR GROUP", replyTo: ase ? ase.correo : "inaki.guerra@" + DOMINIO,
+          subject: "Recordatorio: su visita de mañana a las " + r.hora + " · GR GROUP",
+          body: "Hola, " + r.primer + ".\n\n" +
+            "Le recordamos su visita de mañana, " + r.dia + ", a las " + r.hora + ", " + r.a + ".\n\n" +
+            (ase ? "Su asesor es " + ase.nombre + ". " : "") + "Antes de la visita le mandamos por WhatsApp la ubicación exacta.\n\n" +
+            "Si necesita cambiar la hora, conteste este correo" + (aTel ? " o escríbanos por WhatsApp: https://wa.me/52" + aTel : "") + ".\n\n" +
+            "GR GROUP · Tu hogar ahora\nhttps://grgroups.mx" });
+        r.correoOk = true;
+      } catch (e2) { console.warn("recordatorio correo cliente: " + e2.message); }
+    }
+    props.setProperty(marca, String(ahora.getTime()));
+    clientes++;
+    (a.length ? a : []).forEach(function (c) { (porAsesor[c] = porAsesor[c] || []).push(r); });
+  });
+  // 2) al asesor: un correo con un botón de WhatsApp por cliente, ya escrito
+  Object.keys(porAsesor).forEach(function (c) {
+    var l = porAsesor[c], u = eq[c], yo = String(u.nombre || "").split(" ")[0], lineas = [];
+    l.forEach(function (r) {
+      var txt = "Hola, " + r.primer + ", le escribe " + yo + " de GR GROUP. Le recuerdo su visita de mañana, " + r.dia + ", a las " + r.hora + ", " + r.a + ". ¿Me confirma si sigue en pie? En un momento le mando la ubicación exacta.";
+      lineas.push("- " + r.hora + ": " + r.nombre + " · " + r.casa + " · " + r.estado + (r.correoOk ? " (ya le llegó el recordatorio por correo)" : "") +
+        (r.tel ? "\n  Mandarle el recordatorio por WhatsApp: https://wa.me/52" + r.tel + "?text=" + encodeURIComponent(txt) : "\n  No tiene teléfono registrado."));
+    });
+    try { enviarPush_([c], "Recordatorios de mañana", l.length + (l.length === 1 ? " visita" : " visitas") + " mañana. Abre tu correo para mandarles el recordatorio por WhatsApp.", "agenda"); } catch (e3) {}
+    if (MailApp.getRemainingDailyQuota() < 1) { return; }
+    try {
+      MailApp.sendEmail({ to: c, name: "GR GROUP", subject: "Mañana: " + l.length + (l.length === 1 ? " visita" : " visitas") + " para recordar",
+        body: "Hola, " + yo + ".\n\nEstas visitas son mañana. Toca el enlace de cada cliente para mandarle el recordatorio por WhatsApp, ya escrito:\n\n" +
+          lineas.join("\n\n") + "\n\nÁbrelas en el portal: " + PORTAL_URL + "#agenda\n" });
+    } catch (e4) { console.warn("recordatorio correo asesor: " + e4.message); }
+  });
+  return { ok: true, clientes: clientes };
+}
+
+/** Córrela UNA vez desde el editor (Ejecutar): deja el recordatorio de visitas funcionando solo todos los días a las 10:00. */
+function activarRecordatorios() {
+  var ya = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  if (ya.indexOf("recordatoriosClientes") < 0) { ScriptApp.newTrigger("recordatoriosClientes").timeBased().atHour(10).nearMinute(0).everyDays(1).inTimezone(ZONA).create(); }
+  Logger.log("Listo. Todos los días a las 10:00 se recuerdan las visitas del día siguiente: correo al cliente que dejó correo y, al asesor, sus botones de WhatsApp.");
 }
 
 function preferencias_(u, c) {

@@ -4,7 +4,7 @@ y el sitemap.xml a partir de los datos (var DATA) de index.html.
 
 Uso, desde la raíz del repositorio, cada vez que se agregue, cambie o quite una casa:
 
-    python3 tools/build.py                 # páginas + sitemap; og.jpg solo si falta
+    python3 tools/build.py                 # páginas + sitemap; og.jpg si falta o si cambió precio, datos o portada
     python3 tools/build.py --og GR-007     # además rehace la vista previa de esas casas
 
 Las páginas por casa son páginas reales (sin redirección) para que Google las indexe
@@ -26,7 +26,7 @@ BASE = "https://grgroups.mx/"
 
 # versión de los archivos del recorrido 3D: cambia cuando cambian, para que el navegador no use una copia vieja
 VER = str(int(max(os.path.getmtime(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "recorrido", f))
-                  for f in ("visor.js", "tour.js", "tour.css"))))
+                  for f in ("visor.js", "tour.js", "tour.css", "llegada.js"))))
 
 
 def esc(s):
@@ -85,12 +85,67 @@ def wa_url(wa, text):
     return "https://wa.me/" + wa + "?text=" + quote(text)
 
 
+FONT = os.path.join(ROOT, "tools", "fonts", "Archivo.ttf")
+
+
+def _font(size, peso, ancho=100):
+    from PIL import ImageFont
+    try:
+        f = ImageFont.truetype(FONT, size)
+        try:
+            f.set_variation_by_axes([peso, ancho])
+        except Exception:
+            pass
+        return f
+    except Exception:
+        for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"):
+            if os.path.exists(p):
+                return ImageFont.truetype(p, size)
+        return ImageFont.load_default()
+
+
+def og_lineas(h):
+    """Lo que se lee en la vista previa al compartir: operación, precio y recámaras/baños/zona."""
+    precio = money(h["precio"]) + " MXN" + (" al mes" if h["op"] == "Renta" else "")
+    if h["op"] != "Renta" and re.search("desde", h.get("precioNota") or "", re.I):
+        precio = "Desde " + precio
+    det = []
+    if h.get("recN"):
+        det.append(f'{h["recN"]} rec.')
+    if h.get("banos"):
+        det.append(f'{num(h["banos"])} {"baño" if float(h["banos"]) == 1 else "baños"}')
+    zona = re.sub(r"\s*\(.*?\)", "", h.get("zona") or "").strip()
+    partes = [x.strip() for x in zona.split(",") if x.strip()]
+    if len(partes) > 2:
+        zona = ", ".join(partes[:2])
+    tipo = (h.get("tipo") or "Casa").upper()
+    return f'{tipo} EN {h["op"].upper()}', precio, det, zona
+
+
+def og_firma(h):
+    return "og2|" + cover(h) + "|" + "|".join(str(x) for x in og_lineas(h))
+
+
+def og_version(h):
+    import hashlib
+    return hashlib.sha1(og_firma(h).encode("utf-8")).hexdigest()[:8]
+
+
 def make_og(h, force):
+    """Vista previa para WhatsApp y Facebook (1200x630): la foto de portada con operación, precio,
+    recámaras, baños y zona. El texto va centrado para que se lea también si WhatsApp la recorta en cuadro.
+    Se rehace sola cuando cambia la portada, el precio o los datos (la firma va en el comentario del JPEG)."""
+    from PIL import ImageDraw
     out = os.path.join(ROOT, "casa", h["code"], "og.jpg")
+    firma = og_firma(h)
     if os.path.exists(out) and not force:
-        return
+        try:
+            if Image.open(out).info.get("comment", b"").decode("utf-8", "ignore") == firma:
+                return
+        except Exception:
+            pass
     c = cover(h)
-    if not c:
+    if not c or not os.path.exists(os.path.join(ROOT, c)):
         return
     im = Image.open(os.path.join(ROOT, c)).convert("RGB")
     w, hh = im.size
@@ -98,7 +153,33 @@ def make_og(h, force):
     im = im.resize((round(w * scale), round(hh * scale)), Image.LANCZOS)
     w, hh = im.size
     left, top = (w - 1200) // 2, round((hh - 630) * 0.35)
-    im.crop((left, top, left + 1200, top + 630)).save(out, quality=82, optimize=True)
+    im = im.crop((left, top, left + 1200, top + 630))
+    # degradado oscuro abajo para que el texto se lea sobre cualquier foto
+    capa = Image.new("RGBA", (1200, 630), (0, 0, 0, 0))
+    px = capa.load()
+    for y in range(250, 630):
+        a = round(225 * ((y - 250) / 380) ** 1.35)
+        for x in range(1200):
+            px[x, y] = (24, 27, 46, a)
+    im = Image.alpha_composite(im.convert("RGBA"), capa)
+    d = ImageDraw.Draw(im)
+    etq, precio, det, zona = og_lineas(h)
+
+    def centro(y, txt, f, fill, maxw=1120):
+        while d.textlength(txt, font=f) > maxw and len(txt) > 4:
+            txt = txt[:-2].rstrip(" ,·") + "…"
+        d.text(((1200 - d.textlength(txt, font=f)) / 2, y), txt, font=f, fill=fill)
+
+    # etiqueta naranja (como en el sitio)
+    fe = _font(26, 750, 100)
+    tw = d.textlength(etq, font=fe)
+    x0 = (1200 - tw) / 2 - 16
+    d.rounded_rectangle((x0, 392, x0 + tw + 32, 434), radius=6, fill=(253, 102, 23))
+    d.text((x0 + 16, 398), etq, font=fe, fill=(24, 27, 46))
+    centro(444, precio, _font(78, 800, 82), (255, 255, 255))
+    linea = "  ·  ".join(det + ([zona] if zona else []))
+    centro(548, linea, _font(34, 500, 100), (236, 238, 245))
+    im.convert("RGB").save(out, quality=80, optimize=True, progressive=True, comment=firma.encode("utf-8"))
 
 
 CSS = """
@@ -219,7 +300,7 @@ def page(h, todas, wa):
 <meta property="og:type" content="website"><meta property="og:site_name" content="GR GROUP · Tu hogar ahora">
 <meta property="og:title" content="{esc(h.get('corto') or name)} · {price_txt(h)} | GR GROUP">
 <meta property="og:description" content="{esc(desc)}">
-<meta property="og:url" content="{url}"><meta property="og:image" content="{url}og.jpg">
+<meta property="og:url" content="{url}"><meta property="og:image" content="{url}og.jpg?v={og_version(h)}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="../../icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -298,15 +379,37 @@ def recorrido_page(h, wa):
 <link rel="canonical" href="{url}">
 <meta property="og:title" content="Recorrido 3D: {esc(corto)} · {precio} | GR GROUP">
 <meta property="og:description" content="{esc(desc)}">
-<meta property="og:image" content="{BASE}casa/{code}/og.jpg">
+<meta property="og:image" content="{BASE}casa/{code}/og.jpg?v={og_version(h)}">
 <link rel="icon" type="image/png" href="../../icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
 <link rel="stylesheet" href="../tour.css?v={VER}">
 <script>if (window.top !== window.self) {{ document.documentElement.className += " emb"; document.write('<base target="_top">'); }}</script>
-<style>.emb .top .ficha{{display:none}}</style>
+<style>.emb .top .ficha{{display:none}}
+#lleg{{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#0f1d33;color:#fff;font-family:Archivo,system-ui,sans-serif;transition:opacity .45s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}}
+#lleg.fin{{opacity:0;pointer-events:none}}
+#lleg .lmap{{position:relative;width:min(78vw,340px);height:min(78vw,340px);max-height:46vh;max-width:46vh;border-radius:24px;overflow:hidden;background:#e9e5dc;box-shadow:0 24px 60px rgba(0,0,0,.45);opacity:0;transform:scale(.96);transition:opacity .3s ease,transform .3s ease}}
+#lleg.vuela .lmap{{opacity:1;transform:none}}
+#lleg .lcapa{{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity}}
+#lleg .lcapa img{{position:absolute;width:256px;height:256px;max-width:none;user-select:none}}
+#lleg .lpin{{position:absolute;left:0;top:0;width:0;height:0;opacity:0}}
+#lleg .lpin.exacta::before{{content:"";position:absolute;left:-13px;top:-34px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#f26b1d;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.35)}}
+#lleg .lpin.zona::before{{content:"";position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;background:rgba(242,107,29,.22);border:2px solid #f26b1d}}
+#lleg.llego .lpin::before{{animation:llpop .35s ease-out}}
+@keyframes llpop{{from{{transform:scale(.6) rotate(-45deg)}}}}
+#lleg .lpin.zona::before{{animation-name:llpop2}}
+@keyframes llpop2{{from{{transform:scale(.6)}}}}
+#lleg .ltx{{text-align:center;line-height:1.25;opacity:.92}}
+#lleg .ltx b{{display:block;font-size:19px;font-weight:700;font-stretch:90%}}
+#lleg .ltx span{{font-size:14px;opacity:.75}}
+#lleg .lsk{{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:600 14px Archivo,system-ui,sans-serif;padding:9px 16px;border-radius:999px;cursor:pointer}}
+#lleg .lcr{{position:absolute;right:6px;bottom:4px;font-size:9px;color:#555;background:rgba(255,255,255,.7);padding:0 4px;border-radius:4px}}
+@media (prefers-reduced-motion:reduce){{#lleg{{display:none}}}}
+</style>
 </head>
 <body>
+<div id="lleg" data-code="{code}" role="dialog" aria-label="Ubicación de {la}"><button class="lsk" type="button">Saltar</button><div class="lmap"><div class="lpin"></div><span class="lcr">© OpenStreetMap</span></div><div class="ltx"><b>{esc(corto)}</b><span>{esc(og_lineas(h)[3])}</span></div></div>
+<script src="../llegada.js?v={VER}"></script>
 <canvas id="c" aria-label="Maqueta 3D de {la}. Arrastra para girar."></canvas>
 
 <div class="top">
