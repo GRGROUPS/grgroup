@@ -519,6 +519,14 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zmbf input { flex: 1; min-width: 0; height: 42px; border: 1.5px solid #d8d8de; border-radius: 12px; padding: 0 12px; font: 500 16px Archivo, Arial, sans-serif; color: #181B2E; background: #fff; }
 .zmbf input:focus { outline: none; border-color: #181B2E; }
 .zmbf button { flex: none; height: 42px; padding: 0 16px; border: 0; border-radius: 12px; background: #181B2E; color: #fff; font: 700 15px Archivo, Arial, sans-serif; cursor: pointer; }
+.zmbs { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 8px; border: 0; border-bottom: 1px solid #ececf0; background: none; text-align: left; cursor: pointer; font-family: Archivo, Arial, sans-serif; color: #181B2E; }
+.zmbs:last-child { border-bottom: 0; }
+.zmbs:active, .zmbs:hover { background: #f4f4f7; }
+.zmbs i { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #f0f0f4; display: flex; align-items: center; justify-content: center; }
+.zmbs i svg { width: 18px; height: 18px; fill: none; stroke: #181B2E; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.zmbs span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.zmbs b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zmbs small { font-size: 13px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zmbn { margin: 10px 8px; font-size: 14px; line-height: 1.45; color: var(--mut); }
 .zmbo { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 8px 10px; align-items: center; font-size: 13px; color: var(--mut); }
 .zmbo button { border: 1px solid #d8d8de; background: #fff; border-radius: 999px; padding: 6px 11px; font: 600 13px Archivo, Arial, sans-serif; color: #181B2E; cursor: pointer; }
@@ -3466,7 +3474,7 @@ function zmLista(lugar, g, caja) {
 }
 function zmListaCierra() { var p = $("zmp"); if (p) { p.className = "zmp"; } }
 /* buscar un lugar (colonia, calle, escuela, trabajo) y ver qué casas quedan más cerca; busca en OpenStreetMap (Nominatim), solo dentro de Querétaro */
-var ZB = { q: "", res: null, i: 0, mk: null, cache: {} };
+var ZB = { q: "", res: null, i: 0, mk: null, cache: {}, t: 0, n: 0, sug: {} };
 function zmBusBoton() {
   var box = $("zm"), top, b; if (!box || box.querySelector(".zm-bus")) { return; }
   top = box.querySelector(".zm-top"); if (!top) { top = document.createElement("div"); top.className = "zm-top"; box.appendChild(top); }
@@ -3492,7 +3500,8 @@ function zmBuscar() {
     '<div class="zmpl" id="zmbl"></div>';
   p.className = "zmp ab bus";
   $("zmpx").onclick = function () { zmListaCierra(); zmBusQuita(); };
-  $("zmbf").onsubmit = function (ev) { ev.preventDefault(); zmBusca($("zmbq").value); };
+  $("zmbf").onsubmit = function (ev) { ev.preventDefault(); clearTimeout(ZB.t); ZB.n++; zmBusca($("zmbq").value); };
+  $("zmbq").oninput = function () { var v = this.value; clearTimeout(ZB.t); ZB.t = setTimeout(function () { zmBusSugiere(v); }, 220); };
   if (ZB.res && ZB.res.length) { zmBusPinta(); }
   else { $("zmbl").innerHTML = '<p class="zmbn">Escribe la colonia que te gusta, tu trabajo o la escuela de tus hijos, y te decimos qué casas te quedan más cerca.</p>'; }
   setTimeout(function () { var q = $("zmbq"); if (q) { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } } }, 60);
@@ -3501,12 +3510,14 @@ function zmBusQuita() { if (ZB.mk) { ZB.mk.remove(); ZB.mk = null; } }
 function zmBusca(q) {
   q = String(q || "").replace(/^\s+|\s+$/g, ""); var l = $("zmbl"); if (!l) { return; }
   if (q.length < 3) { l.innerHTML = '<p class="zmbn">Escribe al menos 3 letras.</p>'; return; }
-  ZB.q = q; var k = norm(q);
+  ZB.q = q; var k = norm(q), n = ZB.n;
   if (ZB.cache[k]) { ZB.res = ZB.cache[k]; ZB.i = 0; zmBusPinta(); return; }
   l.innerHTML = '<p class="zmbn">Buscando…</p>';
   /* dos buscadores de OpenStreetMap a la vez: Photon encuentra escuelas, plazas, hospitales y empresas; Nominatim, colonias y calles */
-  Promise.all([zmBusPhoton(q), zmBusNomi(q)]).then(function (rs) {
-    var out = zmBusJunta(rs[0], rs[1]);
+  zmBusHead("Busca un lugar", "Te mostramos las casas más cercanas");
+  /* tres buscadores a la vez: el directorio de lugares de Esri (escuelas y negocios que OpenStreetMap no tiene), Photon y Nominatim */
+  Promise.all([zmBusEsri(q), zmBusPhoton(q), zmBusNomi(q)]).then(function (rs) {
+    var out = zmBusJunta(rs[0].concat(rs[1] || []), rs[2]);
     if (out.length) { return out; }
     out = zmBusLocal(q); if (out.length) { return out; }
     /* "Plaza Galerías" → "Galerías", "Prepa Anáhuac" → "Anáhuac" */
@@ -3514,19 +3525,87 @@ function zmBusca(q) {
     if (corta !== q && corta.length >= 3) { return zmBusPhoton(corta); }
     return [];
   }).then(function (out) {
-    if (ZB.q !== q || !$("zmbl")) { return; }
-    ZB.cache[k] = out; ZB.res = out; ZB.i = 0;
+    ZB.cache[k] = out;
+    if (ZB.q !== q || n !== ZB.n || !$("zmbl")) { return; } ZB.res = out; ZB.i = 0;
     if (!out.length) { zmBusNada(q); return; }
     zmBusPinta();
   });
 }
 function zmBusNada(q) {
   var l = $("zmbl"), zs = ["Juriquilla", "Centro de Querétaro", "Zákia", "El Refugio", "Corregidora", "Milenio III"], i, h;
-  zmBusQuita();
+  zmBusQuita(); zmBusHead("Busca un lugar", "Te mostramos las casas más cercanas");
   h = '<p class="zmbn">No encontramos <b>' + esc(q) + '</b> en Querétaro. Prueba con otro nombre del lugar, la calle o la colonia donde está.</p><div class="zmbo">O busca una zona:';
   for (i = 0; i < zs.length; i++) { h += '<button type="button" data-zq="' + esc(zs[i]) + '">' + esc(zs[i]) + "</button>"; }
   l.innerHTML = h + "</div>";
   var bs = l.querySelectorAll("[data-zq]"); for (i = 0; i < bs.length; i++) { bs[i].onclick = function () { var v = this.getAttribute("data-zq"); $("zmbq").value = v; zmBusca(v); }; }
+}
+/* sugerencias mientras escribes, como en Uber: nuestras zonas primero, luego el directorio de lugares de Esri */
+var ZBI = {
+  esc: '<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c2.5 2 7.5 2 10 0v-4.5"/>',
+  sal: '<path d="M12 4v16M4 12h16"/>',
+  com: '<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  caf: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2"/>',
+  casa: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
+  pin: '<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>'
+};
+function zmBusIco(nom) {
+  var n = norm(nom);
+  if (/(colegio|escuela|instituto|universidad|prepa|preparatoria|kinder|preescolar|primaria|secundaria|campus|academia|school|college|uvm|tec de|itesm|anahuac|unam|uaq)/.test(n)) { return "esc"; }
+  if (/(hospital|clinica|medic|farmacia|salud|sanitari|imss|issste|cruz roja|laboratorio|consultorio)/.test(n)) { return "sal"; }
+  if (/(cafe|coffee|restaurante|tacos|pizza|bar |starbucks|cocina|comedor)/.test(n)) { return "caf"; }
+  if (/(plaza|centro comercial|mall|walmart|costco|soriana|chedraui|liverpool|sams|super|tienda|mercado|outlet|antea|uptown|galerias)/.test(n)) { return "com"; }
+  return "pin";
+}
+function zmBusSugiere(q) {
+  q = String(q || "").replace(/^\s+|\s+$/g, ""); var l = $("zmbl"), n = ++ZB.n; if (!l) { return; }
+  zmBusHead("Busca un lugar", "Te mostramos las casas más cercanas");
+  if (q.length < 2) { l.innerHTML = '<p class="zmbn">Escribe la colonia que te gusta, tu trabajo o la escuela de tus hijos, y te decimos qué casas te quedan más cerca.</p>'; return; }
+  var k = norm(q);
+  (ZB.sug[k] ? Promise.resolve(ZB.sug[k]) : zmBusFetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&maxSuggestions=6&countryCode=MEX&langCode=es&location=-100.4,20.6&searchExtent=-100.75,20.30,-100.05,20.95&text=" + encodeURIComponent(q)).then(function (js) {
+    var out = [], ss = (js && js.suggestions) || [], i, partes;
+    for (i = 0; i < ss.length; i++) {
+      partes = String(ss[i].text || "").split(", ").filter(function (x) { return x !== "MEX" && !/^\d{5}$/.test(x); });
+      if (partes.length) { out.push({ nom: partes[0], dir: partes.slice(1).join(", "), mk: ss[i].magicKey, txt: ss[i].text }); }
+    }
+    ZB.sug[k] = out; return out;
+  })).then(function (es) {
+    if (n !== ZB.n || !$("zmbl")) { return; }
+    var loc = zmBusLocal(q).slice(0, 2), lista = [], i, h = "";
+    for (i = 0; i < loc.length; i++) { lista.push({ nom: loc[i].lab, dir: "Zona con casas de GR GROUP", ico: "casa", lug: loc[i] }); }
+    for (i = 0; i < es.length && lista.length < 7; i++) { lista.push({ nom: es[i].nom, dir: es[i].dir, ico: zmBusIco(es[i].nom), mk: es[i].mk, txt: es[i].txt }); }
+    if (!lista.length) { $("zmbl").innerHTML = '<p class="zmbn">Sigue escribiendo, o toca <b>Buscar</b> para buscar en más lugares.</p>'; return; }
+    for (i = 0; i < lista.length; i++) { h += '<button type="button" class="zmbs" data-s="' + i + '"><i><svg viewBox="0 0 24 24">' + ZBI[lista[i].ico] + '</svg></i><span><b>' + esc(lista[i].nom) + '</b>' + (lista[i].dir ? '<small>' + esc(lista[i].dir) + '</small>' : '') + '</span></button>'; }
+    $("zmbl").innerHTML = h;
+    var bs = $("zmbl").querySelectorAll("[data-s]");
+    for (i = 0; i < bs.length; i++) { bs[i].onclick = function () { zmBusElige(lista[+this.getAttribute("data-s")]); }; }
+  });
+}
+function zmBusElige(s) {
+  var l = $("zmbl"), q = $("zmbq"); if (!s || !l) { return; }
+  var n = ++ZB.n; clearTimeout(ZB.t); if (q) { q.value = s.nom; q.blur(); } ZB.q = s.nom;
+  if (s.lug) { ZB.res = [s.lug]; ZB.i = 0; zmBusPinta(); return; }
+  l.innerHTML = '<p class="zmbn">Buscando…</p>';
+  zmBusFetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&forStorage=false&maxLocations=1&outFields=Type&magicKey=" + encodeURIComponent(s.mk) + "&SingleLine=" + encodeURIComponent(s.txt)).then(function (js) {
+    var c = js && js.candidates && js.candidates[0];
+    if (ZB.q !== s.nom || n !== ZB.n || !$("zmbl")) { return; }
+    if (!c || !c.location) { zmBusca(s.nom); return; }
+    ZB.res = [{ lab: s.nom, lat: c.location.y, lon: c.location.x }]; ZB.i = 0; zmBusPinta();
+  });
+}
+function zmBusHead(b, t) { var p = $("zmp"), x; if (!p) { return; } x = p.querySelector(".zmph b"); if (x) { x.textContent = b; } x = p.querySelector(".zmph span"); if (x) { x.textContent = t; } }
+/* Esri: directorio de lugares con escuelas, hospitales y negocios; solo buscamos, no guardamos resultados */
+function zmBusEsri(q) {
+  var url = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&forStorage=false&maxLocations=6&countryCode=MEX&langCode=es&location=-100.4,20.6&searchExtent=-100.75,20.30,-100.05,20.95&outFields=Type,Nbrhd,District,City&SingleLine=" + encodeURIComponent(q);
+  return zmBusFetch(url).then(function (js) {
+    var out = [], c = (js && js.candidates) || [], i, a, nom, ctx, x, y;
+    for (i = 0; i < c.length; i++) {
+      a = c[i].attributes || {}; x = (c[i].location || {}).x; y = (c[i].location || {}).y;
+      if (c[i].score < 80 || typeof y !== "number" || x < -100.75 || x > -100.05 || y < 20.30 || y > 20.95) { continue; }
+      nom = String(c[i].address || "").split(",")[0]; ctx = a.Nbrhd || a.District || a.City || "";
+      if (nom) { out.push({ lab: nom + (ctx && norm(ctx) !== norm(nom) && norm(nom).indexOf(norm(ctx)) === -1 ? ", " + ctx : ""), lat: y, lon: x, t: a.Type || "" }); }
+    }
+    return out;
+  });
 }
 function zmBusNomi(q) {
   var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=mx&bounded=1&viewbox=-100.75,20.95,-100.05,20.30&accept-language=es&q=" + encodeURIComponent(q);
