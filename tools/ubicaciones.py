@@ -17,6 +17,7 @@ import os
 import re
 import time
 import urllib.parse
+import unicodedata
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,6 +26,7 @@ UA = "grgroups.mx catalogo (https://grgroups.mx)"
 # zona metropolitana de Querétaro: lo que caiga fuera se descarta
 CAJA = (20.30, 20.95, -100.75, -100.05)
 REINTENTO_DIAS = 7
+VERSION = 2   # al subirla se vuelven a buscar todas las de tipo "zona"
 
 
 def datos():
@@ -38,33 +40,66 @@ def limpia(seg):
     return seg.strip(" .")
 
 
+def norm(t):
+    t = unicodedata.normalize("NFD", (t or "").lower())
+    return "".join(c for c in t if unicodedata.category(c) != "Mn")
+
+
+def municipio(zona):
+    """Municipio que la zona dice expresamente (Corregidora, El Marqués, Huimilpan) o None."""
+    z = norm(zona)
+    for m in ("corregidora", "marques", "huimilpan"):
+        if m in z:
+            return m
+    return None
+
+
 def intentos(zona):
+    """Lista de (búsqueda, palabras que el resultado debe mencionar)."""
     partes = [limpia(p) for p in re.sub(r"\(.*?\)|\(.*$", "", zona or "").split(",")]
     # fuera frases como "a 10 min de…", "cerca del…", "sobre…", "por…"
     partes = [p for p in partes if p and not re.match(r"^(a \d|a minutos|cerca|sobre|por |junto|frente|entre|dentro)", p, re.I)]
     if not partes:
         z = re.sub(r"^\s*(por|cerca de|a un lado de)\s+", "", zona or "", flags=re.I).strip()
-        return [z + ", Querétaro"] if z else []
+        return [(z + ", Querétaro", [])] if z else []
     ciudad = partes[-1] if re.search(r"quer[eé]taro|corregidora|marqu[eé]s|huimilpan", partes[-1], re.I) else "Querétaro"
-    out = []
-    for q in (", ".join(partes), partes[0] + ", " + ciudad, partes[0] + ", Querétaro", (partes[1] + ", " + ciudad) if len(partes) > 2 else ""):
-        if q and q not in out:
-            out.append(q)
+    # si la búsqueda deja fuera la colonia de en medio (p. ej. "Ciprés" sin "San Isidro Juriquilla"),
+    # el resultado tiene que mencionarla; así no cae en otro "Ciprés" de otro municipio
+    medio = [norm(partes[1]).split()[-1]] if len(partes) > 2 else []
+    out, vistos = [], set()
+    cands = [(", ".join(partes), []), (partes[0] + ", " + ciudad, medio), (partes[0] + ", Querétaro", medio),
+             ((partes[1] + ", " + ciudad) if len(partes) > 2 else "", [])]
+    # "Torre Momentum Milenio III" → "Milenio III": el edificio no está en el mapa, la colonia sí
+    sin_edif = re.sub(r"^(torre|edificio|plaza|corporativo)\s+\S+\s+", "", partes[0], flags=re.I)
+    if sin_edif != partes[0]:
+        cands.append((sin_edif + ", " + ciudad, []))
+    for q, req in cands:
+        if q and q not in vistos:
+            vistos.add(q)
+            out.append((q, req))
     return out
 
 
-def busca(q):
-    url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({"format": "json", "limit": 1, "countrycodes": "mx", "q": q})
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "es"})
-    with urllib.request.urlopen(req, timeout=20) as r:
+def busca(q, req, mun):
+    """Primer resultado dentro de la zona metropolitana que mencione lo requerido y el municipio que
+    dice la zona. Si la zona solo dice "Querétaro", se prefiere uno del municipio de Querétaro."""
+    url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({"format": "json", "limit": 6, "countrycodes": "mx", "q": q})
+    rq = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "es"})
+    with urllib.request.urlopen(rq, timeout=20) as r:
         res = json.load(r)
     time.sleep(1.1)
-    if not res:
-        return None
-    la, lo = float(res[0]["lat"]), float(res[0]["lon"])
-    if CAJA[0] < la < CAJA[1] and CAJA[2] < lo < CAJA[3]:
-        return round(la, 5), round(lo, 5), res[0].get("display_name", "")
-    return None
+    ok = []
+    for x in res or []:
+        la, lo, dn = float(x["lat"]), float(x["lon"]), x.get("display_name", "")
+        n = norm(dn)
+        if not (CAJA[0] < la < CAJA[1] and CAJA[2] < lo < CAJA[3]):
+            continue
+        if any(w not in n for w in req) or (mun and mun not in n):
+            continue
+        ok.append((round(la, 5), round(lo, 5), dn))
+    if not mun:
+        ok.sort(key=lambda r: 0 if "municipio de queretaro" in norm(r[2]) else 1)
+    return ok[0] if ok else None
 
 
 def main():
@@ -85,14 +120,14 @@ def main():
         u = ub.get(code)
         if u and u.get("tipo") in ("exacta", "aprox"):
             continue
-        if u and u.get("zona") == zona and (u.get("lat") is not None or hoy - u.get("intento", 0) < REINTENTO_DIAS * 86400):
+        if u and u.get("zona") == zona and u.get("v", 1) >= VERSION and (u.get("lat") is not None or hoy - u.get("intento", 0) < REINTENTO_DIAS * 86400):
             continue
-        if buscadas >= 60:
+        if buscadas >= 150:
             break
-        nuevo = {"tipo": "zona", "zona": zona, "lat": None, "lon": None, "intento": int(hoy)}
-        for q in intentos(zona):
+        nuevo = {"tipo": "zona", "zona": zona, "lat": None, "lon": None, "intento": int(hoy), "v": VERSION}
+        for q, req in intentos(zona):
             try:
-                r = busca(q)
+                r = busca(q, req, municipio(zona))
             except Exception as e:
                 print("Nominatim no respondió:", e)
                 r = None
