@@ -71,7 +71,7 @@
      10 luminoso que se oculta al quitar el techo, 11 volumen superior (planta alta vista desde la calle; se oculta igual),
      12 piedra, 13 duela, 14 estuco, 15 adoquín, 16 acero/espejo, 17 azulejo de muro, 18 mármol, 19 cantera en placas.
      Sumar 20 a un material (32 piedra, 34 estuco…) lo vuelve parte del volumen superior: se oculta al quitar el techo. */
-  function Geo() { this.v = []; this.xf = null; this.occW = []; this.occF = []; this.occL = []; }
+  function Geo() { this.v = []; this.kb = []; this.xf = null; this.occW = []; this.occF = []; this.occL = []; }
   Geo.prototype.push = function (x, z, deg) { var a = (deg || 0) * Math.PI / 180; this.xf = { x: x, z: z, c: Math.cos(a), s: Math.sin(a) }; };
   Geo.prototype.pop = function () { this.xf = null; };
   Geo.prototype.X = function (p) { var t = this.xf; return t ? [p[0] * t.c + p[2] * t.s + t.x, p[1], -p[0] * t.s + p[2] * t.c + t.z] : p; };
@@ -974,19 +974,28 @@
       var c = mt.c || hex(col[mt.role] || '#cccccc');
       cols.push([c, mt.k]);
     }
-    for (i = 0; i < M.I.length; i++) {
-      var k = M.I[i], cm = cols[M.S[k]];
-      if (!cm) { i += 2 - i % 3; continue; }
-      if (i % 3 === 0) { // salta el triángulo completo si alguno de sus vértices es de una pieza omitida
-        var skip = false; for (j = 1; j < 3; j++) if (!cols[M.S[M.I[i + j]]]) skip = true;
-        if (skip) { i += 2; continue; }
+    // cada vértice del modelo se calcula una sola vez y los triángulos lo comparten por índice (lote de hasta 65 535 vértices)
+    var B = this.kb, bt = B[B.length - 1], nv = M.P.length / 3, map = new Int32Array(nv), t, kk;
+    if (!bt || bt.n + nv > 65535) { bt = { v: [], i: [], n: 0, it: [] }; B.push(bt); }
+    for (i = 0; i < nv; i++) map[i] = -1;
+    var i0 = bt.i.length, bx = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    for (t = 0; t + 2 < M.I.length; t += 3) {
+      if (!cols[M.S[M.I[t]]] || !cols[M.S[M.I[t + 1]]] || !cols[M.S[M.I[t + 2]]]) continue;   // triángulo de una pieza omitida
+      for (j = 0; j < 3; j++) {
+        var k = M.I[t + j];
+        if (map[k] < 0) {
+          var cm = cols[M.S[k]], x = M.P[k * 3], y = M.P[k * 3 + 1], z = M.P[k * 3 + 2];
+          if (o.fx) x = o.fx(x); if (o.fz) z = o.fz(z);
+          var p = this.X([x * sx + dx, py + (y - py) * sy + (o.dy || 0), z * sz + dz]), n = this.XN([M.N[k * 3] / sx, M.N[k * 3 + 1] / sy, M.N[k * 3 + 2] / sz]), a = M.A[k], cc = M.C ? [M.C[k * 3], M.C[k * 3 + 1], M.C[k * 3 + 2]] : cm[0];
+          var nl = Math.hypot(n[0], n[1], n[2]) || 1;
+          bt.v.push(p[0], p[1], p[2], n[0] / nl, n[1] / nl, n[2] / nl, cc[0] * a, cc[1] * a, cc[2] * a, 1, cm[1]);
+          for (kk = 0; kk < 3; kk++) { if (p[kk] < bx[kk]) bx[kk] = p[kk]; if (p[kk] > bx[kk + 3]) bx[kk + 3] = p[kk]; }
+          map[k] = bt.n++;
+        }
+        bt.i.push(map[k]);
       }
-      var x = M.P[k * 3], y = M.P[k * 3 + 1], z = M.P[k * 3 + 2];
-      if (o.fx) x = o.fx(x); if (o.fz) z = o.fz(z);
-      var p = this.X([x * sx + dx, py + (y - py) * sy + (o.dy || 0), z * sz + dz]), n = this.XN([M.N[k * 3] / sx, M.N[k * 3 + 1] / sy, M.N[k * 3 + 2] / sz]), a = M.A[k], cc = M.C ? [M.C[k * 3], M.C[k * 3 + 1], M.C[k * 3 + 2]] : cm[0];
-      var nl = Math.hypot(n[0], n[1], n[2]) || 1;
-      this.vert(p, [n[0] / nl, n[1] / nl, n[2] / nl], [cc[0] * a, cc[1] * a, cc[2] * a], 1, cm[1]);
     }
+    if (bt.i.length > i0) bt.it.push([i0, bt.i.length - i0, bx]);
   };
   var AUTOS = ['autoSedan', 'autoHatch', 'autoSuv', 'autoPickup'];
   var KITLIB = {
@@ -1240,7 +1249,7 @@
     if (!lib[it[0]]) return null;
     lib[it[0]](g, gt, o);
     var llo = [1e9, 1e9, 1e9], lhi = [-1e9, -1e9, -1e9];
-    [g.v, gt.v].forEach(function (v) { for (i = 0; i < v.length; i += 11) { for (j = 0; j < 3; j++) { if (v[i + j] < lo[j]) lo[j] = v[i + j]; if (v[i + j] > hi[j]) hi[j] = v[i + j]; }
+    [g.v, gt.v].concat(g.kb.map(function (b) { return b.v; })).forEach(function (v) { for (i = 0; i < v.length; i += 11) { for (j = 0; j < 3; j++) { if (v[i + j] < lo[j]) lo[j] = v[i + j]; if (v[i + j] > hi[j]) hi[j] = v[i + j]; }
       if (v[i + 1] < 0.95) for (j = 0; j < 3; j++) { if (v[i + j] < llo[j]) llo[j] = v[i + j]; if (v[i + j] > lhi[j]) lhi[j] = v[i + j]; } } });
     return (FITC[key] = lo[0] > hi[0] ? null : { lo: lo, hi: hi, low: llo[0] <= lhi[0] ? { lo: llo, hi: lhi } : null });
   }
@@ -1388,6 +1397,29 @@
 
   // huella de la geometría fija: si el plano cambia y la luz horneada ya no corresponde, no se usa
   function archHash(v, n) { var h = 0, i; for (i = 0; i < n; i++) h = (h * 31 + Math.round(v[i * 11] * 97 + v[i * 11 + 1] * 389 + v[i * 11 + 2] * 1543)) % 1000000007; return n + ':' + h; }
+  // junta los lotes de muebles en un solo arreglo de vértices y uno de índices
+  function kitPack(B) {
+    var nv = 0, ni = 0, b, k, o = 0, q = 0, out = { v: null, i: null, b: [] };
+    for (k = 0; k < B.length; k++) { nv += B[k].v.length; ni += B[k].i.length; }
+    out.v = new Float32Array(nv); out.i = new Uint16Array(ni);
+    for (k = 0; k < B.length; k++) { b = B[k]; out.v.set(b.v, o); out.i.set(b.i, q); out.b.push([o * 4, b.it.map(function (r) { return [(q + r[0]) * 2, r[1], r[2]]; })]); o += b.v.length; q += b.i.length; }
+    return out;
+  }
+  // corta la casa en tramos de triángulos seguidos que ocupan poco espacio (sin cambiar el orden de dibujo),
+  // cada uno con su caja, para dibujar solo los tramos que caen dentro de la vista
+  function chunk(v) {
+    var nT = v.length / 33, out = [], t, j, a, c = null, L = 3.5;
+    for (t = 0; t < nT; t++) {
+      var o = t * 33, b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+      for (j = 0; j < 3; j++) for (a = 0; a < 3; a++) { var x = v[o + j * 11 + a]; if (x < b[a]) b[a] = x; if (x > b[a + 3]) b[a + 3] = x; }
+      if (c) {
+        var m = [Math.min(c[2][0], b[0]), Math.min(c[2][1], b[1]), Math.min(c[2][2], b[2]), Math.max(c[2][3], b[3]), Math.max(c[2][4], b[4]), Math.max(c[2][5], b[5])];
+        if (m[3] - m[0] <= L && m[5] - m[2] <= L) { c[2] = m; c[1] += 3; continue; }
+      }
+      c = [t * 3, 3, b]; out.push(c);
+    }
+    return out;
+  }
   function build(plan, withFurn) {
     var g = new Geo(), gt = new Geo();
     (plan.ground || []).forEach(function (q) { g.box(q[0], q[1] - 0.2, q[2], q[3], q[1], q[4], q[5], { mat: q[6] || 0 }); });
@@ -1411,7 +1443,7 @@
       (KIT && plan.hq && KITLIB[it[0]] && !o.simple ? KITLIB : LIB)[it[0]](g, gt, o);
       g.pop(); gt.xf = null;
     });
-    return { solid: new Float32Array(g.v), glass: new Float32Array(gt.v), ao: bakeAO(plan, g), nA: nA, hA: archHash(g.v, nA) };
+    return { solid: new Float32Array(g.v), glass: new Float32Array(gt.v), kit: kitPack(g.kb), ao: bakeAO(plan, g), nA: nA, hA: archHash(g.v, nA) };
   }
 
   /* Textura vista desde arriba: R cercanía a muros, G sombra de contacto de muebles, B zona techada, A luz que entra por las ventanas */
@@ -1592,7 +1624,7 @@
     ' else if(n.y<-0.5){ao=1.0-0.34*a0.r;}',
     ' else{ao=1.0-0.42*A1.r-0.32*A1.g*(1.0-smoothstep(0.0,0.75,vP.y));ao*=mix(0.86,1.0,smoothstep(0.0,0.3,vP.y));',
     '  ao*=mix(1.0,0.9,smoothstep(2.05,2.5,vP.y)*uRoof*a0.b);}',
-    ' ao=mix(ao,1.0,up);float sh=shadow();if(n.y<0.5)sh*=1.0-smoothstep(2.2,2.4,vP.y)*uRoof*a0.b*(1.0-up);float nl=max(dot(n,uL),0.0);float hemi=0.5+0.5*n.y;',
+    ' ao=mix(ao,1.0,up);float nl=max(dot(n,uL),0.0);float sh=(nl>0.0||sheen>0.0||m<-0.5||vC.a<0.9)?shadow():1.0;if(n.y<0.5)sh*=1.0-smoothstep(2.2,2.4,vP.y)*uRoof*a0.b*(1.0-up);float hemi=0.5+0.5*n.y;',   // la sombra solo se calcula donde se usa
     ' float side=0.5+0.5*dot(n,vec3(-0.55,0.0,0.83));',
     ' float ind=mix(A1.b,A0.b,hz)*uRoof*(1.0-up);float wl=mix(A1.a,A0.a,hz);',
     ' float lc=dot(c,vec3(0.3,0.59,0.11));c=mix(vec3(lc),c,0.78)*0.93;vec3 al=pow(c,vec3(2.2));',   // colores más sobrios, como pintura real
@@ -1641,6 +1673,9 @@
     'void main(){gl_Position=uVP*vec4(aP,1.0);vD=gl_Position.w;if(((aM>9.5&&aM<11.5)||aM>19.5)&&uRoof<0.5)gl_Position=vec4(2.0,2.0,2.0,1.0);}';
   var FSD = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
     'varying float vD;void main(){float d=clamp(vD/120.0,0.0,0.9999);vec4 e=fract(d*vec4(1.0,255.0,65025.0,16581375.0));e-=e.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0);gl_FragColor=e;}';
+  // profundidad previa: el sombreado caro corre una sola vez por pixel (lo que queda al frente)
+  var FSZ = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\ninvariant gl_FragCoord;\n' +
+    'varying vec3 vP;varying float vM;uniform float uRoof;uniform float uPs;void main(){float m=vM;if(m>19.5){if(uRoof<0.5)discard;}else if(m>9.5&&m<11.5){if(uRoof<0.5)discard;}if(uPs>0.5&&vP.y<0.02)discard;gl_FragColor=vec4(0.0);}';
   var VS3 = 'attribute vec2 aQ;varying vec2 vQ;void main(){vQ=aQ;gl_Position=vec4(aQ,0.0,1.0);}';
   var FS3 = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
     'varying vec2 vQ;uniform vec3 uH;uniform vec3 uZ;uniform vec2 uK;uniform vec2 uC;uniform mat4 uIV;' +
@@ -1713,11 +1748,22 @@
       return p;
     }
     var pr, pr2, pr3, prD = null;
-    try { pr = prog(VS, FS); pr2 = prog(VS2, FS2); pr3 = prog(VS3, FS3); } catch (err) { if (window.console) console.error(err); ldHide(); if (hooks.onFail) hooks.onFail(); return null; }
+    var prZ = null;
+    try {   // con gl_Position invariante la profundidad previa y la final salen idénticas; si el equipo no lo acepta, se dibuja como siempre
+      if (window.GR_NOZ) throw 0;
+      var VSI = 'invariant gl_Position;\n' + VS, FSI = FS.replace('#endif\n', '#endif\ninvariant gl_FragCoord;\n');
+      pr = prog(VSI, FSI); var pz = gl.createProgram(); gl.attachShader(pz, sh(gl.VERTEX_SHADER, VSI)); gl.attachShader(pz, sh(gl.FRAGMENT_SHADER, FSZ));
+      ['aP', 'aN', 'aC', 'aM', 'aU'].forEach(function (n) { var l = gl.getAttribLocation(pr, n); if (l >= 0) gl.bindAttribLocation(pz, l, n); });
+      gl.linkProgram(pz); if (!gl.getProgramParameter(pz, gl.LINK_STATUS)) throw 0;
+      prZ = pz;
+    } catch (err) { prZ = null; pr = null; }
+    try { pr = pr || prog(VS, FS); pr2 = prog(VS2, FS2); pr3 = prog(VS3, FS3); } catch (err) { if (window.console) console.error(err); ldHide(); if (hooks.onFail) hooks.onFail(); return null; }
     function U(p, names) { var o = {}; names.forEach(function (n) { o[n] = gl.getUniformLocation(p, n); }); return o; }
     function A(p, names) { var o = {}; names.forEach(function (n) { o[n] = gl.getAttribLocation(p, n); }); return o; }
     try { prD = prog(VSD, FSD); } catch (err) { prD = null; }
     var u1 = U(pr, ['uVP', 'uLVP', 'uL', 'uE', 'uSky', 'uSh', 'uAo', 'uRf', 'uAoB', 'uRoof', 'uTx', 'uShOn', 'uFx', 'uRes', 'uVQ', 'uDp', 'uSo', 'uLm', 'uLmOn', 'uSk', 'uSkAz', 'uSkOn', 'uSkT0', 'uSkT1', 'uX0', 'uX1', 'uXOn']), a1 = A(pr, ['aP', 'aN', 'aC', 'aM', 'aU']);
+    var uZ = prZ ? U(prZ, ['uVP', 'uRoof', 'uPs']) : null;
+    if (prZ) ['aP', 'aN', 'aC', 'aM', 'aU'].forEach(function (n) { if (gl.getAttribLocation(prZ, n) !== a1[n]) { prZ = null; } });
     var uD = prD ? U(prD, ['uVP', 'uRoof']) : null, aD = prD ? A(prD, ['aP', 'aN', 'aC', 'aM']) : null;
     var u2 = U(pr2, ['uLVP', 'uRoof']), a2 = A(pr2, ['aP', 'aN', 'aC', 'aM']);
     var prP = null, pp = null, blK = 0.5;   // acabado de cámara
@@ -1765,7 +1811,10 @@
     }
     var u3 = U(pr3, ['uH', 'uZ', 'uK', 'uC', 'uIV', 'uSk', 'uSkAz', 'uSkOn', 'uSkT0', 'uSkT1']), a3 = gl.getAttribLocation(pr3, 'aQ'), bufQ = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, bufQ); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    var bufS = gl.createBuffer(), bufG = gl.createBuffer(), nS = 0, nG = 0;
+    var bufS = gl.createBuffer(), bufG = gl.createBuffer(), bufK = gl.createBuffer(), bufKI = gl.createBuffer(), kB = [], sR = [], nS = 0, nG = 0;
+    // mismo dibujo en orden inverso: con la profundidad ya puesta, ante un empate gana lo que se dibujó primero, igual que siempre
+    var bufSR = gl.createBuffer(), bufKR = gl.createBuffer(), ui32 = gl.getExtension('OES_element_index_uint');
+    if (!ui32) prZ = null;
     // luz horneada en Blender (cielo, rebotes y sombras suaves) en una textura por nivel: luz<n>.jpg y luz<n>.bin junto a la página
     var bufU = gl.createBuffer(), lmTex = gl.createTexture(), lmOn = false, lastD = null;
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, lmTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.activeTexture(gl.TEXTURE0);
@@ -1901,15 +1950,96 @@
       dpW = w; dpH = h; return dpOk;
     }
 
-    function bind(buf, a) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    function bind(buf, a, off) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); off = off || 0;
       var S = 44, defs = [['aP', 3, 0], ['aN', 3, 12], ['aC', 4, 24], ['aM', 1, 40]];
-      defs.forEach(function (d) { var l = a[d[0]]; if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, d[1], gl.FLOAT, false, S, d[2]); } });
+      defs.forEach(function (d) { var l = a[d[0]]; if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, d[1], gl.FLOAT, false, S, d[2] + off); } });
+    }
+    // la casa (con su luz horneada si u) y luego los muebles de Blender, por índices
+    // planos de la vista (de la matriz vista-proyección) para saber si una caja queda dentro
+    function frus(m) {
+      if (!m) return null;
+      var P = [], s, r;
+      for (r = 0; r < 3; r++) for (s = -1; s <= 1; s += 2) P.push([m[3] + s * m[r], m[7] + s * m[4 + r], m[11] + s * m[8 + r], m[15] + s * m[12 + r]]);
+      return P;
+    }
+    function inV(P, b) {
+      if (!P) return true;
+      for (var i = 0; i < 6; i++) { var p = P[i]; if (p[0] * (p[0] > 0 ? b[3] : b[0]) + p[1] * (p[1] > 0 ? b[4] : b[1]) + p[2] * (p[2] > 0 ? b[5] : b[2]) + p[3] < 0) return false; }
+      return true;
+    }
+    // la casa (con su luz horneada si u) y luego los muebles de Blender, por índices; vp: solo lo que se ve desde ahí
+    function drawScene(a, u, vp, rev) {
+      var P = frus(vp), k, j, r, s0 = -1, n0 = 0;
+      if (rev) { drawRev(a, u, P); return; }
+      bind(bufS, a); if (u) bindU(true);
+      for (k = 0; k <= sR.length; k++) {   // une trozos seguidos visibles en una sola llamada
+        r = sR[k];
+        if (r && inV(P, r[2])) { if (s0 < 0) s0 = r[0]; n0 = r[0] + r[1] - s0; continue; }
+        if (s0 >= 0) { gl.drawArrays(gl.TRIANGLES, s0, n0); s0 = -1; }
+      }
+      if (!kB.length) return;
+      if (u) bindU(false);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufKI);
+      for (k = 0; k < kB.length; k++) {
+        bind(bufK, a, kB[k][0]); s0 = -1; n0 = 0;
+        for (j = 0; j <= kB[k][1].length; j++) {
+          r = kB[k][1][j];
+          if (r && inV(P, r[2])) { if (s0 < 0) s0 = r[0]; n0 = r[0] + r[1] * 2 - s0; continue; }
+          if (s0 >= 0) { gl.drawElements(gl.TRIANGLES, n0 / 2, gl.UNSIGNED_SHORT, s0); s0 = -1; }
+        }
+      }
+    }
+    // primero solo la profundidad, luego el sombreado completo únicamente en lo visible (mismo resultado, mucho menos trabajo)
+    function drawLit(vp, pass) {
+      if (!prZ) { drawScene(a1, true, vp); return; }
+      gl.useProgram(prZ); gl.uniformMatrix4fv(uZ.uVP, false, vp); gl.uniform1f(uZ.uRoof, roof); gl.uniform1f(uZ.uPs, pass);
+      gl.colorMask(false, false, false, false); drawScene(a1, true, vp); gl.colorMask(true, true, true, true);
+      gl.useProgram(pr); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
+      drawScene(a1, true, vp, true);
+      gl.depthFunc(gl.LESS); gl.depthMask(true);
+    }
+    function drawRev(a, u, P) {   // muebles (del último al primero) y luego la casa, todo al revés
+      var k, j, r, s0 = -1, n0 = 0, b, S, N;
+      if (kB.length) {
+        if (u) bindU(false);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufKR);
+        for (k = kB.length - 1; k >= 0; k--) {
+          b = kB[k][1]; if (!b.length) continue; S = b[0][0] / 2; N = b[b.length - 1][0] / 2 + b[b.length - 1][1] - S;
+          bind(bufK, a, kB[k][0]); s0 = -1; n0 = 0;
+          for (j = b.length - 1; j >= -1; j--) {
+            r = b[j];
+            if (r && inV(P, r[2])) { var q = S + N - (r[0] / 2 - S + r[1]); if (s0 < 0) s0 = q; n0 = q + r[1] - s0; continue; }
+            if (s0 >= 0) { gl.drawElements(gl.TRIANGLES, n0, gl.UNSIGNED_SHORT, s0 * 2); s0 = -1; }
+          }
+        }
+      }
+      bind(bufS, a); if (u) bindU(true);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufSR); s0 = -1;
+      for (k = sR.length - 1; k >= -1; k--) {
+        r = sR[k];
+        if (r && inV(P, r[2])) { var q2 = nS - r[0] - r[1]; if (s0 < 0) s0 = q2; n0 = q2 + r[1] - s0; continue; }
+        if (s0 >= 0) { gl.drawElements(gl.TRIANGLES, n0, gl.UNSIGNED_INT, s0 * 4); s0 = -1; }
+      }
+    }
+    function revIdx(n, src, segs) {   // índices de triángulos en orden inverso, por tramo
+      var o = n > 65535 || !src ? new Uint32Array(n) : new Uint16Array(n), t, i, z;
+      segs.forEach(function (sg) { var S = sg[0], N = sg[1]; for (t = 0; t < N; t += 3) { z = S + N - t - 3; for (i = 0; i < 3; i++) o[z + i] = src ? src[S + t + i] : S + t + i; } });
+      return o;
     }
     function setGeo(withFurn) {
       var d = build(plan, withFurn);
+      sR = chunk(d.solid);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufS); gl.bufferData(gl.ARRAY_BUFFER, d.solid, gl.STATIC_DRAW); nS = d.solid.length / 11;
       gl.bindBuffer(gl.ARRAY_BUFFER, bufG); gl.bufferData(gl.ARRAY_BUFFER, d.glass, gl.STATIC_DRAW); nG = d.glass.length / 11;
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufK); gl.bufferData(gl.ARRAY_BUFFER, d.kit.v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufKI); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d.kit.i, gl.STATIC_DRAW); kB = d.kit.b;
+      if (prZ) {
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufSR); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, revIdx(nS, null, [[0, nS]]), gl.STATIC_DRAW);
+        var kr = new Uint16Array(d.kit.i.length);
+        kB.forEach(function (bt) { var b = bt[1]; if (!b.length) return; var S = b[0][0] / 2, N = b[b.length - 1][0] / 2 + b[b.length - 1][1] - S, t, i;
+          for (t = 0; t < N; t += 3) for (i = 0; i < 3; i++) kr[S + N - t - 3 + i] = d.kit.i[S + t + i]; });
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufKR); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, kr, gl.STATIC_DRAW);
+      }
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, aoTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, AW, AH, 0, gl.RGBA, gl.UNSIGNED_BYTE, d.ao.px);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -1923,7 +2053,7 @@
       gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(pr2); gl.uniformMatrix4fv(u2.uLVP, false, LVP); gl.uniform1f(u2.uRoof, roof);
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
-      bind(bufS, a2); gl.drawArrays(gl.TRIANGLES, 0, nS);
+      drawScene(a2);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
@@ -1961,7 +2091,7 @@
         gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.useProgram(prD); gl.uniformMatrix4fv(uD.uVP, false, VPm); gl.uniform1f(uD.uRoof, roof);
         gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); gl.disable(gl.BLEND); gl.depthMask(true);
-        bind(bufS, aD); gl.drawArrays(gl.TRIANGLES, 0, nS);
+        drawScene(aD, false, VPm);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       }
       function setU(vp, pass) {
@@ -1983,7 +2113,7 @@
       if (doRf) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, fbR); gl.viewport(0, 0, rfW, rfH);
         gl.clearColor(sky[0] * 0.6 + zen[0] * 0.4, sky[1] * 0.6 + zen[1] * 0.4, sky[2] * 0.6 + zen[2] * 0.4, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        setU(mul(VPm, YFLIP), 1); bind(bufS, a1); bindU(true); gl.drawArrays(gl.TRIANGLES, 0, nS);
+        setU(mul(VPm, YFLIP), 1); drawLit(mul(VPm, YFLIP), 1);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       }
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1996,7 +2126,7 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, bufQ); gl.enableVertexAttribArray(a3); gl.vertexAttribPointer(a3, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       setU(VPm, 0);
-      bind(bufS, a1); bindU(true); gl.drawArrays(gl.TRIANGLES, 0, nS);
+      drawLit(VPm, 0);
       if (nG) {
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
         bind(bufG, a1); bindU(false); gl.drawArrays(gl.TRIANGLES, 0, nG); gl.depthMask(true);
@@ -2011,7 +2141,8 @@
         if (t >= 1) { anim = null; if (hooks.onArrive) hooks.onArrive(); }
         dirty = true;
       }
-      if (dirty) { dirty = false; draw(); }
+      if (!lastD && LD && LD.done) setGeo(furnOn);   // los muebles tardan demasiado: se muestra la casa con los muebles sencillos
+      if (dirty && lastD) { dirty = false; draw(); }
       try { if (LD && !LD.done) ldCheck(); if (plTip) plCheck(); } catch (e) { if (LD) ldHide(); plTip = null; }
       requestAnimationFrame(loop);
     }
@@ -2108,8 +2239,11 @@
     var furnOn = plan.furnitureOn !== false;
     // casas con muebles de Blender: se dibuja de inmediato y se rehace cuando llega el archivo de muebles
     api.ready = { then: function (f) { if (!plan.hq || KIT) f(); else loadKit(f); } };
-    if (plan.hq && !KIT) loadKit(function () { if (KIT) setGeo(furnOn); else kitFail = true; });
-    setGeo(furnOn);
+    // la luz horneada, el cielo y las texturas se piden antes de armar la casa (armarla detiene la página un momento);
+    // si los muebles de Blender vienen en camino, la casa se arma una sola vez, cuando llegan
+    if (!plan.__lm) loadLm(plan);
+    if (plan.hq && !KIT) loadKit(function () { if (KIT) setGeo(furnOn); else { kitFail = true; if (!lastD) setGeo(furnOn); } });
+    if (!lastD && !(plan.hq && !KIT && LD && !LD.done)) setTimeout(function () { if (!lastD) setGeo(furnOn); }, 0);
     resize();
     requestAnimationFrame(loop);
     return api;
