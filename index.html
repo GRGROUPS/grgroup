@@ -3504,42 +3504,70 @@ function zmBusca(q) {
   ZB.q = q; var k = norm(q);
   if (ZB.cache[k]) { ZB.res = ZB.cache[k]; ZB.i = 0; zmBusPinta(); return; }
   l.innerHTML = '<p class="zmbn">Buscando…</p>';
+  /* dos buscadores de OpenStreetMap a la vez: Photon encuentra escuelas, plazas, hospitales y empresas; Nominatim, colonias y calles */
+  Promise.all([zmBusPhoton(q), zmBusNomi(q)]).then(function (rs) {
+    var out = zmBusJunta(rs[0], rs[1]);
+    if (out.length) { return out; }
+    out = zmBusLocal(q); if (out.length) { return out; }
+    /* "Plaza Galerías" → "Galerías", "Prepa Anáhuac" → "Anáhuac" */
+    var corta = q.replace(/^(la |el |los |las )?(plaza|centro comercial|colegio|escuela|instituto|prepa|preparatoria|universidad|hospital|cl[ií]nica|parque industrial|parque|tienda|fraccionamiento|fracc\.?|colonia|col\.?)\s+(de(l)?\s+)?/i, "");
+    if (corta !== q && corta.length >= 3) { return zmBusPhoton(corta); }
+    return [];
+  }).then(function (out) {
+    if (ZB.q !== q || !$("zmbl")) { return; }
+    ZB.cache[k] = out; ZB.res = out; ZB.i = 0;
+    if (!out.length) { zmBusNada(q); return; }
+    zmBusPinta();
+  });
+}
+function zmBusNada(q) {
+  var l = $("zmbl"), zs = ["Juriquilla", "Centro de Querétaro", "Zákia", "El Refugio", "Corregidora", "Milenio III"], i, h;
+  zmBusQuita();
+  h = '<p class="zmbn">No encontramos <b>' + esc(q) + '</b> en Querétaro. Prueba con otro nombre del lugar, la calle o la colonia donde está.</p><div class="zmbo">O busca una zona:';
+  for (i = 0; i < zs.length; i++) { h += '<button type="button" data-zq="' + esc(zs[i]) + '">' + esc(zs[i]) + "</button>"; }
+  l.innerHTML = h + "</div>";
+  var bs = l.querySelectorAll("[data-zq]"); for (i = 0; i < bs.length; i++) { bs[i].onclick = function () { var v = this.getAttribute("data-zq"); $("zmbq").value = v; zmBusca(v); }; }
+}
+function zmBusNomi(q) {
   var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=mx&bounded=1&viewbox=-100.75,20.95,-100.05,20.30&accept-language=es&q=" + encodeURIComponent(q);
-  var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) { ctl.abort(); } }, 9000);
-  fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.json(); }).catch(function () { return []; }).then(function (js) {
-    clearTimeout(t); if (ZB.q !== q) { return; }
-    var out = [], vistos = {}, i, r, a, nom, ctx, lab;
+  return zmBusFetch(url).then(function (js) {
+    var out = [], i, r, a, nom, ctx;
     for (i = 0; i < (js || []).length; i++) {
       r = js[i]; a = r.address || {};
       nom = r.name || String(r.display_name || "").split(",")[0];
       ctx = a.suburb || a.neighbourhood || a.quarter || a.city_district || a.town || a.village || a.city || a.municipality || "";
-      lab = nom + (ctx && norm(ctx) !== norm(nom) ? ", " + ctx : "");
-      if (!nom || vistos[norm(lab)]) { continue; } vistos[norm(lab)] = 1;
-      out.push({ lab: lab, lat: +r.lat, lon: +r.lon });
+      if (nom) { out.push({ lab: nom + (ctx && norm(ctx) !== norm(nom) ? ", " + ctx : ""), lat: +r.lat, lon: +r.lon, t: r.type || "" }); }
     }
-    if (!out.length) { return zmBusPhoton(q).then(function (o2) { return o2.length ? o2 : zmBusLocal(q); }); }
     return out;
-  }).then(function (out) {
-    if (ZB.q !== q || !$("zmbl")) { return; }
-    ZB.cache[k] = out; ZB.res = out; ZB.i = 0;
-    if (!out.length) { l.innerHTML = '<p class="zmbn">No encontramos <b>' + esc(q) + '</b> en Querétaro. Prueba con el nombre de la colonia, una calle conocida o un lugar cercano.</p>'; zmBusQuita(); return; }
-    zmBusPinta();
-  }).catch(function () { clearTimeout(t); if (ZB.q === q && $("zmbl")) { $("zmbl").innerHTML = '<p class="zmbn">No pudimos buscar ahora. Intenta de nuevo en un momento.</p>'; } });
+  });
 }
-/* segundo buscador (Photon, también de OpenStreetMap): encuentra mejor plazas, escuelas y negocios */
+function zmBusFetch(url) {
+  var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) { ctl.abort(); } }, 8000);
+  return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { clearTimeout(t); return r.ok ? r.json() : null; }).catch(function () { clearTimeout(t); return null; });
+}
+/* junta los dos: primero los lugares con nombre, sin repetir el mismo sitio; las paradas de camión al final */
+function zmBusJunta(a, b) {
+  var todo = (a || []).concat(b || []), out = [], i, j, x, rep;
+  todo.sort(function (p, q2) { return (p.t === "bus_stop" ? 1 : 0) - (q2.t === "bus_stop" ? 1 : 0); });
+  for (i = 0; i < todo.length; i++) {
+    x = todo[i]; rep = false;
+    for (j = 0; j < out.length && !rep; j++) { rep = norm(out[j].lab) === norm(x.lab) || (zmKm(out[j].lat, out[j].lon, x.lat, x.lon) < 0.15 && norm(out[j].lab.split(",")[0]) === norm(x.lab.split(",")[0])); }
+    if (!rep && isFinite(x.lat) && isFinite(x.lon)) { out.push(x); }
+  }
+  return out.slice(0, 6);
+}
+/* Photon (también de OpenStreetMap): busca por nombre aunque no esté escrito exacto */
 function zmBusPhoton(q) {
-  return fetch("https://photon.komoot.io/api/?limit=6&lat=20.6&lon=-100.4&bbox=-100.75,20.30,-100.05,20.95&q=" + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (js) {
-    var out = [], vistos = {}, f = (js && js.features) || [], i, pr, nom, ctx, lab, c;
+  return zmBusFetch("https://photon.komoot.io/api/?limit=6&lat=20.6&lon=-100.4&bbox=-100.75,20.30,-100.05,20.95&q=" + encodeURIComponent(q)).then(function (js) {
+    var out = [], f = (js && js.features) || [], i, pr, nom, ctx, c;
     for (i = 0; i < f.length; i++) {
       pr = f[i].properties || {}; c = (f[i].geometry || {}).coordinates || [];
       nom = pr.name || (pr.street ? pr.street + (pr.housenumber ? " " + pr.housenumber : "") : "");
       ctx = pr.district || pr.locality || pr.city || "";
-      lab = nom + (ctx && norm(ctx) !== norm(nom) ? ", " + ctx : "");
-      if (!nom || typeof c[1] !== "number" || vistos[norm(lab)]) { continue; } vistos[norm(lab)] = 1;
-      out.push({ lab: lab, lat: c[1], lon: c[0] });
+      if (nom && typeof c[1] === "number") { out.push({ lab: nom + (ctx && norm(ctx) !== norm(nom) ? ", " + ctx : ""), lat: c[1], lon: c[0], t: pr.osm_value || "" }); }
     }
     return out;
-  }).catch(function () { return []; });
+  });
 }
 /* si ningún buscador lo conoce, quizá es la zona de una de nuestras casas (p. ej. "Plaza Portales") */
 function zmBusLocal(q) {
