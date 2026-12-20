@@ -495,10 +495,14 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zm .zm3 { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } /* MapLibre le pone position:relative; sin esto mide 0 de alto */ .zm.tres { background: #dfe9f2; cursor: auto; }
 .zm.tres .zmt, .zm.tres .zmk, .zm.tres .zmc, .zm.tres .zma { display: none; }
 .zm.tres { touch-action: auto; }
-.zpt { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; transform: translate(-13px, -13px); font-family: Archivo, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
-.zpt i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--naranja, #FD6617); color: #fff; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(24,27,46,.4); font: 700 12px/20px Archivo, Arial, sans-serif; font-style: normal; text-align: center; }
+.zpt { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; transform: translate(-15px, -40px); font-family: Archivo, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+.zpt i { position: relative; flex: none; width: 30px; height: 40px; font-style: normal; transform-origin: 50% 100%; transition: transform .15s ease; filter: drop-shadow(0 2px 2px rgba(24,27,46,.35)); }
+.zpt i svg { position: absolute; left: 0; top: 0; width: 30px; height: 40px; overflow: visible; }
+.zpt i span { position: absolute; left: 0; top: 5px; width: 30px; text-align: center; font: 800 11px/18px Archivo, Arial, sans-serif; color: #B3261E; letter-spacing: -.3px; }
+.zpt b { margin-top: 3px; }
+.zpt:hover i { transform: translateY(-2px); }
 .zpt b { white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--marino, #181B2E); background: rgba(255,255,255,.94); padding: 4px 9px; border-radius: 999px; box-shadow: 0 2px 8px rgba(24,27,46,.25); }
-.zpt:active i { transform: scale(.92); } .zpt.izq { flex-direction: row-reverse; transform: translate(calc(-100% + 13px), -13px); } .zpt.oc b { display: none; position: absolute; left: 32px; top: 1px; } .zpt.oc:hover b, .zpt.oc:focus-visible b { display: block; } .maplibregl-marker:hover { z-index: 3; }
+.zpt:active i { transform: scale(.92); } .zpt.izq { flex-direction: row-reverse; transform: translate(calc(-100% + 15px), -40px); } .zpt.oc b { display: none; position: absolute; left: 34px; top: 0; } .zpt.oc:hover b, .zpt.oc:focus-visible b { display: block; } .maplibregl-marker:hover { z-index: 3; }
 .zmp { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 64%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(24,27,46,.3); z-index: 5; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s ease, transform .2s ease; text-align: left; }
 .zmp.ab { opacity: 1; transform: none; pointer-events: auto; }
 .zmph { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; border-bottom: 1px solid #eee; }
@@ -3302,6 +3306,8 @@ function zmLugar(g) {
   var rumbo = ["oriente", "nororiente", "norte", "norponiente", "poniente", "surponiente", "sur", "suroriente"][((Math.round(a / 45) % 8) + 8) % 8];
   return "Querétaro " + rumbo;
 }
+/* pin clásico de mapa (dibujo propio): gota roja con círculo blanco y sombra en el piso; la punta marca el lugar */
+var ZM_PIN = '<svg viewBox="0 0 30 40" aria-hidden="true"><ellipse cx="15" cy="39.2" rx="6" ry="2" fill="rgba(24,27,46,.28)"/><path d="M15 39C15 39 2.5 24.6 2.5 14.5A12.5 12.5 0 1 1 27.5 14.5C27.5 24.6 15 39 15 39Z" fill="#DE3428" stroke="#fff" stroke-width="1.6"/><path d="M15 38C15 38 26.7 24.3 26.7 14.5A11.7 11.7 0 0 0 15 2.8Z" fill="rgba(90,10,5,.16)"/><circle cx="15" cy="14" r="8" fill="#fff"/></svg>';
 /* si dos puntos saldrían con el mismo nombre, el segundo usa la colonia que más se repite en él */
 function zmLugarAlt(g, usados) {
   var cuenta = {}, nombre = {}, i, j, ps, k, vist, lista;
@@ -3384,7 +3390,7 @@ function zm3Draw() {
         var lugar = zmLugar(g);
         if (usados[lugar]) { lugar = zmLugarAlt(g, usados); }
         usados[lugar] = 1;
-        pon(llave, '<button type="button" class="zpt" aria-label="' + esc(lugar) + ": ver " + g.length + ' casas"><i>' + g.length + "</i><b data-l=\"" + esc(lugar) + "\" data-c=\"" + esc(zmCorto(lugar)) + "\">" + esc(lugar) + "</b></button>", lo / g.length, la / g.length, null, function () {
+        pon(llave, '<button type="button" class="zpt" aria-label="' + esc(lugar) + ": ver " + g.length + ' casas"><i>' + ZM_PIN + "<span>" + g.length + "</span></i><b data-l=\"" + esc(lugar) + "\" data-c=\"" + esc(zmCorto(lugar)) + "\">" + esc(lugar) + "</b></button>", lo / g.length, la / g.length, null, function () {
           zmLista(lugar, g, [[w, s], [e, n]]);
         });
       })(g, w, e, s, n);
