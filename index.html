@@ -498,7 +498,7 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zpt { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; transform: translate(-13px, -13px); font-family: Archivo, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
 .zpt i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--naranja, #FD6617); color: #fff; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(24,27,46,.4); font: 700 12px/20px Archivo, Arial, sans-serif; font-style: normal; text-align: center; }
 .zpt b { white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--marino, #181B2E); background: rgba(255,255,255,.94); padding: 4px 9px; border-radius: 999px; box-shadow: 0 2px 8px rgba(24,27,46,.25); }
-.zpt:active i { transform: scale(.92); }
+.zpt:active i { transform: scale(.92); } .zpt.izq { flex-direction: row-reverse; transform: translate(calc(-100% + 13px), -13px); } .zpt.oc b { display: none; position: absolute; left: 32px; top: 1px; } .zpt.oc:hover b, .zpt.oc:focus-visible b { display: block; } .maplibregl-marker:hover { z-index: 3; }
 .zmp { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 64%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(24,27,46,.3); z-index: 5; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s ease, transform .2s ease; text-align: left; }
 .zmp.ab { opacity: 1; transform: none; pointer-events: auto; }
 .zmph { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; border-bottom: 1px solid #eee; }
@@ -3290,7 +3290,11 @@ function zmLugar(g) {
     for (i = 0; i < g.length && ok; i++) { ps = zmPartes(g[i].h).map(norm); ok = ps.indexOf(cand[a1]) !== -1 || ps.indexOf(cand[a2]) !== -1; }
     if (ok && nombre[cand[a1]].length + nombre[cand[a2]].length < 30) { return nombre[cand[a1]] + " y " + nombre[cand[a2]]; }
   } }
-  if (mc >= 2 && mc >= Math.ceil(g.length * 0.4)) { return nombre[mejor] + " y alrededores"; }
+  if (mc >= 2 && mc >= Math.ceil(g.length * 0.4)) {
+    /* si el nombre es una palabra suelta del buscador (p. ej. "San Miguel"), usar el nombre completo de la colonia que lo contiene */
+    for (k in cuenta) { if (k !== mejor && k.indexOf(mejor) !== -1 && cuenta[k] >= Math.max(2, mc - 1)) { mejor = k; break; } }
+    return nombre[mejor] + " y alrededores";
+  }
   for (k in mun) { if (mun[k] >= Math.ceil(g.length * 0.6)) { return k; } }
   la /= g.length; lo /= g.length;
   var dy = (la - 20.593) * 111, dx = (lo + 100.392) * 104, d = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx) * 180 / Math.PI;
@@ -3384,6 +3388,22 @@ function zm3Draw() {
   }
   for (llave in viejos) { viejos[llave].remove(); }
   ZM.mk3 = nuevos;
+  zmEtiquetas();
+}
+/* que los nombres de las zonas no se encimen: primero los puntos con más casas; si choca, el nombre va a la izquierda; si aún choca, solo queda el punto */
+function zmEtiquetas() {
+  var box = $("zm"), ps, puestos = [], i, j, b, r, choca;
+  if (!box) { return; }
+  ps = Array.prototype.slice.call(box.querySelectorAll(".zpt"));
+  box.querySelectorAll(".zpt i, .zhp").forEach(function (x) { puestos.push(x.getBoundingClientRect()); });
+  ps.sort(function (x, y) { return (+y.querySelector("i").textContent) - (+x.querySelector("i").textContent); });
+  choca = function (r) { for (var k = 0; k < puestos.length; k++) { var q = puestos[k]; if (r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 2 && r.bottom > q.top - 2) { return true; } } return false; };
+  for (i = 0; i < ps.length; i++) {
+    b = ps[i].querySelector("b"); ps[i].classList.remove("izq", "oc");
+    r = b.getBoundingClientRect();
+    if (choca(r)) { ps[i].classList.add("izq"); r = b.getBoundingClientRect(); if (choca(r)) { ps[i].classList.remove("izq"); ps[i].classList.add("oc"); continue; } }
+    puestos.push(r);
+  }
 }
 function zmZoom(d) {
   var z2 = Math.max(9, Math.min(16, ZM.z + d)), f;
