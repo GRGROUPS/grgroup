@@ -40,13 +40,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # identidad para el commit y para el rebase (sin ella, "git pull --rebase" falla si alguien publicó mientras tanto)
+          git config user.name "GR GROUP portal"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
             echo "Nada que publicar."
             exit 0
           fi
-          git -c user.name="GR GROUP portal" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -qm "Catálogo: cambios desde el portal ($(python3 -c 'import json;print(json.load(open("portal/sync.json"))["ultimo"])'))"
+          git commit -qm "Catálogo: cambios desde el portal ($(python3 -c 'import json;print(json.load(open("portal/sync.json"))["ultimo"])'))"
           ok=""
           for i in 1 2 3; do
             if git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"; then ok=1; break; fi
