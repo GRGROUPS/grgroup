@@ -533,12 +533,19 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zmbo button { border: 1px solid #d8d8de; background: #fff; border-radius: 999px; padding: 6px 11px; font: 600 13px Archivo, Arial, sans-serif; color: #181B2E; cursor: pointer; }
 .zmpt i { font-style: normal; font-size: 13px; font-weight: 700; color: #1d5fd1; }
 .zm-yo { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
-.zm-yo span { width: 18px; height: 18px; border-radius: 50%; background: #1d6ff2; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(29,111,242,.22), 0 2px 8px rgba(0,0,0,.3); }
+.zm-yo .zm-yop { width: 34px; height: 45px; overflow: visible; filter: drop-shadow(0 2px 3px rgba(24,27,46,.35)); }
+.zm-lc { pointer-events: none; z-index: 6; }
+.zm-lc button { pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; margin: 0 0 9px; padding: 5px 11px 6px; border: 2px solid #fff; border-radius: 12px; background: var(--naranja, #FD6617); color: #fff; font-family: Archivo, Arial, sans-serif; cursor: pointer; box-shadow: 0 4px 12px rgba(24,27,46,.35); white-space: nowrap; animation: zmlc .45s ease both; }
+.zm-lc button::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 12px; height: 12px; margin-left: -6px; background: var(--naranja, #FD6617); border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.zm-lc b { font-size: 13px; font-weight: 800; line-height: 1.1; }
+.zm-lc small { font-size: 11.5px; font-weight: 600; line-height: 1.1; max-width: 180px; overflow: hidden; text-overflow: ellipsis; color: #181B2E; }
+@keyframes zmlc { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .zm-lc button { animation: none; } }
 .zm-yo b { background: #1d6ff2; color: #fff; font: 700 12px Archivo, Arial, sans-serif; padding: 3px 8px; border-radius: 999px; white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 @media (min-width: 700px) { .zm .zmp { top: 62px; } }
 /* en celular el buscador ocupa menos de la mitad de abajo, con filas compactas y scroll, para que el mapa siga a la vista */
 @media (max-width: 699px) {
-  .zmp.bus { max-height: 46%; } html.vbon .zm.pantalla .zmp.bus { max-height: min(46%, calc(100% - 200px - env(safe-area-inset-bottom))); }
+  .zmp.bus { max-height: 46%; } .zmp.bus.pin { max-height: 34%; } html.vbon .zm.pantalla .zmp.bus { max-height: min(46%, calc(100% - 200px - env(safe-area-inset-bottom))); } html.vbon .zm.pantalla .zmp.bus.pin { max-height: min(34%, calc(100% - 200px - env(safe-area-inset-bottom))); }
   .zmp.bus .zmph { padding: 8px 8px 6px 14px; } .zmp.bus .zmph b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .zmp.bus .zmph span { font-size: 11.5px; }
   .zmp.bus .zmpx { width: 30px; padding: 4px 0; }
   .zmp.bus .zmbf { padding: 6px 10px; } .zmp.bus .zmbf input, .zmp.bus .zmbf button { height: 38px; } .zmp.bus .zmbf button { padding: 0 14px; font-size: 14px; }
@@ -3600,6 +3607,7 @@ function zmPantallaCtrl(box, m) {
   }, onRemove: function () { if (div && div.parentNode) { div.parentNode.removeChild(div); } } };
 }
 /* pin clásico de mapa (dibujo propio): gota roja con círculo blanco y sombra en el piso; la punta marca el lugar */
+var ZM_PINL = '<svg class="zm-yop" viewBox="0 0 30 40" aria-hidden="true"><ellipse cx="15" cy="39.2" rx="6" ry="2" fill="rgba(24,27,46,.28)"/><path d="M15 39C15 39 2.5 24.6 2.5 14.5A12.5 12.5 0 1 1 27.5 14.5C27.5 24.6 15 39 15 39Z" fill="#1d6ff2" stroke="#fff" stroke-width="2.5"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>';
 var ZM_PIN = '<svg viewBox="0 0 30 40" aria-hidden="true"><ellipse cx="15" cy="39.2" rx="6" ry="2" fill="rgba(24,27,46,.28)"/><path d="M15 39C15 39 2.5 24.6 2.5 14.5A12.5 12.5 0 1 1 27.5 14.5C27.5 24.6 15 39 15 39Z" fill="#DE3428" stroke="#fff" stroke-width="1.6"/><path d="M15 38C15 38 26.7 24.3 26.7 14.5A11.7 11.7 0 0 0 15 2.8Z" fill="rgba(90,10,5,.16)"/><circle cx="15" cy="14" r="8" fill="#fff"/></svg>';
 /* si dos puntos saldrían con el mismo nombre, el segundo usa la colonia que más se repite en él */
 function zmLugarAlt(g, usados) {
@@ -3688,7 +3696,7 @@ function zmBuscar() {
   else { $("zmbl").innerHTML = '<p class="zmbn">Escribe la colonia que te gusta, tu trabajo o la escuela de tus hijos, y te decimos qué casas te quedan más cerca.</p>'; }
   setTimeout(function () { var q = $("zmbq"); if (q) { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } } }, 60);
 }
-function zmBusQuita() { if (ZB.mk) { ZB.mk.remove(); ZB.mk = null; } }
+function zmBusQuita() { if (ZB.mk) { ZB.mk.remove(); ZB.mk = null; } if (ZB.mkc) { ZB.mkc.remove(); ZB.mkc = null; } ZB.cerca = null; var p = $("zmp"); if (p) { p.classList.remove("pin"); } }
 function zmBusca(q) {
   q = zmBusLimpia(q); var l = $("zmbl"); if (!l) { return; }
   if (q.length < 3) { l.innerHTML = '<p class="zmbn">Escribe al menos 3 letras.</p>'; return; }
@@ -3785,7 +3793,7 @@ function zmBusElige(s) {
     ZB.res = [{ lab: s.nom, lat: c.location.y, lon: c.location.x }]; ZB.i = 0; zmBusPinta();
   });
 }
-function zmBusHead(b, t) { var p = $("zmp"), x; if (!p) { return; } x = p.querySelector(".zmph b"); if (x) { x.textContent = b; } x = p.querySelector(".zmph span"); if (x) { x.textContent = t; } }
+function zmBusHead(b, t) { var p = $("zmp"), x; if (!p) { return; } p.classList.remove("pin"); x = p.querySelector(".zmph b"); if (x) { x.textContent = b; } x = p.querySelector(".zmph span"); if (x) { x.textContent = t; } }
 /* Esri: directorio de lugares con escuelas, hospitales y negocios; solo buscamos, no guardamos resultados */
 function zmBusEsri(q) {
   var url = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&forStorage=false&maxLocations=6&countryCode=MEX&langCode=es&location=-100.4,20.6&searchExtent=-100.75,20.30,-100.05,20.95&outFields=Type,Nbrhd,District,City&SingleLine=" + encodeURIComponent(q);
@@ -3899,17 +3907,20 @@ function zmBusPinta() {
   /* el mapa va al lugar y enseña las casas más cercanas */
   if (m && ml) {
     zmBusQuita();
-    var el = document.createElement("div"); el.className = "zm-yo"; el.innerHTML = "<span></span><b>" + esc(lug.lab.split(",")[0]) + "</b>";
-    ZB.mk = new ml.Marker({ element: el, anchor: "top", offset: [0, -12] }).setLngLat([lug.lon, lug.lat]).addTo(m);
+    p.classList.add("pin");
+    ZB.cerca = lista[0] && lista[0].d < 40 ? { code: lista[0].x.h.code, d: lista[0].d } : null;
+    var el = document.createElement("div"); el.className = "zm-yo"; el.innerHTML = "<b>" + esc(lug.lab.split(",")[0]) + "</b>" + ZM_PINL;
+    ZB.mk = new ml.Marker({ element: el, anchor: "bottom" }).setLngLat([lug.lon, lug.lat]).addTo(m);
     if (el.parentNode) { el.parentNode.insertBefore(el, el.parentNode.firstChild); }   /* los precios de las casas quedan encima */
+    zm3Draw();
     var w = lug.lon, e = lug.lon, s2 = lug.lat, n2 = lug.lat;
-    for (i = 0; i < Math.min(3, lista.length); i++) { if (lista[i].d < 25) { w = Math.min(w, lista[i].x.lon); e = Math.max(e, lista[i].x.lon); s2 = Math.min(s2, lista[i].x.lat); n2 = Math.max(n2, lista[i].x.lat); } }
+    for (i = 0; i < Math.min(1, lista.length); i++) { if (lista[i].d < 40) { w = Math.min(w, lista[i].x.lon); e = Math.max(e, lista[i].x.lon); s2 = Math.min(s2, lista[i].x.lat); n2 = Math.max(n2, lista[i].x.lat); } }
     setTimeout(function () {
       var bb = box.getBoundingClientRect(), pr = p.getBoundingClientRect(), pad;
-      if (bb.width >= 700) { pad = { top: 90, bottom: 80, left: Math.min(bb.width * .5, pr.right - bb.left + 60), right: 90 }; }
-      else { pad = { top: 80, left: 40, right: 50, bottom: Math.max(60, bb.bottom - pr.top + 40) }; }
+      if (bb.width >= 700) { pad = { top: 130, bottom: 80, left: Math.min(bb.width * .5, pr.right - bb.left + 80), right: 110 }; }
+      else { pad = { top: 130, left: 70, right: 70, bottom: Math.max(60, bb.bottom - pr.top + 30) }; }
       if (bb.height - pad.top - pad.bottom < 80) { pad.bottom = Math.max(20, bb.height - pad.top - 80); }
-      try { m.fitBounds([[w, s2], [e, n2]], { padding: pad, maxZoom: 15, duration: 1100, pitch: m.getPitch(), bearing: m.getBearing() }); } catch (err) {}
+      try { m.fitBounds([[w, s2], [e, n2]], { padding: pad, maxZoom: 16, duration: 1100, pitch: m.getPitch(), bearing: m.getBearing() }); } catch (err) {}
     }, 40);
   } else if (!m) {
     var c = zmPx(lug.lat, lug.lon, 13); ZM.z = 13; ZM.cx = c.x; ZM.cy = c.y; zmDraw();
@@ -3958,7 +3969,37 @@ function zm3Draw() {
   }
   for (llave in viejos) { viejos[llave].remove(); }
   ZM.mk3 = nuevos;
+  zmCercana(cl, z);
   zmEtiquetas();
+}
+/* burbuja "La más cercana" encima de la casa más cercana al lugar que buscó */
+function zmCercana(cl, z) {
+  var m = ZM.m3, ml = window.maplibregl, c, k, j, g, pos = null, h, r, ang, el, llave;
+  if (!ZB.cerca || !m || !ml) { if (ZB.mkc) { ZB.mkc.remove(); ZB.mkc = null; } return; }
+  for (k = 0; k < cl.length && !pos; k++) {
+    g = cl[k].pts;
+    for (j = 0; j < g.length; j++) {
+      if (g[j].h.code !== ZB.cerca.code) { continue; }
+      h = g[j].h;
+      if (g.length > 1 && z < 15) {
+        var la = 0, lo = 0; g.forEach(function (x) { la += x.lat; lo += x.lon; });
+        pos = { lon: lo / g.length, lat: la / g.length, off: [0, -44] };
+      } else {
+        r = g.length > 1 ? 18 + 4 * g.length : 0; ang = j / g.length * 2 * Math.PI - Math.PI / 2;
+        pos = { lon: g[j].lon, lat: g[j].lat, off: [Math.round(r * Math.cos(ang)), Math.round(r * 0.8 * Math.sin(ang)) - 21] };
+      }
+      break;
+    }
+  }
+  if (!pos) { if (ZB.mkc) { ZB.mkc.remove(); ZB.mkc = null; } return; }
+  llave = ZB.cerca.code + ":" + pos.lon + ":" + pos.lat + ":" + pos.off.join(",");
+  if (ZB.mkc && ZB.mkc._llave === llave) { return; }
+  if (ZB.mkc) { ZB.mkc.remove(); }
+  el = document.createElement("div"); el.className = "zm-lc";
+  el.innerHTML = '<button type="button" aria-label="La más cercana: ' + esc(nombreCasa(h)) + ', ver la casa"><b>La más cercana</b><small>' + esc(h.corto || nombreCasa(h)) + " · " + esc(zmKmTxt(ZB.cerca.d).replace(/^a\s+/, "")) + "</small></button>";
+  el.firstChild.onclick = function () { openDetail(h.code); };
+  ZB.mkc = new ml.Marker({ element: el, anchor: "bottom", offset: pos.off }).setLngLat([pos.lon, pos.lat]).addTo(m);
+  ZB.mkc._llave = llave;
 }
 /* que los nombres de las zonas no se encimen: primero los puntos con más casas; si choca, el nombre va a la izquierda; si aún choca, solo queda el punto */
 function zmEtiquetas() {
