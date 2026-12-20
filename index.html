@@ -3200,7 +3200,7 @@ function zmStart() {
     }
     if (!ZM.pts.length) { $("zmmsg").innerHTML = "No pudimos cargar el mapa ahora. Usa las zonas de arriba."; $("zmapBox").style.display = "none"; $("zmapBtn").style.display = ""; return; }
     ZM.ready = true;
-    $("zmmsg").innerHTML = "Toca un precio para ver la casa. " + (exactas ? "Las casas con ubicación exacta están en su lugar; las demás, en el centro de su colonia." : "Cada casa está en el centro de su colonia; la ubicación exacta te la damos al agendar.");
+    $("zmmsg").innerHTML = "Toca un grupo para acercarte o un precio para ver la casa. " + (exactas ? "Las casas con ubicación exacta están en su lugar; las demás, en el centro de su colonia." : "Cada casa está en el centro de su colonia; la ubicación exacta te la damos al agendar.");
     zmFit(); zmDraw();
   });
 }
