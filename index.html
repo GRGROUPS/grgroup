@@ -526,6 +526,7 @@ hr { border: 0; border-top: 1px solid rgba(184,150,90,.45); }
 .zm-yo { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
 .zm-yo span { width: 18px; height: 18px; border-radius: 50%; background: #1d6ff2; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(29,111,242,.22), 0 2px 8px rgba(0,0,0,.3); }
 .zm-yo b { background: #1d6ff2; color: #fff; font: 700 12px Archivo, Arial, sans-serif; padding: 3px 8px; border-radius: 999px; white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+@media (min-width: 700px) { .zm .zmp { top: 62px; } }
 @media (max-width: 699px) { .zmp.bus { max-height: 56%; } html.vbon .zm.pantalla .zmp.bus { max-height: calc(100% - 200px - env(safe-area-inset-bottom)); } }
 .zm.pantalla .maplibregl-ctrl-top-right { top: env(safe-area-inset-top); }
 @media (max-width: 899px) {
@@ -3547,11 +3548,12 @@ function zmBusPinta() {
     zmBusQuita();
     var el = document.createElement("div"); el.className = "zm-yo"; el.innerHTML = "<span></span><b>" + esc(lug.lab.split(",")[0]) + "</b>";
     ZB.mk = new ml.Marker({ element: el, anchor: "top", offset: [0, -12] }).setLngLat([lug.lon, lug.lat]).addTo(m);
+    if (el.parentNode) { el.parentNode.insertBefore(el, el.parentNode.firstChild); }   /* los precios de las casas quedan encima */
     var w = lug.lon, e = lug.lon, s2 = lug.lat, n2 = lug.lat;
     for (i = 0; i < Math.min(3, lista.length); i++) { if (lista[i].d < 25) { w = Math.min(w, lista[i].x.lon); e = Math.max(e, lista[i].x.lon); s2 = Math.min(s2, lista[i].x.lat); n2 = Math.max(n2, lista[i].x.lat); } }
     setTimeout(function () {
       var bb = box.getBoundingClientRect(), pr = p.getBoundingClientRect(), pad;
-      if (bb.width >= 700) { pad = { top: 70, bottom: 50, left: Math.min(bb.width * .5, pr.right - bb.left + 50), right: 70 }; }
+      if (bb.width >= 700) { pad = { top: 90, bottom: 80, left: Math.min(bb.width * .5, pr.right - bb.left + 60), right: 90 }; }
       else { pad = { top: 80, left: 40, right: 50, bottom: Math.max(60, bb.bottom - pr.top + 40) }; }
       if (bb.height - pad.top - pad.bottom < 80) { pad.bottom = Math.max(20, bb.height - pad.top - 80); }
       try { m.fitBounds([[w, s2], [e, n2]], { padding: pad, maxZoom: 15, duration: 1100, pitch: m.getPitch(), bearing: m.getBearing() }); } catch (err) {}
