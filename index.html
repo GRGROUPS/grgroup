@@ -3567,12 +3567,22 @@ function zmBusSugiere(q) {
       partes = String(ss[i].text || "").split(", ").filter(function (x) { return x !== "MEX" && !/^\d{5}$/.test(x); });
       if (partes.length) { out.push({ nom: partes[0], dir: partes.slice(1).join(", "), mk: ss[i].magicKey, txt: ss[i].text }); }
     }
-    ZB.sug[k] = out; return out;
+    if (out.length >= 3) { ZB.sug[k] = out; return out; }
+    /* si Esri trae poco, completamos con Photon (OpenStreetMap) */
+    return zmBusPhoton(q).then(function (ph) {
+      var i, j, rep, nom;
+      for (i = 0; i < ph.length && out.length < 6; i++) {
+        nom = ph[i].lab.split(", ")[0]; rep = false;
+        for (j = 0; j < out.length; j++) { if (norm(out[j].nom) === norm(nom)) { rep = true; } }
+        if (!rep && ph[i].t !== "bus_stop") { out.push({ nom: nom, dir: ph[i].lab.split(", ").slice(1).join(", "), lug: ph[i] }); }
+      }
+      ZB.sug[k] = out; return out;
+    });
   })).then(function (es) {
     if (n !== ZB.n || !$("zmbl")) { return; }
     var loc = zmBusLocal(q).slice(0, 2), lista = [], i, h = "";
     for (i = 0; i < loc.length; i++) { lista.push({ nom: loc[i].lab, dir: "Zona con casas de GR GROUP", ico: "casa", lug: loc[i] }); }
-    for (i = 0; i < es.length && lista.length < 7; i++) { lista.push({ nom: es[i].nom, dir: es[i].dir, ico: zmBusIco(es[i].nom), mk: es[i].mk, txt: es[i].txt }); }
+    for (i = 0; i < es.length && lista.length < 7; i++) { lista.push({ nom: es[i].nom, dir: es[i].dir, ico: zmBusIco(es[i].nom), mk: es[i].mk, txt: es[i].txt, lug: es[i].lug }); }
     if (!lista.length) { $("zmbl").innerHTML = '<p class="zmbn">Sigue escribiendo, o toca <b>Buscar</b> para buscar en más lugares.</p>'; return; }
     for (i = 0; i < lista.length; i++) { h += '<button type="button" class="zmbs" data-s="' + i + '"><i><svg viewBox="0 0 24 24">' + ZBI[lista[i].ico] + '</svg></i><span><b>' + esc(lista[i].nom) + '</b>' + (lista[i].dir ? '<small>' + esc(lista[i].dir) + '</small>' : '') + '</span></button>'; }
     $("zmbl").innerHTML = h;
@@ -3655,6 +3665,7 @@ function zmBusLocal(q) {
     h = ZM.pts[i].h; segs = String(h.zona || "").replace(/[()]/g, ",").split(",");
     for (j = 0; j < segs.length; j++) {
       var t = segs[j].replace(/^\s+|\s+$/g, "").replace(/^(por|cerca de)\s+/i, "");
+      if (/\bmin\b|^a\s/i.test(t)) { continue; }
       if (t.length > 3 && norm(t).indexOf(k) !== -1 && !vistos[norm(t)]) { vistos[norm(t)] = 1; out.push({ lab: t, lat: ZM.pts[i].lat, lon: ZM.pts[i].lon }); break; }
     }
   }
