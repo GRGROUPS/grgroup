@@ -3248,7 +3248,7 @@ function zm3(bien, mal) {
       minZoom: 9, maxZoom: 18, maxBounds: [[-100.85, 20.25], [-99.90, 21.00]], cooperativo: true, relieve: 1.25 }, function (m) {
       ZM.m3 = m;
       m.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right");
-      m.fitBounds([[w, s], [e, n]], { padding: 50, maxZoom: 14, pitch: 45, bearing: 0, duration: 0 });
+      m.fitBounds([[w, s], [e, n]], { padding: (box.clientWidth < 600 ? 22 : 50), maxZoom: 14, pitch: 45, bearing: 0, duration: 0 });
       m.touchZoomRotate.disableRotation();   /* con dos dedos: mover, acercar e inclinar; girar, con la brújula */
       m.on("moveend", zm3Draw);
       m.on("click", function (ev) { var t = ev.originalEvent && ev.originalEvent.target; if (t && t.closest && t.closest(".maplibregl-marker")) { return; } zmListaCierra(); });
@@ -3354,7 +3354,7 @@ function zm3Draw() {
   z = m.getZoom();
   for (i = 0; i < ZM.pts.length; i++) {
     p = m.project([ZM.pts[i].lon, ZM.pts[i].lat]); c = null;
-    for (k = 0; k < cl.length; k++) { if (Math.abs(cl[k].x - p.x) < 96 && Math.abs(cl[k].y - p.y) < 34) { c = cl[k]; break; } }
+    for (k = 0; k < cl.length; k++) { if (Math.abs(cl[k].x - p.x) < 60 && Math.abs(cl[k].y - p.y) < 30) { c = cl[k]; break; } }
     if (c) { c.pts.push(ZM.pts[i]); c.sx += p.x; c.sy += p.y; c.x = c.sx / c.pts.length; c.y = c.sy / c.pts.length; }
     else { cl.push({ x: p.x, y: p.y, sx: p.x, sy: p.y, pts: [ZM.pts[i]] }); }
   }
