@@ -3302,6 +3302,14 @@ function zmLugar(g) {
   var rumbo = ["oriente", "nororiente", "norte", "norponiente", "poniente", "surponiente", "sur", "suroriente"][((Math.round(a / 45) % 8) + 8) % 8];
   return "Querétaro " + rumbo;
 }
+/* si dos puntos saldrían con el mismo nombre, el segundo usa la colonia que más se repite en él */
+function zmLugarAlt(g, usados) {
+  var cuenta = {}, nombre = {}, i, j, ps, k, vist, lista;
+  for (i = 0; i < g.length; i++) { ps = zmPartes(g[i].h); vist = {}; for (j = 0; j < ps.length; j++) { k = norm(ps[j]); if (!vist[k]) { vist[k] = 1; cuenta[k] = (cuenta[k] || 0) + 1; nombre[k] = ps[j]; } } }
+  lista = Object.keys(cuenta).sort(function (x, y) { return cuenta[y] - cuenta[x]; });
+  for (i = 0; i < lista.length; i++) { k = nombre[lista[i]] + (cuenta[lista[i]] < g.length ? " y alrededores" : ""); if (!usados[k]) { return k; } }
+  return lista.length ? nombre[lista[0]] + " (" + g.length + ")" : "Querétaro";
+}
 /* 1 o 2 detalles que distinguen a cada casa frente a las otras del mismo grupo (de los datos del inventario) */
 var ZM_RASGOS = [
   [/alberca/, "Alberca", 1], [/jard[ií]n/, "Jardín", 1], [/terraza|roof/, "Terraza", 1], [/una sola planta|una planta/, "Una sola planta", 1],
@@ -3365,6 +3373,7 @@ function zm3Draw() {
     if (alTocar) { el.firstChild.onclick = alTocar; }
     nuevos[llave] = new ml.Marker({ element: el, anchor: "center", offset: off || [0, 0] }).setLngLat([lng, lat]).addTo(m);
   }
+  var usados = {};
   for (k = 0; k < cl.length; k++) {
     c = cl[k]; g = c.pts;
     if (g.length > 1 && z < 15) {
@@ -3373,6 +3382,8 @@ function zm3Draw() {
       llave = "g:" + g.map(function (x) { return x.h.code; }).sort().join(",");
       (function (g, w, e, s, n) {
         var lugar = zmLugar(g);
+        if (usados[lugar]) { lugar = zmLugarAlt(g, usados); }
+        usados[lugar] = 1;
         pon(llave, '<button type="button" class="zpt" aria-label="' + esc(lugar) + ": ver " + g.length + ' casas"><i>' + g.length + "</i><b>" + esc(lugar) + "</b></button>", lo / g.length, la / g.length, null, function () {
           zmLista(lugar, g, [[w, s], [e, n]]);
         });
