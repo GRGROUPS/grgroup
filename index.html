@@ -1810,6 +1810,15 @@ input, select, textarea, .rntc, .gwa, .gl #n-registro { border-radius: var(--r) 
   .gl #n-venta, .gl #n-renta, .gl #n-inf { display: none !important; }
   .gwa { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px #3BC77A; }
   .gwa:hover { background: var(--wa); box-shadow: inset 0 0 0 1.5px var(--wa); }
+  /* secciones a la izquierda, alineadas con el contenido; a la derecha las acciones: Agendar visita, WhatsApp y Clientes */
+  .gin { max-width: 1200px; padding: 0 20px; }
+  .gl { justify-content: flex-start; margin-left: -13px; }
+  .gl #n-registro { margin-left: auto; align-self: center; }
+  .gin .gwa { margin-left: 10px; height: 38px; min-height: 38px; display: inline-flex; align-items: center; }
+  .gcliw.si { margin-left: 10px; }
+  .gcli { height: 38px; padding: 0 16px 0 12px; border: 0; background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); font-weight: 600; }
+  .gcli:hover { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1.5px #fff; }
+  .gcli.av { width: 38px; padding: 0; background: var(--naranja, #FD6617); color: var(--marino, #181B2E); box-shadow: none; font-weight: 800; }
 }
 
 /* ---------- tarjetas: Agendar visita y WhatsApp juntos; la ficha se abre con la foto, el nombre o "Ver la casa" ---------- */
@@ -2002,6 +2011,7 @@ html.vbform .vbc { display: none !important; }
   <img class="logo" id="logoTop" src="logo.svg" alt="GR GROUP · Tu hogar ahora"><img class="logow" id="logoTopW" src="logo-w.png" alt="GR GROUP · Tu hogar ahora">
   <div class="gl">
     <button id="n-casas" type="button">Casas</button>
+    <button id="n-mapa" type="button">Mapa</button>
     <button id="n-venta" type="button">Venta</button>
     <button id="n-renta" type="button">Renta</button>
     <button id="n-inf" type="button">Infonavit</button>
@@ -2555,6 +2565,7 @@ function show(v, noHash) {
   if (v === "regs" && !ASESOR) { v = "home"; }
   for (i = 0; i < VIEWS.length; i++) { $("v-" + VIEWS[i]).style.display = VIEWS[i] === v ? "block" : "none"; }
   $("n-casas").className = v === "casas" ? "on" : "";
+  $("n-mapa").className = "";
   $("n-comparar").className = v === "comparar" ? "on" : "";
   $("n-calc").className = v === "calc" ? "on" : "";
   $("n-favs").className = "navfav" + ((v === "casas" && st.favs) ? " on" : "");
@@ -4667,6 +4678,7 @@ function init() {
   $("n-registro").onclick = function () { abrirReg(function () { VISITA = true; }); };
   $("n-regs").onclick = function () { show("regs"); };
   $("n-cliente").onclick = function () { show("cliente"); };
+  $("n-mapa").onclick = function () { if ($("ov").style.display === "block") { closeDetail(); } abrirMapa(); };
   $("f-cliente").onclick = $("n-cliente").onclick;
   $("cliSalir").onclick = cliSalir;
   if (cliOn()) { $("f-cliente").style.display = ""; }
