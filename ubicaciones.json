@@ -4,7 +4,8 @@
   "zona": "Fracc. Rancho San Pedro, Querétaro",
   "lat": 20.61054,
   "lon": -100.46648,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Rancho San Pedro, Querétaro",
   "osm": "Rancho San Pedro, Viñedos, Delegación Felipe Carrillo Puerto, Municipio de Querétaro, Querétaro, 76113, México"
  },
@@ -13,7 +14,8 @@
   "zona": "Misión de San Juan, Corregidora",
   "lat": 20.53227,
   "lon": -100.4505,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Misión de San Juan, Corregidora",
   "osm": "PROTECCION CIVIL MUNICIPAL CORREGIDORA, Calle Don José, MISION REGINA, Colinas de Balvanera, La Negreta, El Pueblito, Corregidora, Querétaro, 76925, México"
  },
@@ -22,7 +24,8 @@
   "zona": "Gran Valle, Puertas de San Miguel, Querétaro",
   "lat": 20.66829,
   "lon": -100.48147,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Puertas de San Miguel, Querétaro",
   "osm": "Puertas de San Miguel, Delegación Felipe Carrillo Puerto, Santiago de Querétaro, Municipio de Querétaro, Querétaro, México"
  },
@@ -31,7 +34,8 @@
   "zona": "Bolaños, Querétaro (sobre calle principal)",
   "lat": 20.61564,
   "lon": -100.3747,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Bolaños, Querétaro",
   "osm": "Bolaños, Hércules, Delegación Cayetano Rubio, Santiago de Querétaro, Municipio de Querétaro, Querétaro, México"
  },
@@ -40,7 +44,8 @@
   "zona": "Viñedos, cerca del Libramiento Norponiente, Querétaro",
   "lat": 20.60756,
   "lon": -100.48548,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Viñedos, Querétaro",
   "osm": "Viñedos, Delegación Felipe Carrillo Puerto, Municipio de Querétaro, Querétaro, 38184, México"
  },
@@ -49,7 +54,8 @@
   "zona": "Col. Las Teresas, a 10 min del Centro y la UAQ, Querétaro",
   "lat": 20.60178,
   "lon": -100.4313,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Las Teresas, Querétaro",
   "osm": "Las Teresas, Santa María Magdalena, Delegación Felipe Carrillo Puerto, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76134, México"
  },
@@ -58,34 +64,38 @@
   "zona": "Punta Esmeralda, Corregidora (Libramiento Sur)",
   "lat": 20.52239,
   "lon": -100.43122,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Punta Esmeralda, Corregidora",
   "osm": "Punta Esmeralda, El Pueblito, Corregidora, Querétaro, 76925, México"
  },
  "GR-014": {
   "tipo": "zona",
   "zona": "Cerrito Colorado, Querétaro (cerca de Av. de la Luz, Sams y Walmart)",
-  "lat": 20.62493,
-  "lon": -100.24938,
-  "intento": 1797791353,
+  "lat": 20.63218,
+  "lon": -100.45946,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Cerrito Colorado, Querétaro",
-  "osm": "Cerrito Colorado, Ampliación Jesús María, El Marqués, Querétaro, 76242, México"
+  "osm": "Cerrito Colorado, Delegación Félix Osores, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76115, México"
  },
  "GR-015": {
   "tipo": "zona",
   "zona": "El Mirador, Querétaro",
-  "lat": 20.55453,
-  "lon": -100.43333,
-  "intento": 1797791353,
+  "lat": 20.64912,
+  "lon": -100.41116,
+  "intento": 1797791596,
+  "v": 2,
   "q": "El Mirador, Querétaro",
-  "osm": "El Mirador, El Sorgo, El Pueblito, Corregidora, Querétaro, 76900, México"
+  "osm": "El Mirador, Avenida Belén, Lomas de San Pedrito, El Salitre, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76148, Méx"
  },
  "GR-016": {
   "tipo": "zona",
   "zona": "Provenza, Querétaro",
   "lat": 20.59657,
   "lon": -100.29246,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Provenza, Querétaro",
   "osm": "Provenza, La Cañada, El Marqués, Querétaro, México"
  },
@@ -94,7 +104,8 @@
   "zona": "Paseos del Bosque, Querétaro",
   "lat": 20.55588,
   "lon": -100.44582,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Paseos del Bosque, Querétaro",
   "osm": "Paseos del Bosque, Jardines de la Corregidora, El Pueblito, Corregidora, Querétaro, 76900, México"
  },
@@ -103,7 +114,8 @@
   "zona": "Hacienda Carlota, Corregidora",
   "lat": 20.57113,
   "lon": -100.43748,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Hacienda Carlota, Corregidora",
   "osm": "Hacienda Carlota, El Pueblito, Corregidora, Querétaro, 76910, México"
  },
@@ -112,34 +124,38 @@
   "zona": "Viñedos, Querétaro",
   "lat": 20.60756,
   "lon": -100.48548,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Viñedos, Querétaro",
   "osm": "Viñedos, Delegación Felipe Carrillo Puerto, Municipio de Querétaro, Querétaro, 38184, México"
  },
  "GR-020": {
   "tipo": "zona",
   "zona": "Lomas de San Pedro, Cerrito Colorado, Querétaro",
-  "lat": 20.62493,
-  "lon": -100.24938,
-  "intento": 1797791353,
+  "lat": 20.63218,
+  "lon": -100.45946,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Cerrito Colorado, Querétaro",
-  "osm": "Cerrito Colorado, Ampliación Jesús María, El Marqués, Querétaro, 76242, México"
+  "osm": "Cerrito Colorado, Delegación Félix Osores, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76115, México"
  },
  "GR-021": {
   "tipo": "zona",
   "zona": "Paseo de San Miguel, Querétaro (a 10 min de Juriquilla y Antea)",
-  "lat": 20.65544,
-  "lon": -100.47499,
-  "intento": 1797791353,
+  "lat": 20.66059,
+  "lon": -100.47805,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Paseo de San Miguel, Querétaro",
-  "osm": "Paseo Querétaro, Pedregal de San Miguel, Delegación Félix Osores, Municipio de Querétaro, Querétaro, 76118, México"
+  "osm": "Paseo Querétaro, San Miguel, Delegación Felipe Carrillo Puerto, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76118, México"
  },
  "GR-022": {
   "tipo": "zona",
   "zona": "Mykonos Residencial II, San Isidro Juriquilla, Querétaro",
-  "lat": 20.73262,
-  "lon": -100.47274,
-  "intento": 1797791353,
+  "lat": 20.73263,
+  "lon": -100.47295,
+  "intento": 1797791596,
+  "v": 2,
   "q": "San Isidro Juriquilla, Querétaro",
   "osm": "Carretera Libramiento Surponiente de Querétaro, Arboleda Juriquilla, Delegación Santa Rosa Jáuregui, San Isidro El Viejo, Municipio de Querétaro, Querétaro, 762"
  },
@@ -148,43 +164,48 @@
   "zona": "Gran Valle, Puertas de San Miguel, Querétaro",
   "lat": 20.66829,
   "lon": -100.48147,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Puertas de San Miguel, Querétaro",
   "osm": "Puertas de San Miguel, Delegación Felipe Carrillo Puerto, Santiago de Querétaro, Municipio de Querétaro, Querétaro, México"
  },
  "GR-025": {
   "tipo": "zona",
   "zona": "Fray Junípero Serra, por San José El Alto, Querétaro",
-  "lat": 20.52605,
-  "lon": -100.46543,
-  "intento": 1797791353,
+  "lat": 20.61009,
+  "lon": -100.38048,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Fray Junípero Serra, Querétaro",
-  "osm": "Fray Junípero Serra, Amanecer Balvanera, Colinas de Balvanera, Ampliacion Praderas de Lourdes, El Pueblito, Corregidora, Querétaro, 76908, México"
+  "osm": "Fray Junipero Serra, Arboledas, Hércules, Delegación Cayetano Rubio, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76155, México"
  },
  "GR-026": {
   "tipo": "zona",
   "zona": "San Isidro Juriquilla, Querétaro",
-  "lat": 20.73262,
-  "lon": -100.47274,
-  "intento": 1797791353,
+  "lat": 20.73263,
+  "lon": -100.47295,
+  "intento": 1797791596,
+  "v": 2,
   "q": "San Isidro Juriquilla, Querétaro",
   "osm": "Carretera Libramiento Surponiente de Querétaro, Arboleda Juriquilla, Delegación Santa Rosa Jáuregui, San Isidro El Viejo, Municipio de Querétaro, Querétaro, 762"
  },
  "GR-027": {
   "tipo": "zona",
   "zona": "Condominio Ciprés, San Isidro Juriquilla, Querétaro",
-  "lat": 20.50757,
-  "lon": -100.39619,
-  "intento": 1797791353,
-  "q": "Ciprés, Querétaro",
-  "osm": "Ciprés, Real Del Bosque, El Progreso (Las Trojas), Corregidora, Querétaro, 76922, México"
+  "lat": 20.73263,
+  "lon": -100.47295,
+  "intento": 1797791596,
+  "v": 2,
+  "q": "San Isidro Juriquilla, Querétaro",
+  "osm": "Carretera Libramiento Surponiente de Querétaro, Arboleda Juriquilla, Delegación Santa Rosa Jáuregui, San Isidro El Viejo, Municipio de Querétaro, Querétaro, 762"
  },
  "GR-028": {
   "tipo": "zona",
   "zona": "San Isidro Juriquilla, Querétaro",
-  "lat": 20.73262,
-  "lon": -100.47274,
-  "intento": 1797791353,
+  "lat": 20.73263,
+  "lon": -100.47295,
+  "intento": 1797791596,
+  "v": 2,
   "q": "San Isidro Juriquilla, Querétaro",
   "osm": "Carretera Libramiento Surponiente de Querétaro, Arboleda Juriquilla, Delegación Santa Rosa Jáuregui, San Isidro El Viejo, Municipio de Querétaro, Querétaro, 762"
  },
@@ -193,7 +214,8 @@
   "zona": "Puertas del Nogal, Puertas de San Miguel, por Av. San Rafael, Querétaro",
   "lat": 20.66829,
   "lon": -100.48147,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Puertas de San Miguel, Querétaro",
   "osm": "Puertas de San Miguel, Delegación Felipe Carrillo Puerto, Santiago de Querétaro, Municipio de Querétaro, Querétaro, México"
  },
@@ -202,7 +224,8 @@
   "zona": "Jardines de Santiago, Querétaro (sobre Av. Belén)",
   "lat": 20.65284,
   "lon": -100.39222,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Jardines de Santiago, Querétaro",
   "osm": "Jardines de Santiago, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76128, México"
  },
@@ -211,7 +234,8 @@
   "zona": "Privada Zaru, Zákia, El Marqués, Querétaro",
   "lat": 20.66437,
   "lon": -100.3217,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Zaru, Zákia, El Marqués, Querétaro",
   "osm": "Zarú, Zákia, El Marqués, Querétaro, México"
  },
@@ -220,25 +244,28 @@
   "zona": "Capital Sur, El Marqués, Querétaro",
   "lat": 20.57104,
   "lon": -100.31748,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Capital Sur, El Marqués, Querétaro",
   "osm": "Capital Sur, Lateral Carretera México Querétaro, San Isidro Miranda, El Marqués, Querétaro, 76240, México"
  },
  "GR-033": {
   "tipo": "zona",
   "zona": "Aurora, Zákia, El Marqués, Querétaro",
-  "lat": 20.60354,
-  "lon": -100.40183,
-  "intento": 1797791353,
-  "q": "Aurora, Querétaro",
-  "osm": "Aurora, Avenida San Roque, Los Alcanfores, Delegación Centro Histórico, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76168, México"
+  "lat": 20.65518,
+  "lon": -100.31396,
+  "intento": 1797791596,
+  "v": 2,
+  "q": "Zákia, Querétaro",
+  "osm": "Zákia, El Pozo, El Marqués, Querétaro, 76269, México"
  },
  "GR-034": {
   "tipo": "zona",
   "zona": "Coto Capital Sur, Querétaro (a minutos de Bernardo Quintana)",
   "lat": 20.57104,
   "lon": -100.31748,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Capital Sur, Querétaro",
   "osm": "Capital Sur, Lateral Carretera México Querétaro, San Isidro Miranda, El Marqués, Querétaro, 76240, México"
  },
@@ -247,39 +274,46 @@
   "zona": "Kaoba Juriquilla, Juriquilla, Querétaro",
   "lat": 20.71259,
   "lon": -100.45839,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Juriquilla, Querétaro",
   "osm": "Juriquilla, Municipio de Querétaro, Querétaro, 76226, México"
  },
  "GR-036": {
   "tipo": "zona",
   "zona": "Fracc. La Pradera, Querétaro",
-  "lat": 20.65433,
-  "lon": -100.34052,
-  "intento": 1797791353,
+  "lat": 20.6606,
+  "lon": -100.49134,
+  "intento": 1797791596,
+  "v": 2,
   "q": "La Pradera, Querétaro",
-  "osm": "La Pradera, El Marqués, Querétaro, México"
+  "osm": "La Pradera, Delegación Felipe Carrillo Puerto, Tlacote el Bajo, Municipio de Querétaro, Querétaro, 76229, México"
  },
  "GR-037": {
   "tipo": "zona",
   "zona": "Torre Momentum Milenio III, Querétaro",
-  "lat": null,
-  "lon": null,
-  "intento": 1797791353
+  "lat": 20.59902,
+  "lon": -100.34715,
+  "intento": 1797791596,
+  "v": 2,
+  "q": "Milenio III, Querétaro",
+  "osm": "Mirador 2 de Milenio III, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76060, México"
  },
  "GR-038": {
   "tipo": "zona",
   "zona": "Hacienda del Bosque, Corregidora (dentro de privada)",
   "lat": null,
   "lon": null,
-  "intento": 1797791353
+  "intento": 1797791596,
+  "v": 2
  },
  "GR-039": {
   "tipo": "zona",
   "zona": "Misión Carrillo, Querétaro (sobre avenida importante)",
   "lat": 20.64536,
   "lon": -100.46352,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Misión Carrillo, Querétaro",
   "osm": "Parque Misión Carrillo, Delegación Félix Osores, Santiago de Querétaro, Municipio de Querétaro, Querétaro, México"
  },
@@ -288,23 +322,28 @@
   "zona": "Privalia Ambienta, Querétaro",
   "lat": 20.66238,
   "lon": -100.38594,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Privalia Ambienta, Querétaro",
   "osm": "Privalia Ambienta, Delegación Epigmenio González, Municipio de Querétaro, Querétaro, 76232, México"
  },
  "GR-041": {
   "tipo": "zona",
   "zona": "Santa Ana, Querétaro (calle abierta)",
-  "lat": null,
-  "lon": null,
-  "intento": 1797791353
+  "lat": 20.63853,
+  "lon": -100.45801,
+  "intento": 1797791596,
+  "v": 2,
+  "q": "Santa Ana, Querétaro",
+  "osm": "Santa Ana, Delegación Félix Osores, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76110, México"
  },
  "GR-042": {
   "tipo": "zona",
   "zona": "La Palma Residencial, El Refugio, Querétaro",
   "lat": 20.64809,
   "lon": -100.34923,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "El Refugio, Querétaro",
   "osm": "El Refugio, Delegación Epigmenio González, Municipio de Querétaro, Querétaro, México"
  },
@@ -313,7 +352,8 @@
   "zona": "Real Solare, El Marqués, Querétaro (en privada)",
   "lat": 20.58983,
   "lon": -100.2852,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Real Solare, El Marqués, Querétaro",
   "osm": "Real Solare, El Carmen, El Marqués, Querétaro, 76246, México"
  },
@@ -322,7 +362,8 @@
   "zona": "Real Solare, El Marqués, Querétaro",
   "lat": 20.58983,
   "lon": -100.2852,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Real Solare, El Marqués, Querétaro",
   "osm": "Real Solare, El Carmen, El Marqués, Querétaro, 76246, México"
  },
@@ -331,7 +372,8 @@
   "zona": "Real Solare, El Marqués, Querétaro",
   "lat": 20.58983,
   "lon": -100.2852,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Real Solare, El Marqués, Querétaro",
   "osm": "Real Solare, El Carmen, El Marqués, Querétaro, 76246, México"
  },
@@ -340,31 +382,79 @@
   "zona": "Valle de Santiago, Querétaro",
   "lat": 20.64191,
   "lon": -100.47933,
-  "intento": 1797791353,
+  "intento": 1797791596,
+  "v": 2,
   "q": "Valle de Santiago, Querétaro",
   "osm": "Valle de Santiago, Valle de Santiago Sector III, Delegación Felipe Carrillo Puerto, Patria Nueva, Municipio de Querétaro, Querétaro, 76116, México"
  },
  "GR-047": {
   "tipo": "zona",
   "zona": "Fracc. La Pradera, Querétaro",
-  "lat": 20.65433,
-  "lon": -100.34052,
-  "intento": 1797791353,
+  "lat": 20.6606,
+  "lon": -100.49134,
+  "intento": 1797791596,
+  "v": 2,
   "q": "La Pradera, Querétaro",
-  "osm": "La Pradera, El Marqués, Querétaro, México"
+  "osm": "La Pradera, Delegación Felipe Carrillo Puerto, Tlacote el Bajo, Municipio de Querétaro, Querétaro, 76229, México"
  },
  "GR-050": {
   "tipo": "zona",
   "zona": "Por Plaza Portales",
   "lat": null,
   "lon": null,
-  "intento": 1797791353
+  "intento": 1797791596,
+  "v": 2
  },
  "GR-052": {
   "tipo": "zona",
   "zona": "Hacienda del Bosque, Corregidora",
   "lat": null,
   "lon": null,
-  "intento": 1797791353
+  "intento": 1797791596,
+  "v": 2
+ },
+ "GR-053": {
+  "tipo": "zona",
+  "zona": "Residencial Las Haciendas, Querétaro",
+  "lat": null,
+  "lon": null,
+  "intento": 1797791596,
+  "v": 2
+ },
+ "GR-054": {
+  "tipo": "zona",
+  "zona": "Residencial Las Haciendas, Querétaro",
+  "lat": null,
+  "lon": null,
+  "intento": 1797791596,
+  "v": 2
+ },
+ "GR-055": {
+  "tipo": "zona",
+  "zona": "Residencial Las Haciendas, Querétaro",
+  "lat": null,
+  "lon": null,
+  "intento": 1797791596,
+  "v": 2
+ },
+ "GR-056": {
+  "tipo": "zona",
+  "zona": "Ciudad del Sol",
+  "lat": 20.63894,
+  "lon": -100.49365,
+  "intento": 1797791596,
+  "v": 2,
+  "q": "Ciudad del Sol",
+  "osm": "Ciudad del Sol, Llanura D, Valle de Santiago Sector III, Delegación Felipe Carrillo Puerto, Patria Nueva, Municipio de Querétaro, Querétaro, 76116, México"
+ },
+ "GR-057": {
+  "tipo": "zona",
+  "zona": "Villas de Santiago, Qro",
+  "lat": 20.65578,
+  "lon": -100.39645,
+  "intento": 1797791596,
+  "v": 2,
+  "q": "Villas de Santiago, Qro",
+  "osm": "Villas de Santiago, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76128, México"
  }
 }
