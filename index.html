@@ -1311,6 +1311,10 @@ a { text-underline-offset: 3px; }
   .hx2 .tabs { margin-bottom: 10px; }
   .hx2 .tabs button { min-height: 40px; }
   .hx2 .sbar .field.w2 label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hx2 .sbar .row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .hx2 .sbar .go { grid-column: 2; grid-row: 1; }
+  #v-home .hx2 + .sec.secgris { padding-top: 30px !important; }
+  #v-home .hx2 + .sec.secgris .cgrid { padding-top: 18px; }
   .hx2 .sbar .field.fx { display: none; }
   .hx2 .sbar.mf .field.fx { display: block; }
   .hmas { display: flex; align-items: center; gap: 6px; margin: 8px 0 -4px; padding: 8px 2px; background: none; border: 0; font: inherit; font-size: 15px; font-weight: 600; color: var(--marino); cursor: pointer; }
@@ -1321,6 +1325,7 @@ a { text-underline-offset: 3px; }
 /* recorridos 3D en celular: se deslizan de lado en lugar de ir uno bajo otro */
 @media (max-width: 639px) {
   #r3dSec .r3how { display: none; }
+  #r3dSec .r3vb { padding: 12px 16px 0; }
   #r3dSec .scroll.gridd { display: flex; gap: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; scroll-padding-left: 16px; padding: 18px 16px 22px; scrollbar-width: none; }
   #r3dSec .scroll.gridd::-webkit-scrollbar { display: none; }
   #r3dSec .scroll.gridd .pcard { flex: 0 0 84%; scroll-snap-align: start; }
