@@ -11,6 +11,7 @@ Las páginas por casa son páginas reales (sin redirección) para que Google las
 y para que el enlace compartido por WhatsApp abra rápido.
 """
 import datetime
+import hashlib
 import html
 import json
 import os
@@ -18,7 +19,7 @@ import re
 import shutil
 import sys
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://grgroups.mx/"
@@ -213,7 +214,7 @@ ul.dst{margin:0;padding-left:22px}ul.dst li{margin-bottom:6px}ul.dst li::marker{
 .sim{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px 6px}.sim a{flex:none;width:200px;margin-right:14px;text-decoration:none}
 .sim img{width:200px;height:140px;object-fit:cover;border-radius:var(--r);display:block;background:var(--bg)}.sim b{display:block;margin-top:8px;font-weight:700;color:var(--marino)}.sim span{color:var(--mut);font-size:15px}
 footer{margin-top:48px;padding:36px 0 24px;background:var(--marino);font-size:15px;color:#D9DCEA}footer .w{max-width:1200px}footer a{color:#E7E4EE;text-decoration:none}footer a:hover{color:#fff;text-decoration:underline}
-.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:24px}.fcols img{height:44px;background:#fff;padding:6px 10px;border-radius:2px;box-sizing:content-box}
+.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:24px}.fcols img{height:44px;width:auto;max-width:calc(100% - 20px);background:#fff;padding:6px 10px;border-radius:2px;box-sizing:content-box}
 .fcols b{display:block;color:#fff;font-size:15px;margin-bottom:8px}.fcols a,.fcols span{display:flex;align-items:center;min-height:32px}
 .legal{font-size:13px;color:#B9BDCF;margin:28px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.14)}.copy{font-size:13px;color:#B9BDCF;margin:10px 0 0}
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
@@ -246,9 +247,9 @@ def page(h, todas, wa):
     op = "renta" if h["op"] == "Renta" else "venta"
     municipio = "Corregidora" if "Corregidora" in h["zona"] else ("El Marqués" if "Marqués" in h["zona"] else "Querétaro")
     title = f"{name} · {price_txt(h)} | {tipo} en {op} en {municipio} | GR GROUP"
-    bits = [f"{h['rec']} recámaras"] if h.get("rec") else []
+    bits = [f"{h['rec']} {'recámara' if str(h['rec']) == '1' else 'recámaras'}"] if h.get("rec") else []
     if h.get("banos") is not None:
-        bits.append(f"{num(h['banos'])} baños")
+        bits.append(f"{num(h['banos'])} {'baño' if float(h['banos']) == 1 else 'baños'}")
     if h.get("constr"):
         bits.append(f"{num(h['constr'])} m² de construcción")
     desc = f"{tipo} en {op} en {h['zona']}: " + ", ".join(bits) + f". {price_txt(h).capitalize()}. Mira las fotos y agenda tu visita con GR GROUP."
@@ -336,7 +337,7 @@ def page(h, todas, wa):
 <p class="copy">Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.</p></div></footer>
 <div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
 <script>window.GR_INV={json.dumps(dict(code=code, nombre=h.get("corto") or name, r3d=(f"../../recorrido/{code}/" if tiene_recorrido(code) else ""), waAyuda=wa_url(wa, "Hola, estoy viendo casas en su página y me gustaría que me ayudaran a escoger. Busco: "), wa=wa_url(wa, f"Hola, estoy viendo la casa {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
-<script src="../../invita.js?v=4" defer></script>
+<script src="../../invita.js?v=5" defer></script>
 <script src="../../ver3d.js?v=2" defer></script>
 </body></html>
 """
@@ -355,7 +356,7 @@ def recorrido_page(h, wa):
     la = "la oficina" if h.get("tipo") == "Oficina" else "la casa"
     bits = [f"{h['rec']} recámaras"] if h.get("rec") else [h.get("tipo") or "Inmueble"]
     if h.get("banos") is not None:
-        bits.append(f"{num(h['banos'])} baños")
+        bits.append(f"{num(h['banos'])} {'baño' if float(h['banos']) == 1 else 'baños'}")
     if h.get("constr"):
         bits.append(f"{num(h['constr'])} m²")
     desc = f"Recorre en 3D desde tu celular: {name}, {h['zona']}. " + ", ".join(bits) + ". Representación ilustrativa."
@@ -443,7 +444,7 @@ def recorrido_page(h, wa):
   <div class="row">
     <div class="foto" id="foto" hidden><b>Así se ve en la foto real</b><div class="th" id="th"></div><i id="fn"></i></div>
     <span></span>
-    <a class="wa" href="{esc(wa_link)}">Agendar por WhatsApp</a>
+    <a class="wa ag" href="../../#visita-{code}">Agendar visita</a>
   </div>
   <div class="dock">
     <div class="cap"><div aria-live="polite"><strong id="capT"></strong><em class="badge" id="capB" hidden></em><span id="capD"></span></div><div class="vel" id="vel" role="group" aria-label="Velocidad del recorrido"><button type="button" id="vmenos" aria-label="Más lento">−</button><span id="vtxt" aria-live="polite">1×</span><button type="button" id="vmas" aria-label="Más rápido">+</button></div><button class="auto" id="auto" type="button" aria-pressed="false"><svg class="ic icf" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg> Empezar recorrido</button></div>
@@ -462,11 +463,44 @@ def recorrido_page(h, wa):
 <script src="../visor.js?v={VER}"></script>
 <script src="plan.js?v={VER}"></script>
 <script src="../tour.js?v={VER}"></script>
-<script>window.GR_INV={json.dumps(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Agenda tu visita por WhatsApp. Te contestamos al momento. Visitas todos los días desde las 12 pm.", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
-<script src="../../invita.js?v=4" defer></script>
+<script>window.GR_INV={json.dumps(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Elige día y hora, y te confirmamos al momento por WhatsApp. Visitas todos los días desde las 12 pm.", agenda=f"../../#visita-{code}", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
+<script src="../../invita.js?v=5" defer></script>
 </body>
 </html>
 """
+
+
+def make_thumbs():
+    """Miniaturas para las tarjetas del catálogo (fotos/GR-xxx/t/N.jpg, 720 px por lado, más ligeras).
+    Se rehacen solo cuando la foto original cambia y se borran las que ya no tienen original."""
+    hechas = 0
+    for d in sorted(os.listdir(os.path.join(ROOT, "fotos"))):
+        carpeta = os.path.join(ROOT, "fotos", d)
+        if not os.path.isdir(carpeta):
+            continue
+        tdir = os.path.join(carpeta, "t")
+        originales = [f for f in os.listdir(carpeta) if re.match(r"^[\w.-]+\.(jpe?g|png|webp)$", f, re.I) and os.path.isfile(os.path.join(carpeta, f))]
+        if os.path.isdir(tdir):
+            for f in os.listdir(tdir):
+                if os.path.splitext(f)[0] not in {os.path.splitext(o)[0] for o in originales}:
+                    os.remove(os.path.join(tdir, f))
+        for f in originales:
+            src = os.path.join(carpeta, f)
+            out = os.path.join(tdir, os.path.splitext(f)[0] + ".jpg")
+            firma = hashlib.sha1(open(src, "rb").read()).hexdigest()[:12]
+            if os.path.exists(out):
+                try:
+                    if Image.open(out).info.get("comment", b"").decode("utf-8", "ignore") == firma:
+                        continue
+                except Exception:
+                    pass
+            os.makedirs(tdir, exist_ok=True)
+            im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+            im.thumbnail((720, 720), Image.LANCZOS)
+            im.save(out, "JPEG", quality=72, optimize=True, progressive=True, comment=firma.encode())
+            hechas += 1
+    if hechas:
+        print(hechas, "miniaturas nuevas")
 
 
 def main():
@@ -478,6 +512,7 @@ def main():
     for d in os.listdir(cdir):
         if d not in vivos:
             shutil.rmtree(os.path.join(cdir, d))
+    make_thumbs()
     for h in casas:
         os.makedirs(os.path.join(cdir, h["code"]), exist_ok=True)
         open(os.path.join(cdir, h["code"], "index.html"), "w", encoding="utf-8").write(page(h, casas, wa))

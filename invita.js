@@ -72,7 +72,13 @@
   }
   function onKey(e) { if (box && cur && (e.key === "Escape" || e.keyCode === 27)) { cerrar(cur, box.getAttribute("data-t") || "agenda"); } }
 
-  /* a: { tipo, titulo, texto, href, label, t3 } */
+  /* al terminar el recorrido 3D: abre la misma ventana de agendar del sitio (con horarios) si la página la da */
+  var CAL_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 3v4M16 3v4M4 10h16" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+  function tourCta(o) {
+    if (o.agenda) { return { tipo: "tour", titulo: o.titulo || "¿Te gustó? Conócela en persona", texto: o.texto || "Elige día y hora, y te confirmamos al momento por WhatsApp.", href: o.agenda, label: "Agendar visita", mismo: true }; }
+    return { tipo: "tour", titulo: o.titulo || "¿Te gustó? Conócela en persona", texto: o.texto || "Agenda tu visita por WhatsApp. Te contestamos al momento.", href: o.wa, label: "Agendar por WhatsApp" };
+  }
+  /* a: { tipo, titulo, texto, href, label, t3, mismo } */
   function show(o, a) {
     css(); hide();
     var d = document.createElement("div");
@@ -82,7 +88,7 @@
     d.setAttribute("data-t", a.tipo);
     if (o.abajo) { d.style.bottom = o.abajo; }
     d.innerHTML = "<b>" + esc(a.titulo) + "</b><p>" + esc(a.texto) + "</p>" +
-      '<a href="' + esc(a.href) + '"' + (a.t3 ? ' class="t3" data-v3d="' + esc("Recorrido 3D: " + (o.nombre || "")) + '"' : ' target="_blank" rel="noopener"') + ">" + (a.t3 ? C3D : WA_IC) + "<span>" + esc(a.label) + "</span></a>" +
+      '<a href="' + esc(a.href) + '"' + (a.t3 ? ' class="t3" data-v3d="' + esc("Recorrido 3D: " + (o.nombre || "")) + '"' : (a.mismo ? "" : ' target="_blank" rel="noopener"')) + ">" + (a.t3 ? C3D : (a.mismo ? CAL_IC : WA_IC)) + "<span>" + esc(a.label) + "</span></a>" +
       '<button type="button" aria-label="Cerrar aviso">×</button>';
     d.getElementsByTagName("a")[0].onclick = function () { mark(key(o)); if (!a.t3) { contacto(); } setTimeout(cancel, 300); };
     d.getElementsByTagName("button")[0].onclick = function () { cerrar(o, a.tipo); };
@@ -139,8 +145,8 @@
         if (!document.hidden) {
           left -= step;
           if (finEn < 0) { var st = document.getElementById("stops"), bs = st ? st.getElementsByTagName("button") : []; if (bs.length > 1 && bs[bs.length - 1].getAttribute("aria-current") === "true") { finEn = 2500; } }
-          if (finEn >= 0) { finEn -= step; if (finEn <= 0) { timer = null; if (!yaEscribio()) { show(o, { tipo: "tour", titulo: o.titulo || "¿Te gustó? Conócela en persona", texto: o.texto || "Agenda tu visita por WhatsApp. Te contestamos al momento.", href: o.wa, label: "Agendar por WhatsApp" }); } return; } }
-          if (left <= 0) { timer = null; if (!yaEscribio()) { show(o, { tipo: "tour", titulo: o.titulo || "¿Te gustó? Conócela en persona", texto: o.texto || "Agenda tu visita por WhatsApp. Te contestamos al momento.", href: o.wa, label: "Agendar por WhatsApp" }); } return; }
+          if (finEn >= 0) { finEn -= step; if (finEn <= 0) { timer = null; if (!yaEscribio()) { show(o, tourCta(o)); } return; } }
+          if (left <= 0) { timer = null; if (!yaEscribio()) { show(o, tourCta(o)); } return; }
         }
         timer = setTimeout(tickT, step);
       };

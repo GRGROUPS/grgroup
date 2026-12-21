@@ -2493,7 +2493,22 @@ function webGet_(q) {
     return { ok: false, error: "No está en la lista de fotos." };
   }
   if (q.accion === "atiende") { return atiendeWeb_(q.casa); }
+  if (q.accion === "ocupados") { return ocupadosWeb_(); }
   return { ok: true, servicio: "GR GROUP portal" };
+}
+
+/** Horas con visita o cita en las próximas 3 semanas, para que el sitio no ofrezca esas horas al agendar.
+ *  Solo manda "2026-12-22T15" (día y hora); nada de quién es ni de qué casa. Se guarda 2 minutos. */
+function ocupadosWeb_() {
+  var ca = CacheService.getScriptCache(), c = ca.get("web:ocup");
+  if (c) { return JSON.parse(c); }
+  var ya = iso_(new Date()), lim = iso_(new Date(Date.now() + 22 * 86400000)), set = {};
+  function pon(cita, estado) { if (!cita || estado === "Cancelada" || cita < ya.slice(0, 10) || cita > lim) { return; } set[cita.slice(0, 13)] = 1; }
+  try { prospectos_().forEach(function (p) { if (!p.sinCita && !(p.horaPorAcordar && !p.citaManual)) { pon(p.cita, p.estado); } }); } catch (e) { console.warn("ocupados (prospectos): " + e.message); }
+  try { citas_().forEach(function (x) { pon(x.cita, x.estado); }); } catch (e) { console.warn("ocupados (citas): " + e.message); }
+  var r = { ok: true, horas: Object.keys(set).sort() };
+  ca.put("web:ocup", JSON.stringify(r), 120);
+  return r;
 }
 
 /* ======================= Asesores a cargo de cada casa ======================= */

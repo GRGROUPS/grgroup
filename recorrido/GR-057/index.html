@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Recorrido 3D: Casa en Villas de Santiago | GR GROUP</title>
+<meta name="description" content="Recorre en 3D desde tu celular: Casa en Villas de Santiago, Villas de Santiago, Qro. 3 recámaras, 1 baño, 70 m². Representación ilustrativa.">
+<link rel="canonical" href="https://grgroups.mx/recorrido/GR-057/">
+<meta property="og:title" content="Recorrido 3D: Villas de Santiago · $1,640,000 MXN | GR GROUP">
+<meta property="og:description" content="Recorre en 3D desde tu celular: Casa en Villas de Santiago, Villas de Santiago, Qro. 3 recámaras, 1 baño, 70 m². Representación ilustrativa.">
+<meta property="og:image" content="https://grgroups.mx/casa/GR-057/og.jpg?v=b83d16a1">
+<link rel="icon" type="image/png" href="../../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+<link rel="stylesheet" href="../tour.css?v=1797874243">
+<script>if (window.top !== window.self) { document.documentElement.className += " emb"; document.write('<base target="_top">'); }</script>
+<style>.emb .top .ficha{display:none}
+#lleg{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#0f1d33;color:#fff;font-family:Archivo,system-ui,sans-serif;transition:opacity .45s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#lleg.fin{opacity:0;pointer-events:none}
+#lleg .lmap{position:relative;width:min(78vw,340px);height:min(78vw,340px);max-height:46vh;max-width:46vh;border-radius:24px;overflow:hidden;background:#e9e5dc;box-shadow:0 24px 60px rgba(0,0,0,.45);opacity:0;transform:scale(.96);transition:opacity .3s ease,transform .3s ease}
+#lleg.vuela .lmap{opacity:1;transform:none}
+#lleg .lcapa{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity}
+#lleg .lcapa img{position:absolute;width:256px;height:256px;max-width:none;user-select:none}
+#lleg .lpin{position:absolute;left:0;top:0;width:0;height:0;opacity:0}
+#lleg .lpin.exacta::before{content:"";position:absolute;left:-13px;top:-34px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#f26b1d;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+#lleg .lpin.zona::before{content:"";position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;background:rgba(242,107,29,.22);border:2px solid #f26b1d}
+#lleg.llego .lpin::before{animation:llpop .35s ease-out}
+@keyframes llpop{from{transform:scale(.6) rotate(-45deg)}}
+#lleg .lpin.zona::before{animation-name:llpop2}
+@keyframes llpop2{from{transform:scale(.6)}}
+#lleg .ltx{text-align:center;line-height:1.25;opacity:.92}
+#lleg .ltx b{display:block;font-size:19px;font-weight:700;font-stretch:90%}
+#lleg .ltx span{font-size:14px;opacity:.75}
+#lleg .lsk{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:600 14px Archivo,system-ui,sans-serif;padding:9px 16px;border-radius:999px;cursor:pointer}
+#lleg .lcr{position:absolute;right:6px;bottom:4px;font-size:9px;color:#555;background:rgba(255,255,255,.7);padding:0 4px;border-radius:4px;z-index:3}
+#lleg .lmap .l3d{position:absolute;left:0;top:0;width:100%;height:100%}
+#lleg.tres .lmap{width:min(90vw,460px);height:min(90vw,460px);max-height:56vh;max-width:56vh}
+#lleg.tres .lmap>.lpin{display:none}
+#lleg .l3d .lpin{position:absolute;opacity:1}
+@media (prefers-reduced-motion:reduce){#lleg{display:none}}
+</style>
+</head>
+<body>
+<div id="lleg" data-code="GR-057" role="dialog" aria-label="Ubicación de la casa"><button class="lsk" type="button">Saltar</button><div class="lmap"><div class="lpin"></div><span class="lcr">© OpenStreetMap</span></div><div class="ltx"><b>Villas de Santiago</b><span>Villas de Santiago, Qro</span></div></div>
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin><link rel="preconnect" href="https://s3.amazonaws.com" crossorigin><script src="../../mapa3d.js?v=1797874243"></script><script src="../llegada.js?v=1797874243"></script>
+<canvas id="c" aria-label="Maqueta 3D de la casa. Arrastra para girar."></canvas>
+
+<div class="top">
+  <div class="id">
+    <a href="../../"><img src="../../logo.png" width="528" height="189" alt="GR GROUP, Tu hogar ahora"></a>
+    <div><h1>Villas de Santiago</h1><p><i>Recorrido 3D · </i>$1,640,000 MXN</p><p class="cr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Infonavit y Fovissste</p></div>
+  </div>
+  <a class="ficha" href="../../casa/GR-057/">Ver ficha y fotos</a>
+</div>
+
+<div id="labels" aria-hidden="true"></div>
+
+<div class="side">
+  <button id="furn" type="button" aria-pressed="true" title="Mostrar u ocultar muebles sugeridos" aria-label="Muebles sugeridos">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4H3z"/><path d="M6 17v2M18 17v2"/></svg>
+  </button>
+  <button id="share" type="button" title="Compartir este recorrido" aria-label="Compartir este recorrido">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+  </button>
+  <button class="zm" id="zin" type="button" aria-label="Acercar">+</button>
+  <button class="zm" id="zout" type="button" aria-label="Alejar">−</button>
+</div>
+
+<div class="hint" id="hint">Arrastra para girar la casa</div>
+
+<div class="bottom">
+  <div class="row">
+    <div class="foto" id="foto" hidden><b>Así se ve en la foto real</b><div class="th" id="th"></div><i id="fn"></i></div>
+    <span></span>
+    <a class="wa ag" href="../../#visita-GR-057">Agendar visita</a>
+  </div>
+  <div class="dock">
+    <div class="cap"><div aria-live="polite"><strong id="capT"></strong><em class="badge" id="capB" hidden></em><span id="capD"></span></div><div class="vel" id="vel" role="group" aria-label="Velocidad del recorrido"><button type="button" id="vmenos" aria-label="Más lento">−</button><span id="vtxt" aria-live="polite">1×</span><button type="button" id="vmas" aria-label="Más rápido">+</button></div><button class="auto" id="auto" type="button" aria-pressed="false"><svg class="ic icf" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg> Empezar recorrido</button></div>
+    <div class="stops" id="stops" role="group" aria-label="Espacios de la casa"></div>
+    <p class="nota"><span class="lg">Representación ilustrativa hecha a partir de las fotos y planos. La distribución, las medidas y los muebles son aproximados.</span><span class="sm">Recorrido ilustrativo: medidas y muebles aproximados.</span></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="dlg"><img id="dimg" alt=""><form method="dialog"><span id="dcap"></span><span class="db"><button type="button" id="dnext" hidden>Siguiente ›</button><button>Cerrar</button></span></form></dialog>
+
+<div class="fail" id="fail" hidden><p>Tu navegador no pudo mostrar el recorrido 3D.<br><a href="../../casa/GR-057/">Ver las fotos de la casa</a></p></div>
+
+<script>window.TOUR_META={"code": "GR-057", "name": "Casa en Villas de Santiago", "precio": "$1,640,000 MXN", "url": "https://grgroups.mx/recorrido/GR-057/", "fotos": "../../fotos/GR-057/"};</script>
+<script src="../visor.js?v=1797874243"></script>
+<script src="plan.js?v=1797874243"></script>
+<script src="../tour.js?v=1797874243"></script>
+<script>window.GR_INV={"code": "GR-057", "ms": 120000, "tour": true, "arriba": true, "titulo": "¿Te gustó? Conócela en persona", "texto": "Elige día y hora, y te confirmamos al momento por WhatsApp. Visitas todos los días desde las 12 pm.", "agenda": "../../#visita-GR-057", "wa": "https://wa.me/524921121116?text=Hola%2C%20vi%20el%20recorrido%203D%20de%20la%20casa%20GR-057%2C%20Casa%20en%20Villas%20de%20Santiago%20%28%241%2C640%2C000%29%20y%20me%20gustar%C3%ADa%20agendar%20una%20visita.%20%C2%BFQu%C3%A9%20d%C3%ADas%20tienen%20disponibles%3F"};</script>
+<script src="../../invita.js?v=5" defer></script>
+</body>
+</html>
