@@ -1687,10 +1687,12 @@ a { text-underline-offset: 3px; }
 .nosl b { font-size: 20px; font-weight: 700; color: var(--marino); white-space: nowrap; }
 .nosl span { font-size: 16px; color: #2A2E45; }
 .nosa { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 28px; margin: 26px auto 0; }
-.nosp { display: flex; align-items: center; gap: 12px; text-align: left; }
-.nosp i { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%; background: var(--marino); color: #fff; font-style: normal; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.nosp { display: flex; align-items: center; gap: 14px; text-align: left; color: inherit; text-decoration: none; border-radius: 999px; padding: 4px 18px 4px 4px; -webkit-tap-highlight-color: transparent; }
+a.nosp { transition: background .2s; } a.nosp:hover, a.nosp:focus-visible { background: var(--gris); }
+.nosp .avt { width: 64px; height: 64px; font-size: 20px; box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(24,27,46,.14); }
 .nosp b { display: block; font-size: 17px; color: var(--marino); }
-.nosp span { display: block; font-size: 14px; color: #5A5F78; }
+.nosp div span { display: block; font-size: 14px; color: #5A5F78; }
+.nosp em { display: block; margin-top: 3px; font-style: normal; font-size: 14px; font-weight: 700; color: var(--marino); text-decoration: underline; text-underline-offset: 3px; }
 .nosof { margin: 18px 0 0; font-size: 15px; color: #5A5F78; }
 .nos .ctas { display: flex; justify-content: center; margin-top: 22px; }
 .nos .pill.vis { border-radius: 999px; padding: 15px 30px; font-size: 17px; font-weight: 700; }
@@ -2186,6 +2188,23 @@ html.vbform .vbc { display: none !important; }
     <div class="cierra"><p>¿Te gustó alguna? <b>Conócela en persona.</b></p><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button></div>
   </div>
 
+  <section class="nos" id="nosSec" aria-labelledby="nosH">
+    <span class="eyebrow">Quiénes somos</span>
+    <h2 id="nosH">Te acompañamos hasta que tengas tus llaves</h2>
+    <p class="tg">En GR GROUP llevamos 7 años ayudando a familias de Querétaro a comprar y rentar casa. Te asesoramos con tu crédito Infonavit desde la precalificación hasta la escritura.</p>
+    <ul class="nosl">
+      <li><b>7 años</b><span>de experiencia en Querétaro</span></li>
+      <li><b>Infonavit</b><span>asesoría de la precalificación a la escritura</span></li>
+      <li><b>Certificados</b><span>y afiliados a Infonavit</span></li>
+    </ul>
+    <div class="nosa">
+      <a class="nosp" href="tarjeta/"><span class="avt" data-asefoto aria-hidden="true">IG</span><div><b>Iñaki Guerra</b><span>Director Comercial</span><em>Ver su tarjeta</em></div></a>
+      <div class="nosp"><span class="avt" aria-hidden="true">C</span><div><b>Carlos</b><span>Asesor inmobiliario</span></div></div>
+    </div>
+    <p class="nosof">Con oficinas en Central Park, Querétaro.</p>
+    <div class="ctas"><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button></div>
+  </section>
+
   <section class="mapsec" id="mapaSec" aria-labelledby="mapaH">
     <div class="sech"><div><p class="eb2">Mapa 3D de Querétaro</p><h2 id="mapaH">Mira dónde está cada casa</h2></div></div>
     <div class="zmapsec"><button class="pill ol" id="zmapBtn" type="button" style="display:none">Ver las casas en el mapa</button>
@@ -2246,23 +2265,6 @@ html.vbform .vbc { display: none !important; }
     <span class="eyebrow">Clientes de GR GROUP</span>
     <h2 id="opinH">Lo que dicen quienes ya encontraron casa</h2>
     <div class="opl" id="opinList"></div>
-  </section>
-
-  <section class="nos" id="nosSec" aria-labelledby="nosH">
-    <span class="eyebrow">Quiénes somos</span>
-    <h2 id="nosH">Te acompañamos hasta que tengas tus llaves</h2>
-    <p class="tg">En GR GROUP llevamos 7 años ayudando a familias de Querétaro a comprar y rentar casa. Te asesoramos con tu crédito Infonavit desde la precalificación hasta la escritura.</p>
-    <ul class="nosl">
-      <li><b>7 años</b><span>de experiencia en Querétaro</span></li>
-      <li><b>Infonavit</b><span>asesoría de la precalificación a la escritura</span></li>
-      <li><b>Certificados</b><span>y afiliados a Infonavit</span></li>
-    </ul>
-    <div class="nosa">
-      <div class="nosp"><i aria-hidden="true">IG</i><div><b>Iñaki Guerra</b><span>Director Comercial</span></div></div>
-      <div class="nosp"><i aria-hidden="true">C</i><div><b>Carlos</b><span>Asesor inmobiliario</span></div></div>
-    </div>
-    <p class="nosof">Con oficinas en Central Park, Querétaro.</p>
-    <div class="ctas"><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button></div>
   </section>
 
   <section class="ayuda" id="ayudaSec" aria-labelledby="ayudaH">
@@ -3681,6 +3683,14 @@ function asesorFotoPintar() {
   Array.prototype.forEach.call(document.querySelectorAll("[data-asefoto]"), function (e) {
     if (!e.querySelector("img")) { e.innerHTML = '<img src="' + ASEF.v.foto + '" alt="Foto de Iñaki Guerra">'; }
   });
+}
+/* Quiénes somos: la foto de Iñaki (la misma de "Tu asesor" y de su tarjeta) se pide al llegar a esa parte del inicio */
+function nosFoto() {
+  var s = $("nosSec");
+  if (!s) { return; }
+  if (!window.IntersectionObserver) { asesorFoto(); return; }
+  var io = new IntersectionObserver(function (es) { if (es[0] && es[0].isIntersecting) { io.disconnect(); asesorFoto(); } }, { rootMargin: "400px 0px" });
+  io.observe(s);
 }
 function asesorFoto() {
   if (ASEF.v) { asesorFotoPintar(); return; }
@@ -5597,7 +5607,7 @@ function init() {
   $("logoTop").onclick = function () { show("home"); };
   $("logoTopW").onclick = function () { show("home"); };
   $("mastLogo").onclick = function () { show("home"); };
-  mastInit(); vrevInit();
+  mastInit(); vrevInit(); nosFoto();
   $("n-casas").onclick = function () { goCasas(); };
   $("n-venta").onclick = function () { goCasas({ op: "Venta" }); };
   $("n-renta").onclick = function () { goCasas({ op: "Renta" }); };
