@@ -3446,10 +3446,10 @@ function zonaMapaPuntos() {
     el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ZF_IC[p.cat] + "</svg>";
     ZF.mk.push(new ml.Marker({ element: el, anchor: "center", opacity: "1", opacityWhenCovered: "1" }).setLngLat([p.lon, p.lat])
       .setPopup(new ml.Popup({ offset: 18, closeButton: false, maxWidth: "230px", className: "zfpop" }).setHTML("<b>" + esc(p.name) + "</b><span>A " + d + " del centro de la zona</span>")).addTo(m));
-    if (n <= 4 || p.d <= 1200) { b.extend([p.lon, p.lat]); }
+    if (n <= 4 || p.d <= 1200) { b.extend([p.lon, p.lat]); b.extend([2 * g.lng - p.lon, 2 * g.lat - p.lat]); }
   }
   quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (n) { m.fitBounds(b, { padding: { top: 60, bottom: 48, left: 30, right: 54 }, maxZoom: 15.6, pitch: 40, duration: quieto ? 0 : 700 }); }
+  if (n) { m.fitBounds(b, { padding: { top: 64, bottom: 52, left: 44, right: 58 }, maxZoom: 15.6, pitch: 40, duration: quieto ? 0 : 700 }); }
   else { m.easeTo({ center: g, zoom: 14.4, duration: quieto ? 0 : 700 }); }
 }
 function zonaMapSrc(h, cat) {
