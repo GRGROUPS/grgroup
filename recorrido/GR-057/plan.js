@@ -56,7 +56,7 @@ var plan={
     /* cocina */
     ['barra',.08,13.05,90,{len:2.4,estufa:.45,tarja:-.55,cubierta:'#1f1f22',color:'#c27a3e',mat:17,copete:false}],
     ['barra',1.2,14.62,180,{len:1.2,cubierta:'#1f1f22',color:'#c27a3e',mat:17,copete:false}],
-    ['refri',2.45,11.75,0,{s:1}],
+    ['refri',2.45,12.0,-90,{s:1}],
     /* recámaras */
     ['cama',4.95,4.45,-90,{s:1,w:1.4,manta:'#e9e6df'}],['buro',5.7,3.35,-90,{s:1}],['closet',4.95,6.33,180,{s:1,w:1.5}],
     ['cama',4.95,9.7,-90,{s:1,w:1.2,manta:'#6f7f95'}],['buro',5.7,8.75,-90,{s:1}],
@@ -72,7 +72,7 @@ var stops=[
   {n:'Fachada',d:'Frente con portón de reja y cochera.',t:[3,1.3,0],yaw:-.5,pitch:.1,dist:12,fov:.72,f:[1],v:{dist:15}},
   {n:'Cochera y entrada',d:'Cochera techada al frente con la puerta de entrada.',t:[5.4,1.55,.5],yaw:-.75,pitch:.12,dist:.01,fov:1.2,f:[1]},
   {n:'Sala y comedor',d:'Sala al entrar y comedor al fondo, con paso a la cocina.',t:[3.3,1.55,3.4],yaw:-.28,pitch:.2,dist:.01,fov:1.2,f:[2]},
-  {n:'Cocina',d:'Cocina integral con cubierta negra y ventana al patio.',t:[2.5,1.55,11.75],yaw:-.8,pitch:.3,dist:.01,fov:1.25,f:[3]},
+  {n:'Cocina',d:'Cocina integral con cubierta negra y ventana al patio.',t:[1.1,1.55,11.0],yaw:-.25,pitch:.28,dist:.01,fov:1.25,f:[3]},
   {n:'Lavabo',d:'Lavabo afuera del baño, con luz natural.',t:[2.4,1.6,6.9],yaw:1.57,pitch:.25,dist:.01,fov:1.2,f:[4]},
   {n:'Baño',d:'Baño completo con regadera.',t:[3.75,1.6,7.9],yaw:1.95,pitch:.3,dist:.01,fov:1.4,f:[5]},
   {n:'Recámara 1',d:'Recámara del frente con ventana a la calle.',t:[3.8,1.55,6.2],yaw:2.4,pitch:.25,dist:.01,fov:1.2,f:[]},
