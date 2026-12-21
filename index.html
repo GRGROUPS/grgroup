@@ -3305,10 +3305,15 @@ function zonaHtml(h) {
 }
 function zonaBoton() { return '<button class="zbtn" type="button" onclick="zonaStart()">' + ic("map") + " Ver el mapa y lo que hay cerca</button>"; }
 function zonaEspera() { return '<div class="zfm" id="zfm" role="region" aria-label="Mapa de la zona de la casa"><div class="zfmsg">' + ic("map") + " Cargando el mapa…</div></div>"; }
-function zonaTres() { return !!(window.Mapa3D && Mapa3D.ok()); }
+function zonaTres() {
+  if (window.Mapa3D) { return Mapa3D.ok(); }
+  /* la ficha puede abrirse (por enlace) antes de que cargue mapa3d.js: misma prueba que hace él */
+  if (ZONA.gl === undefined) { try { var c = document.createElement("canvas"); ZONA.gl = !!(window.Worker && window.Blob && window.URL && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { ZONA.gl = false; } }
+  return ZONA.gl;
+}
 /* mapa de la ficha: como el mapa grande, pero solo con esta casa (punto rojo, en el mismo lugar que en el mapa grande)
    y los lugares de la pestaña elegida; se carga al llegar a esta parte de la ficha. Si no carga, queda el mapa de Google de antes. */
-var ZF = { m: null, mk: [], casa: null, io: null };
+var ZF = { m: null, mk: [], casa: null, io: null, espera: [], estado: 0 };
 var ZF_IC = {
   escuelas: '<path d="M2 9.5L12 5l10 4.5L12 14z"/><path d="M6 11.6V16c3.3 2.4 8.7 2.4 12 0v-4.4"/>',
   parques: '<path d="M12 3l5 7.5h-2.6L18 16H6l3.6-5.5H7z"/><path d="M12 16v5"/>',
@@ -3319,7 +3324,39 @@ var ZF_CASA = '<svg viewBox="0 0 30 40" aria-hidden="true"><ellipse cx="15" cy="
 function zonaMapaQuita() {
   if (ZF.io) { try { ZF.io.disconnect(); } catch (e) {} ZF.io = null; }
   if (ZF.m) { try { ZF.m.remove(); } catch (e) {} }
-  ZF.m = null; ZF.mk = []; ZF.casa = null;
+  ZF.m = null; ZF.mk = []; ZF.casa = null; ZF.espera = []; ZF.estado = 0;
+}
+/* quien necesita el mapa listo (la lista de lugares) espera aquí; m = null si el mapa no cargó */
+function zfListo(m) { var l = ZF.espera, i; ZF.espera = []; ZF.estado = m ? 1 : 2; for (i = 0; i < l.length; i++) { l[i](m); } }
+function zfCat(cl, sc) {
+  cl = cl || ""; sc = sc || "";
+  if (/^(school|kindergarten|college|university)$/.test(sc) || /^(school|college)$/.test(cl)) { return "escuelas"; }
+  if (/^(park|playground)$/.test(sc) || cl === "park") { return "parques"; }
+  if (/^(hospital|clinic|doctors|pharmacy|dentist)$/.test(sc) || /^(hospital|pharmacy|doctors|dentist)$/.test(cl)) { return "salud"; }
+  if (/^(supermarket|mall|convenience|department_store|grocery)$/.test(sc) || cl === "grocery") { return "comercio"; }
+  return "";
+}
+/* lugares cercanos sacados del propio mapa (datos de OpenStreetMap que ya trae), sin depender de otro servicio */
+function zonaPoisMapa(g, m, cb) {
+  var hecho = false, t;
+  function hacer() {
+    if (hecho) { return; } hecho = true; clearTimeout(t);
+    var src = null, srcs = (m.getStyle() || {}).sources || {}, k, fs = [], out = [], vis = {}, i, f, pr, cat, ll, d, nm, key;
+    for (k in srcs) { if (srcs[k].type === "vector") { src = k; break; } }
+    try { fs = src ? m.querySourceFeatures(src, { sourceLayer: "poi" }) : []; } catch (e) { fs = []; }
+    for (i = 0; i < fs.length; i++) {
+      f = fs[i]; pr = f.properties || {}; nm = pr["name:es"] || pr.name || pr["name:latin"];
+      if (!nm || !f.geometry || f.geometry.type !== "Point") { continue; }
+      cat = zfCat(pr["class"], pr.subclass); if (!cat) { continue; }
+      ll = f.geometry.coordinates; d = dist(g.lat, g.lon, ll[1], ll[0]); if (d > 1500) { continue; }
+      key = cat + "|" + String(nm).toLowerCase(); if (vis[key]) { continue; } vis[key] = 1;
+      out.push({ cat: cat, name: nm, lat: ll[1], lon: ll[0], d: d });
+    }
+    out.sort(function (a, b) { return a.d - b.d; });
+    cb(out);
+  }
+  if (m.areTilesLoaded && m.areTilesLoaded()) { hacer(); return; }
+  t = setTimeout(hacer, 5000); m.once("idle", hacer);
 }
 function zonaVigila(h) {
   zonaMapaQuita();
@@ -3338,12 +3375,18 @@ function zonaMapa(h) {
   function volver() {
     if (ZONA.h !== h || !$("zmapw")) { return; }
     if (ZF.m) { try { ZF.m.remove(); } catch (e) {} ZF.m = null; }
+    zfListo(null);
     ZONA.on = false; $("zmapw").innerHTML = zonaBoton();
     var z = document.querySelector(".zsec .zs"); if (z) { z.innerHTML = ic("pin") + " " + esc(h.zona) + " · Mapa de la zona, no de la casa; la ubicación exacta se da al agendar."; }
   }
+  var intentos = 0;
   zonaGeo(h, function (g) {
     if (ZONA.h !== h || !$("zfm")) { return; }
     if (!g) { volver(); return; }
+    (function arranca() {
+    if (ZONA.h !== h || !$("zfm")) { return; }
+    if (!window.Mapa3D) { if (++intentos < 60) { setTimeout(arranca, 200); } else { volver(); } return; }
+    if (!Mapa3D.ok()) { volver(); return; }
     Mapa3D.carga("", function (ml) {
       if (ZONA.h !== h || !$("zfm")) { return; }
       var caja = $("zfm"), fino = window.matchMedia && matchMedia("(pointer: coarse)").matches;
@@ -3358,10 +3401,11 @@ function zonaMapa(h) {
         if (!fino) { m.scrollZoom.disable(); }
         el = document.createElement("div"); el.className = "zfcasa"; el.innerHTML = "<b>La casa</b>" + ZF_CASA;
         ZF.casa = new ml.Marker({ element: el, anchor: "bottom" }).setLngLat([g.lon, g.lat]).addTo(m);
-        zonaMapaPuntos();
+        zonaMapaPuntos(); zfListo(m);
       }, volver);
       if (!m) { volver(); }
     }, volver);
+    })();
   });
 }
 function zonaMapaPuntos() {
@@ -3399,7 +3443,7 @@ function zonaCat(k) {
   var b = $("ztabs").getElementsByTagName("button"), i;
   ZONA.cat = k;
   for (i = 0; i < b.length; i++) { b[i].className = b[i].getAttribute("data-k") === k ? "on" : ""; }
-  if ($("zfm")) { zonaLista(); return; }
+  if ($("zfm")) { zonaMapaQuitaIo(); zonaMapa(ZONA.h); zonaLista(); return; }
   if (!ZONA.on) { zonaStart(); return; }
   $("zmap").src = zonaMapSrc(ZONA.h, k);
   zonaLista();
@@ -3429,6 +3473,20 @@ function dist(a, b, c, d) {
   return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 }
 function zonaPois(h, g, cb) {
+  var c = ZONA.cache[h.zona];
+  if (c.pois) { cb(c.pois); return; }
+  if ($("zfm") && ZONA.mapaDe === h && ZF.estado !== 2) {
+    ZF.espera.push(function (m) {
+      if (ZONA.h !== h) { return; }
+      if (!m) { zonaPoisOv(h, g, cb); return; }
+      zonaPoisMapa(g, m, function (out) { if (out.length) { c.pois = out; cb(out); } else { zonaPoisOv(h, g, cb); } });
+    });
+    if (ZF.estado === 1) { zfListo(ZF.m); }
+    return;
+  }
+  zonaPoisOv(h, g, cb);
+}
+function zonaPoisOv(h, g, cb) {
   var c = ZONA.cache[h.zona], i, q = "[out:json][timeout:20];(";
   if (c.pois) { cb(c.pois); return; }
   for (i = 0; i < ZCATS.length; i++) { q += "nwr" + ZCATS[i].ov + "(around:1500," + g.lat + "," + g.lon + ");"; }
