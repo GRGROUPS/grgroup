@@ -22,6 +22,9 @@ import sys
 from PIL import Image, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True  # que no quede tools/__pycache__ en el repositorio
+import guias  # noqa: E402  (tools/guias.py: páginas de búsqueda para Google)
+PUBLICADAS = []  # guías que se publican; las llena main() antes de escribir las fichas
 BASE = "https://grgroups.mx/"
 
 
@@ -246,13 +249,18 @@ def page(h, todas, wa):
     tipo = h.get("tipo") or "Casa"
     op = "renta" if h["op"] == "Renta" else "venta"
     municipio = "Corregidora" if "Corregidora" in h["zona"] else ("El Marqués" if "Marqués" in h["zona"] else "Querétaro")
-    title = f"{name} · {price_txt(h)} | {tipo} en {op} en {municipio} | GR GROUP"
+    # Para Google: lo que la gente busca va primero ("Casa ... en venta"), luego el precio; la marca al final
+    _en_op = "" if re.search(r"\ben (pre)?(venta|renta)\b", name, re.I) else f" en {op}"
+    title = f"{name}{_en_op} · {money(h['precio'])}{' al mes' if h['op'] == 'Renta' else ''} | GR GROUP {municipio}"
     bits = [f"{h['rec']} {'recámara' if str(h['rec']) == '1' else 'recámaras'}"] if h.get("rec") else []
     if h.get("banos") is not None:
         bits.append(f"{num(h['banos'])} {'baño' if float(h['banos']) == 1 else 'baños'}")
     if h.get("constr"):
         bits.append(f"{num(h['constr'])} m² de construcción")
-    desc = f"{tipo} en {op} en {h['zona']}: " + ", ".join(bits) + f". {price_txt(h).capitalize()}. Mira las fotos y agenda tu visita con GR GROUP."
+    _pt = price_txt(h)
+    _cr = "" if re.search(r"confirmar|no aplica", h.get("credito") or "", re.I) or h["op"] != "Venta" else (h.get("credito") or "").rstrip(".") + ". "
+    desc = (f"{tipo} en {op} en {h['zona']}: " + ", ".join(bits) + f". {_pt[0].upper() + _pt[1:]}. {_cr}"
+            + ("Recorrido 3D, fotos y " if tiene_recorrido(code) else "Mira las fotos y ") + "agenda tu visita con GR GROUP.")
     fotos = list(h.get("fotos") or [])
     if cover(h) in fotos:  # la portada va primero
         fotos.remove(cover(h))
@@ -260,7 +268,7 @@ def page(h, todas, wa):
     imgs = ""
     for k, f in enumerate(fotos):
         w, hh = Image.open(os.path.join(ROOT, f)).size
-        imgs += (f'<img src="../../{f}" width="{w}" height="{hh}" alt="{esc(name)}, foto {k + 1} de {len(fotos)}"'
+        imgs += (f'<img src="../../{f}" width="{w}" height="{hh}" alt="{esc(name)}{esc(_en_op)}, {esc(municipio)}: foto {k + 1} de {len(fotos)}"'
                  + ('' if k == 0 else ' loading="lazy"') + ">")
     facts = [("Tipo", tipo)]  # recámaras, baños y construcción ya salen en la línea de arriba
     if h.get("terr"):
@@ -292,13 +300,31 @@ def page(h, todas, wa):
         "offers": {"@type": "Offer", "price": h["precio"], "priceCurrency": "MXN", "availability": "https://schema.org/InStock"},
         "provider": {"@type": "RealEstateAgent", "name": "GR GROUP", "telephone": "+" + wa, "email": "inaki.guerra@grgroups.mx", "address": {"@type": "PostalAddress", "streetAddress": "Central Park", "addressLocality": "Querétaro", "addressRegion": "Qro.", "addressCountry": "MX"}, "url": BASE},
     }
+    _tipos = {"Casa": "SingleFamilyResidence", "Departamento": "Apartment", "Oficina": "Place"}
+    _viv = {"@type": _tipos.get(tipo, "Accommodation"), "name": name,
+            "address": {"@type": "PostalAddress", "addressLocality": municipio, "addressRegion": "Querétaro", "addressCountry": "MX"}}
+    _rn = re.match(r"\d+", str(h.get("rec") or ""))
+    if _rn and tipo != "Oficina":
+        _viv["numberOfRooms"] = int(_rn.group(0))
+    if h.get("banos") is not None and tipo != "Oficina":
+        _viv["numberOfBathroomsTotal"] = h["banos"]
+    if h.get("constr"):
+        _viv["floorSize"] = {"@type": "QuantitativeValue", "value": h["constr"], "unitCode": "MTK"}
+    ld["about"] = _viv
+    ld["inLanguage"] = "es-MX"
+    _g = guias.guia_de(h, PUBLICADAS)
+    _migas = [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": BASE}]
+    if _g:
+        _migas.append({"@type": "ListItem", "position": 2, "name": _g["h1"], "item": BASE + _g["slug"] + "/"})
+    _migas.append({"@type": "ListItem", "position": len(_migas) + 1, "name": name, "item": url})
+    ld_migas = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": _migas}
     n = nota(h)
     return f"""<!doctype html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{url}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="GR GROUP · Tu hogar ahora">
+<meta property="og:type" content="website"><meta property="og:site_name" content="GR GROUP · Tu hogar ahora"><meta property="og:locale" content="es_MX">
 <meta property="og:title" content="{esc(h.get('corto') or name)} · {price_txt(h)} | GR GROUP">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}"><meta property="og:image" content="{url}og.jpg?v={og_version(h)}">
@@ -307,6 +333,7 @@ def page(h, todas, wa):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script type="application/ld+json">{json.dumps(ld_migas, ensure_ascii=False)}</script>
 <style>{CSS}</style></head>
 <body>
 <header><div class="w"><a href="../../"><img src="../../logo-w.png" width="346" height="120" alt="GR GROUP, inicio"></a><nav aria-label="Principal"><a href="../../#casas">Casas</a><a class="op" href="../../#venta">Venta</a><a class="op" href="../../#renta">Renta</a><a class="ag" href="../../#visita-{code}">Agendar visita</a></nav></div></header>
@@ -331,6 +358,7 @@ def page(h, todas, wa):
 <footer><div class="w"><div class="fcols">
 <div><img src="../../logo-w.png" width="346" height="120" alt="GR GROUP"></div>
 <div><b>Casas</b><a href="../../#casas">Todas las casas</a><a href="../../#venta">En venta</a><a href="../../#renta">En renta</a></div>
+{f'<div><b>Buscar por</b>{guias.enlaces(PUBLICADAS, "../../")}</div>' if PUBLICADAS else ''}
 <div><b>Contacto</b><span>Iñaki Guerra</span><a href="tel:+524921121116">492 112 1116</a><a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a><span>Oficinas en Central Park, Querétaro</span></div>
 </div>
 <p class="legal">Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
@@ -503,6 +531,30 @@ def make_thumbs():
         print(hechas, "miniaturas nuevas")
 
 
+def fechas(rutas):
+    """[(ruta, fecha)]: la fecha de la última vez que cambió el contenido de cada página."""
+    fp = os.path.join(ROOT, "tools", "sitemap-fechas.json")
+    try:
+        prev = json.load(open(fp, encoding="utf-8"))
+    except Exception:
+        prev = {}
+    hoy, out, nuevo = datetime.date.today().isoformat(), [], {}
+    for r in rutas:
+        try:
+            t = open(os.path.join(ROOT, r, "index.html"), encoding="utf-8").read()
+        except OSError:
+            t = ""
+        # lo que cambia en cada copia sin cambiar la página (versiones de archivos) no cuenta
+        t = re.sub(r"\?v=[\w.]+", "", t)
+        firma = hashlib.sha1(t.encode("utf-8")).hexdigest()[:16]
+        f = prev[r][1] if r in prev and prev[r][0] == firma else hoy
+        nuevo[r] = [firma, f]
+        out.append((r, f))
+    if nuevo != prev:
+        open(fp, "w", encoding="utf-8").write(json.dumps(nuevo, ensure_ascii=False, indent=0, sort_keys=True) + "\n")
+    return out
+
+
 def main():
     force = set(sys.argv[sys.argv.index("--og") + 1:]) if "--og" in sys.argv else set()
     casas, wa = load()
@@ -513,6 +565,8 @@ def main():
         if d not in vivos:
             shutil.rmtree(os.path.join(cdir, d))
     make_thumbs()
+    global PUBLICADAS
+    PUBLICADAS = guias.lista(casas)
     for h in casas:
         os.makedirs(os.path.join(cdir, h["code"]), exist_ok=True)
         open(os.path.join(cdir, h["code"], "index.html"), "w", encoding="utf-8").write(page(h, casas, wa))
@@ -530,7 +584,10 @@ def main():
     links = "".join(
         f'<li><a href="casa/{h["code"]}/">{esc(n + (" · " + h["code"] if n in rep else ""))}</a></li>'
         for h, n in zip(casas, nombres))
-    nuevo = re.sub(r"<!--CASAS-->.*?<!--/CASAS-->", lambda m: '<!--CASAS-->Casas en venta:<ul class="fcasas">' + links + "</ul><!--/CASAS-->", nuevo, count=1, flags=re.S)
+    PUBLICADAS = guias.escribir(casas, dict(esc=esc, money=money, num=num, price_txt=price_txt, cover=cover, CSS=CSS, BASE=BASE, ROOT=ROOT))
+    busq = "".join(f'<li><a href="{g["slug"]}/">{esc(g["h1"])}</a></li>' for g, _ in PUBLICADAS)
+    nuevo = re.sub(r"<!--CASAS-->.*?<!--/CASAS-->", lambda m: '<!--CASAS-->Casas en venta:<ul class="fcasas">' + links + "</ul>"
+                   + ('Buscar por:<ul class="fcasas">' + busq + "</ul>" if busq else "") + "<!--/CASAS-->", nuevo, count=1, flags=re.S)
     if nuevo != src:
         open(ip, "w", encoding="utf-8").write(nuevo)
     # catálogo público (todas las casas, también vendidas) para el portal del equipo
@@ -542,15 +599,14 @@ def main():
                 **{k: h.get(k) for k in web}) for h in todas]
     os.makedirs(os.path.join(ROOT, "portal"), exist_ok=True)
     open(os.path.join(ROOT, "portal", "catalogo.json"), "w", encoding="utf-8").write(json.dumps(cat, ensure_ascii=False, separators=(",", ":")) + "\n")
-    hoy = datetime.date.today().isoformat()
-    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-          f"  <url><loc>{BASE}</loc><lastmod>{hoy}</lastmod></url>"]
-    sm += [f"  <url><loc>{BASE}casa/{h['code']}/</loc><lastmod>{hoy}</lastmod></url>" for h in casas]
-    sm += [f"  <url><loc>{BASE}recorrido/{h['code']}/</loc><lastmod>{hoy}</lastmod></url>" for h in casas
-           if tiene_recorrido(h["code"])]
-    # tarjetas de presentación (las genera tools/tarjeta.py)
-    if os.path.exists(os.path.join(ROOT, "tarjeta", "index.html")):
-        sm.append(f"  <url><loc>{BASE}tarjeta/</loc><lastmod>{hoy}</lastmod></url>")
+    # sitemap: lastmod cambia solo cuando la página cambia (Google le hace caso a esa fecha si es confiable);
+    # las huellas se guardan en tools/sitemap-fechas.json
+    rutas = [""] + [f"casa/{h['code']}/" for h in casas] + [g["slug"] + "/" for g, _ in PUBLICADAS]
+    rutas += [f"recorrido/{h['code']}/" for h in casas if tiene_recorrido(h["code"])]
+    if os.path.exists(os.path.join(ROOT, "tarjeta", "index.html")):  # tarjetas de presentación (tools/tarjeta.py)
+        rutas.append("tarjeta/")
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    sm += [f"  <url><loc>{BASE}{r}</loc><lastmod>{f}</lastmod></url>" for r, f in fechas(rutas)]
     sm.append("</urlset>")
     open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8").write("\n".join(sm) + "\n")
     print(len(casas), "páginas de casa y sitemap generados")
