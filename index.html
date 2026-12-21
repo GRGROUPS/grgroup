@@ -284,6 +284,18 @@ textarea.exp { width: 100%; height: 160px; font-size: 14px; border: 1px solid #c
 .zmap { width: 100%; height: 280px; border: 0; border-radius: 18px; background: var(--bg); display: block; }
 .zbtn { display: block; width: 100%; height: 200px; border: 0; border-radius: 18px; background: var(--bg); color: var(--lk); font-size: 18px; font-weight: 700; cursor: pointer; }
 .zlist { margin: 12px 0 0; }
+.zfm { position: relative; width: 100%; height: 320px; border-radius: 18px; overflow: hidden; background: var(--bg); isolation: isolate; }
+.zfmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--mut); font-size: 15px; font-weight: 600; }
+.zfmsg .ic { width: 20px; height: 20px; }
+.zfcasa { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.zfcasa svg { width: 36px; height: 48px; filter: drop-shadow(0 2px 3px rgba(24,27,46,.35)); }
+.zfcasa b { margin-bottom: 3px; font: 700 12px/1 Archivo, Arial, sans-serif; color: #fff; background: #DE3428; padding: 5px 9px; border-radius: 999px; box-shadow: 0 2px 6px rgba(24,27,46,.3); white-space: nowrap; }
+.zfp { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(24,27,46,.32); -webkit-tap-highlight-color: transparent; }
+.zfp svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.zfp.escuelas { background: #2563eb; } .zfp.parques { background: #15803d; } .zfp.salud { background: #0f766e; } .zfp.comercio { background: #7c3aed; }
+.zfpop .maplibregl-popup-content { padding: 8px 12px; border-radius: 12px; box-shadow: 0 6px 18px rgba(24,27,46,.2); font-family: inherit; }
+.zfpop b { display: block; font-size: 14px; line-height: 1.3; color: var(--marino, #181B2E); }
+.zfpop span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--mut); }
 .zrow { display: block; text-decoration: none; color: var(--ink); padding: 11px 2px; border-bottom: 1px solid rgba(0,0,0,.08); }
 .zrow b { display: block; font-size: 16px; font-weight: 600; }
 .zrow span { color: var(--mut); font-size: 14px; }
@@ -915,7 +927,7 @@ body.home #v-home { padding-top: 0 !important; }
 .chips span { background: #fff; border: 1.5px solid var(--line); border-radius: 8px; }
 .ztabs button { background: #fff; border: 1.5px solid var(--marino); border-radius: 8px; color: var(--marino); font-weight: 600; }
 .ztabs button.on { background: var(--marino); border-color: var(--marino); color: #fff; }
-.zmap, .zbtn { border-radius: var(--r); background: var(--cantera); }
+.zmap, .zbtn, .zfm { border-radius: var(--r); background: var(--cantera); }
 .zbtn { color: var(--nar-tx); }
 .zrow em { color: var(--nar-tx); }
 .asb { background: var(--cantera); border: 0; border-radius: 12px; }
@@ -1982,7 +1994,15 @@ input::placeholder { color: #7A7F93; opacity: 1; }
   .vb.mini .vbc .vbf { width: 38px; height: 38px; }
   .vb.mini .vbc .vba, .vb.mini .vbc .vbw { min-width: 38px; height: 38px; }
   html.vbon .foot { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+  /* pegada al fondo: en Safari de iPhone lo fijo no puede bajar de sus botones, así que la barra va lo más abajo posible
+     y un fondo blanco a todo lo ancho sube detrás de ella; Safari toma ese blanco y llena con él el espacio de sus botones */
+  html.vbon .vb { bottom: calc(4px + env(safe-area-inset-bottom)); }
+  html.vbon .vbg { box-shadow: 0 2px 8px rgba(24,27,46,.1), 0 0 0 .5px rgba(24,27,46,.06), inset 0 0 0 .5px rgba(255,255,255,.85), inset 0 1.5px 1.5px rgba(255,255,255,.95), inset 0 -2px 4px rgba(255,255,255,.4), inset 0 -10px 18px rgba(255,255,255,.12); }
+  html.vbon .vbpiso { display: block; position: fixed; z-index: 69; left: 0; right: 0; bottom: 0; height: calc(150px + env(safe-area-inset-bottom)); pointer-events: none; background-color: #fff;
+    -webkit-mask-image: linear-gradient(180deg, transparent, rgba(0,0,0,.55) 30%, rgba(0,0,0,.9) 55%, #000 72%); mask-image: linear-gradient(180deg, transparent, rgba(0,0,0,.55) 30%, rgba(0,0,0,.9) 55%, #000 72%); transition: opacity .25s; }
+  html.vbon .vb.teclado + .vbpiso, html.zm-pantalla .vbpiso { opacity: 0; }
 }
+.vbpiso { display: none; }
 @media (prefers-reduced-motion: reduce) { .btn:active, .pill:active, .chip2:active { transform: none; } }
 
 /* ---------- agendar: ventanita, horarios libres y errores junto al botón ---------- */
@@ -2496,6 +2516,7 @@ html.vbform .vbc { display: none !important; }
 
 <div class="bbar" id="bbar"><a id="bWa" target="_blank" href="#">WhatsApp</a><button id="bVisita" type="button">Agendar visita</button></div>
 <div class="vb" id="vb" hidden></div>
+<div class="vbpiso" aria-hidden="true"></div>
 
 <div id="ov" class="ov"><div class="sheet" id="sheet"></div></div>
 <div class="agw" id="agw" hidden role="dialog" aria-modal="true" aria-labelledby="agwT"><div class="agwb" id="agwb" tabindex="-1">
@@ -3248,7 +3269,8 @@ function openDetail(code) {
   $("sheet").innerHTML = html;
   asesorFoto();
   initGallery(h);
-  ZONA.h = h; ZONA.cat = "escuelas"; ZONA.on = false;
+  ZONA.h = h; ZONA.cat = "escuelas"; ZONA.on = false; ZONA.mapaDe = null;
+  zonaVigila(h);
   $("ov").style.display = "block";
   document.body.style.overflow = "hidden";
   VB.casa(h);
@@ -3276,9 +3298,91 @@ function zonaQ(h) { return h.zona; }
 function zonaHtml(h) {
   var i, t = "";
   for (i = 0; i < ZCATS.length; i++) { t += '<button type="button" data-k="' + ZCATS[i].k + '" class="' + (i === 0 ? "on" : "") + '" onclick="zonaCat(\'' + ZCATS[i].k + '\')">' + ZCATS[i].t + "</button>"; }
-  return '<div class="zsec"><h4 style="margin-top:0">Explora la zona</h4><p class="zs">' + ic("pin") + " " + esc(h.zona) + ' · Mapa de la zona, no de la casa; la ubicación exacta se da al agendar.</p>' +
-    '<div class="ztabs" id="ztabs">' + t + '</div><div id="zmapw"><button class="zbtn" type="button" onclick="zonaStart()">' + ic("map") + ' Ver el mapa y lo que hay cerca</button></div>' +
+  var tres = zonaTres();
+  return '<div class="zsec"><h4 style="margin-top:0">Explora la zona</h4><p class="zs">' + ic("pin") + " " + esc(h.zona) + (tres ? " · El punto rojo marca la zona de la casa; la ubicación exacta te la damos al agendar." : " · Mapa de la zona, no de la casa; la ubicación exacta se da al agendar.") + "</p>" +
+    '<div class="ztabs" id="ztabs">' + t + '</div><div id="zmapw">' + (tres ? zonaEspera() : zonaBoton()) + "</div>" +
     '<div id="zsvc"></div><div class="zlist" id="zlist"></div></div>';
+}
+function zonaBoton() { return '<button class="zbtn" type="button" onclick="zonaStart()">' + ic("map") + " Ver el mapa y lo que hay cerca</button>"; }
+function zonaEspera() { return '<div class="zfm" id="zfm" role="region" aria-label="Mapa de la zona de la casa"><div class="zfmsg">' + ic("map") + " Cargando el mapa…</div></div>"; }
+function zonaTres() { return !!(window.Mapa3D && Mapa3D.ok()); }
+/* mapa de la ficha: como el mapa grande, pero solo con esta casa (punto rojo, en el mismo lugar que en el mapa grande)
+   y los lugares de la pestaña elegida; se carga al llegar a esta parte de la ficha. Si no carga, queda el mapa de Google de antes. */
+var ZF = { m: null, mk: [], casa: null, io: null };
+var ZF_IC = {
+  escuelas: '<path d="M2 9.5L12 5l10 4.5L12 14z"/><path d="M6 11.6V16c3.3 2.4 8.7 2.4 12 0v-4.4"/>',
+  parques: '<path d="M12 3l5 7.5h-2.6L18 16H6l3.6-5.5H7z"/><path d="M12 16v5"/>',
+  salud: '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>',
+  comercio: '<path d="M3 4h2.2l2.2 10.6h10.4L20 7.5H6.2"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>'
+};
+var ZF_CASA = '<svg viewBox="0 0 30 40" aria-hidden="true"><ellipse cx="15" cy="39.2" rx="6" ry="2" fill="rgba(24,27,46,.28)"/><path d="M15 39C15 39 2.5 24.6 2.5 14.5A12.5 12.5 0 1 1 27.5 14.5C27.5 24.6 15 39 15 39Z" fill="#DE3428" stroke="#fff" stroke-width="1.8"/><path d="M15 38C15 38 26.7 24.3 26.7 14.5A11.7 11.7 0 0 0 15 2.8Z" fill="rgba(90,10,5,.16)"/><path d="M9.5 15.5L15 10.6l5.5 4.9V20h-3.6v-3.2h-3.8V20H9.5z" fill="#fff"/></svg>';
+function zonaMapaQuita() {
+  if (ZF.io) { try { ZF.io.disconnect(); } catch (e) {} ZF.io = null; }
+  if (ZF.m) { try { ZF.m.remove(); } catch (e) {} }
+  ZF.m = null; ZF.mk = []; ZF.casa = null;
+}
+function zonaVigila(h) {
+  zonaMapaQuita();
+  var w = $("zfm");
+  if (!w) { return; }
+  if (!window.IntersectionObserver) { zonaMapa(h); zonaLista(); return; }
+  ZF.io = new IntersectionObserver(function (es) {
+    var i; for (i = 0; i < es.length; i++) { if (es[i].isIntersecting) { zonaMapaQuitaIo(); if (ZONA.h === h) { zonaMapa(h); zonaLista(); } return; } }
+  }, { rootMargin: "350px 0px" });
+  ZF.io.observe(w);
+}
+function zonaMapaQuitaIo() { if (ZF.io) { try { ZF.io.disconnect(); } catch (e) {} ZF.io = null; } }
+function zonaMapa(h) {
+  if (ZF.m || ZONA.mapaDe === h) { return; }
+  ZONA.mapaDe = h;
+  function volver() {
+    if (ZONA.h !== h || !$("zmapw")) { return; }
+    if (ZF.m) { try { ZF.m.remove(); } catch (e) {} ZF.m = null; }
+    ZONA.on = false; $("zmapw").innerHTML = zonaBoton();
+    var z = document.querySelector(".zsec .zs"); if (z) { z.innerHTML = ic("pin") + " " + esc(h.zona) + " · Mapa de la zona, no de la casa; la ubicación exacta se da al agendar."; }
+  }
+  zonaGeo(h, function (g) {
+    if (ZONA.h !== h || !$("zfm")) { return; }
+    if (!g) { volver(); return; }
+    Mapa3D.carga("", function (ml) {
+      if (ZONA.h !== h || !$("zfm")) { return; }
+      var caja = $("zfm"), fino = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+      var m = Mapa3D.crea({ container: caja, center: [g.lon, g.lat], zoom: 14.4, pitch: 40, bearing: 0, espera: 9000,
+        minZoom: 11, maxZoom: 18, maxBounds: [[g.lon - .25, g.lat - .25], [g.lon + .25, g.lat + .25]], cooperativo: fino, relieve: 1.2 }, function (m) {
+        if (ZONA.h !== h || !document.body.contains(caja)) { try { m.remove(); } catch (e) {} return; }
+        var msg = caja.querySelector(".zfmsg"), el;
+        if (msg) { msg.parentNode.removeChild(msg); }
+        ZF.m = m; ZONA.on = true;
+        m.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right");
+        m.touchZoomRotate.disableRotation();
+        if (!fino) { m.scrollZoom.disable(); }
+        el = document.createElement("div"); el.className = "zfcasa"; el.innerHTML = "<b>La casa</b>" + ZF_CASA;
+        ZF.casa = new ml.Marker({ element: el, anchor: "bottom" }).setLngLat([g.lon, g.lat]).addTo(m);
+        zonaMapaPuntos();
+      }, volver);
+      if (!m) { volver(); }
+    }, volver);
+  });
+}
+function zonaMapaPuntos() {
+  var m = ZF.m, h = ZONA.h, c = h && ZONA.cache[h.zona], ml = window.maplibregl, i, p, n = 0, b, el, d, g, quieto;
+  if (!m || !ZF.casa || !c || !c.pois || !ml) { return; }
+  for (i = 0; i < ZF.mk.length; i++) { ZF.mk[i].remove(); }
+  ZF.mk = [];
+  g = ZF.casa.getLngLat(); b = new ml.LngLatBounds(g, g);
+  for (i = 0; i < c.pois.length && n < 12; i++) {
+    p = c.pois[i]; if (p.cat !== ZONA.cat) { continue; }
+    n++; d = p.d < 1000 ? Math.round(p.d / 10) * 10 + " m" : (Math.round(p.d / 100) / 10) + " km";
+    el = document.createElement("button"); el.type = "button"; el.className = "zfp " + p.cat;
+    el.setAttribute("aria-label", p.name + ", a " + d);
+    el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ZF_IC[p.cat] + "</svg>";
+    ZF.mk.push(new ml.Marker({ element: el, anchor: "center" }).setLngLat([p.lon, p.lat])
+      .setPopup(new ml.Popup({ offset: 18, closeButton: false, maxWidth: "230px", className: "zfpop" }).setHTML("<b>" + esc(p.name) + "</b><span>A " + d + " del centro de la zona</span>")).addTo(m));
+    if (n <= 6) { b.extend([p.lon, p.lat]); }
+  }
+  quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (n) { m.fitBounds(b, { padding: { top: 56, bottom: 26, left: 30, right: 54 }, maxZoom: 15.6, pitch: 40, duration: quieto ? 0 : 700 }); }
+  else { m.easeTo({ center: g, zoom: 14.4, duration: quieto ? 0 : 700 }); }
 }
 function zonaMapSrc(h, cat) {
   var i, q = "", u = ubicDe(h.code);
@@ -3295,6 +3399,7 @@ function zonaCat(k) {
   var b = $("ztabs").getElementsByTagName("button"), i;
   ZONA.cat = k;
   for (i = 0; i < b.length; i++) { b[i].className = b[i].getAttribute("data-k") === k ? "on" : ""; }
+  if ($("zfm")) { zonaLista(); return; }
   if (!ZONA.on) { zonaStart(); return; }
   $("zmap").src = zonaMapSrc(ZONA.h, k);
   zonaLista();
@@ -3306,7 +3411,8 @@ function xhrJson(url, ok, fail) {
   x.onerror = fail; x.ontimeout = fail;
   x.send();
 }
-function zonaGeo(h, cb) {
+function zonaGeo(h, cb) { ubicLoad(function () { zonaGeo2(h, cb); }); }
+function zonaGeo2(h, cb) {
   var c = ZONA.cache, parts = h.zona.split(","), tries = [h.zona], i = 0, u = ubicDe(h.code);
   if (c[h.zona] && c[h.zona].geo) { cb(c[h.zona].geo); return; }
   if (u) { c[h.zona] = c[h.zona] || {}; c[h.zona].geo = { lat: u.lat, lon: u.lon }; cb(c[h.zona].geo); return; }
@@ -3349,17 +3455,18 @@ function zonaLista() {
   el.innerHTML = '<div class="zmsg">Buscando lugares cercanos…</div>';
   zonaGeo(h, function (g) {
     if (ZONA.h !== h) { return; }
-    if (!g) { el.innerHTML = '<div class="zmsg">No pudimos cargar la lista; usa el mapa de arriba, que sí muestra los lugares cercanos.</div>'; return; }
+    if (!g) { el.innerHTML = ($("zfm") ? '<div class="zmsg">No pudimos cargar los lugares cercanos ahora; intenta de nuevo en un momento.</div>' : '<div class="zmsg">No pudimos cargar la lista; usa el mapa de arriba, que sí muestra los lugares cercanos.</div>'); return; }
     zonaPois(h, g, function (pois) {
       var html = "", n = 0, i, p, m, cats = {}, tot = 0, k;
       if (ZONA.h !== h) { return; }
-      if (!pois) { el.innerHTML = '<div class="zmsg">No pudimos cargar la lista; usa el mapa de arriba, que sí muestra los lugares cercanos.</div>'; return; }
+      if (!pois) { el.innerHTML = ($("zfm") ? '<div class="zmsg">No pudimos cargar los lugares cercanos ahora; intenta de nuevo en un momento.</div>' : '<div class="zmsg">No pudimos cargar la lista; usa el mapa de arriba, que sí muestra los lugares cercanos.</div>'); return; }
       for (i = 0; i < pois.length; i++) { p = pois[i]; if (p.d <= 1000) { cats[p.cat] = 1; } if (p.cat === cat && n < 6) {
         n++; m = Math.max(1, Math.round(p.d / 80));
         html += '<a class="zrow" target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + " " + h.zona) + '"><em>' + (p.d < 1000 ? Math.round(p.d / 10) * 10 + " m" : (Math.round(p.d / 100) / 10) + " km") + " · " + m + ' min a pie</em><b>' + esc(p.name) + "</b></a>"; } }
       for (k in cats) { if (cats.hasOwnProperty(k)) { tot++; } }
       el.innerHTML = (html || '<div class="zmsg">No encontramos lugares de esta categoría a 1.5 km. Prueba otra o revisa el mapa.</div>') +
         '<div class="zmsg">Distancias desde el centro de la zona, no desde la casa. Fuente: OpenStreetMap.</div>';
+      zonaMapaPuntos();
       sv.innerHTML = '<div class="zsvc"><b>' + (tot >= 4 ? "Zona con todos los servicios cerca" : tot >= 2 ? "Zona con varios servicios cerca" : "Zona con pocos servicios a pie") + "</b> · " + tot + " de 4 tipos de servicios a menos de 1 km.</div>";
     });
   });
@@ -3433,7 +3540,7 @@ function similaresHtml(h) {
 }
 function closeDetail() {
   if (window.grInviteCancel) { window.grInviteCancel(); }
-  $("ov").style.display = "none"; document.body.style.overflow = "";
+  $("ov").style.display = "none"; document.body.style.overflow = ""; zonaMapaQuita(); ZONA.mapaDe = null;
   if (VB.h) { VB.casa(null); }
   try { if (/^#casa-/.test(location.hash)) { history.replaceState(null, "", location.href.split("#")[0]); } } catch (e) {}
 }
