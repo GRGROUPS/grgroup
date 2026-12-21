@@ -3400,7 +3400,7 @@ function zonaMapa(h) {
         m.touchZoomRotate.disableRotation();
         if (!fino) { m.scrollZoom.disable(); }
         el = document.createElement("div"); el.className = "zfcasa"; el.innerHTML = "<b>La casa</b>" + ZF_CASA;
-        ZF.casa = new ml.Marker({ element: el, anchor: "bottom" }).setLngLat([g.lon, g.lat]).addTo(m);
+        ZF.casa = new ml.Marker({ element: el, anchor: "bottom", opacity: "1", opacityWhenCovered: "1" }).setLngLat([g.lon, g.lat]).addTo(m);
         zonaMapaPuntos(); zfListo(m);
       }, volver);
       if (!m) { volver(); }
@@ -3420,7 +3420,7 @@ function zonaMapaPuntos() {
     el = document.createElement("button"); el.type = "button"; el.className = "zfp " + p.cat;
     el.setAttribute("aria-label", p.name + ", a " + d);
     el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ZF_IC[p.cat] + "</svg>";
-    ZF.mk.push(new ml.Marker({ element: el, anchor: "center" }).setLngLat([p.lon, p.lat])
+    ZF.mk.push(new ml.Marker({ element: el, anchor: "center", opacity: "1", opacityWhenCovered: "1" }).setLngLat([p.lon, p.lat])
       .setPopup(new ml.Popup({ offset: 18, closeButton: false, maxWidth: "230px", className: "zfpop" }).setHTML("<b>" + esc(p.name) + "</b><span>A " + d + " del centro de la zona</span>")).addTo(m));
     if (n <= 6) { b.extend([p.lon, p.lat]); }
   }
