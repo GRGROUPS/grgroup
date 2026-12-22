@@ -78,7 +78,23 @@ details summary em { font-style: normal; color: var(--mu); font-weight: 400; }
 .flota .seg, .chip { background: rgba(20, 23, 42, .88); }
 .chip { border: 1px solid var(--ln); border-radius: 8px; color: var(--mu); padding: 5px 10px; }
 .chip[aria-pressed="true"] { color: var(--tx); }
-.pista { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); background: rgba(20, 23, 42, .85); color: #dde1f0; padding: 6px 10px; border-radius: 7px; font-size: 12px; pointer-events: none; }
+.abajo { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+.cuartos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; border-radius: 9px; background: rgba(20, 23, 42, .88); pointer-events: auto; }
+.cuartos.lejos { opacity: .35; pointer-events: none; }
+.cuartos[hidden] { display: none; }
+.cuartos b { padding: 0 4px 0 6px; font-size: 12px; font-weight: 600; color: var(--mu); }
+.cuartos button { border: 0; border-radius: 6px; background: var(--f2); color: var(--tx); padding: 4px 9px; font-size: 12.5px; white-space: nowrap; }
+.cuartos button:hover { background: var(--f3); }
+.cuartos button[aria-pressed="true"] { background: var(--na); color: #1b0d04; font-weight: 600; }
+.cuartos .piso { background: transparent; box-shadow: inset 0 0 0 1px var(--ln); }
+.acab { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 10px; }
+.acab button { border: 1px solid var(--ln); border-radius: 7px; background: var(--f2); color: #cfd4e6; padding: 4px 4px 5px; font-size: 12px; text-align: center; }
+.acab button:hover { border-color: var(--mu); }
+.acab button[aria-pressed="true"] { border-color: var(--na); color: #fff; }
+.acab i { display: block; height: 30px; border-radius: 4px; margin-bottom: 4px; }
+.acab .veta { background-image: repeating-linear-gradient(92deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 5px, rgba(255, 255, 255, .08) 5px 6px, transparent 6px 11px); }
+.acab .met { background-image: linear-gradient(115deg, rgba(255, 255, 255, .5), transparent 35%, rgba(0, 0, 0, .18) 60%, rgba(255, 255, 255, .3)); }
+.pista { max-width: 100%; background: rgba(20, 23, 42, .85); color: #dde1f0; padding: 6px 10px; border-radius: 7px; font-size: 12px; pointer-events: none; }
 .pista b { color: #fff; font-weight: 600; }
 .medida { position: absolute; z-index: 4; background: var(--na); color: #1b0d04; font-weight: 700; font-size: 12px; padding: 2px 7px; border-radius: 5px; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 

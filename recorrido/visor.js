@@ -1159,6 +1159,46 @@
         });
       }
     }
+    // Puertas con estilo elegido en el editor. est: lisa, tab (tableros), due (tablas), ran (ranuras), vid (vidrio); hojas: 2 = doble; corre: 1 = corrediza
+    function puertaDe(op, hu, dir, wd, oa, head, dc, dm, pc) {
+      function hoja(hu, dir, wd, ang, corre) {
+        var rot = corre ? null : ax === 'x' ? { px: hu, pz: c, ang: ang } : { px: c, pz: hu, ang: ang }, top = head - 0.02, est = op.est || 'lisa';
+        var sl = corre ? -dir * wd * Math.min(1, Math.abs(ang) / 1.5708) : 0, off = corre ? (ang < 0 ? -1 : 1) * (t / 2 + 0.04) : 0;
+        function B(a0, y0, b0, a1, y1, b1, col, mat, vid) {   // a = desde la bisagra, b = a través de la hoja
+          var A = hu + dir * a0 + sl, Z = hu + dir * a1 + sl, G = vid ? gt : g, o = { mat: mat }; if (rot) o.rot = rot; if (vid) o.a = vid;
+          if (ax === 'x') G.box(Math.min(A, Z), y0, c + off + b0, Math.max(A, Z), y1, c + off + b1, col, o);
+          else G.box(c + off + b0, y0, Math.min(A, Z), c + off + b1, y1, Math.max(A, Z), col, o);
+        }
+        var i, n, p, q;
+        if (est === 'vid') {
+          var m = Math.min(0.11, wd * 0.16);
+          B(0, 0.01, -0.02, m, top, 0.02, dc, dm); B(wd - m, 0.01, -0.02, wd, top, 0.02, dc, dm);
+          B(m, 0.01, -0.02, wd - m, 0.22, 0.02, dc, dm); B(m, top - m, -0.02, wd - m, top, 0.02, dc, dm); B(m, 0.93, -0.02, wd - m, 1.03, 0.02, dc, dm);
+          B(m, 0.22, -0.005, wd - m, 0.93, 0.005, COL.glass, 0, 0.3); B(m, 1.03, -0.005, wd - m, top - m, 0.005, COL.glass, 0, 0.3);
+        } else if (est === 'due') {
+          B(0, 0.01, -0.014, wd, top, 0.014, pc, dm); n = Math.max(2, Math.round(wd / 0.125));
+          for (i = 0; i < n; i++) B(wd * i / n + (i ? 0.004 : 0), 0.01, -0.02, wd * (i + 1) / n - (i < n - 1 ? 0.004 : 0), top, 0.02, dc, dm);
+        } else if (est === 'ran') {
+          B(0, 0.01, -0.014, wd, top, 0.014, pc, dm); n = 5;
+          for (i = 0; i < n; i++) B(0, 0.01 + (top - 0.01) * i / n + (i ? 0.006 : 0), -0.02, wd, 0.01 + (top - 0.01) * (i + 1) / n - (i < n - 1 ? 0.006 : 0), 0.02, dc, dm);
+        } else {
+          B(0, 0.01, -0.02, wd, top, 0.02, dc, dm);
+          if (est === 'tab') {
+            n = wd > 0.75 ? 2 : 1; p = (wd - 0.16 - 0.08 * (n - 1)) / n;
+            [[0.16, 0.92], [1.06, head - 0.2]].forEach(function (y) { if (y[1] - y[0] < 0.1 || p < 0.05) return; for (i = 0; i < n; i++) { q = 0.08 + i * (p + 0.08); [-1, 1].forEach(function (s) { B(q, y[0], s * 0.02, q + p, y[1], s * 0.026, pc, dm); }); } });
+          }
+        }
+        q = wd - 0.08;
+        [-1, 1].forEach(function (s) {
+          if (corre) { if (s === (ang < 0 ? -1 : 1)) { B(q - 0.011, 0.86, s * 0.045, q + 0.011, 1.2, s * 0.062, COL.steel, 16); B(q - 0.008, 0.88, s * 0.02, q + 0.008, 0.9, s * 0.05, COL.steel, 16); B(q - 0.008, 1.16, s * 0.02, q + 0.008, 1.18, s * 0.05, COL.steel, 16); } return; }
+          B(q - 0.027, 0.955, s * 0.02, q + 0.027, 1.045, s * 0.029, COL.steel, 16); B(q - 0.009, 0.991, s * 0.029, q + 0.009, 1.009, s * 0.062, COL.steel, 16);
+          B(q - 0.135, 0.99, s * 0.052, q, 1.01, s * 0.071, COL.steel, 16);
+        });
+        if (corre) { sl = 0; B(-wd, head + 0.045, 0.018 * (ang < 0 ? -1 : 1), wd, head + 0.085, 0.03 * (ang < 0 ? -1 : 1), COL.steel, 16); [0.12, wd - 0.12].forEach(function (x) { x -= wd * Math.min(1, Math.abs(ang) / 1.5708); B(x - 0.015, top - 0.1, 0.021 * (ang < 0 ? -1 : 1), x + 0.015, head + 0.1, 0.034 * (ang < 0 ? -1 : 1), COL.steel, 16); }); }
+      }
+      if (op.hojas === 2) { var k = op.hinge === 'to' ? -oa : oa; hoja(op.from, 1, wd / 2, k, op.corre); hoja(op.to, -1, wd / 2, op.corre ? k : -k, op.corre); }
+      else hoja(hu, dir, wd, oa, op.corre);
+    }
     var ops = (w.open || []).slice().sort(function (a, b) { return a.from - b.from; });
     var u = E0, end = E1, wo = { top: COL.wallTop, matTop: 0 };
     ops.forEach(function (op) {
@@ -1208,7 +1248,8 @@
           B(hx - 0.012, 0.86, sd * 0.02, hx + 0.012, 0.895, sd * 0.026);
         }); };
         var um1 = (op.from + op.to) / 2, ext = !indoor(um1, 1) || !indoor(um1, -1), pc = (function (cc) { var q = hex(cc); return '#' + q.map(function (v) { var x = Math.round(v * 255 * 0.86).toString(16); return x.length < 2 ? '0' + x : x; }).join(''); })(dc);
-        if (ext && op.panels !== false) {   // puerta de calle con tableros marcados en las dos caras
+        if (op.est || op.hojas === 2 || op.corre) puertaDe(op, hu, dir, wd, oa, head, dc, dm, pc);
+        else if (ext && op.panels !== false) {   // puerta de calle con tableros marcados en las dos caras
           var cols = wd > 0.75 ? 2 : 1, rows = [[0.16, 0.92], [1.06, head - 0.2]], pu = (wd - 0.16 - 0.08 * (cols - 1)) / cols;
           rows.forEach(function (rw) { for (var ci = 0; ci < cols; ci++) { var p0 = 0.08 + ci * (pu + 0.08), A = hu + dir * p0, B = hu + dir * (p0 + pu);
             [-1, 1].forEach(function (sd) {
@@ -1216,7 +1257,8 @@
               else g.box(c + sd * 0.02, rw[0], Math.min(A, B), c + sd * 0.026, rw[1], Math.max(A, B), pc, { rot: rot, mat: dm });
             }); } });
         }
-        if (ax === 'x') {
+        if (op.est || op.hojas === 2 || op.corre) { /* ya quedó dibujada */ }
+        else if (ax === 'x') {
           g.box(hu, 0.01, c - 0.02, hu + dir * wd, head - 0.02, c + 0.02, dc, { rot: rot, mat: dm });
           manija(function (a0, y0, b0, a1, y1, b1) { g.box(a0, y0, c + b0, a1, y1, c + b1, COL.steel, { rot: rot, mat: 16 }); });
         } else {
@@ -1382,7 +1424,8 @@
     // puertas: abren hasta donde no topan con un mueble
     (plan.walls || []).forEach(function (w) {
       (w.open || []).forEach(function (op) {
-        if (op.kind !== 'door' || !op.ang) return;
+        if (op.kind === 'door' && (op.fija || !op.ang)) { if (op.fija) op._ang = op.ang || 0; else delete op._ang; return; }   // fija: la abertura la puso una persona en el editor
+        if (op.kind !== 'door') return;
         var hu = op.hinge === 'to' ? op.to : op.from, wd = op.to - op.from, dir = op.hinge === 'to' ? -1 : 1, px = w.ax === 'x' ? hu : w.c, pz = w.ax === 'x' ? w.c : hu, k;
         function leaf(ang) {
           var cs = Math.cos(ang), sn = Math.sin(ang), dx = w.ax === 'x' ? dir * wd : 0, dzz = w.ax === 'x' ? 0 : dir * wd;
