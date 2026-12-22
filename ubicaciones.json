@@ -460,5 +460,15 @@
   "v": 3,
   "q": "Villas de Santiago, Qro",
   "osm": "Villas de Santiago, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76128, México"
+ },
+ "GR-058": {
+  "tipo": "zona",
+  "zona": "Paseos del Pedregal, Qro",
+  "lat": 20.66417,
+  "lon": -100.39806,
+  "intento": 1797981201,
+  "v": 3,
+  "q": "Paseos del Pedregal, Qro",
+  "osm": "Paseos del Pedregal, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76232, México"
  }
 }
