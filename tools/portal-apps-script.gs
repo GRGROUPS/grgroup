@@ -200,6 +200,9 @@ function doPost(e) {
       case "borrarCasa": return json_(conSesion_(p.s, function (u) { return borrarCasa_(u, p.code, p.confirma, !!p.fotos); }));
       case "fotoBytes": return json_(conSesion_(p.s, function (u) { return fotoBytes_(u, p.id); }));
       case "borrarPizarron": return json_(conSesion_(p.s, function (u) { return borrarPizarron_(u, p.id); }));
+      case "recorridoGuardar": return json_(conSesion_(p.s, function (u) { return recorridoGuardar_(u, p); }));
+      case "recorridoVersiones": return json_(conSesion_(p.s, function (u) { return recorridoVersiones_(u, p.code); }));
+      case "recorridoVersion": return json_(conSesion_(p.s, function (u) { return recorridoVersion_(u, p.code, p.v); }));
     }
   } catch (err2) {
     console.error(err2);
@@ -2627,6 +2630,7 @@ function webGet_(q) {
   if (q.accion === "tarjetas") { return tarjetasWeb_(); }
   if (q.accion === "atiende") { return atiendeWeb_(q.casa); }
   if (q.accion === "ocupados") { return ocupadosWeb_(); }
+  if (q.accion === "recorridosWeb") { return recorridosWeb_(q.desde); }
   return { ok: true, servicio: "GR GROUP portal" };
 }
 
@@ -3380,4 +3384,83 @@ function avisarAsignado_(it, u, antes, citaAntes) {
     var cuerpoP = it.nombre + (it.busca ? " · " + it.busca : "") + (it.casa ? " · " + it.casa : "");
     avisoYo_(u, nuevos.indexOf(u.correo) >= 0 && nuevos.length === 1 ? "Prospecto a tu nombre" : "Prospecto asignado", cuerpoP, ancla_("prospectos", "p", it.clave), avisar_(nuevos, u, "Te asignaron un prospecto", cuerpoP, ancla_("prospectos", "p", it.clave)));
   }
+}
+
+/* ======================= Editor de recorridos 3D ======================= */
+/* Lo usa https://grgroups.mx/portal/editor/. Cada vez que alguien publica desde el editor se agrega un renglón R-xxxx
+ * a la pestaña "Recorridos" con el recorrido completo (JSON comprimido).
+ * Nunca se cambian ni se borran renglones: así se puede regresar a cualquier versión.
+ */
+var T_REC = "Recorridos", REC_PARTE = 45000, REC_PARTES = 8;   // una celda aguanta 50 mil caracteres; si no cabe, sigue en la columna de al lado
+ENC[T_REC] = ["ID", "Fecha", "Código GR", "Por", "Nota", "Base", "Datos", "Datos 2", "Datos 3", "Datos 4", "Datos 5", "Datos 6", "Datos 7", "Datos 8"];
+
+function numR_(id) { return +(String(id || "").match(/^R-(\d+)$/) || [])[1] || 0; }
+function recCode_(c) { c = String(c || "").toUpperCase(); return /^GR-\d{3,4}$/.test(c) ? c : ""; }
+
+/** Los renglones de la pestaña sin los datos pesados: [{fila, v, fecha, code, por, nota}], del más viejo al más nuevo. */
+function recLista_() {
+  var sh = hoja_(T_REC), out = [], i, v;
+  if (!sh || sh.getLastRow() < 2) { return out; }
+  v = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues();
+  for (i = 0; i < v.length; i++) {
+    if (numR_(v[i][0])) { out.push({ fila: i + 2, v: String(v[i][0]), fecha: v[i][1], code: String(v[i][2]), por: String(v[i][3] || ""), nota: String(v[i][4] || "") }); }
+  }
+  return out;
+}
+// Cada pedazo se guarda con una "p" adelante, para que la hoja no lo confunda con una fórmula o un número.
+function recDatos_(fila) { return hoja_(T_REC).getRange(fila, 7, 1, REC_PARTES).getValues()[0].map(function (x) { return String(x).slice(1); }).join(""); }
+function recUltima_(lista, code) { var i; for (i = lista.length - 1; i >= 0; i--) { if (lista[i].code === code) { return lista[i]; } } return null; }
+function recNombre_(u, correo) { var x = u.equipo && u.equipo[correo]; return (x && x.nombre) || correo; }
+
+/** Guarda una versión nueva del recorrido y le avisa a GitHub para que la publique. */
+function recorridoGuardar_(u, p) {
+  if (!puedeInv_(u)) { return { ok: false, error: "Solo Dirección y empleados pueden editar los recorridos." }; }
+  var code = recCode_(p.code), datos = String(p.datos || ""), nota = String(p.nota || "").replace(/\s+/g, " ").replace(/^[\s=+@\-]+/, "").slice(0, 140);
+  if (!code) { return { ok: false, error: "Código de casa no válido." }; }
+  if (!/^H4sI[A-Za-z0-9+\/]+={0,2}$/.test(datos)) { return { ok: false, error: "El recorrido llegó incompleto. Intenta otra vez." }; }
+  if (datos.length > REC_PARTE * REC_PARTES) { return { ok: false, error: "El recorrido es demasiado grande para guardarse." }; }
+  var lock = LockService.getScriptLock(), id; lock.waitLock(20000);
+  try {
+    var sh = hojaCrear_(T_REC), lista = recLista_(), ult = recUltima_(lista, code), mx = 0, i, row, x;
+    if (!p.forzar && numR_(ult && ult.v) > numR_(p.base)) {
+      return { ok: false, choque: true, v: ult.v, por: recNombre_(u, ult.por), error: "Alguien más publicó este recorrido después de que lo abriste." };
+    }
+    for (i = 0; i < lista.length; i++) { mx = Math.max(mx, numR_(lista[i].v)); }
+    id = "R-" + ("000" + (mx + 1)).slice(-Math.max(4, String(mx + 1).length));
+    row = [id, new Date(), code, u.correo, nota, numR_(p.base) ? String(p.base) : ""];
+    for (i = 0; i < REC_PARTES; i++) { x = datos.substr(i * REC_PARTE, REC_PARTE); row.push(x ? "p" + x : ""); }
+    sh.appendRow(row);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return { ok: true, v: id, web: publicarWeb_() };
+}
+
+function recorridoVersiones_(u, code) {
+  if (!puedeInv_(u)) { return { ok: false, error: "Solo Dirección y empleados pueden editar los recorridos." }; }
+  code = recCode_(code);
+  return { ok: true, lista: recLista_().filter(function (r) { return r.code === code; }).map(function (r) {
+    var d = fecha_(r.fecha);
+    return { v: r.v, fecha: d ? Utilities.formatDate(d, ZONA, "dd/MM/yyyy HH:mm") : "", por: recNombre_(u, r.por), nota: r.nota };
+  }) };
+}
+
+function recorridoVersion_(u, code, v) {
+  if (!puedeInv_(u)) { return { ok: false, error: "Solo Dirección y empleados pueden editar los recorridos." }; }
+  code = recCode_(code);
+  var r = recLista_().filter(function (x) { return x.code === code && x.v === String(v); })[0];
+  return r ? { ok: true, v: r.v, datos: recDatos_(r.fila) } : { ok: false, error: "No encontré esa versión." };
+}
+
+/** Lectura pública para GitHub: la última versión de cada casa publicada después de "desde" (sin quién ni nota). */
+function recorridosWeb_(desde) {
+  var d = numR_(desde), ult = {}, k, out = [], peso = 0, x;
+  recLista_().forEach(function (r) { ult[r.code] = r; });
+  var L = []; for (k in ult) { if (ult.hasOwnProperty(k) && numR_(ult[k].v) > d) { L.push(ult[k]); } }
+  L.sort(function (a, b) { return numR_(a.v) - numR_(b.v); });
+  for (k = 0; k < L.length; k++) {   // de a poco: lo que no quepa en esta respuesta sale en la siguiente vuelta
+    x = recDatos_(L[k].fila); peso += x.length;
+    if (out.length && peso > 3000000) { break; }
+    out.push({ v: L[k].v, code: L[k].code, datos: x });
+  }
+  return { ok: true, recorridos: out };
 }
