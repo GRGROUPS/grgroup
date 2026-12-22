@@ -14,6 +14,7 @@
  *   - "Clientes"     operaciones cerradas (las mismas de "Ya soy cliente")
  *   - "Comisiones"   cierres y lo que le toca a cada asesor
  *   - "Vistas"       fichas y recorridos 3D vistos en el sitio, por día
+ *   - "Agenda del sitio"  cuántos entran a agendar y hasta qué paso llegan, por día (se crea sola con la primera visita)
  *   - "Pizarrón"     tareas, misiones con puntos y metas (se crea sola con la primera tarjeta)
  *   - inventario-gr-group.xlsx (tu Excel en Drive): estatus, quién comparte y % de comisión
  *
@@ -42,9 +43,9 @@ var SESION_SEG = 6 * 60 * 60;       // la sesión dura 6 horas (o 30 días si se
 var RECORDAR_DIAS = 30;             // días sin pedir código en un dispositivo recordado (se renueva con cada uso)
 var CODIGO_SEG = 10 * 60;           // el código del correo vale 10 minutos
 var MAX_FALLOS = 5;
-var MAX_VISTAS_DIA = 3000;          // tope por casa y por día (evita que alguien infle los números)
+var MAX_VISTAS_DIA = 3000;          // tope por casa y por día (evita que alguien infle los números); también por paso de la agenda
 
-var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas", T_CIT = "Citas", T_FOT = "Fotos", T_BUS = "Búsquedas", T_PIZ = "Pizarrón";
+var T_REG = "Hoja 1", T_CLI = "Clientes", T_EQ = "Equipo", T_SEG = "Seguimiento", T_COM = "Comisiones", T_VIS = "Vistas", T_CIT = "Citas", T_FOT = "Fotos", T_BUS = "Búsquedas", T_PIZ = "Pizarrón", T_PAS = "Agenda del sitio";
 
 var ENC = {};
 ENC[T_EQ] = ["Correo", "Nombre", "Rol", "Activo", "Teléfono", "% comisión del asesor", "Puesto", "Fecha de ingreso", "Sobre mí"];
@@ -57,6 +58,9 @@ ENC[T_COM] = ["Fecha de cierre", "Código GR", "Casa", "Cliente", "Operación", 
 // Un cierre puede ser de varios asesores: "Asesor (correo)" lleva los correos separados por coma
 // y "Reparto entre asesores" la parte de cada uno ("50% / 50%"). Vacío = un solo asesor con el 100%.
 ENC[T_VIS] = ["Fecha", "Código GR", "Fichas vistas", "Recorridos 3D abiertos"];
+// Pasos de la agenda del sitio, en orden: la clave que manda la página y su columna.
+var PASOS_AG = [["abre", "Entraron a agendar"], ["dia", "Eligieron día"], ["hora", "Eligieron hora"], ["datos", "Escribieron sus datos"], ["termina", "Terminaron la cita"], ["whatsapp", "Abrieron WhatsApp"]];
+ENC[T_PAS] = ["Fecha"].concat(PASOS_AG.map(function (x) { return x[1]; }));
 ENC[T_CIT] = ["Clave", "Fecha y hora", "Tipo", "Cliente", "Teléfono", "Casa (código GR)", "Asesor", "Lugar", "Estado", "Notas", "Creada por", "Actualizado"];
 // Citas de proceso (las visitas siguen en Hoja 1 / Seguimiento).
 ENC[T_BUS] = ["Folio", "Fecha", "Cliente", "Teléfono", "Correo", "Operación", "Zona", "Presupuesto", "Recámaras", "Crédito",
@@ -159,6 +163,7 @@ function doPost(e) {
   try {
     switch (p.accion) {
       case "vista": return json_(vista_(p.code, p.tipo));
+      case "paso": return json_(paso_(p.paso));
       case "codigo": return json_(pedirCodigo_(p.correo));
       case "entrar": return json_(entrarCodigo_(p.correo, p.codigo, !!p.recordar));
       case "google": return json_(entrarGoogle_(p.credential, !!p.recordar));
@@ -1753,6 +1758,48 @@ function vista_(code, tipo) {
   return { ok: true };
 }
 
+/** Un paso de la agenda del sitio (sin datos de la persona): suma 1 en la fila de hoy de la pestaña "Agenda del sitio". */
+function paso_(paso) {
+  var j = PASOS_AG.map(function (x) { return x[0]; }).indexOf(String(paso || ""));
+  if (j < 0) { return { ok: false }; }
+  var hoy = Utilities.formatDate(new Date(), ZONA, "yyyy-MM-dd"), cache = CacheService.getScriptCache(), k = "p:" + hoy + ":" + j, n = +(cache.get(k) || 0);
+  if (n >= MAX_VISTAS_DIA) { return { ok: true }; }
+  cache.put(k, String(n + 1), 86400);
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) { return { ok: true }; }
+  try {
+    var sh = hoja_(T_PAS), enc = ENC[T_PAS], last, v, i, fila = -1, desde, nueva, c;
+    if (!sh) {
+      sh = ss_().insertSheet(T_PAS, ss_().getSheets().length);
+      sh.getRange(1, 1, 1, enc.length).setValues([enc]).setFontWeight("bold");
+      sh.setFrozenRows(1);
+    }
+    last = sh.getLastRow(); desde = Math.max(2, last - 5);
+    if (last >= 2) {
+      v = sh.getRange(desde, 1, last - desde + 1, 1).getValues();
+      for (i = v.length - 1; i >= 0; i--) { if (diaHoja_(v[i][0]) === hoy) { fila = desde + i; break; } }
+    }
+    if (fila < 0) { nueva = enc.map(function (x, q) { return q === 0 ? hoy : (q === j + 1 ? 1 : 0); }); sh.appendRow(nueva); }
+    else { c = sh.getRange(fila, j + 2); c.setValue((+c.getValue() || 0) + 1); }
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+function diaHoja_(x) { return x instanceof Date ? Utilities.formatDate(x, ZONA, "yyyy-MM-dd") : String(x).slice(0, 10); }
+/** Los pasos de la agenda sumados entre dos fechas. "inicio" es el primer día que se contó (vacío si aún no hay nada). */
+function pasosRango_(desde, hasta) {
+  var x = valores_(T_PAS), o = { inicio: "" }, i, d;
+  PASOS_AG.forEach(function (p) { o[p[0]] = 0; });
+  for (i = 1; i < x.v.length; i++) {
+    d = diaHoja_(x.v[i][0]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { continue; }
+    if (!o.inicio || d < o.inicio) { o.inicio = d; }
+    if ((desde && d < desde) || (hasta && d > hasta)) { continue; }
+    PASOS_AG.forEach(function (p, q) { o[p[0]] += +x.v[i][q + 1] || 0; });
+  }
+  return o;
+}
+
 function vistas_(dias) { return vistasRango_(Utilities.formatDate(new Date(Date.now() - dias * 86400000), ZONA, "yyyy-MM-dd"), ""); }
 /** Fichas y recorridos 3D vistos entre dos fechas (yyyy-MM-dd; vacío = sin límite), con las casas más vistas. */
 function vistasRango_(desde, hasta) {
@@ -1769,7 +1816,7 @@ function vistasRango_(desde, hasta) {
   }
   var lista = Object.keys(por).map(function (k) { return por[k]; });
   lista.sort(function (a, b) { return (b.fichas + b.tours) - (a.fichas + a.tours); });
-  return { top: lista.slice(0, 10), fichas: fic, tours: t3 };
+  return { top: lista.slice(0, 10), fichas: fic, tours: t3, agenda: pasosRango_(desde, hasta) };
 }
 
 /* ======================= Inventario (Excel en Drive) ======================= */

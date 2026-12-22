@@ -103,7 +103,8 @@
   function vista(o) {
     if (!VISTAS_API || !o || !/^GR-\d{3}$/.test(o.code || "") || !navigator.sendBeacon) { return; }
     var k = "grVis_" + key(o);
-    if (ss(k) === "1") { return; }
+    if (/[?&]prueba=1(&|$)/.test(location.search)) { ss("grPrueba", "1"); }
+    if (ss(k) === "1" || ss("grPrueba") === "1") { return; } /* en modo de prueba no se cuenta */
     ss(k, "1");
     try { navigator.sendBeacon(VISTAS_API, new Blob([JSON.stringify({ accion: "vista", code: o.code, tipo: o.tour ? "3d" : "ficha" })], { type: "text/plain" })); } catch (e) {}
   }

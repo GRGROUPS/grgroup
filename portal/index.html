@@ -623,6 +623,8 @@ html.osc { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e2
 .emb .er .f { display: block; height: 26px; border-radius: 6px; min-width: 6px; }
 .emb .er .x { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .emb .er .x small { display: block; font-weight: 500; color: var(--mut); font-size: 12px; }
+.emb.pasos .er { grid-template-columns: minmax(148px, 30%) 1fr 56px; }
+.emb.pasos .er .f { min-width: 0; }
 .emb .sep2 { border-top: 1px dashed var(--line); margin: 4px 0; }
 /* barra pegada abajo (como el catálogo): casi al borde, solo libra la rayita de inicio del iPhone; el + va a su lado, en la misma línea */
 :root { --bb: max(8px, calc(env(safe-area-inset-bottom) - 16px)); }
@@ -1185,6 +1187,21 @@ var GOOGLE_CLIENT_ID = "";
       return '<button type="button" class="er go" data-go="' + esc(a.go) + '" data-tip="' + esc(a.tip) + '"><span class="n">' + esc(a.n) + '</span><span class="t"><span class="f" style="width:' + Math.max(2, a.v / mx * 100).toFixed(1) + "%;background:" + a.c + '"></span></span><span class="x">' + a.v + "<small>" + Math.round(a.v / (tot || 1) * 100) + "%</small></span></button>";
     }
     return '<div class="emb">' + arr.map(fila).join("") + (perdido ? '<div class="sep2"></div>' + fila(perdido) : "") + "</div>";
+  }
+  /* Agenda del sitio: cuántos entran y hasta qué paso llegan (lo cuenta index.html; una vez por visitante y sesión). */
+  function embudoAgenda(a) {
+    if (!a) { return '<p class="vacio">Aparece en cuanto se actualice el script del portal.</p>'; }
+    if (!a.inicio) { return '<p class="vacio">Aún no hay datos. Se llena cuando alguien entre a agendar en el sitio.</p>'; }
+    var ps = [["abre", "Entraron a agendar"], ["dia", "Eligieron día"], ["hora", "Eligieron hora"], ["datos", "Escribieron sus datos"], ["termina", "Terminaron la cita"], ["whatsapp", "Abrieron WhatsApp"]];
+    var tot = a.abre || 0, mx = 1, peor = 0, pi = 0, i, v, h = "", pct;
+    if (!tot) { return '<p class="vacio">Nadie ha entrado a agendar en este periodo.</p>'; }
+    for (i = 0; i < ps.length; i++) { v = a[ps[i][0]] || 0; mx = Math.max(mx, v); if (i && (a[ps[i - 1][0]] || 0) - v > peor) { peor = (a[ps[i - 1][0]] || 0) - v; pi = i; } }
+    for (i = 0; i < ps.length; i++) {
+      v = a[ps[i][0]] || 0; pct = Math.round(v / tot * 100);
+      h += '<div class="er" data-tip="' + esc(ps[i][1] + ": " + v + " de " + tot + " (" + pct + "%)") + '"><span class="n">' + ps[i][1] + '</span><span class="t"><span class="f" style="width:' + (v / mx * 100).toFixed(1) + "%;background:" + RAMPA[i + 1] + '"></span></span><span class="x">' + v + "<small>" + pct + "%</small></span></div>";
+    }
+    return '<div class="emb pasos">' + h + '</div><p class="nota">' + (peor ? "Donde más se quedan: antes de " + ({ dia: "elegir día", hora: "elegir hora", datos: "escribir sus datos", termina: "terminar la cita", whatsapp: "abrir WhatsApp" })[ps[pi][0]] + " (" + peor + "). " : "") +
+      "El día y la hora son opcionales. Se cuenta una vez por visitante y sesión, desde el " + fechaCorta(a.inicio) + ".</p>";
   }
   /* Aviso flotante (uno para todo el portal). */
   function verTip(t, cx, cy) {
@@ -1848,7 +1865,10 @@ var GOOGLE_CLIENT_ID = "";
     cs.forEach(function (c) { var e = c.estatus || "Sin estatus"; pe[e] = (pe[e] || 0) + 1; });
     if (cs.length) { h += '<div class="card"><h2>Inventario por estatus</h2>' + dona(Object.keys(pe).map(function (e) { return { n: e, v: pe[e], go: "tab:inventario", tip: e + ": " + pe[e] + (pe[e] === 1 ? " casa" : " casas") + ". Toca para ir al inventario." }; }), "casas") + '<p class="nota">Cómo está el inventario hoy; no cambia con el periodo.</p></div>'; }
     h += "</div>";
-    // fila 5: rankings de casas (barras horizontales)
+    // fila 5: agenda del sitio, paso por paso
+    var va = vistasPer(R);
+    h += '<div class="grid"><div class="card"><h2>Agenda del sitio, paso por paso</h2>' + (va ? (va.falta || va.error ? embudoAgenda(m.vistas.agenda) + (m.vistas.agenda ? '<p class="nota">Muestra los últimos 30 días; no se pudo traer el periodo.</p>' : "") : embudoAgenda(va.agenda)) : '<p class="vacio">Cargando la agenda del periodo…</p>') + "</div></div>";
+    // fila 6: rankings de casas (barras horizontales)
     var vp = vistasPer(R), vTxt;
     if (!vp) { vTxt = '<p class="vacio">Cargando las visitas del periodo…</p>'; }
     else if (vp.falta || vp.error) { vTxt = barras(m.vistas.top.map(function (v) { return { n: nombreCasa(v.code), v: v.fichas + v.tours, go: "inv:" + v.code, tip: nombreCasa(v.code) + "\n" + v.fichas + " fichas y " + v.tours + " recorridos 3D. Toca para verla en el inventario." }; })) + '<p class="nota">' + (vp.falta ? "Muestra los últimos 30 días; el periodo aplica en cuanto se actualice el script del portal." : "No se pudo traer el periodo; muestra los últimos 30 días.") + "</p>"; }

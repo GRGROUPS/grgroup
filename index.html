@@ -2012,7 +2012,7 @@ input::placeholder { color: #7A7F93; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .btn:active, .pill:active, .chip2:active { transform: none; } }
 
 /* ---------- agendar: ventanita, horarios libres y errores junto al botón ---------- */
-.agw { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(24,27,46,.6); animation: agIn .2s var(--out); }
+.agw { position: fixed; inset: 0; z-index: 2147483200; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(24,27,46,.6); animation: agIn .2s var(--out); }
 .agw[hidden] { display: none; }
 .agwb { position: relative; width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: #fff; border-radius: 16px; padding: 28px 28px 24px; box-shadow: 0 24px 60px rgba(10,12,24,.35); animation: agUp .26s var(--out); outline: none; }
 .agwx { position: absolute; top: 14px; right: 14px; z-index: 2; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: var(--cantera, #EEF0F6); color: var(--marino); cursor: pointer; transition: transform 140ms var(--out); }
@@ -2033,6 +2033,26 @@ input::placeholder { color: #7A7F93; opacity: 1; }
 .qs { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 12px; text-align: left; background: #fff; border: 1.5px solid var(--line2); border-radius: var(--r); color: var(--marino); font: inherit; cursor: pointer; transition: transform 140ms var(--out), background-color 160ms ease, border-color 160ms ease; }
 .qs b { font-size: 16px; }
 .qs span { font-size: 14px; color: var(--mut); }
+.qs i { font-style: normal; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.vocup:empty { display: none; }
+.vocup { margin: 0 0 12px; padding: 12px 14px; background: #FDECEA; border-radius: var(--r); color: var(--marino); font-size: 15px; line-height: 1.45; }
+.vocup b { display: block; font-size: 16px; color: #A1231B; }
+.vocup button { padding: 0; border: 0; background: transparent; color: var(--marino); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.vocup button:focus-visible { outline: 2px solid var(--naranja); outline-offset: 2px; }
+.prueba { margin: 0 0 12px; padding: 10px 14px; background: var(--cantera, #EEF0F6); border-radius: var(--r); font-size: 15px; color: var(--marino); }
+.prueba[hidden] { display: none; }
+#rsend:disabled { opacity: .7; cursor: progress; }
+/* la pantalla final: primero lo que falta (mandar el mensaje), después el resumen */
+.agwb.fin .agwh { display: none; }
+.agwb.fin #rok { padding-top: 14px; }
+#rokT { outline: none; }
+#rok.falta .bigc { display: none; }
+#rok.falta h3 { max-width: 15ch; margin: 0 auto 10px; font-size: 30px; line-height: 1.12; text-wrap: balance; }
+#rok.falta #rokP { font-size: 17px; color: var(--ink); max-width: 36ch; }
+#rok.falta #rwa { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 420px; min-height: 58px; margin: 0 auto; padding: 12px 18px; box-sizing: border-box; font-size: 18px; }
+#rok.falta #rwa .ic { width: 22px; height: 22px; flex: none; }
+.ok .rokn { margin: 10px auto 18px; font-size: 15px; }
+.ok .rokn[hidden] { display: none; }
 .qs[aria-pressed="true"] { background: var(--marino); border-color: var(--marino); color: #fff; }
 .qs[aria-pressed="true"] span { color: #D5D8E4; }
 .qs:active { transform: scale(.97); }
@@ -2058,8 +2078,10 @@ html.vbform .vbc { display: none !important; }
   .agwb { max-width: none; max-height: none; height: 100%; border-radius: 0; box-shadow: none; padding: calc(22px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); }
   .agwx { top: calc(10px + env(safe-area-inset-top)); right: 10px; }
   .agwh h2 { font-size: 26px; }
-  .qslots { grid-template-columns: 1fr; }
-  .qs { flex-direction: row; align-items: baseline; gap: 8px; min-height: 52px; }
+  .qslots { gap: 6px; }
+  .qs { padding: 9px 9px; }
+  .qs b { font-size: 15px; }
+  #rok.falta h3 { font-size: 27px; }
 }
 @media (prefers-reduced-motion: reduce) { .agw, .agwb { animation: none; } .qs:active, .agwx:active { transform: none; } }
 
@@ -2158,7 +2180,7 @@ html.vbform .vbc { display: none !important; }
 .pcard .pnx .ic { width: 18px; height: 18px; color: var(--naranja); flex: none; }
 .pcard .pnx[hidden] { display: none; }
 </style>
-<script src="invita.js?v=5" defer></script>
+<script src="invita.js?v=6" defer></script>
 </head>
 <body class="home">
 
@@ -2433,7 +2455,8 @@ html.vbform .vbc { display: none !important; }
       <div id="visBlock">
         <hr>
         <h3>¿Cuándo quieres visitarla?</h3>
-        <p class="vhint" id="v_hint">Estos son los próximos horarios. Si no eliges ninguno, lo acordamos por WhatsApp.</p>
+        <p class="vhint" id="v_hint">Estos son horarios de visita. Si no eliges ninguno, lo acordamos por WhatsApp.</p>
+        <div class="vocup" id="v_ocup" role="alert"></div>
         <div class="qslots" id="v_quick" role="group" aria-label="Próximos horarios"></div>
         <button class="qotro" id="v_otro" type="button" aria-expanded="false" aria-controls="v_full">Elegir otro día u hora</button>
         <div id="v_full" hidden>
@@ -2481,6 +2504,7 @@ html.vbform .vbc { display: none !important; }
 
     <button class="rmore" id="rmore" type="button">+ Agregar presupuesto, forma de pago o comentarios (opcional)</button>
     <div id="favnote" class="infbox" style="display:none"></div>
+    <p class="prueba" id="rprueba" hidden>Modo de prueba: esta cita no se guarda ni se cuenta.</p>
     <button class="pill" id="rsend" type="button" style="display:block;width:100%;margin:6px 0 0;text-align:center">Agendar mi visita</button>
     <div id="rerr" class="ferr" role="alert" aria-live="polite"></div>
     <p class="rpriv">Al agendar aceptas el <a href="#" id="verPriv" aria-expanded="false" aria-controls="rprivTx">aviso de privacidad</a>.</p>
@@ -2490,12 +2514,13 @@ html.vbform .vbc { display: none !important; }
 
   <div class="ok" id="rok">
     <div class="bigc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></div>
-    <h3 id="rokT">¡Gracias!</h3>
+    <h3 id="rokT" tabindex="-1">¡Gracias!</h3>
     <p id="rokP">Recibimos tus datos.</p>
-    <div class="rat" id="rat" hidden></div>
+    <a class="pill wa2 wag" id="rwa" href="#" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg> <span id="rwaT">Enviar mi cita por WhatsApp</span></a>
+    <p class="rokn" id="rokN" hidden></p>
     <div class="rsum" id="rsum" style="display:none"></div>
-    <a class="pill wa2 wag" id="rwa" href="#" target="_blank" rel="noopener">Enviar mi cita por WhatsApp</a>
-    <button class="pill nv" id="rver" type="button">Ver más casas</button>
+    <div class="rat" id="rat" hidden></div>
+    <button class="pill ol" id="rver" type="button">Ver más casas</button>
     <button class="pill ol" id="rnuevo" type="button">Agendar otra visita</button>
   </div>
 </div></div>
@@ -2575,6 +2600,11 @@ var DATA = [{"code": "GR-001", "name": "Casa en Rancho San Pedro", "zona": "Frac
 var CERRADAS = [{"code": "GR-038", "name": "Hacienda del Bosque", "zona": "Hacienda del Bosque, Corregidora", "op": "Venta", "status": "Vendida", "foto": "fotos/GR-038/1.jpg"}, {"code": "GR-028", "name": "Los Robles Juriquilla", "zona": "San Isidro Juriquilla, Querétaro", "op": "Venta", "status": "Vendida", "foto": "fotos/GR-028/1.jpg"}, {"code": "GR-014", "name": "Cerrito Colorado", "zona": "Cerrito Colorado, Querétaro", "op": "Venta", "status": "Vendida", "foto": "fotos/GR-014/1.jpg"}, {"code": "GR-024", "name": "Sendas", "zona": "Fracc. Sendas, El Marqués, Querétaro", "op": "Venta", "status": "Vendida", "foto": "fotos/GR-024/1.jpg"}, {"code": "GR-012", "name": "Sonterra", "zona": "Fracc. Sonterra, Querétaro", "op": "Venta", "status": "Vendida", "foto": "fotos/GR-012/1.jpg"}, {"code": "GR-011", "name": "San Pedro Mártir", "zona": "San Pedro Mártir, Querétaro", "op": "Venta", "status": "Vendida", "foto": "fotos/GR-011/1.jpg"}, {"code": "GR-008", "name": "Santa María Magdalena", "zona": "Santa María Magdalena, Querétaro", "op": "Venta", "status": "Vendida", "foto": "fotos/GR-008/1.jpg"}, {"code": "GR-003", "name": "Ciudad del Sol", "zona": "Ciudad del Sol, Querétaro", "op": "Venta", "status": "Vendida", "foto": "fotos/GR-003/1.jpg"}, {"code": "VEND-01", "name": "Cerrito Colorado", "zona": "Cerrito Colorado, Querétaro", "op": "Venta", "status": "Vendida", "foto": "fotos/VEND-01/1.jpg"}, {"code": "GR-006", "name": "Royal View", "zona": "Royal View, Querétaro", "op": "Renta", "status": "Rentada", "foto": "fotos/GR-006/1.jpg"}, {"code": "GR-005", "name": "Quintas del Marqués", "zona": "Quintas del Marqués, Querétaro", "op": "Renta", "status": "Apartada", "foto": "fotos/GR-005/1.jpg"}];
 var MODE = "cliente";
 var ASESOR = (MODE === "asesor");
+/* con ?prueba=1 se puede recorrer la agenda completa sin guardar la cita, sin avisar a nadie y sin sumar a los conteos */
+var PRUEBA = (function () {
+  var u = /[?&]prueba=1(&|$)/.test(location.search);
+  try { if (u) { sessionStorage.setItem("grPrueba", "1"); } return u || sessionStorage.getItem("grPrueba") === "1"; } catch (e) { return u; }
+})();
 var WA = "524921121116";
 var SHEET = "https://script.google.com/macros/s/AKfycbyMJIuUldn4agHljPw0JVq6VxqVz1pdHhGhA33uXhaQQJyAr_lD4Z9z6uURAj1JAMJjMg/exec";
 var BUILD = "12 de noviembre de 2026";
@@ -2771,19 +2801,119 @@ function show(v, noHash) {
   window.scrollTo(0, 0);
   VB.seccion(v);
 }
-function fromHash() {
-  var h = (location.hash || "").replace("#", ""), m = /^casa-(GR-\d+)$/.exec(h), sm = /^sel=([A-Za-z0-9,\-]+)$/.exec(h), sc = [], si, sp;
+function fromHash(e) {
+  var h = (location.hash || "").replace("#", ""), m = /^casa-(GR-\d+)$/.exec(h), v = /^visita-(GR-\d+)$/.exec(h), sm = /^sel=([A-Za-z0-9,\-]+)$/.exec(h), sc = [], si, sp, p = capaGuardada();
   if (sm) {
     sp = sm[1].split(",");
     for (si = 0; si < sp.length; si++) { if (byCode(sp[si]) && byCode(sp[si]).status === "Disponible" && !inArr(sc, sp[si])) { sc.push(sp[si]); } }
-    if (sc.length) { st = { op: "Venta", rec: 0, max: 0, cred: "", sort: "asc", q: "", soloNuevas: false, verTodas: false, favs: false, sel: sc }; syncUI(); show("casas", true); return; }
+    if (sc.length) { st = { op: "Venta", rec: 0, max: 0, cred: "", sort: "asc", q: "", soloNuevas: false, verTodas: false, favs: false, sel: sc }; syncUI(); show("casas", true); capaVuelve(e, p); return; }
   }
-  if (m && byCode(m[1])) { show("home", true); openDetail(m[1]); return; }
-  m = /^visita-(GR-\d+)$/.exec(h);
-  if (m && byCode(m[1])) { show("home", true); pedirVisita(m[1]); return; }
-  if (h === "venta" || h === "renta") { goCasas({ op: h === "renta" ? "Renta" : "Venta" }); return; }
+  if ((m && byCode(m[1])) || (v && byCode(v[1]))) {
+    if (e && !p) {
+      /* un enlace dentro de la misma página (por ejemplo, Agendar en el recorrido 3D): se abre encima de lo que ya se ve */
+      CAPA.modo = "cambio"; CAPA.url = String(e.oldURL || location.href).replace(/#(casa|visita)-.*$/, "");
+      try { if (v) { pedirVisita(v[1]); } else { openDetail(m[1]); } } finally { CAPA.modo = ""; }
+      return;
+    }
+    show("home", true);
+    if (e || (m && p)) { capaVuelve(e, p); return; }
+    CAPA.modo = "inicio";
+    try { if (v) { pedirVisita(v[1]); AG.casa = v[1]; AG.vuelve = vieneDeCasa(); } else { openDetail(m[1]); } } finally { CAPA.modo = ""; }
+    return;
+  }
+  if (h === "venta" || h === "renta") { goCasas({ op: h === "renta" ? "Renta" : "Venta" }, true); return; }
   if (!inArr(VIEWS, h)) { h = "home"; }
   show(h, true);
+  if (h === "registro" && !ASESOR) { VISITA = true; cuentaPaso("abre"); }
+  capaVuelve(e, p);
+}
+/* ---------- ventanas abiertas y el botón Atrás ----------
+   La ficha de la casa ("ov"), el recorrido 3D ("v3d") y la agenda ("ag") se abren encima de la página.
+   Cada una deja su propia entrada en el historial: Atrás cierra solo la de arriba y enseña lo que estaba debajo, tal como quedó.
+   h: true si la ventana agregó su entrada; false si la página ya abrió con ella (enlace directo a una casa o a su agenda). */
+var PILA = [], CAPA = { modo: "", url: "", pop: false, nav: false, esp: false, t: null, pend: false, tres: null };
+function capaGuardada() { try { return (history.state && history.state.p) || null; } catch (e) { return null; } }
+function capaUrl() { return location.href.replace(/#(casa|visita)-.*$/, ""); }
+function capaEstado(url) { try { history.replaceState({ p: PILA }, "", url || location.href); } catch (e) {} }
+function capaEs(a, b) { return a.k === b.k && (a.k === "ag" || (a.c || "") === (b.c || "")) && (a.u || "") === (b.u || ""); }
+function capaIgual(p) {
+  var i; p = p || [];
+  if (p.length !== PILA.length) { return false; }
+  for (i = 0; i < p.length; i++) { if (!capaEs(p[i], PILA[i])) { return false; } }
+  return true;
+}
+function capaAbre(it) {
+  var i;
+  if (CAPA.pop) { PILA.push(it); return; }
+  for (i = 0; i < PILA.length; i++) {
+    if (PILA[i].k === it.k) { it.h = PILA[i].h; PILA[i] = it; if (!CAPA.esp) { capaEstado(CAPA.modo === "cambio" ? CAPA.url : ""); } return; }
+  }
+  PILA.push(it);
+  if (CAPA.modo) { it.h = CAPA.modo === "cambio"; capaEstado(it.h ? CAPA.url : ""); return; }
+  it.h = true;
+  if (CAPA.esp) { CAPA.pend = true; return; }
+  try { history.pushState({ p: PILA }, "", location.href); } catch (e) { it.h = false; }
+}
+function capaCierra(k) {
+  var n = PILA.length, i = n - 1, it, g;
+  while (i >= 0 && PILA[i].k !== k) { i--; }
+  if (i < 0) { return; }
+  it = PILA.splice(i, 1)[0]; g = capaGuardada();
+  if (CAPA.pop || CAPA.nav) { return; }
+  if (it.h && i === n - 1 && !CAPA.esp && g && g.length === n) {
+    CAPA.esp = true; CAPA.t = setTimeout(capaListo, 900);
+    try { history.back(); return; } catch (e) {}
+  }
+  if (!CAPA.esp) { capaEstado(capaUrl()); }
+}
+/* el historial ya regresó: si mientras tanto se abrió otra ventana, ahora sí se anota */
+function capaListo() {
+  clearTimeout(CAPA.t); CAPA.esp = false;
+  if (CAPA.pend) { CAPA.pend = false; try { history.pushState({ p: PILA }, "", capaUrl()); } catch (e) {} return; }
+  capaCuadra();
+}
+function capaCuadra() { if (!CAPA.esp && !capaIgual(capaGuardada())) { capaEstado(capaUrl()); } }
+/* cerrar para ir a otra parte de la página: la entrada se queda, así Atrás regresa a la casa que se estaba viendo */
+function capaNav(fn) { CAPA.nav = true; try { fn(); } finally { CAPA.nav = false; } setTimeout(capaCuadra, 350); }
+function capaPon(it) {
+  var n = PILA.length;
+  if (it.k === "ov" && it.c) { openDetail(it.c); }
+  else if (it.k === "v3d" && /^https?:/.test(it.u || "") && it.u.indexOf(location.origin + "/") === 0) { if (window.grVer3D) { window.grVer3D(it.u, it.t); } else { CAPA.tres = it; } }
+  if (PILA.length === n) { return false; }
+  PILA[n].h = it.h;
+  return true;
+}
+function capaPone(p, i) {
+  CAPA.pop = true;
+  try { while (i < p.length && p[i].k !== "ag" && capaPon(p[i])) { i++; } } finally { CAPA.pop = false; }
+}
+/* ver3d.js carga al final; si la página se recargó con el recorrido abierto, se vuelve a abrir */
+window.capa3D = function () { var it = CAPA.tres; CAPA.tres = null; if (it) { capaPone([it], 0); capaCuadra(); } };
+/* después de pintar la página: al recargar regresan las ventanas que estaban abiertas */
+function capaVuelve(e, p) {
+  if (!e && p && p.length) { capaPone(p, 0); if (!CAPA.tres) { capaCuadra(); } }
+  if (e && PILA.length && $("ov").style.display === "block" && ZONA.h) { VB.casa(ZONA.h); }
+}
+window.addEventListener("popstate", function (e) {
+  var s = e.state && e.state.p, i = 0, n, k;
+  if (CAPA.esp) { capaListo(); return; }
+  if (!s && /^#(casa|visita)-GR-\d+$/.test(location.hash)) { return; }
+  s = s || [];
+  while (i < PILA.length && i < s.length && capaEs(PILA[i], s[i])) { i++; }
+  CAPA.pop = true;
+  try {
+    while (PILA.length > i) {
+      n = PILA.length; k = PILA[n - 1].k;
+      if (k === "ag") { cerrarReg(); } else if (k === "v3d" && window.grCierra3D) { window.grCierra3D(); } else { closeDetail(); }
+      if (PILA.length === n) { PILA.pop(); }
+    }
+  } finally { CAPA.pop = false; }
+  capaPone(s, i); capaCuadra();
+});
+/* llegó a la agenda desde la ficha, el recorrido o una página de zona del mismo sitio: cerrar regresa exactamente ahí */
+function vieneDeCasa() {
+  var r = document.referrer || "", o = location.origin + "/";
+  return history.length > 1 && r.indexOf(o) === 0 && !/^(index\.html)?([?#]|$)/.test(r.substring(o.length));
 }
 
 /* ---------- filtros ---------- */
@@ -3141,12 +3271,12 @@ function ayudaIr(id) {
   try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { el.scrollIntoView(); }
   setTimeout(function () { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }, 350);
 }
-function goCasas(p) {
+function goCasas(p, noHash) {
   var k;
   st = { op: "Venta", rec: 0, max: 0, min: 0, cred: "", sort: "asc", q: "", soloNuevas: false, verTodas: false, favs: false, sel: null, guia: "", guiaTxt: "" };
   if (p) { for (k in p) { if (p.hasOwnProperty(k)) { st[k] = p[k]; } } }
   syncUI();
-  show("casas");
+  show("casas", noHash);
 }
 
 /* ---------- tarjeta de casa ---------- */
@@ -3369,6 +3499,7 @@ function openDetail(code) {
   document.body.style.overflow = "hidden";
   VB.casa(h);
   invitaCasa(h);
+  capaAbre({ k: "ov", c: code });
 }
 /* aviso discreto: después de un rato viendo la ficha, ofrece agendar por WhatsApp (invita.js) */
 function invitaCasa(h, n) {
@@ -3829,7 +3960,7 @@ function closeDetail() {
   if (window.grInviteCancel) { window.grInviteCancel(); }
   $("ov").style.display = "none"; document.body.style.overflow = ""; zonaMapaQuita(); ZONA.mapaDe = null;
   if (VB.h) { VB.casa(null); }
-  try { if (/^#casa-/.test(location.hash)) { history.replaceState(null, "", location.href.split("#")[0]); } } catch (e) {}
+  capaCierra("ov");
 }
 function pedirVisita(code) { var h = byCode(code); abrirReg(function () { $("r_casa").value = code; if (h && h.op === "Renta") { setRadio("busco", "Rentar"); } VISITA = true; }); }
 var irVisita = function () { abrirReg(function () { VISITA = true; }); };
@@ -3841,7 +3972,7 @@ function privToggle(lnk, id) {
   return false;
 }
 /* ---------- agendar en una ventana encima de la página o de la ficha (como el recorrido 3D) ---------- */
-var AG = { on: false, ov: "", de: null };
+var AG = { on: false, ov: "", de: null, casa: "", vuelve: false, t: 0, poll: 0 };
 function agCasa() {
   var code = $("r_casa").value, h = code ? byCode(code) : null, c = $("agcasa"), f;
   if (!h) { c.hidden = true; c.innerHTML = ""; $("rcasaRow").hidden = false; return; }
@@ -3856,26 +3987,42 @@ function abrirReg(prep, o) {
   o = o || {};
   resetForm(); if (prep) { prep(); } updateReg(); agCasa(); cargarOcupados();
   if (ASESOR) { show("registro"); return; }
+  if (VISITA) { cuentaPaso("abre"); }
   updateFavNote();
   $("agwT").innerHTML = o.t || "Agenda tu visita";
   $("agwT").nextSibling.innerHTML = o.p || "Elige un horario y déjanos tu nombre y tu WhatsApp.";
   $("agwBody").appendChild($("rform")); $("agwBody").appendChild($("rok"));
   if (window.grInviteCancel) { try { window.grInviteCancel(); } catch (e) {} }
-  if (!AG.on) { AG.de = document.activeElement; AG.ov = document.body.style.overflow; }
+  if (!AG.on) { AG.de = document.activeElement; AG.ov = document.body.style.overflow; AG.poll = setInterval(agRevisa, 45000); }
+  capaAbre({ k: "ag", c: $("r_casa").value });
   AG.on = true; document.body.style.overflow = "hidden";
   $("agw").hidden = false; document.documentElement.classList.add("agon");
   $("agwb").scrollTop = 0;
   try { $("agwb").focus({ preventScroll: true }); } catch (e) { $("agwb").focus(); }
 }
+/* mientras la agenda está abierta, las horas libres se vuelven a revisar */
+function agRevisa() { if (AG.on && !document.hidden && $("rform").style.display !== "none") { cargarOcupados(30000); } }
 function cerrarReg() {
   if (!AG.on) { return; }
-  var w = document.querySelector("#v-registro .wrap");
+  var w = document.querySelector("#v-registro .wrap"), c = "", yo = !CAPA.pop && !CAPA.nav;
+  if (yo && AG.t) { return; }
+  if (yo && AG.vuelve) {
+    AG.vuelve = false;
+    AG.t = setTimeout(function () { AG.t = 0; cerrarReg(); }, 2500);
+    try { history.back(); return; } catch (e) { clearTimeout(AG.t); AG.t = 0; }
+  }
+  if (yo) { c = AG.casa; }
+  AG.casa = ""; AG.vuelve = false; clearInterval(AG.poll);
   AG.on = false; $("agw").hidden = true; document.documentElement.classList.remove("agon");
   w.appendChild($("rform")); w.appendChild($("rok"));
   document.body.style.overflow = AG.ov || "";
-  try { if (/^#visita-/.test(location.hash)) { history.replaceState(null, "", location.href.split("#")[0]); } } catch (e) {}
+  capaCierra("ag");
+  /* abrió directo en la agenda de una casa: al cerrar se queda en esa casa, no en el inicio */
+  if (c && byCode(c)) { CAPA.modo = "inicio"; try { openDetail(c); } finally { CAPA.modo = ""; } return; }
   if (AG.de && AG.de.focus) { try { AG.de.focus({ preventScroll: true }); } catch (e) {} }
 }
+window.addEventListener("pagehide", function () { if (AG.t) { clearTimeout(AG.t); AG.t = 0; AG.vuelve = true; } });
+document.addEventListener("visibilitychange", agRevisa);
 
 function privHtml() {
   return '<p><b>Quién es el responsable.</b> Santiago Iñaki Guerra Arteaga, que opera bajo la marca GR GROUP ("Tu hogar ahora"), con oficinas en Central Park, Querétaro, México, y correo inaki.guerra@grgroups.mx, es el responsable del tratamiento de tus datos personales, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>' +
@@ -3892,6 +4039,7 @@ function openPriv() {
     '<p style="margin-top:16px"><button class="pill" type="button" style="margin:0" onclick="closeDetail()">Entendido</button></p></div>';
   $("ov").style.display = "block";
   document.body.style.overflow = "hidden";
+  capaAbre({ k: "ov", c: "" });
 }
 
 /* ---------- mapa de zonas (OpenStreetMap, zonas aproximadas) ---------- */
@@ -4832,22 +4980,43 @@ function slotLibre(d, h) { return d.getTime() + h * 3600000 > new Date().getTime
 var NOVIS = ["12-24", "12-25", "12-31", "01-01"];
 /* horas que ya tienen una visita o una cita en la agenda del equipo (solo la hora, sin datos de nadie).
    Una hora se da por ocupada si ya hay algo a esa hora o una hora antes o después. */
-var OCUP = null, OCUPT = 0;
+var OCUP = null, OCUPT = 0, OCUPOK = 0;
+/* la hora que alguien más ganó mientras el cliente llenaba sus datos: {d, h, t} */
+var PERDIDA = null;
 function slotTomado(d, h) { if (!OCUP) { return false; } var k = isoDia(d) + "T"; return !!(OCUP[k + two(h - 1)] || OCUP[k + two(h)] || OCUP[k + two(h + 1)]); }
-function cargarOcupados() {
-  if (!PORTAL_API || !window.fetch || Date.now() - OCUPT < 60000) { return; }
+/* min: cada cuánto vale la pena volver a preguntar (ms); listo: qué hacer cuando ya se sabe (o si no contestó a tiempo) */
+function cargarOcupados(min, listo) {
+  var t = 0, fin = function () { var f = listo; clearTimeout(t); listo = null; if (f) { f(); } };
+  if (typeof min !== "number") { min = 60000; }
+  if (!PORTAL_API || !window.fetch || Date.now() - OCUPT < min) { fin(); return; }
   OCUPT = Date.now();
+  if (listo) { t = setTimeout(fin, 3000); }
   fetch(PORTAL_API + "?accion=ocupados").then(function (r) { return r.json(); }).then(function (r) {
     if (!r || !r.ok || !(r.horas instanceof Array)) { return; }
     var m = {}, i, dv = getRadio("vdia"), hv = getRadio("vhor");
     for (i = 0; i < r.horas.length; i++) { m[String(r.horas[i]).slice(0, 13)] = 1; }
-    OCUP = m; pintaProx();
-    $("v_hint").innerHTML = "Estos son los próximos horarios libres. Si no eliges ninguno, lo acordamos por WhatsApp.";
-    $("v_quick").setAttribute("aria-label", "Próximos horarios libres");
-    buildQuick(); buildHoras();
-    if (dv && hv && hv !== "Otro" && slotTomado(diaISO(dv), horaDe(hv))) { setRadio("vhor", ""); markQuick(); }
-  }).catch(function () {});
+    OCUP = m; OCUPOK = Date.now(); pintaProx();
+    if ($("rform").style.display === "none") { return; } /* la cita ya se envió: su propia hora sale ocupada */
+    $("v_hint").innerHTML = "Estos son horarios libres. Si no eliges ninguno, lo acordamos por WhatsApp.";
+    $("v_quick").setAttribute("aria-label", "Horarios libres");
+    if (horaOcupada(dv, hv)) { perdioHora(dv, hv); } else { buildQuick(); buildHoras(); }
+  }).then(fin, fin);
 }
+function horaOcupada(dv, hv) { return !!(dv && hv && hv !== "Otro" && slotTomado(diaISO(dv), horaDe(hv))); }
+/* se dice en claro que esa hora ya no está y se ofrecen las libres más cercanas */
+function perdioHora(dv, hv) {
+  var d = diaISO(dv), h = horaDe(hv), hoy = new Date(), n;
+  hoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  n = Math.round((d.getTime() - hoy.getTime()) / 86400000);
+  PERDIDA = { d: d, h: h };
+  setRadio("vhor", ""); if ($("v_full").hidden) { setRadio("vdia", ""); }
+  buildHoras(); buildQuick();
+  $("v_hint").hidden = true;
+  $("v_ocup").innerHTML = "<b>Esa hora se acaba de ocupar</b><span>" + (n === 0 ? "Hoy" : (n === 1 ? "Mañana" : "El " + DLARGO[d.getDay()] + " " + d.getDate())) + " a las " + esc(hv) + " ya no está libre. " +
+    ($("v_quick").innerHTML ? "Elige una de las horas más cercanas" : "Elige otro día") + ' o <button type="button" id="v_sin">acuérdala por WhatsApp</button>.</span>';
+  $("v_sin").onclick = function () { finPerdida(); buildQuick(); };
+}
+function finPerdida() { PERDIDA = null; $("v_ocup").innerHTML = ""; $("v_hint").hidden = false; }
 function horaDe(t) { var i; for (i = 0; i < SLOTS.length; i++) { if (SLOTS[i].t === t) { return SLOTS[i].h; } } return -9; }
 function diaCerrado(d) { return NOVIS.indexOf(two(d.getMonth() + 1) + "-" + two(d.getDate())) !== -1; }
 function buildDias() {
@@ -4863,20 +5032,62 @@ function buildDias() {
   $("v_dias").innerHTML = html;
   buildHoras(); buildQuick();
 }
-function buildQuick() {
-  var n = new Date(), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), q = [], html = "", i, j, d, lab;
-  for (i = 0; i < 21 && q.length < 3; i++) {
+/* todas las horas libres de los mismos días que ofrece la agenda, en orden */
+function horasLibres() {
+  var n = new Date(), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), i, j, k, d, o = [];
+  i = slotLibre(d0, SLOTS[SLOTS.length - 1].h) ? 0 : 1;
+  for (k = 0; k < 7; i++) {
     d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i);
     if (diaCerrado(d)) { continue; }
-    lab = i === 0 ? "Hoy" : (i === 1 ? "Mañana" : DLARGO[d.getDay()].charAt(0).toUpperCase() + DLARGO[d.getDay()].substring(1));
-    for (j = 0; j < SLOTS.length && q.length < 3; j++) { if (slotLibre(d, SLOTS[j].h) && !slotTomado(d, SLOTS[j].h)) { q.push('<button type="button" class="qs" aria-pressed="false" data-d="' + isoDia(d) + '" data-t="' + SLOTS[j].t + '"><b>' + lab + "</b><span>" + d.getDate() + " " + MESC[d.getMonth()] + ", " + SLOTS[j].t + "</span></button>"); } }
+    k++;
+    for (j = 0; j < SLOTS.length; j++) { if (slotLibre(d, SLOTS[j].h) && !slotTomado(d, SLOTS[j].h)) { o.push({ d: d, i: i, h: SLOTS[j].h, t: SLOTS[j].t, n: d.getTime() + SLOTS[j].h * 3600000 }); } }
   }
-  $("v_quick").innerHTML = q.join("");
+  return o;
+}
+/* tres opciones distintas: la próxima hora libre, otra en fin de semana y otra en otro día, a horas diferentes si se puede.
+   Si acaban de ganarle la hora, las tres más cercanas a esa. */
+function sugeridas(L) {
+  var q = [], P = PERDIDA, dv = getRadio("vdia"), hv = getRadio("vhor"), i, el = null, ya = false;
+  function finde(x) { return x.d.getDay() === 0 || x.d.getDay() === 6; }
+  function cumple(x, sab, hora) {
+    var k;
+    if (sab && !finde(x)) { return false; }
+    for (k = 0; k < q.length; k++) { if (q[k].i === x.i || (hora && q[k].h === x.h)) { return false; } }
+    return true;
+  }
+  function busca(sab, hora) { var k; for (k = 0; k < L.length; k++) { if (cumple(L[k], sab, hora)) { return L[k]; } } return null; }
+  function suma(x) { if (x) { q.push(x); } }
+  if (P) {
+    q = L.slice().sort(function (a, b) { var t = P.d.getTime() + P.h * 3600000; return Math.abs(a.n - t) - Math.abs(b.n - t) || a.n - b.n; }).slice(0, 3);
+  } else if (L.length) {
+    q.push(L[0]);
+    if (!finde(L[0])) { suma(busca(true, true) || busca(true, false)); }
+    while (q.length < 3 && (i = busca(false, true) || busca(false, false))) { q.push(i); }
+    for (i = 0; i < L.length && q.length < 3; i++) { if (q.indexOf(L[i]) === -1) { q.push(L[i]); } }
+  }
+  /* la que ya eligió siempre se ve entre las tres */
+  if (dv && hv) {
+    for (i = 0; i < L.length; i++) { if (isoDia(L[i].d) === dv && L[i].t === hv) { el = L[i]; } }
+    for (i = 0; i < q.length; i++) { if (q[i] === el) { ya = true; } }
+    if (el && !ya) { if (q.length > 2) { q.pop(); } q.push(el); }
+  }
+  return q.sort(function (a, b) { return a.n - b.n; });
+}
+function buildQuick() {
+  var q = sugeridas(horasLibres()), html = "", i, x, lab;
+  for (i = 0; i < q.length; i++) {
+    x = q[i]; lab = x.i === 0 ? "Hoy" : (x.i === 1 ? "Mañana" : DLARGO[x.d.getDay()].charAt(0).toUpperCase() + DLARGO[x.d.getDay()].substring(1));
+    html += '<button type="button" class="qs" aria-pressed="false" data-d="' + isoDia(x.d) + '" data-t="' + x.t + '"><b>' + lab + "</b> <span>" + x.d.getDate() + " " + MESC[x.d.getMonth()] + "</span> <i>" + x.t + "</i></button>";
+  }
+  $("v_quick").innerHTML = html;
   markQuick();
 }
 function markQuick() {
   var dv = getRadio("vdia"), hv = getRadio("vhor"), b = $("v_quick").querySelectorAll(".qs"), i;
   for (i = 0; i < b.length; i++) { b[i].setAttribute("aria-pressed", (b[i].getAttribute("data-d") === dv && b[i].getAttribute("data-t") === hv) ? "true" : "false"); }
+  if (PERDIDA && hv && (dv || hv === "Otro")) { finPerdida(); }
+  if (dv) { cuentaPaso("dia"); }
+  if (hv) { cuentaPaso("hora"); }
 }
 function pickQuick(e) {
   var b = e.target.closest ? e.target.closest(".qs") : null; if (!b) { return; }
@@ -4923,11 +5134,12 @@ function formFull() { $("rform").className = "form full"; }
 function setChecks(name, v) { var r = document.getElementsByName(name), i; for (i = 0; i < r.length; i++) { r[i].checked = v; } }
 function resetForm() {
   var ids = ["r_nombre", "r_tel", "r_mail", "r_pres", "r_rec", "r_cuando", "r_casa", "r_monto", "r_zona", "r_com"], i;
-  VISITA = false;
+  VISITA = false; PERDIDA = null;
   for (i = 0; i < ids.length; i++) { $(ids[i]).value = ""; }
   buildDias();
   setRadio("busco", "Comprar"); setRadio("credito", "Aún no lo sé"); setRadio("precal", "No sé");
   $("rform").className = "form"; sinError(); $("rok").style.display = "none"; $("rform").style.display = "block";
+  finPerdida(); $("agwb").classList.remove("fin");
   $("v_full").hidden = !ASESOR; $("v_otro").setAttribute("aria-expanded", ASESOR ? "true" : "false"); $("v_otro").hidden = !!ASESOR;
   $("rprivTx").hidden = true; $("verPriv").setAttribute("aria-expanded", "false");
   updateReg();
@@ -4967,6 +5179,15 @@ function avisoAsesor() {
   if (!PORTAL_API || !window.fetch) { return; }
   try { fetch(PORTAL_API + "?accion=revisarCitas", { mode: "no-cors", keepalive: true }).catch(function () {}); } catch (e) {}
 }
+/* cuenta, sin datos de nadie, hasta qué paso de la agenda llega cada visitante (una vez por sesión) para el portal del equipo:
+   abre, dia, hora, datos, termina, whatsapp */
+function cuentaPaso(p) {
+  var k = "grPaso_" + p;
+  if (ASESOR || PRUEBA || !VISITA || !PORTAL_API || !navigator.sendBeacon || getRadio("busco") === "Vender o rentar mi casa") { return; }
+  if (p !== "abre") { cuentaPaso("abre"); }
+  try { if (sessionStorage.getItem(k) === "1") { return; } sessionStorage.setItem(k, "1"); } catch (e) { return; }
+  try { navigator.sendBeacon(PORTAL_API, new Blob([JSON.stringify({ accion: "paso", paso: p })], { type: "text/plain" })); } catch (e2) {}
+}
 function sinError() {
   var f = ["r_nombre", "r_tel"], i;
   for (i = 0; i < f.length; i++) { $(f[i]).classList.remove("mal"); $(f[i]).removeAttribute("aria-invalid"); }
@@ -4997,13 +5218,30 @@ function atiende(code) {
     box.hidden = false;
   })["catch"](function () {});
 }
-function sendReg() {
-  var nombre = $("r_nombre").value.replace(/^\s+|\s+$/g, ""), tel = digits($("r_tel").value), busco = getRadio("busco"), err = "", h, r, arr, cred = getRadio("credito"), code, saved, vt = "", comUsr = $("r_com").value.replace(/^\s+|\s+$/g, ""), wtxt, wu;
+function faltaHora() {
+  $("rerr").innerHTML = "Esa hora se acaba de ocupar. Elige otra para apartar tu visita."; $("rerr").style.display = "block";
+  $("v_ocup").scrollIntoView({ block: "center" });
+  var b = $("v_quick").querySelector(".qs"); if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} }
+}
+function sendReg(fresca) {
+  fresca = fresca === true;
+  var dv, hv, b, lab, nombre = $("r_nombre").value.replace(/^\s+|\s+$/g, ""), tel = digits($("r_tel").value), busco = getRadio("busco"), err = "", h, r, arr, cred = getRadio("credito"), code, saved, vt = "", comUsr = $("r_com").value.replace(/^\s+|\s+$/g, ""), wtxt, wu;
   if (tel.length === 12 && tel.indexOf("52") === 0) { tel = tel.substring(2); }
   if (nombre.length < 3) { campoMal("r_nombre", "Nos falta tu nombre para apartar la visita."); return; }
   if (tel.length !== 10) { campoMal("r_tel", tel.length ? "Revisa tu WhatsApp, son 10 dígitos." : "Nos falta tu WhatsApp para confirmarte la visita."); return; }
-  code = $("r_casa").value; h = code ? byCode(code) : null;
   sinError();
+  if (busco !== "Vender o rentar mi casa") {
+    dv = getRadio("vdia"); hv = getRadio("vhor");
+    if (horaOcupada(dv, hv)) { perdioHora(dv, hv); }
+    if (PERDIDA) { faltaHora(); return; }
+    /* si la última revisión ya tiene rato, se confirma que la hora siga libre antes de apartarla */
+    if (dv && hv && hv !== "Otro" && !fresca && window.fetch && Date.now() - OCUPOK > 75000) {
+      b = $("rsend"); lab = b.innerHTML; b.disabled = true; b.innerHTML = "Revisando la hora…";
+      cargarOcupados(0, function () { b.disabled = false; b.innerHTML = lab; if (b.offsetParent) { sendReg(true); } });
+      return;
+    }
+  }
+  code = $("r_casa").value; h = code ? byCode(code) : null;
   r = { id: new Date().getTime(), fecha: stamp(new Date()), nombre: nombre, tel: tel, mail: $("r_mail").value.replace(/^\s+|\s+$/g, ""), busco: busco, casa: h ? h.code + ", " + h.name : "", pres: "", rec: "", cuando: "", credito: "", precal: "", monto: "", zona: $("r_zona").value.replace(/^\s+|\s+$/g, ""), coment: $("r_com").value.replace(/^\s+|\s+$/g, "") };
   if (busco !== "Vender o rentar mi casa") {
     r.pres = $("r_pres").value.replace(/^\s+|\s+$/g, ""); r.rec = $("r_rec").value; r.cuando = $("r_cuando").value;
@@ -5015,8 +5253,8 @@ function sendReg() {
   }
   if (favsTxt()) { r.coment = (r.coment ? r.coment + " | " : "") + "Casas guardadas: " + favsTxt(); }
   if (ORIGEN) { r.coment = (r.coment ? r.coment + " | " : "") + "Origen: " + ORIGEN; }
-  arr = loadRegs(); arr.push(r); saved = saveRegs(arr); enviarSheet(r);
-  $("rokT").innerHTML = "¡Gracias, " + esc(nombre.split(" ")[0]) + "!";
+  arr = loadRegs(); arr.push(r); if (!PRUEBA) { saved = saveRegs(arr); enviarSheet(r); }
+  cuentaPaso("termina");
   /* un solo paso: se guarda y se abre WhatsApp con la cita ya escrita */
   if (busco === "Vender o rentar mi casa") { wtxt = "Hola, quiero vender o rentar mi casa con GR GROUP.\n"; }
   else { wtxt = "Hola, quiero agendar una visita con GR GROUP.\n"; }
@@ -5032,13 +5270,21 @@ function sendReg() {
   wtxt += busco === "Vender o rentar mi casa" ? "\n\n¿Me contactan, por favor?" : "\n\n¿Me confirman la cita, por favor?";
   wu = waUrl(wtxt);
   $("rwa").href = wu;
-  if (!ASESOR) { try { window.open(wu, "_blank"); } catch (e) {} }
+  if (!ASESOR && !PRUEBA) { try { if (window.open(wu, "_blank")) { cuentaPaso("whatsapp"); } } catch (e) {} }
+  /* la cita queda firme hasta que el cliente manda su mensaje: eso es lo primero que se lee */
+  lab = busco === "Vender o rentar mi casa";
+  $("rok").classList.toggle("falta", !ASESOR);
+  $("rokT").innerHTML = ASESOR ? "¡Gracias, " + esc(nombre.split(" ")[0]) + "!" : (lab ? "Envía el mensaje para que te contactemos" : "Envía el mensaje para confirmar tu visita");
   $("rokP").innerHTML = ASESOR ? "Recibimos tus datos. Te confirmamos la visita por WhatsApp." :
-    "Abrimos tu WhatsApp con tu cita ya escrita. Solo envía el mensaje y te confirmamos al momento. Si no se abrió, toca el botón de abajo.";
+    "Falta un paso, " + esc(nombre.split(" ")[0]) + ": " + (lab ? "tu mensaje ya está escrito en WhatsApp, solo envíalo." : "tu cita ya está escrita en WhatsApp, solo envíala.");
+  $("rwaT").innerHTML = lab ? "Enviar mi mensaje por WhatsApp" : "Enviar mi cita por WhatsApp";
+  $("rokN").innerHTML = lab ? "Si ya lo enviaste, listo. Te contestamos por ahí." : "Si ya la enviaste, listo. Te confirmamos por ahí.";
+  $("rokN").hidden = !!ASESOR;
   $("rsum").innerHTML = resumenReg(r);
   if (busco !== "Vender o rentar mi casa") { atiende(h ? h.code : ""); } else { $("rat").hidden = true; }
   $("rform").style.display = "none"; $("rok").style.display = "block";
-  agArriba();
+  $("agwb").classList.add("fin"); agArriba();
+  try { $("rokT").focus({ preventScroll: true }); } catch (e2) {}
 }
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 function calUrl(r) {
@@ -5053,8 +5299,8 @@ function calUrl(r) {
 function resumenReg(r) {
   var h = "", u;
   if (r.casa) { h += "<div>" + ic("home") + " <b>" + esc(r.casa) + "</b></div>"; }
-  if (r.visita) { h += "<div>" + ic("cal") + " Tu visita: <b>" + esc(r.visita) + "</b></div>"; }
-  h += "<div>" + ic("phone") + " Te confirmamos por WhatsApp al <b>" + esc(r.tel) + "</b>.</div>";
+  if (r.busco !== "Vender o rentar mi casa") { h += "<div>" + ic("cal") + " " + (r.visita ? "Tu visita: <b>" + esc(r.visita) + "</b>" : "Día y hora: <b>los acordamos por WhatsApp</b>") + "</div>"; }
+  h += "<div>" + ic("phone") + " Tu WhatsApp: <b>" + esc(r.tel) + "</b></div>";
   u = r.visita ? calUrl(r) : "";
   if (u) { h += '<div><a class="pill ol sm cal" target="_blank" href="' + u + '">Agregar a mi calendario</a></div>'; }
   $("rsum").style.display = "block";
@@ -5273,7 +5519,7 @@ function srcHtml() {
 }
 function openCalc(code) {
   var h = byCode(code);
-  closeDetail(); show("calc");
+  capaNav(closeDetail); show("calc");
   if (h) { $("k_casa").value = code; $("k_precio").value = money(h.precio); calc(); }
 }
 function calcToRegistro() {
@@ -5659,15 +5905,15 @@ var VB = (function () {
   function buscar() {
     var b = el("fbody"), q = el("q");
     /* dentro del mapa, Buscar busca un lugar y enseña las casas más cercanas */
-    if (enMapa() && window.zmBuscar) { if (el("ov").style.display === "block") { closeDetail(); } zmBuscar(); return; }
-    if (cur !== "casas" || el("ov").style.display === "block") { closeDetail(); goCasas(); }
+    if (enMapa() && window.zmBuscar) { if (el("ov").style.display === "block") { capaNav(closeDetail); } zmBuscar(); return; }
+    if (cur !== "casas" || el("ov").style.display === "block") { capaNav(closeDetail); goCasas(); }
     if (b && b.className !== "open") { b.className = "open"; el("ftog").setAttribute("aria-expanded", "true"); render(); }
     if (q) { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } q.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" }); }
   }
   function ir(t) {
     var ficha = el("ov").style.display === "block";
     if (t === "buscar") { buscar(); return; }
-    if (ficha) { closeDetail(); }
+    if (ficha) { capaNav(closeDetail); }
     if (t === "mapa") { abrirMapa(); return; }
     zmSalir();
     if (t === cur && !ficha) { window.scrollTo({ top: 0, behavior: quieto ? "auto" : "smooth" }); return; }
@@ -5819,7 +6065,7 @@ function init() {
   $("n-registro").onclick = function () { abrirReg(function () { VISITA = true; }); };
   $("n-regs").onclick = function () { show("regs"); };
   $("n-cliente").onclick = function () { show("cliente"); };
-  $("n-mapa").onclick = function () { if ($("ov").style.display === "block") { closeDetail(); } abrirMapa(); };
+  $("n-mapa").onclick = function () { if ($("ov").style.display === "block") { capaNav(closeDetail); } abrirMapa(); };
   $("f-cliente").onclick = $("n-cliente").onclick;
   $("cliSalir").onclick = cliSalir;
   if (cliOn()) { $("f-cliente").style.display = ""; }
@@ -5898,20 +6144,23 @@ function init() {
   $("v_hor").onchange = markQuick;
   $("v_quick").onclick = pickQuick;
   $("v_otro").onclick = function () { var f = $("v_full"), ab = f.hidden; f.hidden = !ab; this.setAttribute("aria-expanded", ab ? "true" : "false"); };
-  $("r_nombre").oninput = $("r_tel").oninput = function () { if (this.classList.contains("mal")) { sinError(); } };
-  $("agwx").onclick = cerrarReg;
+  $("r_nombre").onfocus = $("r_tel").onfocus = function () { cargarOcupados(30000); };
+  $("r_nombre").oninput = $("r_tel").oninput = function () { cuentaPaso("datos"); if (this.classList.contains("mal")) { sinError(); } };
+  $("agwx").onclick = function () { cerrarReg(); };
   $("agw").onclick = function (e) { if (e.target === this) { cerrarReg(); } };
-  document.addEventListener("keydown", function (e) { if (AG.on && (e.key === "Escape" || e.key === "Esc")) { e.preventDefault(); e.stopPropagation(); cerrarReg(); } }, true);
+  document.addEventListener("keydown", function (e) { if (AG.on && (e.key === "Escape" || e.key === "Esc")) { e.preventDefault(); e.stopImmediatePropagation(); cerrarReg(); } }, true);
   $("heroVis").onclick = function () { irVisita(); };
   $("gag").onclick = function () { irVisita(); };
   if (ASESOR) { $("rnota").style.display = "none"; }
   rs = document.getElementsByName("busco"); rc = document.getElementsByName("credito");
   for (i = 0; i < rs.length; i++) { rs[i].onchange = updateReg; }
   for (i = 0; i < rc.length; i++) { rc[i].onchange = updateReg; }
-  $("rsend").onclick = sendReg;
+  $("rsend").onclick = function () { sendReg(); };
+  $("rwa").addEventListener("click", function () { cuentaPaso("whatsapp"); });
+  $("rprueba").hidden = !PRUEBA;
   $("rmore").onclick = formFull;
   $("rnuevo").onclick = function () { resetForm(); VISITA = true; updateReg(); agCasa(); agArriba(); };
-  $("rver").onclick = function () { cerrarReg(); closeDetail(); goCasas(); };
+  $("rver").onclick = function () { capaNav(function () { cerrarReg(); if (window.grCierra3D) { window.grCierra3D(); } closeDetail(); }); goCasas(); };
   $("verInf").onclick = function () { goCasas({ cred: "infonavit" }); return false; };
   $("verPriv").onclick = function () { return privToggle(this, "rprivTx"); };
   $("verPriv2").onclick = function () { openPriv(); return false; };
@@ -5934,7 +6183,7 @@ function init() {
 }
 init();
 </script>
-<script src="ver3d.js?v=2" defer></script>
+<script src="ver3d.js?v=3" defer></script>
 <script src="mapa3d.js?v=6"></script>
 </body>
 </html>

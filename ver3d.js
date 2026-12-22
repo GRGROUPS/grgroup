@@ -1,7 +1,8 @@
 /* GR GROUP · recorrido 3D en una ventana encima de la ficha.
-   Cualquier enlace con data-v3d abre su recorrido aquí; la X (o Esc) cierra y regresa a la ficha. */
+   Cualquier enlace con data-v3d abre su recorrido aquí; la X (o Esc, o Atrás) cierra y regresa a la ficha.
+   En el catálogo (index.html) el historial lo lleva capaAbre/capaCierra; en las fichas de casa/, este mismo archivo. */
 (function () {
-  var ov, box, x, frame, opener, prevOverflow;
+  var ov, box, x, frame, opener, prevOverflow, mia = false, atras = false;
   var EASE = "cubic-bezier(.23,1,.32,1)";
   function build() {
     if (ov) { return; }
@@ -33,7 +34,7 @@
     x = document.createElement("button");
     x.type = "button"; x.className = "v3dx"; x.setAttribute("aria-label", "Cerrar el recorrido");
     x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-    x.onclick = close;
+    x.onclick = function () { close(); };
     box.appendChild(x); ov.appendChild(box);
     ov.addEventListener("click", function (e) { if (e.target === ov) { close(); } });
     document.body.appendChild(ov);
@@ -51,13 +52,27 @@
     ov.hidden = false;
     prevOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";
     x.focus();
+    if (window.capaAbre) { window.capaAbre({ k: "v3d", u: url, t: title || "" }); return; }
+    if (atras) { return; }
+    try { history.pushState({ v3d: { u: url, t: title || "" } }, "", location.href); mia = true; } catch (e) { mia = false; }
+  }
+  function guardado() { try { return (history.state && history.state.v3d) || null; } catch (e) { return null; } }
+  function sigue() { /* pone la ventana como dice el historial: abierta si se quedó abierta, cerrada si no */
+    var g = guardado(), abierta = !!(ov && !ov.hidden);
+    atras = true;
+    try {
+      if (!g && abierta) { close(); }
+      else if (g && !abierta && String(g.u).indexOf(location.origin + "/recorrido/") === 0) { open(g.u, g.t, null); mia = true; }
+    } finally { atras = false; }
   }
   function close() {
     if (!ov || ov.hidden) { return; }
     ov.hidden = true;
     if (frame) { frame.parentNode.removeChild(frame); frame = null; } /* suelta la maqueta 3D */
     document.body.style.overflow = prevOverflow || "";
-    if (opener && opener.focus) { try { opener.focus(); } catch (e) {} }
+    if (opener && opener.focus) { try { opener.focus({ preventScroll: true }); } catch (e) {} }
+    if (window.capaCierra) { window.capaCierra("v3d"); return; }
+    if (mia && !atras && guardado()) { mia = false; history.back(); }
   }
   document.addEventListener("keydown", function (e) {
     if (ov && !ov.hidden && (e.key === "Escape" || e.key === "Esc")) { e.preventDefault(); e.stopPropagation(); close(); }
@@ -70,4 +85,6 @@
     open(a.href, a.getAttribute("data-v3d"), a);
   });
   window.grVer3D = open; window.grCierra3D = close;
+  if (window.capaAbre) { window.capa3D(); }
+  else { window.addEventListener("popstate", sigue); sigue(); }
 })();
