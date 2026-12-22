@@ -5,18 +5,19 @@ La tarjeta de arriba es la misma del portal (franja azul con foto y logo, y los 
 guarda en el portal (Tarjeta de contacto > Guardar) lo lee la página al abrirse; lo de ASESORES es el
 respaldo si no hay conexión.
 
-Genera, por cada asesor de ASESORES:
-  tarjeta/<slug>/index.html   la tarjeta (el primero va directo en tarjeta/)
-  tarjeta/<slug>/<archivo>.vcf  el contacto para "Guardar contacto"
-  tarjeta/<slug>/og.jpg        la vista previa al compartir el enlace (solo si falta)
+Genera una página por persona del equipo:
+  tarjeta/                     la de Iñaki
+  tarjeta/<nombre>/            la de cada quien: index.html, <nombre>.vcf y og.jpg (vista previa al compartir)
+
+Los datos salen de tarjeta/equipo.json, que tools/sync_tarjetas.py trae del portal (GitHub Actions lo corre solo:
+al agregar a alguien en el portal aparece su página, y al quitarle el acceso se borra). ASESORES guarda lo que no
+está en el portal (pases de Wallet) y sirve de respaldo.
 
 Uso, desde la raíz del repositorio:
     python3 tools/tarjeta.py            # páginas, vCard y QR; og.jpg solo si falta
     python3 tools/tarjeta.py --og       # rehace también las og.jpg
 
 Requiere segno (QR) y Pillow (og.jpg): pip install segno pillow
-Para agregar a otro asesor: copia el bloque de Iñaki en ASESORES, cambia los datos y
-ponle un slug corto (ej. "ana" -> grgroups.mx/tarjeta/ana/). Luego corre este script.
 """
 import html
 import json
@@ -54,6 +55,39 @@ ASESORES = [
     },
 ]
 
+EQUIPO = os.path.join(ROOT, "tarjeta", "equipo.json")
+# fotos que ya son públicas en el sitio, para mostrarlas sin esperar al portal
+FOTOS_FIJAS = {"carlos-guerra": "media/equipo/carlos.jpg"}
+
+
+def tel_bonito(tel):
+    d = tel[2:] if len(tel) == 12 and tel.startswith("52") else tel
+    return f"{d[:3]} {d[3:6]} {d[6:]}" if len(d) == 10 else d
+
+
+def persona(d):
+    """Une los datos del portal (equipo.json) con lo fijo de ASESORES."""
+    a = next((dict(x) for x in ASESORES if x["slug"] == d["slug"]), {"slug": d["slug"], "archivo": d["slug"]})
+    nombre = d["nombre"].strip()
+    partes = nombre.split()
+    tel = "".join(c for c in d.get("tel", "") if c in "0123456789")
+    if len(tel) == 10:
+        tel = "52" + tel
+    if nombre != a.get("nombre"):
+        corte = 1 if len(partes) < 3 else len(partes) - 2   # nombres | dos apellidos
+        a["nombre_vcard"] = (" ".join(partes[corte:]), " ".join(partes[:corte]))
+    a.update(nombre=nombre, iniciales="".join(p[0] for p in partes[:2]).upper(), puesto=d.get("puesto", ""), tel=tel,
+             tel_txt=tel_bonito(tel), correo=d["correo"], dir=d.get("dir", ""), fb=d.get("fb", ""), antiguedad=d.get("anti", ""))
+    return a
+
+
+def equipo():
+    if not os.path.exists(EQUIPO):
+        return [dict(a) for a in ASESORES]
+    with open(EQUIPO, encoding="utf-8") as f:
+        return [persona(d) for d in json.load(f)]
+
+
 OFICINA = "Con oficinas en Central Park, Querétaro"
 ZONAS = "Casas en venta y renta en Querétaro y Jalisco"
 
@@ -80,10 +114,10 @@ def vcard(a):
         "BEGIN:VCARD", "VERSION:3.0",
         f"N:{ap};{nom};;;", f"FN:{a['nombre']}",
         "ORG:GR GROUP", f"TITLE:{a['puesto']}",
-        f"TEL;TYPE=CELL,VOICE:+{a['tel']}",
+        *([f"TEL;TYPE=CELL,VOICE:+{a['tel']}"] if a["tel"] else []),
         f"EMAIL;TYPE=INTERNET,WORK:{a['correo']}",
         f"URL;TYPE=WORK:{BASE}",
-        "ADR;TYPE=WORK:;;Central Park;Querétaro;Qro.;;México",
+        "ADR;TYPE=WORK:;;Central Park;Querétaro;Qro.;;México" if a["dir"] == "Central Park, Querétaro" else "ADR;TYPE=WORK:;;" + a["dir"].replace(",", "\\,") + ";;;;",
         "NOTE:GR GROUP · Tu hogar ahora. " + ZONAS + ". Tarjeta: " + url_de(a),
         "END:VCARD",
     ]
@@ -141,6 +175,8 @@ h1{margin:0;font-size:21px;font-size:clamp(20px,5.8cqi,32px);line-height:1.08;fo
 .dat{list-style:none;margin:10px 0 0;margin-top:2.6cqi;padding:8px 0 0;padding-top:2cqi;border-top:1px solid #DFE2EA}
 .dat li{display:flex;align-items:center;gap:8px;gap:2.2cqi;min-height:30px;min-height:max(29px,7cqi);font-size:12.5px;font-size:clamp(12px,3.2cqi,16px);line-height:1.25;font-weight:500}
 .dat li[hidden],.anti[hidden]{display:none}
+.sintel #dTel,.sintel .pietel,.sintel [data-fila-wa],.sintel [data-wa],.sintel [data-call]{display:none!important}.sintel .quick{grid-template-columns:1fr}
+.baja{margin:60px 8px;color:#fff;text-align:center}.baja a{color:#fff;font-weight:800}
 .dat i{flex:none;width:20px;height:20px;width:clamp(19px,5cqi,26px);height:clamp(19px,5cqi,26px);border-radius:50%;background:var(--naranja);color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800}
 .dat i .ic{width:64%;height:64%;stroke-width:2.2}
 .dat a,.dat span{min-width:0;overflow-wrap:anywhere;text-decoration:none}
@@ -219,35 +255,40 @@ JS = r"""
   function pinta(x){
     if(!x){return;}
     var t={nombre:txt(x.nombre,60),puesto:txt(x.puesto,80),correo:txt(x.correo,80),dir:txt(x.dir,80),fb:txt(x.fb,60),anti:txt(x.anti,60)};
-    var tel=txt(x.tel,20).replace(/\D/g,"")||DEF.tel;if(tel.length===10){tel="52"+tel;}
-    if(!t.nombre||tel.length<12||!/^[^@\s<>"']+@[^@\s<>"']+\.[^@\s<>"']+$/.test(t.correo)){return;}
+    var tel=txt(x.tel,20).replace(/\D/g,"");if(tel.length===10){tel="52"+tel;}
+    if(!t.nombre||(tel&&tel.length<12)||!/^[^@\s<>"']+@[^@\s<>"']+\.[^@\s<>"']+$/.test(t.correo)){return;}
     var corto=bonito(tel.indexOf("52")===0&&tel.length===12?tel.slice(2):tel);
+    document.querySelector(".pg").classList.toggle("sintel",!tel);
     $("tjNom").textContent=t.nombre;
     $("tjPue").textContent=t.puesto;$("tjAnt").textContent=t.anti;$("tjAnt").hidden=!t.anti;
     todos("[data-tel]",function(a){a.textContent=corto;});
     todos("[data-mail]",function(a){a.textContent="";var p=t.correo.split("@");a.appendChild(document.createTextNode(p[0]+"@"));a.appendChild(document.createElement("wbr"));a.appendChild(document.createTextNode(p[1]));});
-    todos('a[href^="tel:"]',function(a){a.setAttribute("href","tel:+"+tel);});
+    todos("[data-call]",function(a){a.setAttribute("href","tel:+"+tel);});
     todos('a[href^="mailto:"]',function(a){a.setAttribute("href","mailto:"+t.correo);});
     var antes=encodeURIComponent("Hola "+pila+","); pila=t.nombre.split(" ")[0]; var ahora=encodeURIComponent("Hola "+pila+",");
-    todos('a[href^="https://wa.me/"]',function(a){a.setAttribute("href",a.getAttribute("href").replace(/wa\.me\/\d+/,"wa.me/"+tel).replace(antes,ahora));});
+    todos("[data-wa]",function(a){a.setAttribute("href",a.getAttribute("href").replace(/wa\.me\/\d*/,"wa.me/"+tel).replace(antes,ahora));});
     fila("dDir",t.dir);fila("dFb",t.fb);
     TIT=t.nombre;document.title=t.nombre+(t.puesto?" · "+t.puesto:"")+" | GR GROUP";
     var av=$("avt");if(!av.querySelector("img")){av.textContent=t.nombre.split(/\s+/).slice(0,2).map(function(p){return p.charAt(0);}).join("").toUpperCase();}else{av.firstChild.alt="Foto de "+t.nombre;}
     contacto(t,tel);
+    pon(x.foto);
   }
+  var av=$("avt");
+  function ok(f){return typeof f==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f)&&f.length<=60000;}
+  function pon(f){if(ok(f)){var i=new Image();i.alt="Foto de "+TIT;i.onload=function(){av.textContent="";av.appendChild(i);};i.src=f;}}
+  /* la persona ya no está en el equipo: no se muestran sus datos */
+  function baja(){var p=document.querySelector(".pg");p.innerHTML='<p class="baja">Esta tarjeta ya no está disponible.<br><a href="'+DEF.base+'">Ir a grgroups.mx</a></p>';}
   if(PORTAL){
     var KT="grg_tj_"+SLUG;
     try{pinta(JSON.parse(localStorage.getItem(KT)||"null"));}catch(e){}
     try{var y=new XMLHttpRequest();y.open("GET",PORTAL+"?accion=tarjeta&slug="+encodeURIComponent(SLUG),true);y.timeout=20000;
-      y.onload=function(){try{var r=JSON.parse(y.responseText);if(r&&r.ok&&r.tarjeta){pinta(r.tarjeta);try{localStorage.setItem(KT,JSON.stringify(r.tarjeta));}catch(e){}}}catch(e){}};
+      y.onload=function(){try{var r=JSON.parse(y.responseText);if(r&&r.ok&&r.tarjeta){pinta(r.tarjeta);try{localStorage.setItem(KT,JSON.stringify(r.tarjeta));}catch(e){}}else if(r&&r.baja&&SLUG){try{localStorage.removeItem(KT);}catch(e){}baja();}}catch(e){}};
       y.send();}catch(e){}
   }
 
   if(!API){return;}
   /* foto del perfil del portal: la misma que "Tu asesor" del catálogo (se guarda una hora en el navegador) */
-  var K="grg_asef", av=$("avt");
-  function ok(f){return typeof f==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f)&&f.length<=60000;}
-  function pon(f){if(ok(f)){var i=new Image();i.alt="Foto de "+TIT;i.onload=function(){av.textContent="";av.appendChild(i);};i.src=f;}}
+  var K="grg_asef";
   try{var g=JSON.parse(localStorage.getItem(K)||"null");if(g&&g.t>Date.now()-3600000){pon(g.foto);return;}}catch(e){}
   try{var x=new XMLHttpRequest();x.open("POST",API,true);x.timeout=20000;x.setRequestHeader("Content-Type","text/plain;charset=utf-8");
     x.onload=function(){try{var r=JSON.parse(x.responseText);if(r&&r.ok){var v={foto:ok(r.foto)?r.foto:"",t:Date.now()};try{localStorage.setItem(K,JSON.stringify(v));}catch(e){}pon(v.foto);}}catch(e){}};
@@ -259,6 +300,7 @@ JS = r"""
 def pagina(a, rel):
     url = url_de(a)
     nom = a["nombre"]
+    tel = a["tel"]
     pila = "Hola " + nom.split()[0] + ", vi tu tarjeta de GR GROUP."
     w_gen = wa(a["tel"], pila)
     opciones = [
@@ -268,12 +310,16 @@ def pagina(a, rel):
         ("user", "Ya soy cliente", "Revisa cómo va tu trámite", rel + "#cliente"),
     ]
     filas = "".join(
-        f'<li><a href="{e(h)}"{"" if h.startswith(rel) else " target=\"_blank\" rel=\"noopener\""}><span class="bx">{ic(i)}</span>'
+        f'<li{"" if h.startswith(rel) else " data-fila-wa"}><a href="{e(h)}"{"" if h.startswith(rel) else " data-wa target=\"_blank\" rel=\"noopener\""}><span class="bx">{ic(i)}</span>'
         f'<span><b>{e(t)}</b><small>{e(s)}</small></span>{ic("go").replace("class=\"ic\"", "class=\"ic go\"")}</a></li>'
         for i, t, s, h in opciones)
+    # Las páginas del equipo no salen en buscadores: traen teléfono y correo, y se comparten por enlace, QR o NFC.
+    robots = '<meta name="robots" content="noindex">\n' if a["slug"] else ""
+    foto = FOTOS_FIJAS.get(a["slug"], "")
+    avatar = f'<img src="{rel}{foto}" alt="Foto de {e(nom)}">' if foto and os.path.exists(os.path.join(ROOT, foto)) else e(a["iniciales"])
     desc = f"{nom} · {a['puesto']} en GR GROUP. Guarda su contacto, escríbele por WhatsApp o mira las casas en venta y renta en Querétaro."
     ld = {"@context": "https://schema.org", "@type": "Person", "name": nom, "jobTitle": a["puesto"],
-          "telephone": "+" + a["tel"], "email": a["correo"], "url": url,
+          "telephone": "+" + tel, "email": a["correo"], "url": url,
           "worksFor": {"@type": "RealEstateAgent", "name": "GR GROUP", "url": BASE,
                        "address": {"@type": "PostalAddress", "streetAddress": "Central Park", "addressLocality": "Querétaro",
                                    "addressRegion": "Qro.", "addressCountry": "MX"}}}
@@ -308,7 +354,7 @@ def pagina(a, rel):
 <meta name="theme-color" content="#181B2E">
 <title>{e(nom)} · {e(a['puesto'])} | GR GROUP</title>
 <meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{e(url)}">
+{robots}<link rel="canonical" href="{e(url)}">
 <meta property="og:type" content="profile"><meta property="og:site_name" content="GR GROUP · Tu hogar ahora">
 <meta property="og:title" content="{e(nom)} · {e(a['puesto'])} | GR GROUP">
 <meta property="og:description" content="Guarda mi contacto, escríbeme por WhatsApp o mira las casas en venta y renta.">
@@ -320,24 +366,24 @@ def pagina(a, rel):
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <style>{CSS.strip()}</style></head>
 <body>
-<main class="pg">
+<main class="pg{'' if tel else ' sintel'}">
 <div class="tj"><section class="card" aria-label="Tarjeta de presentación">
-<div class="izq"><span class="avt" id="avt" aria-hidden="true">{e(a['iniciales'])}</span>
+<div class="izq"><span class="avt" id="avt" aria-hidden="true">{avatar}</span>
 <a href="{rel}" aria-label="GR GROUP, ir al inicio"><img class="lg" src="{rel}logo-w.png" width="346" height="120" alt="GR GROUP · Tu hogar ahora"></a></div>
-<div class="der"><h1 id="tjNom">{e(nom)}</h1><p class="rol" id="tjPue">{e(a['puesto'])}</p><p class="anti" id="tjAnt">{e(a['antiguedad'])}</p>
+<div class="der"><h1 id="tjNom">{e(nom)}</h1><p class="rol" id="tjPue">{e(a['puesto'])}</p><p class="anti" id="tjAnt"{'' if a['antiguedad'] else ' hidden'}>{e(a['antiguedad'])}</p>
 <ul class="dat">
-<li><i>{ic('movil')}</i><a data-tel href="tel:+{a['tel']}">{e(a['tel_txt'])}</a></li>
+<li id="dTel"><i>{ic('movil')}</i><a data-tel data-call href="tel:+{a['tel']}">{e(a['tel_txt'])}</a></li>
 <li><i>{ic('mail')}</i><a data-mail href="mailto:{e(a['correo'])}">{correo_html}</a></li>
-<li id="dDir"><i>{ic('pin')}</i><span>{e(a['dir'])}</span></li>
-<li id="dFb" hidden><i aria-label="Facebook">f</i><span></span></li>
+<li id="dDir"{'' if a['dir'] else ' hidden'}><i>{ic('pin')}</i><span>{e(a['dir'])}</span></li>
+<li id="dFb"{'' if a.get('fb') else ' hidden'}><i aria-label="Facebook">f</i><span>{e(a.get('fb', ''))}</span></li>
 <li><i>{ic('web')}</i><a href="{rel}">grgroups.mx</a></li>
 </ul></div>
 </section></div>
 <div class="sheet">
 <a class="btn save" id="bSave" href="{e(a['archivo'])}.vcf">{ic('save')} Guardar contacto</a>
 <div class="quick">
-<a href="tel:+{a['tel']}">{ic('tel')}Llamar</a>
-<a class="w" href="{e(w_gen)}" target="_blank" rel="noopener">{WA_IC}WhatsApp</a>
+<a data-call href="tel:+{a['tel']}">{ic('tel')}Llamar</a>
+<a class="w" data-wa href="{e(w_gen)}" target="_blank" rel="noopener">{WA_IC}WhatsApp</a>
 <a href="mailto:{e(a['correo'])}">{ic('mail')}Correo</a>
 </div>
 <h2>¿En qué te ayudo?</h2>
@@ -350,7 +396,7 @@ def pagina(a, rel):
 </div>
 {wal}<p class="msg" id="msg" role="status" aria-live="polite"></p>
 <div class="qr" id="qr">{qr_svg(url)}<p>Escanéalo con la cámara · {e(url.replace('https://', ''))}</p></div>
-<p class="pie"><span data-tel>{e(a['tel_txt'])}</span> · <a data-mail href="mailto:{e(a['correo'])}">{correo_html}</a><br><a href="{rel}">grgroups.mx</a> · Tu hogar ahora</p>
+<p class="pie"><span class="pietel"><span data-tel>{e(a['tel_txt'])}</span> · </span><a data-mail href="mailto:{e(a['correo'])}">{correo_html}</a><br><a href="{rel}">grgroups.mx</a> · Tu hogar ahora</p>
 </div>
 </main>
 <script>{JS_MIN(js)}</script>
@@ -402,15 +448,16 @@ def make_og(a, force):
     im.save(out, quality=86, optimize=True)
 
 
-def main():
+def main(rehacer=()):
+    """rehacer: nombres cortos cuya og.jpg hay que volver a dibujar (cambió nombre o puesto)."""
     force = "--og" in sys.argv
-    for a in ASESORES:
+    for a in equipo():
         c = carpeta(a)
         os.makedirs(c, exist_ok=True)
         rel = "../" if not a["slug"] else "../../"
         open(os.path.join(c, "index.html"), "w", encoding="utf-8").write(pagina(a, rel))
         open(os.path.join(c, a["archivo"] + ".vcf"), "w", encoding="utf-8", newline="").write(vcard(a))
-        make_og(a, force)
+        make_og(a, force or a["slug"] in rehacer)
         print("tarjeta:", url_de(a))
 
 

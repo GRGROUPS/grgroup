@@ -27,7 +27,7 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar Pillow
-        run: pip install --quiet pillow
+        run: pip install --quiet pillow segno
 
       - name: Traer cambios del portal
         run: python3 tools/sync_portal.py
@@ -35,6 +35,10 @@ jobs:
       - name: Ubicar las casas nuevas en el mapa (por colonia)
         continue-on-error: true
         run: python3 tools/ubicaciones.py
+
+      - name: Páginas con tarjeta del equipo
+        continue-on-error: true
+        run: python3 tools/sync_tarjetas.py
 
       - name: Publicar si hubo cambios
         env:

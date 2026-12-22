@@ -4078,14 +4078,12 @@ var GOOGLE_CLIENT_ID = "";
     v.addEventListener("pointerleave", function (ev) { if (ev.pointerType === "mouse") { poner(0, 0); } });
     dlg.addEventListener("close", function () { window.removeEventListener("deviceorientation", giro); }, { once: true });
   }
-  /* Quién tiene tarjeta en el sitio para clientes (la misma lista que TARJETAS_WEB en Apps Script). */
-  var TARJETA_WEB = { "inaki.guerra@grgroups.mx": "grgroups.mx/tarjeta" };
   function tarjetaDlg(e) {
     if (!e) { return; }
     var hoy = S.d.hoy || ahoraIso().slice(0, 10), anti = antiguedad(e.ingreso, hoy), foto = null, logo = null, cv = document.createElement("canvas"), url = "", tmr, tocada = false;
-    var web = TARJETA_WEB[e.correo] || "", deQuien = e.correo === S.d.yo.correo ? "tu perfil" : "su perfil";
+    var web = "", deQuien = e.correo === S.d.yo.correo ? "tu perfil" : "su perfil";
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Tarjeta de contacto</h2>' +
-      '<p class="sub">' + (web ? 'Es la tarjeta que ven los clientes en <a href="https://' + web + '/" target="_blank" rel="noopener">' + web + "</a>. Al guardar, cambia ahí también." : "Sale con los datos de " + deQuien + ". Toca Guardar para que se quede así.") + "</p>" +
+      '<p class="sub" id="tjSub">' + "Sale con los datos de " + deQuien + ". Toca Guardar para que se quede así.</p>" +
       '<div class="tjv" id="tjV"><div class="tj3" id="tj3"><img id="tjI" alt="Vista previa de la tarjeta"><span class="tjb" aria-hidden="true"></span><p class="vacio" id="tjM">Armando la tarjeta…</p></div><p class="tjh" id="tjH" hidden></p></div>' +
       '<div class="frm"><div class="row"><div><label for="tjN">Nombre</label><input id="tjN" value="' + esc(e.nombre || "") + '"></div><div><label for="tjP">Puesto</label><input id="tjP" value="' + esc(e.puesto || (e.rol === "Asesor" ? "Asesor inmobiliario" : "")) + '"></div></div>' +
       '<div class="row"><div><label for="tjT">Teléfono</label><input id="tjT" inputmode="tel" value="' + esc(e.tel || "") + '"></div><div><label for="tjC">Correo</label><input id="tjC" type="email" value="' + esc(e.correo || "") + '"></div></div>' +
@@ -4118,6 +4116,8 @@ var GOOGLE_CLIENT_ID = "";
       bS.disabled = false;
       if (!r.ok) { bS.onclick = function () { aviso(noGuarda(r)); }; if (r.error === "Solicitud no válida.") { aviso(sinCodigo); } return; }
       var g = r.guardada || {};
+      web = /^grgroups\.mx\/tarjeta\/([a-z0-9-]+\/)?$/.test(r.web || "") ? r.web : "";
+      if (web) { $("tjSub").innerHTML = 'Es la tarjeta que ven los clientes en <a href="https://' + web + '" target="_blank" rel="noopener">' + web.replace(/\/$/, "") + "</a>. Al guardar, cambia ahí también."; }
       if (!tocada) {
         [["nombre", "tjN"], ["puesto", "tjP"], ["tel", "tjT"], ["correo", "tjC"], ["dir", "tjD"], ["fb", "tjF"]].forEach(function (p) { if (g[p[0]] !== undefined) { $(p[1]).value = g[p[0]]; } });
         if ($("tjA") && g.anti === false) { $("tjA").checked = false; }
@@ -4135,7 +4135,7 @@ var GOOGLE_CLIENT_ID = "";
         if (r.salir) { revisar(r); return; }
         if (!r.ok) { if (vigente()) { aviso(noGuarda(r)); } else { toast(noGuarda(r)); } return; }
         if (vigente()) { dlg.close(); }
-        toast(web ? "Guardada. Ya cambió en " + web + "." : "Tarjeta guardada.");
+        toast(web ? "Guardada. Ya cambió en " + web.replace(/\/$/, "") + "." : "Tarjeta guardada.");
       }, function () { listo(); if (vigente()) { aviso("No hubo conexión. Revisa tu internet e intenta de nuevo."); } else { red(); } });
     };
     var faltan = 2, uno = function () { if (--faltan === 0) { pintar(); } };
@@ -4167,7 +4167,7 @@ var GOOGLE_CLIENT_ID = "";
       api(conS({ accion: "miembro", campos: o }), function (r) {
         $("mG").disabled = false;
         if (!revisar(r)) { return; }
-        dlg.close(); toast(r.nuevo ? "Listo. Ya tiene su perfil y puede entrar con su correo." : "Guardado."); cargar();
+        dlg.close(); toast(r.nuevo ? "Listo. Ya puede entrar con su correo." + (r.web ? " Su tarjeta estará en " + r.web.replace(/\/$/, "") + " en unos minutos." : "") : "Guardado."); cargar();
       }, function () { $("mG").disabled = false; red(); });
     };
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
