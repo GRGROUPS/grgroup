@@ -62,6 +62,8 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - Luz: sol, ambiente y lámparas se guardan en `TOUR.luz` y en cada lámpara (`luz`). La sombra suave viene calculada en `luzN.bin` y `luzN.jpg` (una por planta); al mover muros, puertas o ventanas el visor la acomoda de forma aproximada.
 - Cuartos: la barra "Ir a" sale de los letreros de cada planta (`rooms`) y de las paradas interiores; lleva a la parada del cuarto o, si no tiene, a un punto calculado. Q y E pasan al anterior y al siguiente.
 - Puertas: además de `from/to/head/hinge/ang/color/mat/marco`, un hueco `door` acepta `est` (lisa, tab, due, ran, vid), `hojas: 2`, `corre: 1` (corrediza; la abertura es |ang| / 90° y el signo dice de qué lado del muro) y `fija: 1` (la abertura la puso una persona y los muebles no la limitan). Las puertas sin esos campos se dibujan igual que siempre. Una hoja nueva, movida o cambiada no usa la luz calculada: se alumbra como los muebles.
+- Menú del clic derecho (`menuPieza`, `menuCasa` en `editor.js`): usa los mismos campos del panel (`CT`), así que un campo nuevo del panel se agrega al menú con `mC`, `mO`, `mS` o `mB`. Ruedita presionada gira, con Mayús recorre y con Ctrl acerca.
+- Estilo de un muro: `copiaEstilo` guarda color y acabado de cada lado en `gred_estilo` (en esa computadora) y `pegaEstilo` los pone en uno o varios muros, adentro con adentro y afuera con afuera, sin tocar medidas ni huecos. El acabado por dentro va en `mi: [lado 1, lado 2]` del muro; sin `mi`, el muro se dibuja igual que siempre.
 
 # Tarjeta de presentación (grgroups.mx/tarjeta)
 

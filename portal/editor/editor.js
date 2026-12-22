@@ -314,7 +314,7 @@ function toca(x, y) {   // qué pieza está bajo el cursor
 }
 const sitioLetrero = q => [q[1], S.vista === 'D' ? 1.7 : 2.6, q[2]];
 function elige(s, mas) {
-  const q = s ? { k: s.k, i: s.i, j: s.j } : null;
+  const q = s ? { k: s.k, i: s.i, j: s.j } : null; deCara(s);
   if (!q) S.sel = []; else if (mas) S.sel = tiene(q) ? S.sel.filter(x => !igual(x, q)) : S.sel.concat([q]); else S.sel = [q];
   if (q && q.k === 'room') S.tab = 'P'; else if (q && S.tab !== 'O') S.tab = 'O';
   lados(); pista(); V.edit.redraw();
@@ -348,6 +348,11 @@ function enfoca() {
   else camara({ t: c, dist: Math.max(1.6, r / Math.sin(cam().fov / 2) * 1.5) });
 }
 function gira(dx, dy) { const c = cam(), i = adentro(); V.edit.stop(); if (S.vista === 'P') return corre(dx, dy); c.yaw += dx * (i ? -.0042 : .006); c.pitch = clamp(c.pitch + dy * (i ? -.0036 : .005), i ? -1.2 : .02, i ? 1.2 : 1.5695); camMovio(); }
+function orbita(dx, dy) {   // con la ruedita presionada, como en Blender: desde la vista de arriba también pasa a la maqueta
+  if (S.vista === 'P' && !adentro()) { const c = cam(), f = c.fov, g = Math.min(.95, f * 2.5); V.edit.stop(); S.vista = 'M'; c.fov = g; c.dist *= Math.tan(f / 2) / Math.tan(g / 2); botones(); pista(); }
+  gira(dx, dy);
+}
+function zumba(dy) { const c = cam(); if (!adentro()) return acerca(Math.exp(clamp(dy, -80, 80) * .008), V.edit.size()[0] / 2, V.edit.size()[1] / 2); V.edit.stop(); c.tx -= Math.sin(c.yaw) * dy * .012; c.tz -= Math.cos(c.yaw) * dy * .012; camMovio(); }
 function corre(dx, dy) {
   const c = cam(), i = adentro(); V.edit.stop(); const u = i ? .006 : 2 * c.dist * Math.tan(c.fov / 2) / V.edit.size()[1], s = Math.sin(c.yaw), k = Math.cos(c.yaw);
   c.tx += k * dx * u; c.tz -= s * dx * u;
@@ -506,6 +511,7 @@ function aplica(X) {
       e.ax = v ? 'z' : 'x'; e.c = a[0][1 - i]; e.from = Math.min(a[0][i], a[1][i]); e.to = Math.max(a[0][i], a[1][i]); if (X.k && k[1] !== 1) e.h = r3((o.h || 2.5) * k[1]);
       const f = e.from; (e.open || []).forEach((w, j) => { const u = o.open[j], n = u.to - u.from, d = inv ? o.to - u.to : u.from - o.from, m = X.k ? (e.to - e.from) / (o.to - o.from) : 1; w.from = r3(f + d * m); w.to = r3(w.from + Math.min(n, (e.to - e.from) * .98)); if (inv && w.hinge !== undefined) w.hinge = w.hinge === 'to' ? 'from' : 'to'; });
       if (e.cin && Array.isArray(e.cin) && v !== (o.ax === 'z') && (X.a === 90 || X.a === -180) ) e.cin = [o.cin[1], o.cin[0]];
+      if (e.mi && v !== (o.ax === 'z') && (X.a === 90 || X.a === -180)) e.mi = [o.mi[1], o.mi[0]];
     } else if (q.s.k === 'op' && X.a != null) {   // girar una puerta es abrirla o cerrarla
       if (o.kind === 'door') { const d = o.corre ? 90 * RAD : PMAX, v = clamp(clamp(o.ang || 0, -d, d) + X.a * RAD, -d, d); e.ang = r3(Math.abs(v) < .03 ? .001 * (o.ang < 0 ? -1 : 1) : v); e.fija = 1; }
     } else if (q.s.k === 'op') {
@@ -695,16 +701,19 @@ function enGizmo(x, y) {
 /* ---------- ratón ---------- */
 let bot = null;
 function pos(e) { const r = ov.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; }
-ov.addEventListener('contextmenu', e => e.preventDefault());
+$('lienzo').addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });   // que Chrome no arranque su desplazamiento automático
+$('lienzo').addEventListener('auxclick', e => e.preventDefault());
+$('lienzo').addEventListener('pointerdown', e => { if (e.button === 1 && e.target !== ov) baja(e); });   // la ruedita también sirve encima de los botones que flotan
 ov.addEventListener('pointerenter', e => { dentroLienzo = true; pos(e); });
 ov.addEventListener('pointerleave', () => { dentroLienzo = false; if (sobre) { sobre = null; V && V.edit.redraw(); } });
-ov.addEventListener('pointerdown', e => {
+ov.addEventListener('pointerdown', baja);
+function baja(e) {
   if (!V) return; pos(e); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); $('menu').hidden = true;
   if (OP) { if (e.button === 2) return cancela(); if (e.button === 0) { if (OP.crea) { creaMueve(e); creaClic(); } else { mueveOP(e); termina(); } } if (e.button !== 1) return; }
-  ov.setPointerCapture(e.pointerId); bot = { b: e.button, x: mx, y: my, X: mx, Y: my, mv: false, sh: e.shiftKey };
+  ov.setPointerCapture(e.pointerId); bot = { b: e.button, x: mx, y: my, X: mx, Y: my, mv: e.button === 1, sh: e.shiftKey, ct: e.ctrlKey || e.metaKey }; if (e.button === 1) { V.edit.stop(); ov.style.cursor = e.shiftKey ? 'move' : 'grabbing'; }
   if (e.button !== 0) return; const g = enGizmo(mx, my); bot.g = g; bot.h = g ? null : toca(mx, my);
   if (g && g.asa) { empieza('G', { asa: g.asa, drag: 1 }); OP.s0 = sobreRecta(rayo(mx, my), g.asa.p, g.asa.d); }
-});
+}
 ov.addEventListener('pointermove', e => {
   if (!V) return; pos(e);
   if (!bot) { if (OP) return OP.crea ? creaMueve(e) : mueveOP(e); return pasa(); }
@@ -716,11 +725,12 @@ ov.addEventListener('pointermove', e => {
       if (g && g.eje) ini = ['G', { eje: g.eje, drag: 1 }]; else if (g && g.aro) ini = ['R', { drag: 1 }]; else if (h && (h.k === 'item' || h.k === 'room' || tiene(h) && ['wall', 'op', 'box'].indexOf(h.k) >= 0)) { if (!tiene(h)) elige(h); ini = ['G', { drag: 1, pegado: h.k === 'op' }]; }
       if (ini) { mx = bot.x; my = bot.y; empieza(ini[0], ini[1]); if (h && h.p && h.k !== 'item' && OP) { OP.pv = [OP.pv[0], h.p[1], OP.pv[2]]; OP.hor = rayo(mx, my).d[1] < -.12; OP.p0 = punto(mx, my); } mx = m0[0]; my = m0[1]; return mueveOP(e); } }
   }
-  if (bot.b === 2 || bot.b === 0 && bot.sh || bot.b === 1 && bot.sh) corre(dx, dy); else gira(dx, dy);
+  if (bot.b === 1) { if (bot.sh) corre(dx, dy); else if (bot.ct) zumba(dy); else orbita(dx, dy); return; }
+  if (bot.b === 2 || bot.sh) corre(dx, dy); else gira(dx, dy);
 });
 function suelta(e) {
-  if (!bot) return; const b = bot; bot = null; if (e.type === 'pointercancel') { if (OP && OP.drag) cancela(); return; }
-  if (OP && OP.drag) return termina(); if (b.mv || b.b !== 0 || b.g || OP) return;
+  if (!bot) return; const b = bot; bot = null; if (b.b === 1) ov.style.cursor = 'default'; if (e.type === 'pointercancel') { if (OP && OP.drag) cancela(); return; }
+  if (OP && OP.drag) return termina(); if (b.b === 2 && !b.mv && !OP) return clicDerecho(e.clientX, e.clientY, toca(mx, my), mx, my); if (b.mv || b.b !== 0 || b.g || OP) return;
   const h = b.h, n = performance.now(), dob = ultClic && n - ultClic.t < 350 && Math.hypot(mx - ultClic.x, my - ultClic.y) < 6; ultClic = { t: n, x: mx, y: my };
   if (h && ['floor', 'ground', 'ceil'].indexOf(h.k) >= 0 && !dob && !b.sh) return elige(null);
   if (h && h.k === 'op' && !tiene(h) && !b.sh && !dob) return elige(h);
@@ -728,13 +738,96 @@ function suelta(e) {
 }
 let ultClic = null, tPa = 0;
 ov.addEventListener('pointerup', suelta); ov.addEventListener('pointercancel', suelta);
-function pasa() { if (tPa) return; tPa = requestAnimationFrame(() => { tPa = 0; if (OP || bot || !dentroLienzo) return; const g = enGizmo(mx, my), z = g ? g.eje || (g.aro ? 'aro' : 'asa') : null, h = g ? null : toca(mx, my), q = h && { k: h.k, i: h.i, j: h.j }; ov.style.cursor = g ? 'grab' : h && h.k === 'item' ? 'move' : 'default'; if (z !== S.gz || !!q !== !!sobre || q && !igual(q, sobre)) { S.gz = z; sobre = q; pinta(); } }); }
-ov.addEventListener('wheel', e => { e.preventDefault(); if (!V) return; pos(e); const d = e.deltaMode ? e.deltaY * 30 : e.deltaY; acerca(Math.exp(clamp(d, -120, 120) * (e.ctrlKey ? .008 : .0016)), mx, my); }, { passive: false });
+function pasa() { if (tPa) return; tPa = requestAnimationFrame(() => { tPa = 0; if (OP || bot || !dentroLienzo || CM.length) return; const g = enGizmo(mx, my), z = g ? g.eje || (g.aro ? 'aro' : 'asa') : null, h = g ? null : toca(mx, my), q = h && { k: h.k, i: h.i, j: h.j }; ov.style.cursor = g ? 'grab' : h && h.k === 'item' ? 'move' : 'default'; if (z !== S.gz || !!q !== !!sobre || q && !igual(q, sobre)) { S.gz = z; sobre = q; pinta(); } }); }
+ov.addEventListener('wheel', e => { e.preventDefault(); if (!V) return; cierraMenu(); pos(e); const d = e.deltaMode ? e.deltaY * 30 : e.deltaY; acerca(Math.exp(clamp(d, -120, 120) * (e.ctrlKey ? .008 : .0016)), mx, my); }, { passive: false });
+
+/* ---------- menú del clic derecho ---------- */
+let CM = [], tSub = 0;   // menús abiertos: el principal y los que salen de él
+const TONOS = [['Blanco', '#f6f4ee'], ['Hueso', '#e6dfd0'], ['Arena', '#d2bf9f'], ['Gris claro', '#c4c6c8'], ['Gris', '#85898e'], ['Carbón', '#3b3e43'], ['Negro', '#1e1f22'], ['Café', '#6e4d36'], ['Terracota', '#b8643f'], ['Rojo', '#a8332e'], ['Mostaza', '#d0a03a'], ['Verde', '#5f7a5f'], ['Azul', '#4a6d94'], ['Azul marino', '#27374f']], MADERAS = [['Nogal', '#6b4a32'], ['Roble', '#b08a5e'], ['Pino', '#d3ad78'], ['Cerezo', '#8c4b2f'], ['Caoba', '#5e2f22'], ['Wengué', '#3a2a22'], ['Encino gris', '#9a9084'], ['Blanca', '#f3f0e8'], ['Negra', '#26272a']];
+const cierraMenu = n => { n = n || 0; clearTimeout(tSub); while (CM.length > n) { const m = CM.pop(); if (m.de) m.de.classList.remove('ab'); m.el.remove(); } };
+function abreMenu(L, x, y, de) {   // L: { n nombre, k tecla, f qué hace, sub otro menú, on con palomita, c color, mal quita algo, no apagado }, { t título, s abajo } o null para una raya
+  L = (typeof L === 'function' ? L() : L).filter(q => q !== undefined && q !== false); L = L.filter((q, i) => q || i && L[i - 1] && !L[i - 1].t && i < L.length - 1);
+  const el = document.createElement('div'), pal = L.some(q => q && (q.on != null || q.c)); el.className = 'menu ctx'; el.setAttribute('role', 'menu');
+  el.innerHTML = L.map((q, i) => !q ? '<hr>' : q.t ? '<div class="tit"><b>' + esc(q.t) + '</b>' + (q.s ? '<span>' + esc(q.s) + '</span>' : '') + '</div>' : '<button class="li' + (q.mal ? ' mal' : '') + '" role="menuitem" data-i="' + i + '"' + (q.no ? ' disabled' : '') + (q.sub ? ' aria-haspopup="menu"' : '') + '>' + (pal ? '<i' + (q.c ? ' class="col" style="background:' + q.c + '"' : '') + '>' + (q.on ? '✓' : '') + '</i>' : '') + '<span>' + esc(q.n) + '</span>' + (q.sub ? '<em>›</em>' : q.k ? '<em>' + q.k + '</em>' : '') + '</button>').join('');
+  document.body.appendChild(el); const m = { el: el, L: L, de: de || null }, w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight;
+  if (de) { const r = de.getBoundingClientRect(); de.classList.add('ab'); x = r.right + w + 4 < W ? r.right + 2 : r.left - w - 2; y = r.top - 6; }
+  el.style.left = clamp(x, 6, Math.max(6, W - w - 6)) + 'px'; el.style.top = clamp(y, 6, Math.max(6, H - h - 6)) + 'px'; CM.push(m); const n = CM.length;
+  const sub = b => { const q = L[+b.dataset.i]; if (CM[n] && CM[n].de === b) return; cierraMenu(n); if (q.sub && !q.no) abreMenu(q.sub, 0, 0, b); };
+  el.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const b = e.target.closest('button'); if (!b) return; marca(m, b); clearTimeout(tSub); tSub = setTimeout(() => { if (b.isConnected) sub(b); }, CM.length > n ? 220 : 90); });
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; clearTimeout(tSub); const q = L[+b.dataset.i]; if (q.sub) return sub(b); if (e.clientX || e.clientY) pos(e); cierraMenu(); q.f(); });
+  return m;
+}
+function marca(m, b) { m.el.querySelectorAll('.on').forEach(x => x.classList.remove('on')); if (b) { b.classList.add('on'); b.scrollIntoView({ block: 'nearest' }); } }
+function teclaMenu(k) {   // flechas, Entrar y Esc dentro del menú; otra tecla lo cierra y hace lo suyo
+  const m = CM[CM.length - 1], B = [...m.el.querySelectorAll('button:not(:disabled)')], a = m.el.querySelector('.on'), i = B.indexOf(a);
+  if (k === 'Escape' || k === 'ArrowLeft') { if (k === 'Escape' || CM.length > 1) cierraMenu(k === 'Escape' ? 0 : CM.length - 1); return true; }
+  if (k === 'ArrowDown' || k === 'ArrowUp') { marca(m, B[k === 'ArrowDown' ? (i + 1) % B.length : i < 1 ? B.length - 1 : i - 1]); return true; }
+  if (k === 'Enter' || k === 'ArrowRight') { if (!a) return true; const q = m.L[+a.dataset.i]; if (q.sub) { a.click(); const s = CM[CM.length - 1]; if (s !== m) marca(s, s.el.querySelector('button:not(:disabled)')); } else if (k === 'Enter') a.click(); return true; }
+  return /^(Shift|Control|Alt|Meta|AltGraph|CapsLock)$/.test(k);
+}
+/* lo que hay en el panel del objeto también se puede hacer desde el menú, con los mismos campos */
+const usaC = (id, v) => { if (!CT[id]) return; CT[id].set(v); setTimeout(refresca, 0); }, mB = (id, n, o) => CT[id] ? Object.assign({ n: n, f: () => usaC(id) }, o) : undefined;
+const mS = (id, n) => CT[id] ? { n: n, on: !!CT[id].v, f: () => usaC(id, !CT[id].v) } : undefined, mO = (id, n) => CT[id] ? { n: n, sub: () => CT[id].L.map(q => ({ n: q[1], on: String(q[0]) === String(CT[id].v), f: () => usaC(id, q[0]) })) } : undefined;
+const mC = (id, n, L) => CT[id] ? { n: n, sub: () => (L || TONOS).map(q => ({ n: q[0], c: q[1], f: () => usaC(id, q[1]) })).concat([null, { n: 'Otro color…', f: () => campoDe(id, 1) }]) } : undefined;
+function campoDe(id, abre) { const e = $('pDer').querySelector('[data-c="' + id + '"]'); if (!e) return; e.scrollIntoView({ block: 'center' }); e.focus(); if (e.select) e.select(); if (abre) try { e.showPicker(); } catch (x) { e.click(); } }
+function gira90() { edita(() => { OP = { els: S.sel.map(s => ({ s: s, e: copia(elem(s)) })), pv: pivote() }; aplica({ a: 90 }); OP = null; }); }
+function ponEn(q, x, y) { dibuja(q); if (x == null) return; mx = x; my = y; creaMueve(null); if (OP.h && !OP.h.mal) creaClic(); }   // si cabe donde se hizo clic queda puesta; si no, sigue al cursor
+function menuPieza(h, x, y) {
+  const s = S.sel[0], n = S.sel.length, e = elem(s), k = s.k, t = k === 'item' && TIP[e[0]] || { f: [] }, op = k === 'op', solo = n === 1, L = [], mismo = S.sel.every(q => q.k === 'item' && elem(q)[0] === e[0]);
+  const lugar = !solo ? '' : k === 'item' ? cuarto(e[1], e[2]) : op ? lados2(s) : RECT[k] ? (r => cuarto((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2))(rectDe(k, e)) : '';
+  L.push({ t: solo ? nombre(s) : n + ' piezas', s: lugar || (mismo && !solo ? nombre(s) : '') });
+  if (solo && op) {
+    const cer = e.kind === 'door' && abertura(e) === 'Cerrada';
+    if (e.kind === 'door') L.push(cer ? mB('a9', 'Abrir') : mB('a0', 'Cerrar'), { n: 'Abrir a mano', k: 'R', f: () => empieza('R') }, mB('ab', e.corre ? 'Del otro lado del muro' : 'Abrir hacia el otro lado'), mB('bi', e.corre ? 'Correr al otro lado' : 'Cambiar bisagras de lado'), null,
+      { n: 'Textura', sub: () => ACAB.map((a, i) => ({ n: a[0], c: a[1], f: () => usaC('ac' + i) })).concat([null, { n: 'Otro color…', f: () => campoDe('c', 1) }]) }, mO('es', 'Diseño'), mC('mc', 'Marco'), mO('ho', 'Hojas'), mS('co', 'Corrediza'));
+    else L.push(mB('pp', 'Ponerle puerta'), mS('md', 'Con división al centro'), mS('gr', 'Con herrería'), CT.bl && { n: 'Persiana', sub: () => [['Arriba', 0], ['A la mitad', .5], ['Abajo', 1]].map(q => ({ n: q[0], on: Math.abs((e.blind || 0) - q[1]) < .03, f: () => usaC('bl', q[1]) })) }, mC('fr', 'Marcos de este muro'));
+    L.push(mO('k', 'Cambiar a'), null, { n: 'Cambiar de lugar', k: 'G', f: () => empieza('G', { suelta: 1 }) });
+  } else {
+    L.push({ n: 'Mover', k: 'G', f: () => empieza('G') }); if (k !== 'room') L.push({ n: 'Girar', k: 'R', f: () => empieza('R') }, S.sel.some(q => q.k === 'op') ? undefined : { n: 'Girar 90°', f: gira90 }, { n: 'Cambiar tamaño', k: 'S', f: () => empieza('S') }, mB('eo', 'Regresar a su tamaño original')); L.push(mB('mur', 'Pegar al muro'), null);
+    if (k === 'item' && (solo || mismo)) {
+      const C = t.f.filter(q => q[2] === 'c').map(q => mC('f' + q[0], q[1], /madera|cabecera/i.test(q[1]) ? MADERAS : 0)).filter(Boolean); if (C.length > 1) L.push({ n: 'Color', sub: C }); else if (C[0]) L.push(Object.assign(C[0], { n: 'Color' }));
+      t.f.forEach(q => { if (q[2] === 'o') L.push(mO('f' + q[0], q[1])); if (q[2] === 'b') L.push(mS('f' + q[0], q[1])); }); if (CT.ctarja) L.push({ n: 'Partes', sub: () => [mS('ctarja', 'Tarja'), mS('cestufa', 'Estufa'), mS('altos', 'Gabinetes altos')] }); L.push(mS('lz', 'Luz encendida'), mC('lc', 'Color de la luz', [['Cálida', '#ffd9a8'], ['Neutra', '#fff1dd'], ['Blanca', '#ffffff'], ['Fría', '#dcebff']]), mB('pr', 'Colores de fábrica'));
+    }
+    if (solo && k === 'wall') { const en = h && h.k === 'wall' && h.i === s.i; L.push({ n: en ? 'Poner aquí' : 'Poner en este muro', sub: [['door', 'Puerta'], ['window', 'Ventana'], ['glassdoor', 'Cancel de vidrio'], ['gap', 'Paso abierto']].map(q => ({ n: q[1], f: () => en ? ponEn(q[0], x, y) : dibuja(q[0]) })) }, mC('c0', 'Pintar lado 1, por dentro'), mO('m0', 'Acabado del lado 1'), mC('c1', 'Pintar lado 2, por dentro'), mO('m1', 'Acabado del lado 2'), mC('co', CT.c0 || CT.c1 ? 'Pintar por fuera' : 'Pintar'), mO('m', CT.c0 || CT.c1 ? 'Acabado de afuera' : 'Acabado'), mB('pn', 'Pintura de la planta')); }
+    if (murosE().length) L.push(null, solo && k === 'wall' ? { n: 'Copiar estilo', f: copiaEstilo } : undefined, { n: 'Pegar estilo' + (murosE().length > 1 ? ' a los ' + murosE().length + ' muros' : ''), no: !estiloHoy(), f: pegaEstilo });
+    if (solo && RECT[k]) L.push(mO('m', 'Material'), mC('c', 'Color'), mB('td', 'Usar en toda la planta'), mS('te', 'Se quita junto con el techo'));
+    if (solo && k === 'room') L.push({ n: 'Cambiar nombre', f: () => campoDe('rn') }, cuartos().some(q => q.li === S.li && q.p[0] === e[1] && q.p[1] === e[2]) && { n: 'Ir a este cuarto', f: () => aCuarto(cuartos().find(q => q.li === S.li && q.p[0] === e[1] && q.p[1] === e[2])) });
+  }
+  L.push(null); if (k !== 'room') L.push({ n: 'Duplicar', k: 'Mayús D', f: duplica }); if (S.sel.some(q => q.k !== 'op' && q.k !== 'room')) L.push({ n: 'Copiar', k: 'Ctrl C', f: copiaSel });
+  if (solo && k === 'item') { const I = P().items.map((q, i) => i).filter(i => P().items[i][0] === e[0] && (S.mue || !(P().items[i][4] || {}).s)); if (I.length > 1) L.push({ n: 'Elegir todos los iguales (' + I.length + ')', f: () => { S.sel = I.map(i => ({ k: 'item', i: i })); lados(); pista(); V.edit.redraw(); } }); }
+  if (k !== 'room') L.push({ n: 'Acercar la vista', k: 'F', f: () => solo && op ? veHueco(s) : enfoca() });
+  L.push(null); if (solo && op && e.kind !== 'gap') L.push(mB('qp', 'Quitar y dejar el paso', { mal: 1 })); L.push({ n: op && solo ? 'Quitar y cerrar el muro' : 'Quitar', k: 'Supr', mal: 1, f: quita }, null, { n: 'Funciones de la casa', sub: () => menuCasa(h, x, y).slice(1) });
+  return L;
+}
+function menuCasa(h, x, y) {
+  const r = x == null ? null : rayo(x, y), q = r && plano(r, 0), b = P().floors, p = h && h.k === 'floor' ? [h.p[0], h.p[2]] : q && !adentro() && b.some(f => q[0] > f[0] && q[0] < f[2] && q[2] > f[1] && q[2] < f[3]) ? [q[0], q[2]] : null, cu = p ? cuarto(p[0], p[1]) : '', sup = h && ['floor', 'ground', 'ceil'].indexOf(h.k) >= 0, C = cuartos(), cop = lee('gred_copia');
+  const luz = (id, n) => ({ n: n, f: () => { tab('L'); usaC(id); } }), nom = i => T.levels[i].n || ['Planta baja', 'Planta alta', 'Azotea'][i] || 'Nivel ' + (i + 1);
+  return [{ t: T.levels.length > 1 ? nom(S.li) : 'Toda la casa', s: cu }, { n: 'Agregar mueble…', k: 'Mayús A', f: menu }, { n: 'Construir', sub: Object.keys(ESTR).map(k => ({ n: ESTR[k], f: () => dibuja(k) })).concat([null, { n: 'Punto de luz', f: () => agrega('luz') }]) }, cop && cop !== '[]' ? { n: 'Pegar', k: 'Ctrl V', f: pega } : undefined, null,
+    p ? { n: 'Pararme aquí', f: () => { const li = a => choca(S.li, p, [p[0] + Math.sin(a) * 6, p[1] + Math.cos(a) * 6]) * 6; let ya = -cam().yaw; if (li(ya) < 2.2) for (let i = 0, m = 0; i < 16; i++) { const a = i * Math.PI / 8, d = li(a); if (d > m) { m = d; ya = a; } } S.sel = []; S.vista = 'D'; camara({ t: [p[0], 1.55, p[1]], yaw: ya, pitch: .06, dist: .01, fov: 1.25 }); lados(); botones(); pista(); } } : undefined, C.length ? { n: 'Ir a un cuarto', sub: () => C.filter(q => q.li === S.li).concat(C.filter(q => q.li !== S.li)).map(q => ({ n: q.n + (q.li === S.li ? '' : ' · ' + nom(q.li)), f: () => aCuarto(q) })) } : undefined,
+    T.levels.length > 1 ? { n: 'Planta', sub: T.levels.map((l, i) => ({ n: nom(i), on: i === S.li, f: () => nivel(i) })) } : undefined, { n: 'Vista', sub: [['M', 'Maqueta', '1'], ['P', 'Desde arriba', '7'], ['D', 'Por dentro', '0']].map(q => ({ n: q[1], k: q[2], on: S.vista === q[0], f: () => vista(q[0]) })).concat([null, { n: 'Ver toda la casa', k: 'Inicio', f: () => vista(S.vista) }]) },
+    { n: 'Techo', sub: [['a', 'Automático'], ['n', 'Sin techo'], ['s', 'Con techo']].map(q => ({ n: q[1], on: S.techo === q[0], f: () => { S.techo = q[0]; botones(); V.edit.redraw(); } })) }, { n: 'Luz', sub: [luz('pr0', 'Mañana'), luz('pr1', 'Mediodía'), luz('pr2', 'Tarde'), luz('pr3', 'Nublado'), T.luz ? null : undefined, T.luz ? luz('lo', 'Luz original') : undefined] }, null,
+    { n: 'Muebles sugeridos', on: !!S.mue, f: () => muebles(!S.mue) }, { n: 'Imán', k: 'M', on: !!S.iman, f: () => { S.iman = !S.iman; botones(); } }, null,
+    sup ? { n: 'Elegir este ' + { floor: 'piso', ground: 'terreno', ceil: 'plafón' }[h.k], f: () => elige(h) } : undefined, { n: 'Elegir todos los muebles', k: 'A', f: () => { S.sel = P().items.map((_, i) => ({ k: 'item', i: i })).filter(s => S.mue || !(elem(s)[4] || {}).s); lados(); pista(); V.edit.redraw(); } }, p ? { n: 'Poner letrero aquí', f: () => { edita(() => { T.levels[S.li].rooms.push(['Cuarto', r3(p[0]), r3(p[1])]); }, null, { geo: 0 }); elige({ k: 'room', i: T.levels[S.li].rooms.length - 1 }); campoDe('rn'); } } : undefined, { n: 'Agregar parada con esta vista', f: () => { tab('P'); usaC('sm'); } }, null,
+    { n: 'Deshacer', k: 'Ctrl Z', no: !U.u.length, f: () => paso(U.u, U.r) }, { n: 'Rehacer', k: 'Ctrl Y', no: !U.r.length, f: () => paso(U.r, U.u) }];
+}
+function clicDerecho(cx, cy, h, x, y) {   // si cae sobre algo que no está elegido, primero lo elige, como en Blender
+  cierraMenu(); $('menu').hidden = true; deCara(h); if (h && ['floor', 'ground', 'ceil'].indexOf(h.k) < 0 && !tiene(h)) elige(h); if (S.sel.length) { const t = S.sel.every(s => s.k === 'room') ? 'P' : 'O'; if (S.tab !== t) tab(t); else derecha(); }
+  abreMenu(S.sel.length ? menuPieza(h, x, y) : menuCasa(h, x, y), cx + 1, cy + 1);
+}
+document.addEventListener('pointerdown', e => {   // clic afuera: lo cierra sin tocar la casa
+  if (e.target.closest && e.target.closest('.menu')) return; $('menu').hidden = true; if (!CM.length) return; cierraMenu(); if (e.button === 0) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+document.addEventListener('contextmenu', e => {   // sobre la casa, los menús y la lista no sale el del navegador
+  if (!e.target.closest) return; if (e.target.closest('.lienzo') || e.target.closest('.menu') && e.target.tagName !== 'INPUT') return e.preventDefault(); const b = e.target.closest('#pLista .li'); if (!b || !V) return;
+  e.preventDefault(); if (OP) cancela(); const q = b.dataset.s.split(':'), s = { k: q[0], i: +q[1] }; if (q[2] != null) s.j = +q[2]; if (s.k === 'item' && !S.mue && (elem(s)[4] || {}).s) muebles(true); if (!tiene(s)) elige(s); clicDerecho(e.clientX, e.clientY, null);
+});
+addEventListener('blur', () => cierraMenu()); addEventListener('resize', () => cierraMenu());
 
 /* ---------- teclado ---------- */
 addEventListener('keydown', e => {
   if (!V || $('dlg').open) return; const en = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName), k = e.key, l = k.toLowerCase(), ctrl = e.ctrlKey || e.metaKey; tecla.Shift = e.shiftKey;
   if (en) { if (k === 'Escape') document.activeElement.blur(); return; } if (!$('menu').hidden) { if (k === 'Escape') $('menu').hidden = true; return; }
+  if (CM.length) { if (teclaMenu(k)) return e.preventDefault(); cierraMenu(); }
   if (ctrl && l === 'z') { e.preventDefault(); return e.shiftKey ? paso(U.r, U.u) : paso(U.u, U.r); } if (ctrl && l === 'y') { e.preventDefault(); return paso(U.r, U.u); }
   if (ctrl && l === 's') { e.preventDefault(); return hayCambios() ? toast('Tu borrador ya está guardado en esta computadora') : toast('No hay cambios'); } if (ctrl && l === 'c') return copiaSel(); if (ctrl && l === 'v') { e.preventDefault(); return pega(); } if (ctrl && l === 'd') { e.preventDefault(); return duplica(); } if (ctrl) return;
   if (OP) {
@@ -780,13 +873,13 @@ function pista() {
   else if (OP && OP.t === 'R' && OP.els.every(q => esPuerta(q.s))) t = 'Mueve el ratón para abrirla o cerrarla · <b>' + (OP.drag ? 'suelta' : 'clic') + '</b> confirma · <b>Esc</b> cancela';
   else if (OP) t = (OP.asa ? '' : '<b>X</b> <b>Y</b> <b>Z</b> fijan el eje · ') + 'escribe la medida si la sabes · <b>' + (OP.drag ? 'suelta' : 'clic') + '</b> confirma · <b>Esc</b> cancela · <b>Ctrl</b> ' + (S.iman ? 'sin' : 'con') + ' imán';
   else if (S.sel.length === 1 && S.sel[0].k === 'op') t = 'Arrástrala a otro lugar o a otro muro' + (esPuerta(S.sel[0]) ? ' · <b>R</b> la abre o la cierra' : '') + ' · <b>Supr</b> la quita';
-  else if (S.vista === 'D') t = 'Arrastra para mirar · <b>flechas</b> para caminar · <b>Q</b> y <b>E</b> cambian de cuarto';
-  else if (S.vista === 'P') t = 'Arrastra para recorrer · <b>rueda</b> acerca · clic elige · doble clic elige el piso';
-  else t = 'Arrastra para girar · <b>clic derecho</b> recorre · <b>rueda</b> acerca · clic elige · doble clic elige el piso';
+  else if (S.vista === 'D') t = 'Arrastra o presiona la <b>ruedita</b> para mirar · <b>flechas</b> para caminar · <b>clic derecho</b> abre el menú';
+  else if (S.vista === 'P') t = 'Arrastra para recorrer · <b>ruedita</b> acerca, y presionada gira · <b>clic derecho</b> abre el menú';
+  else t = '<b>Ruedita</b> presionada gira, con <b>Mayús</b> recorre · clic elige · <b>clic derecho</b> abre el menú';
   $('pista').innerHTML = t;
 }
 function ayuda() {
-  dialogo('Teclas del editor', '<div class="tec">' + [['Clic', 'elegir; con Mayús se suma a lo elegido'], ['G', 'mover. Luego X, Y o Z para un solo eje, o escribe la medida'], ['R', 'girar, de 15 en 15 grados con el imán. Una puerta se abre o se cierra'], ['S', 'cambiar tamaño'], ['Mayús + D', 'duplicar'], ['Supr o X', 'quitar'], ['Mayús + A', 'buscar un mueble y agregarlo'], ['Ctrl + Z', 'deshacer; Ctrl + Mayús + Z rehace'], ['Ctrl + C, Ctrl + V', 'copiar y pegar, también entre casas'], ['Flechas', 'mover lo elegido 5 cm; con Mayús, 1 cm. Sin nada elegido, caminar por dentro'], ['Q, E', 'ir al cuarto anterior o al siguiente; también Re Pág y Av Pág'], ['F', 'acercar la vista a lo elegido'], ['1, 7, 0', 'maqueta, desde arriba y por dentro'], ['M', 'prender o apagar el imán; Ctrl lo invierte un momento'], ['Clic derecho', 'recorrer la vista'], ['Esc', 'cancelar o soltar']].map(q => '<kbd>' + q[0] + '</kbd><span>' + q[1] + '</span>').join('') + '</div>', [['Cerrar', 1]]);
+  dialogo('Teclas del editor', '<div class="tec">' + [['Clic', 'elegir; con Mayús se suma a lo elegido'], ['G', 'mover. Luego X, Y o Z para un solo eje, o escribe la medida'], ['R', 'girar, de 15 en 15 grados con el imán. Una puerta se abre o se cierra'], ['S', 'cambiar tamaño'], ['Mayús + D', 'duplicar'], ['Supr o X', 'quitar'], ['Mayús + A', 'buscar un mueble y agregarlo'], ['Ctrl + Z', 'deshacer; Ctrl + Mayús + Z rehace'], ['Ctrl + C, Ctrl + V', 'copiar y pegar, también entre casas'], ['Flechas', 'mover lo elegido 5 cm; con Mayús, 1 cm. Sin nada elegido, caminar por dentro'], ['Q, E', 'ir al cuarto anterior o al siguiente; también Re Pág y Av Pág'], ['F', 'acercar la vista a lo elegido'], ['1, 7, 0', 'maqueta, desde arriba y por dentro'], ['M', 'prender o apagar el imán; Ctrl lo invierte un momento'], ['Clic derecho', 'menú de lo que tocas o elegiste; en un lugar vacío, el de la casa. Si lo arrastras, recorre la vista'], ['Ruedita', 'acercar. Presionada y moviendo el ratón, girar la vista; con Mayús recorre y con Ctrl acerca'], ['Doble clic', 'elegir el piso'], ['Estilo de un muro', 'clic derecho en el muro, Copiar estilo; luego clic derecho en otro o en varios, Pegar estilo'], ['Esc', 'cancelar o soltar']].map(q => '<kbd>' + q[0] + '</kbd><span>' + q[1] + '</span>').join('') + '</div>', [['Cerrar', 1]]);
 }
 
 /* ---------- panel izquierdo ---------- */
@@ -824,9 +917,9 @@ let CT = {};   // qué hace cada campo del panel que está a la vista
 const hx = c => { if (typeof c !== 'string') return '#cccccc'; if (/^#[0-9a-f]{3}$/i.test(c)) c = '#' + c.slice(1).split('').map(x => x + x).join(''); return /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : '#cccccc'; };
 const F = {
   num(id, n, v, set, o) { o = o || {}; CT[id] = { t: 'n', set: set, min: o.min == null ? -99 : o.min, max: o.max == null ? 999 : o.max, p: o.p || .01, u: o.u }; const c = '<div class="num"><input data-c="' + id + '" value="' + dec(v, o.p, o.u) + '" autocomplete="off"' + (o.solo ? ' aria-label="' + n + '"' : '') + '><u>' + (o.u == null ? 'm' : o.u) + '</u></div>'; return o.solo ? '<label>' + n + c + '</label>' : '<div class="cam"><span>' + n + '</span>' + c + '</div>'; },
-  col(id, n, v, set) { CT[id] = { t: 'c', set: set }; return '<div class="cam"><span>' + n + '</span><input type="color" data-c="' + id + '" value="' + hx(v) + '" aria-label="' + n + '"></div>'; },
-  sw(id, n, v, set) { CT[id] = { t: 'b', set: set }; return '<div class="cam"><span>' + n + '</span><button class="sw" role="switch" aria-checked="' + !!v + '" data-c="' + id + '" aria-label="' + n + '"></button></div>'; },
-  op(id, n, v, L, set) { CT[id] = { t: 'o', set: set, L: L }; return '<div class="cam"><span>' + n + '</span><select data-c="' + id + '" aria-label="' + n + '">' + L.map((q, i) => '<option value="' + i + '"' + (String(q[0]) === String(v) ? ' selected' : '') + '>' + esc(q[1]) + '</option>').join('') + (L.some(q => String(q[0]) === String(v)) ? '' : '<option selected disabled>Otro</option>') + '</select></div>'; },
+  col(id, n, v, set) { CT[id] = { t: 'c', set: set, v: v }; return '<div class="cam"><span>' + n + '</span><input type="color" data-c="' + id + '" value="' + hx(v) + '" aria-label="' + n + '"></div>'; },
+  sw(id, n, v, set) { CT[id] = { t: 'b', set: set, v: !!v }; return '<div class="cam"><span>' + n + '</span><button class="sw" role="switch" aria-checked="' + !!v + '" data-c="' + id + '" aria-label="' + n + '"></button></div>'; },
+  op(id, n, v, L, set) { CT[id] = { t: 'o', set: set, L: L, v: v }; return '<div class="cam"><span>' + n + '</span><select data-c="' + id + '" aria-label="' + n + '">' + L.map((q, i) => '<option value="' + i + '"' + (String(q[0]) === String(v) ? ' selected' : '') + '>' + esc(q[1]) + '</option>').join('') + (L.some(q => String(q[0]) === String(v)) ? '' : '<option selected disabled>Otro</option>') + '</select></div>'; },
   txt(id, n, v, set, largo) { CT[id] = { t: 't', set: set }; return '<div class="cam an"><span>' + n + '</span>' + (largo ? '<textarea data-c="' + id + '" maxlength="600" aria-label="' + n + '">' + esc(v) + '</textarea>' : '<input type="text" data-c="' + id + '" maxlength="80" value="' + esc(v) + '" aria-label="' + n + '">') + '</div>'; },
   ran(id, n, v, a, b, set, ver) { CT[id] = { t: 'r', set: set, ver: ver }; return '<div class="cam an"><span class="des">' + n + '<em>' + ver(v) + '</em></span><input type="range" data-c="' + id + '" min="' + a + '" max="' + b + '" step="0.01" value="' + v + '" aria-label="' + n + '"></div>'; },
   bot(id, n, fn, cls) { CT[id] = { t: 'x', set: fn }; return '<button class="' + (cls || 'sec') + '" data-c="' + id + '">' + n + '</button>'; }
@@ -860,7 +953,7 @@ function pObjeto() {
   if (!S.sel.length) return pPlanta(); const s = S.sel[0], e = elem(s), n = S.sel.length; if (!e) return ''; const K = k => k + S.sel.map(q => q.k + q.i + '.' + q.j).join();
   const cam = (fn, k, o) => edita(fn, K(k), Object.assign({ campo: 1 }, o));
   const acc = '<div class="fila" style="margin:10px 0 4px">' + (s.k !== 'room' ? F.bot('dup', 'Duplicar', duplica) : '') + (n === 1 && s.k === 'item' && (TIP[e[0]] || {}).m ? F.bot('mur', 'Pegar al muro', pegaAlMuro) : '') + F.bot('del', 'Quitar', quita, 'sec pel') + '</div>';
-  if (n > 1) { const mismo = S.sel.every(q => q.k === 'item' && elem(q)[0] === e[0]); return '<h2>' + n + ' piezas</h2><p class="nota">' + (mismo ? 'Son todas ' + nombre(s).toLowerCase() + ': lo que cambies aquí se aplica a todas.' : 'Puedes moverlas, girarlas, duplicarlas o quitarlas juntas.') + '</p>' + acc + (mismo ? pTipo(S.sel.map(elem), cam) : ''); }
+  if (n > 1) { const mismo = S.sel.every(q => q.k === 'item' && elem(q)[0] === e[0]); return '<h2>' + n + ' piezas</h2><p class="nota">' + (mismo ? 'Son todas ' + nombre(s).toLowerCase() + ': lo que cambies aquí se aplica a todas.' : 'Puedes moverlas, girarlas, duplicarlas o quitarlas juntas.') + '</p>' + acc + (murosE().length ? botEstilo() : '') + (mismo ? pTipo(S.sel.map(elem), cam) : ''); }
   if (s.k === 'item') {
     const o = e[4] = e[4] || {}, t = e[0], tp = TIP[t] || { f: [] }, cu = cuarto(e[1], e[2]); let h = '<h2>' + tp.n + '</h2><p class="nota">' + esc(cu) + (tp.s ? '' : (cu ? ' · ' : '') + 'parte de la casa') + '</p>' + acc;
     h += '<h3>Lugar</h3><div class="tres">' + F.num('x', 'X', e[1], v => cam(() => { e[1] = v; }, 'x'), { solo: 1 }) + F.num('z', 'Y', e[2], v => cam(() => { e[2] = v; }, 'z'), { solo: 1 }) + F.num('a', 'Ángulo', e[3] || 0, v => cam(() => { e[3] = (v % 360 + 360) % 360; }, 'a'), { solo: 1, u: '°', min: -360, max: 720 }) + '</div>';
@@ -892,14 +985,49 @@ function pTipo(es, cam) {   // campos propios de cada mueble
   if (tp.luz) h += '<h3>Luz</h3>' + (t === 'luz' ? '' : F.sw('lz', 'Encendida', o0.luz > 0, v => edita(() => todos(o => { if (v) o.luz = 1; else { delete o.luz; delete o.luzc; } })))) + (o0.luz > 0 ? F.ran('li', 'Fuerza', o0.luz, .1, 4, v => cam(() => todos(o => { o.luz = v; }), 'li'), pct) + F.col('lc', 'Color de la luz', o0.luzc || '#ffd9a8', v => cam(() => todos(o => { o.luzc = v; }), 'lc')) : '');
   return h;
 }
+const ACM = [4, 14, 3, 12, 19, 6, 17, 18, 0];
+function pintMuro(e) {   // cómo se ve hoy el muro: D qué lados dan a un cuarto, c y m color y acabado de cada uno, co y mo los de afuera
+  const p = P(), IN = GRVisor._ir(p), t = (e.t || .12) / 2 + .12, den = k => { for (let i = 1; i < 6; i++) { const u = e.from + (e.to - e.from) * i / 6, a = e.c + (k ? t : -t); if (e.ax === 'x' ? GRVisor._isIn(IN, u, a) : GRVisor._isIn(IN, a, u)) return true; } return false; };
+  const co = e.color || p.wallOut || '#f4f2ed', mo = e.mat || p.wallMat || 4, v = e.cin, md = v || p.wallIn ? 4 : mo;
+  return { D: [den(0), den(1)], c: [0, 1].map(k => (v ? typeof v === 'string' ? v : v[k] : null) || p.wallIn || co), m: [0, 1].map(k => e.mi && e.mi[k] || md), co: co, mo: mo };
+}
+function ponDentro(e, c, m) { e.cin = [c[0], c[1]]; if (m[0] === 4 && m[1] === 4) delete e.mi; else e.mi = [m[0], m[1]]; }
+/* copiar el estilo de un muro: solo color y acabado de cada lado; medidas, lugar, puertas y ventanas no se tocan */
+let CARA = null;   // último lado del muro que se tocó
+function deCara(h) { if (!h || h.k !== 'wall' || !h.p) return; const w = P().walls[h.i], d = h.p[w.ax === 'x' ? 2 : 0] - w.c; CARA = { li: S.li, i: h.i, k: Math.abs(d) < (w.t || .12) / 2 - .01 ? null : d > 0 ? 1 : 0 }; }
+const caraDe = i => CARA && CARA.li === S.li && CARA.i === i ? CARA.k : null, murosE = () => S.sel.filter(s => s.k === 'wall');
+const estiloHoy = () => { try { const q = JSON.parse(lee('gred_estilo')); return q && q.l && q.l.length === 2 ? q : null; } catch (e) { return null; } };
+function copiaEstilo() {
+  const s = murosE()[0]; if (!s) return; const z = pintMuro(elem(s)); escribe('gred_estilo', JSON.stringify({ l: [0, 1].map(k => z.D[k] ? { d: 1, c: z.c[k], m: z.m[k] } : { d: 0, c: z.co, m: z.mo }), f: caraDe(s.i) }));
+  derecha(); toast('Estilo copiado. Haz clic derecho en otro muro y elige Pegar estilo', 3600);
+}
+function estiloPara(q, D, f) {   // qué lado del muro copiado le toca a cada lado de este: adentro con adentro y afuera con afuera
+  const L = q.l, mix = L[0].d !== L[1].d, par = k => f != null && q.f != null ? (k === f ? q.f : 1 - q.f) : k;
+  return [0, 1].map(k => {
+    const d = D[k] ? 1 : 0; if (D[0] !== D[1]) return mix ? L.find(x => x.d === d) : L[0].d === d ? L[q.f != null ? q.f : k] : null;
+    if (mix && q.f != null && L[q.f].d !== d && (f == null || k === f)) return L[q.f];   // copió el lado de afuera y lo pega en un muro de adentro, o al revés
+    return mix ? L.find(x => x.d === d) : L[par(k)];
+  });
+}
+function pegaEstilo() {
+  const q = estiloHoy(), M = murosE(); if (!q || !M.length) return;
+  edita(() => M.forEach(s => {
+    const e = elem(s), z = pintMuro(e), f = M.length === 1 ? caraDe(s.i) : null, L = estiloPara(q, z.D, f), c = z.c.slice(), m = z.m.slice(); let den = 0;
+    [0, 1].forEach(k => { if (z.D[k]) { if (L[k]) { c[k] = L[k].c; m[k] = L[k].m; den = 1; } } });
+    const a = [0, 1].filter(k => !z.D[k] && L[k]), o = a.length ? L[f != null && a.indexOf(f) >= 0 ? f : a[0]] : null;
+    if (den || o && (z.D[0] || z.D[1])) ponDentro(e, c, m);
+    if (o) { e.color = o.c; if (o.m === (P().wallMat || 4)) delete e.mat; else e.mat = o.m; }
+  }));
+  toast(M.length > 1 ? 'Estilo pegado en ' + M.length + ' muros' : 'Estilo pegado');
+}
+const botEstilo = () => '<h3>Estilo</h3><div class="fila">' + (S.sel.length === 1 ? F.bot('ec', 'Copiar estilo', copiaEstilo) : '') + (estiloHoy() ? F.bot('ep', 'Pegar estilo', pegaEstilo) : '') + (S.sel.length > 1 && !estiloHoy() ? '<p class="nota">Copia primero el estilo de un muro.</p>' : '') + '</div>';
 function pMuro(e, cam, acc) {
-  const IN = GRVisor._ir(P()), t = (e.t || .12) / 2 + .12, den = k => { for (let i = 1; i < 6; i++) { const u = e.from + (e.to - e.from) * i / 6, a = e.c + (k ? t : -t); if (e.ax === 'x' ? GRVisor._isIn(IN, u, a) : GRVisor._isIn(IN, a, u)) return true; } return false; };
-  const D = [den(0), den(1)], ci = k => { const v = e.cin; return (v ? typeof v === 'string' ? v : v[k] : null) || P().wallIn || e.color || P().wallOut || '#efece4'; }, fuera = e.color || P().wallOut || '#efece4', set = (k, v) => cam(() => { const a = [ci(0), ci(1)]; a[k] = v; e.cin = a; }, 'c' + k);
+  const z = pintMuro(e), D = z.D, set = (k, v) => cam(() => { const a = [z.c[0], z.c[1]]; a[k] = v; ponDentro(e, a, z.m); }, 'c' + k), setM = (k, v) => cam(() => { const a = [z.m[0], z.m[1]]; a[k] = v; ponDentro(e, z.c, a); }, 'm' + k);
   let h = '<h2>' + nombre(S.sel[0]) + '</h2><p class="nota">' + (e.ax === 'x' ? 'A lo ancho de la casa' : 'A lo largo de la casa') + '</p>' + acc + '<h3>Medidas</h3><div class="tres">' + F.num('l', 'Largo', e.to - e.from, v => cam(() => { e.to = r3(e.from + v); }, 'l'), { solo: 1, min: .1 }) + F.num('h', 'Alto', e.h || 2.5, v => cam(() => { e.h = v; }, 'h'), { solo: 1, min: .1, max: 12 }) + F.num('t', 'Grosor', e.t || .12, v => cam(() => { e.t = v; }, 't'), { solo: 1, min: .03, max: 1 }) + '</div><h3>Lugar</h3><div class="tres" style="grid-template-columns:1fr 1fr">' + F.num('f', e.ax === 'x' ? 'X donde empieza' : 'Y donde empieza', e.from, v => cam(() => { const d = v - e.from; e.from = v; e.to = r3(e.to + d); (e.open || []).forEach(o => { o.from = r3(o.from + d); o.to = r3(o.to + d); }); }, 'f'), { solo: 1 }) + F.num('c', e.ax === 'x' ? 'Y' : 'X', e.c, v => cam(() => { e.c = v; }, 'c'), { solo: 1 }) + '</div><h3>Pintura</h3>';
-  if (D[0] || D[1]) h += (D[0] ? F.col('c0', 'Lado 1, por dentro', ci(0), v => set(0, v)) : '') + (D[1] ? F.col('c1', 'Lado 2, por dentro', ci(1), v => set(1, v)) : '');
-  if (!D[0] || !D[1]) h += F.col('co', D[0] || D[1] ? 'Lado ' + (D[0] ? 2 : 1) + ', por fuera' : 'Color', fuera, v => cam(() => { e.color = v; }, 'co')) + F.op('m', 'Acabado de afuera', e.mat || P().wallMat || 4, MT([4, 14, 3, 12, 19, 6, 17, 18, 0]), v => cam(() => { e.mat = v; }, 'm'));
-  if (e.color || e.cin || e.mat) h += '<p class="fila" style="margin:8px 0">' + F.bot('pn', 'Pintura de la planta', () => edita(() => { delete e.color; delete e.cin; delete e.mat; })) + '</p>';
-  return h + '<h3>Poner en este muro</h3><div class="fila">' + [['door', 'Puerta'], ['window', 'Ventana'], ['glassdoor', 'Cancel'], ['gap', 'Paso']].map(q => F.bot('p' + q[0], q[1], () => dibuja(q[0]))).join('') + '</div>';
+  if (D[0] || D[1]) h += (D[0] ? F.col('c0', 'Lado 1, por dentro', z.c[0], v => set(0, v)) + F.op('m0', 'Acabado del lado 1', z.m[0], MT(ACM), v => setM(0, v)) : '') + (D[1] ? F.col('c1', 'Lado 2, por dentro', z.c[1], v => set(1, v)) + F.op('m1', 'Acabado del lado 2', z.m[1], MT(ACM), v => setM(1, v)) : '');
+  if (!D[0] || !D[1]) h += F.col('co', D[0] || D[1] ? 'Lado ' + (D[0] ? 2 : 1) + ', por fuera' : 'Color', z.co, v => cam(() => { e.color = v; }, 'co')) + F.op('m', 'Acabado de afuera', z.mo, MT(ACM), v => cam(() => { e.mat = v; }, 'm'));
+  if (e.color || e.cin || e.mat || e.mi) h += '<p class="fila" style="margin:8px 0">' + F.bot('pn', 'Pintura de la planta', () => edita(() => { delete e.color; delete e.cin; delete e.mat; delete e.mi; })) + '</p>';
+  return h + botEstilo() + '<h3>Poner en este muro</h3><div class="fila">' + [['door', 'Puerta'], ['window', 'Ventana'], ['glassdoor', 'Cancel'], ['gap', 'Paso']].map(q => F.bot('p' + q[0], q[1], () => dibuja(q[0]))).join('') + '</div>';
 }
 const ACAB = [['Nogal', '#6b4a32', 6], ['Roble', '#b08a5e', 6], ['Pino', '#d3ad78', 6], ['Cerezo', '#8c4b2f', 6], ['Caoba', '#5e2f22', 6], ['Wengué', '#3a2a22', 6], ['Encino gris', '#9a9084', 6], ['Blanca', '#f6f4ee', 0], ['Arena', '#d8ccb6', 0], ['Gris', '#8b8f94', 0], ['Verde', '#5d7064', 0], ['Azul', '#3d5064', 0], ['Negra', '#26272a', 0], ['Aluminio', '#c3c6c9', 16], ['Acero', '#6d7277', 16]];
 const lados2 = s => { const w = P().walls[s.i], e = elem(s), u = (e.from + e.to) / 2, k = a => { const p = w.ax === 'x' ? [u, w.c + a] : [w.c + a, u]; let m = 7, n = ''; T.levels[S.li].rooms.forEach(q => { const d = Math.hypot(q[1] - p[0], q[2] - p[1]) + (choca(S.li, p, [q[1], q[2]]) < 1 ? 4 : 0); if (d < m) { m = d; n = q[0]; } }); return n; }, a = k(-.3), b = k(.3); return a && b && a !== b ? a + ' y ' + b : a || b; };
@@ -1028,6 +1156,6 @@ async function abreVersion(id) {
   carga(t); S.abierta = id; if (S.li >= T.levels.length) S.li = 0; V.setLight(T.luz || {}); rehace(); barra(); vista(S.vista, true); lados(); guardaBorrador(); estado(); toast((id || 'Original') + ' abierta. Publícala si quieres que los clientes la vean.', 4500);
 }
 
-window.GRED = { S: S, U: U, get T() { return T; }, get V() { return V; }, get OP() { return OP; }, exporta: exporta, toca: toca, vista: vista, elige: elige, cuartos: cuartos, aCuarto: aCuarto, puertas: puertas, elem: elem };   // para las pruebas
+window.GRED = { S: S, U: U, get T() { return T; }, get V() { return V; }, get OP() { return OP; }, exporta: exporta, toca: toca, vista: vista, elige: elige, cuartos: cuartos, aCuarto: aCuarto, puertas: puertas, elem: elem, pintMuro: pintMuro, ponDentro: ponDentro, edita: edita };   // para las pruebas
 catalogo(); inicio();
 })();

@@ -1123,8 +1123,9 @@
   }
   function isIn(list, x, z) { for (var i = 0; i < list.length; i++) { var f = list[i]; if (x > f[0] && x < f[2] && z > f[1] && z < f[3]) return true; } return false; }
 
-  // Muro con vanos. w = {ax:'x'|'z', c, from, to, t, h, out, color, mat, cin, open:[...]}
+  // Muro con vanos. w = {ax:'x'|'z', c, from, to, t, h, out, color, mat, cin, mi, open:[...]}
   // Con plan.wallIn el muro se pinta distinto por dentro que por fuera: color/mat por fuera, wallIn (o cin) por dentro.
+  // mi = [lado 1, lado 2]: acabado por dentro (piedra, madera…) elegido en el editor; sin mi, por dentro va pintado.
   function buildWall(g, gt, w, plan) {
     var FR = w.frame || plan.frame || COL.frame, t = w.t || 0.12, h = w.h || 2.5, ax = w.ax, c = w.c, out = w.out || 1, IN = indoorRects(plan);
     var cOut = w.color || plan.wallOut || COL.wall, cIn = plan.wallIn || null, mOut = w.mat || plan.wallMat || 4, E0 = w.from - t / 2 - (w._x0 || 0), E1 = w.to + t / 2 + (w._x1 || 0);
@@ -1140,9 +1141,9 @@
     }
     function slab(u0, y0, u1, y1, o) {
       o = o || {};
-      if (!cIn && !w.cin) { bx(g, u0, y0, -t / 2, u1, y1, t / 2, cOut, { mat: mOut, top: o.top, matTop: o.matTop }); return; }
+      if (!cIn && !w.cin && !w.mi) { bx(g, u0, y0, -t / 2, u1, y1, t / 2, cOut, { mat: mOut, top: o.top, matTop: o.matTop }); return; }
       var um = (u0 + u1) / 2, ia = indoor(um, -1), ib = indoor(um, 1);
-      var ca = ia ? cin(0) : cOut, cb = ib ? cin(1) : cOut, ma = ia ? 4 : mOut, mb = ib ? 4 : mOut;
+      var ca = ia ? cin(0) || cOut : cOut, cb = ib ? cin(1) || cOut : cOut, mi = w.mi || [], ma = ia ? mi[0] || (cIn || w.cin ? 4 : mOut) : mOut, mb = ib ? mi[1] || (cIn || w.cin ? 4 : mOut) : mOut;
       if (ca === cb && ma === mb) { bx(g, u0, y0, -t / 2, u1, y1, t / 2, ca, { mat: ma, top: o.top, matTop: o.matTop }); return; }
       // en las esquinas la mitad interior se recorta para que no asome por la fachada
       var i0 = u0 <= E0 + 1e-6 ? u0 + t / 2 + 0.001 : u0, i1 = u1 >= E1 - 1e-6 ? u1 - t / 2 - 0.001 : u1;
