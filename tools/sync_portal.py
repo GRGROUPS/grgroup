@@ -170,6 +170,12 @@ def fijar_version_3d():
 
 def main():
     solo_ver = "--ver" in sys.argv
+    if not solo_ver:   # recorridos 3D publicados desde el editor; si algo falla ahí, el catálogo sigue igual
+        try:
+            import sync_recorridos
+            sync_recorridos.main(pedir)
+        except Exception as e:
+            print(f"::warning::No se pudieron traer los recorridos del editor: {e}")
     estado = {"ultimo": "W-0000", "drive": {}}
     if os.path.exists(ESTADO):
         estado.update(json.load(open(ESTADO, encoding="utf-8")))

@@ -51,6 +51,16 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - Pizarrón: pestaña nueva con metas (anillo de avance), tablero Por hacer / En curso / Hecho (arrastrar o flechas) y tabla de puntos del mes. Se guarda en la pestaña "Pizarrón" de la hoja, que se crea sola con la primera tarjeta; solo se agregan o cambian filas por su ID. Dirección pone metas y misiones (con puntos) a todo el equipo o a una persona; los demás se ponen tareas a sí mismos y mueven lo que les toca. Las metas pueden medirse solas: prospectos registrados, citas agendadas, cierres registrados, comisión cerrada o búsquedas resueltas, por semana, por mes o por año. Quien no es Dirección solo ve el porcentaje de las metas de dinero del equipo.
 - Seguimiento: el "Próximo paso" de cada prospecto (con su fecha) sale solo como tarea en el Pizarrón para quien ve ese prospecto. Al moverla se guarda como fila con la clave en la columna "Prospecto". Si el paso o la fecha cambian sale una tarjeta nueva y la vieja sin terminar se oculta (no se borra); los prospectos Perdidos no generan tarea. Se cambia o se quita desde el prospecto.
 
+# Editor de recorridos 3D (grgroups.mx/portal/editor)
+
+- Se abre desde el portal, en Inventario > "Editar 3D" (solo casas con recorrido). Solo funciona en laptop o computadora (ventana de 1000 px o más, con ratón) y para Dirección y Empleado; el script vuelve a revisar el permiso al guardar.
+- Archivos: `portal/editor/index.html`, `editor.css`, `editor.js`, `muebles.js` (catálogo de muebles) y `muebles.jpg` (miniaturas). Usa el mismo `recorrido/visor.js` que ven los clientes; lo propio del editor está en `api.edit` y no corre en los recorridos.
+- Guardado: mientras se edita, el borrador queda en esa computadora. "Publicar" manda la casa completa al Apps Script, que agrega una fila en la pestaña "Recorridos" (R-0001, R-0002…, nunca se borra) y avisa a GitHub.
+- `tools/sync_recorridos.py` (lo corre `sync_portal.py`) revisa cada versión nueva y escribe `recorrido/GR-xxx/plan.js`, `edicion.json` (versión en línea) y, la primera vez, `plan.original.js` (el plano como estaba antes de editarse en el portal). Una versión con datos raros se salta con un aviso y no toca lo que está en línea.
+- Ojo: si una casa tiene `edicion.json`, su `plan.js` lo escribe el editor. Los cambios a mano en ese archivo se pierden con la siguiente publicación; cámbiala desde el editor.
+- Regresar a una versión anterior: en el editor, pestaña Versiones, se abre cualquiera (también la original) y se publica otra vez.
+- Luz: sol, ambiente y lámparas se guardan en `TOUR.luz` y en cada lámpara (`luz`). La sombra suave viene calculada en `luzN.bin` y `luzN.jpg` (una por planta); al mover muros, puertas o ventanas el visor la acomoda de forma aproximada.
+
 # Tarjeta de presentación (grgroups.mx/tarjeta)
 
 - Página para grabar en una etiqueta NFC, mandar por WhatsApp o mostrar como QR: datos de contacto, "Guardar contacto" (archivo .vcf), Llamar, WhatsApp, Correo, accesos por tipo de visita (busco casa, soy asesor, vender o rentar mi casa, ya soy cliente), catálogo, Compartir y QR.

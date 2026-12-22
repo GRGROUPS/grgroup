@@ -375,6 +375,14 @@ def tiene_recorrido(code):
     return os.path.exists(os.path.join(ROOT, "recorrido", code, "plan.js"))
 
 
+def plan_ver(code):
+    """Versión del plano: la del editor del portal si ya se editó ahí (tools/sync_recorridos.py); si no, la de los archivos del 3D."""
+    try:
+        return re.sub(r"[^\w-]", "", json.load(open(os.path.join(ROOT, "recorrido", code, "edicion.json"), encoding="utf-8"))["v"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return VER
+
+
 def recorrido_page(h, wa):
     """Página del recorrido 3D. El plano vive en recorrido/<código>/plan.js; lo demás sale del catálogo."""
     code, name = h["code"], h["name"]
@@ -489,7 +497,7 @@ def recorrido_page(h, wa):
 
 <script>window.TOUR_META={json.dumps(meta, ensure_ascii=False)};</script>
 <script src="../visor.js?v={VER}"></script>
-<script src="plan.js?v={VER}"></script>
+<script src="plan.js?v={plan_ver(code)}"></script>
 <script src="../tour.js?v={VER}"></script>
 <script>window.GR_INV={json.dumps(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Elige día y hora, y te confirmamos al momento por WhatsApp. Visitas todos los días desde las 12 pm.", agenda=f"../../#visita-{code}", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
 <script src="../../invita.js?v=5" defer></script>

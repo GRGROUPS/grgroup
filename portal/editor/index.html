@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#181B2E">
+<title>Editor de recorridos 3D | GR GROUP</title>
+<link rel="icon" href="../../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;display=swap">
+<link rel="stylesheet" href="editor.css?v=1">
+</head>
+<body>
+
+<div id="aviso" class="aviso"><div class="caja"><img src="../logo-oscuro.svg" alt="GR GROUP" height="34"><h1 id="avT">Abriendo el editor…</h1><p id="avP"></p><div id="avB" class="fila"></div></div></div>
+
+<div id="ed" class="ed" hidden>
+  <header class="barra">
+    <a class="ib" id="volver" href="../" title="Regresar al portal" aria-label="Regresar al portal"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <select id="casa" aria-label="Casa"></select>
+    <div class="seg" id="niveles" role="group" aria-label="Planta"></div>
+    <span class="sep"></span>
+    <div class="seg ics" role="group" aria-label="Herramienta">
+      <button id="tG" title="Mover (G)" aria-label="Mover"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
+      <button id="tR" title="Girar (R)" aria-label="Girar"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.5 3.5v4h-4"/></svg></button>
+      <button id="tS" title="Cambiar tamaño (S)" aria-label="Cambiar tamaño"><svg viewBox="0 0 24 24"><path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/></svg></button>
+    </div>
+    <button class="ib" id="iman" aria-pressed="true" title="Imán: se pega a los muros y avanza de 5 en 5 cm" aria-label="Imán"><svg viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4"/></svg></button>
+    <span class="sep"></span>
+    <button class="ib" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="ib" id="redo" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer"><svg viewBox="0 0 24 24"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/></svg></button>
+    <span class="esp"></span>
+    <span class="est" id="est" role="status"></span>
+    <a class="ib" id="ver" target="_blank" title="Ver el recorrido que ven los clientes" aria-label="Ver el recorrido que ven los clientes"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></a>
+    <button class="ib" id="ayuda" title="Teclas y ayuda (?)" aria-label="Teclas y ayuda"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.2 2.8c-.8.4-1.2.9-1.2 1.9M12 17.3v.1"/></svg></button>
+    <button class="pri" id="publicar">Publicar</button>
+  </header>
+
+  <aside class="izq">
+    <div class="tabs" role="tablist"><button role="tab" id="iA" aria-selected="true">Agregar</button><button role="tab" id="iL" aria-selected="false">Lista</button></div>
+    <div class="scr" id="pAgregar"></div>
+    <div class="scr" id="pLista" hidden></div>
+  </aside>
+
+  <main class="lienzo" id="lienzo">
+    <canvas id="c" aria-label="Casa en 3D"></canvas>
+    <canvas id="ov" aria-hidden="true"></canvas>
+    <div class="flota arr">
+      <div class="seg" role="group" aria-label="Vista"><button id="vM" title="Maqueta (1)">Maqueta</button><button id="vP" title="Desde arriba (7)">Planta</button><button id="vD" title="Por dentro (0)">Por dentro</button></div>
+      <div class="seg" role="group" aria-label="Techo"><button id="teA" title="El techo se quita solo al ver desde arriba">Techo auto</button><button id="teN">Sin techo</button><button id="teS">Con techo</button></div>
+      <button class="chip" id="mue" aria-pressed="true" title="Muebles sugeridos">Muebles</button>
+    </div>
+    <div class="pista" id="pista"></div>
+    <div class="medida" id="medida" hidden></div>
+  </main>
+
+  <aside class="der">
+    <div class="tabs" role="tablist"><button role="tab" id="dO" aria-selected="true">Objeto</button><button role="tab" id="dL" aria-selected="false">Luz</button><button role="tab" id="dP" aria-selected="false">Paradas</button><button role="tab" id="dV" aria-selected="false">Versiones</button></div>
+    <div class="scr" id="pDer"></div>
+  </aside>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+<div id="menu" class="menu" hidden></div>
+<dialog id="dlg"><h2 id="dgT"></h2><div id="dgC"></div><div class="fila fin" id="dgB"></div></dialog>
+
+<script src="muebles.js?v=1"></script>
+<script src="editor.js?v=1"></script>
+</body>
+</html>

@@ -59,6 +59,7 @@ a { color: var(--lnk); }
 .btn.sec { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
 .btn.sec:hover { background: var(--soft); }
 .btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: var(--r-ctl-sm); }
+@media (max-width: 999px) { .solo-lap { display: none !important; } }
 .btn.wa { background: var(--ok); color: #fff; }
 .btn.sec.wat { color: var(--okT); border-color: var(--okL); }
 .masl { display: grid; gap: 8px; margin-top: 8px; }
@@ -3353,6 +3354,7 @@ var GOOGLE_CLIENT_ID = "";
         '<td data-l="La comparte">' + esc(c.comparte || "Propia") + "</td>" + (di ? '<td class="n" data-l="Comisión">' + (com || "—") + "</td>" : "") +
         '<td><div class="acc" style="margin:0">' + (puedeInv() ? '<button class="btn sm" data-ed="' + i + '">Editar</button>' : "") + (cat && cat.status === "Disponible" ? '<a class="btn sec sm" target="_blank" href="../casa/' + esc(c.code) + '/">Ficha web</a>' : "") +
         (cat && cat.tour ? '<a class="btn sec sm" target="_blank" href="../recorrido/' + esc(c.code) + '/">3D</a>' : "") +
+        (cat && cat.tour && puedeInv() && !celular() ? '<a class="btn sec sm solo-lap" target="_blank" href="editor/?c=' + esc(c.code) + '" title="Editor de recorridos 3D">Editar 3D</a>' : "") +
         (c.ficha ? '<button class="btn sec sm" data-cf="' + i + '">Copiar ficha</button>' : "") +
         (c.descripcion ? '<button class="btn sec sm" data-cd="' + i + '">Copiar anuncio</button>' : "") +
         '<button class="btn sec sm" data-zf="' + i + '">Descargar imágenes</button>' +
