@@ -184,6 +184,8 @@ function doPost(e) {
       case "restaurarProspecto": return json_(conSesion_(p.s, function (u) { return restaurarProspecto_(u, p.key); }));
       case "miembro": return json_(conSesion_(p.s, function (u) { return miembro_(u, p.campos || {}); }));
       case "cita": return json_(conSesion_(p.s, function (u) { return cita_(u, p.campos || {}); }));
+      case "tarjeta": return json_(conSesion_(p.s, function (u) { return tarjetaLeer_(u, p.correo); }));
+      case "tarjetaGuardar": return json_(conSesion_(p.s, function (u) { return tarjetaGuardar_(u, p.correo, p.campos || {}); }));
       case "perfil": return json_(conSesion_(p.s, function (u) { return perfil_(u, p.campos || {}); }));
       case "cliente": return json_(conSesion_(p.s, function (u) { return cliente_(u, p.campos || {}); }));
       case "busqueda": return json_(conSesion_(p.s, function (u) { return busqueda_(u, p.campos || {}); }));
@@ -846,6 +848,76 @@ function perfil_(u, c) {
     }
   } finally { lock.releaseLock(); }
   return { ok: true };
+}
+
+/* ======================= Tarjeta de contacto (portal y grgroups.mx/tarjeta) ======================= */
+
+// Quién tiene página pública. "" es grgroups.mx/tarjeta; los demás van por su nombre corto (igual que en tools/tarjeta.py).
+var TARJETAS_WEB = { "": "inaki.guerra@grgroups.mx" };
+var TJ_OFICINA = "Central Park, Querétaro";
+
+/** Lo que dice la tarjeta si nadie le ha cambiado nada: sale del perfil. */
+function tarjetaBase_(e) {
+  return { nombre: e.nombre || "", puesto: e.puesto || (e.rol === "Asesor" ? "Asesor inmobiliario" : ""), tel: e.tel || "", correo: e.correo, dir: TJ_OFICINA, fb: "" };
+}
+
+/** Solo lo que se cambió en la tarjeta (lo demás sigue al perfil). */
+function tarjetaGuardada_(correo) {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("tj:" + correo) || "{}") || {}; } catch (e) { return {}; }
+}
+
+function tarjetaLeer_(u, correo) {
+  correo = normCorreo_(correo || u.correo);
+  if (correo !== u.correo && u.rol !== "Dirección") { return { ok: false, error: "Solo puedes cambiar tu propia tarjeta." }; }
+  return { ok: true, guardada: tarjetaGuardada_(correo) };
+}
+
+function tarjetaGuardar_(u, correo, c) {
+  correo = normCorreo_(correo || u.correo);
+  if (correo !== u.correo && u.rol !== "Dirección") { return { ok: false, error: "Solo puedes cambiar tu propia tarjeta." }; }
+  var e = equipo_()[correo];
+  if (!e) { return { ok: false, error: "Esa persona no está en el equipo." }; }
+  var max = { nombre: 60, puesto: 80, tel: 20, correo: 80, dir: 80, fb: 60 }, base = tarjetaBase_(e), g = {}, k, v;
+  for (k in max) {
+    if (c[k] === undefined) { continue; }
+    v = String(c[k] || "").replace(/[\u0000-\u001f]/g, " ").replace(/^\s+|\s+$/g, "").slice(0, max[k]);
+    if (k === "tel") { v = v.replace(/[^\d+ ]/g, ""); if (v && v.replace(/\D/g, "").length < 10) { return { ok: false, error: "El teléfono debe tener 10 dígitos." }; } }
+    if (k === "correo" && v && !/^[^@\s<>"']+@[^@\s<>"']+\.[^@\s<>"']+$/.test(v)) { return { ok: false, error: "Revisa el correo." }; }
+    if (!v && (k === "nombre" || k === "tel" || k === "correo")) { continue; }   // vacíos: se quedan los del perfil
+    if (v !== base[k]) { g[k] = v; }
+  }
+  if (c.anti === false) { g.anti = false; }
+  PropertiesService.getScriptProperties().setProperty("tj:" + correo, JSON.stringify(g));
+  var cache = CacheService.getScriptCache(), slug;
+  for (slug in TARJETAS_WEB) { if (TARJETAS_WEB[slug] === correo) { cache.remove("tj:web:" + slug); } }
+  return { ok: true, guardada: g };
+}
+
+/** La misma frase que pone el portal en la tarjeta. Solo sale la frase, no la fecha de ingreso. */
+function tarjetaAntiguedad_(ingreso, hoy) {
+  var m = String(ingreso || "").match(/^(\d{4})-(\d{2})-(\d{2})/), h = String(hoy || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m || !h) { return ""; }
+  var meses = (+h[1] - +m[1]) * 12 + (+h[2] - +m[2]) - (+h[3] < +m[3] ? 1 : 0);
+  if (meses < 0) { return ""; }
+  if (meses < 12) { return "En GR GROUP desde " + MESES[+m[2] - 1] + " de " + m[1]; }
+  var a = Math.floor(meses / 12);
+  return a + (a === 1 ? " año" : " años") + " en GR GROUP";
+}
+
+/** Lectura pública: solo lo que va impreso en la tarjeta de quien tiene página. */
+function tarjetaWeb_(slug) {
+  slug = String(slug || "");
+  if (!TARJETAS_WEB.hasOwnProperty(slug)) { return { ok: false, error: "No hay tarjeta." }; }
+  var cache = CacheService.getScriptCache(), k = "tj:web:" + slug, ya = cache.get(k);
+  if (ya) { return JSON.parse(ya); }
+  var correo = TARJETAS_WEB[slug], e = equipo_()[correo];
+  if (!e) { return { ok: false, error: "No hay tarjeta." }; }
+  var t = tarjetaBase_(e), g = tarjetaGuardada_(correo), x;
+  for (x in t) { if (g[x] !== undefined) { t[x] = g[x]; } }
+  t.anti = g.anti === false ? "" : tarjetaAntiguedad_(e.ingreso, iso_(new Date()));
+  var r = { ok: true, tarjeta: t };
+  cache.put(k, JSON.stringify(r), 60);
+  return r;
 }
 
 /* ======================= Citas de proceso ======================= */
@@ -2492,6 +2564,7 @@ function webGet_(q) {
     }
     return { ok: false, error: "No está en la lista de fotos." };
   }
+  if (q.accion === "tarjeta") { return tarjetaWeb_(q.slug); }
   if (q.accion === "atiende") { return atiendeWeb_(q.casa); }
   if (q.accion === "ocupados") { return ocupadosWeb_(); }
   return { ok: true, servicio: "GR GROUP portal" };

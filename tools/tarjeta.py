@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Tarjeta de presentación digital de GR GROUP (para NFC, QR o enlace).
 
+La tarjeta de arriba es la misma del portal (franja azul con foto y logo, y los datos al lado). Lo que se
+guarda en el portal (Tarjeta de contacto > Guardar) lo lee la página al abrirse; lo de ASESORES es el
+respaldo si no hay conexión.
+
 Genera, por cada asesor de ASESORES:
   tarjeta/<slug>/index.html   la tarjeta (el primero va directo en tarjeta/)
   tarjeta/<slug>/<archivo>.vcf  el contacto para "Guardar contacto"
@@ -24,6 +28,7 @@ import segno
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://grgroups.mx/"
+PORTAL_API = "https://script.google.com/macros/s/AKfycbw1nBevj6yKENdHaZpmfX7NDXIyVy29pCxW2iJyq2JuKt0vdwCwK4ElHrUq5Boqntz1sA/exec"   # lo guardado desde el portal (acción "tarjeta")
 CLIENTES_API = "https://script.google.com/macros/s/AKfycbxMPpjlvYw_fkRcjy-5wEeUligW3lZCChsWCgkMeNs6on_s4SVxhe5B7AjddUkEHp6Y/exec"
 
 ASESORES = [
@@ -37,6 +42,8 @@ ASESORES = [
         "tel": "524921121116",           # con 52, sin espacios
         "tel_txt": "492 112 1116",
         "correo": "inaki.guerra@grgroups.mx",
+        "dir": "Central Park, Querétaro",
+        "antiguedad": "1 año en GR GROUP",
         "archivo": "inaki-guerra",
         "foto_api": True,                # la foto sale del perfil del portal (misma que "Tu asesor" del catálogo)
         # Pases de WalletWallet; vacío = sin ese botón.
@@ -98,6 +105,8 @@ IC = {
     "save": '<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 12-5M19 14v6M16 17h6"/>',
     "share": '<path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
     "qr": '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M17 20h4v-3M14 20v.01"/>',
+    "movil": '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 17.5h3"/>',
+    "web": '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
     "pin": '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     "go": '<path d="m9 6 6 6-6 6"/>',
     "wallet": '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M6 6l9-3 2 3M16 15h2"/>',
@@ -116,25 +125,30 @@ body{margin:0;font-family:Archivo,Arial,sans-serif;color:var(--ink);font-size:17
 a{color:inherit}:focus-visible{outline:3px solid var(--naranja);outline-offset:3px}
 .pg{max-width:460px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 14px 0}
 .ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.ic.f{fill:currentColor;stroke:none}
-/* la tarjeta */
-.card{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 20px;color:#fff;
- background:radial-gradient(120% 90% at 100% 0%,rgba(253,102,23,.30) 0%,rgba(253,102,23,0) 55%),linear-gradient(160deg,#2A2E4A 0%,var(--marino) 62%);
- border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14)}
-.card:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.07) 48%,rgba(255,255,255,0) 62%)}
-.card .lg{height:46px;width:auto;display:block}
-.who{display:flex;align-items:center;gap:16px;margin-top:26px}
-.avt{width:76px;height:76px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;
- background:var(--naranja);color:var(--marino);font-size:28px;font-weight:800;letter-spacing:-.02em;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
+/* la tarjeta: la misma del portal (franja azul con foto y logo, datos al lado) */
+.tj{container-type:inline-size}
+.card{display:grid;grid-template-columns:35% minmax(0,1fr);min-height:216px;min-height:56.25cqi;border-radius:14px;overflow:hidden;background:#fff;color:var(--marino);
+ border-bottom:5px solid var(--naranja);border-bottom-width:clamp(4px,1cqi,7px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.izq{background:var(--marino);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;gap:7cqi;padding:18px 8px;padding:5cqi 2.5cqi}
+.avt{width:80px;height:80px;width:22cqi;height:22cqi;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;
+ background:#2C3150;color:#fff;font-size:28px;font-size:7.5cqi;font-weight:800;box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--naranja)}
 .avt img{width:100%;height:100%;object-fit:cover;display:block}
-h1{margin:0;font-size:29px;line-height:1.08;font-weight:800;letter-spacing:-.02em}
-.rol{margin:5px 0 0;font-size:16px;font-weight:700;color:#FF9A5C}
-.area{margin:2px 0 0;font-size:14px;color:#C9CCDB}
-.loc{display:flex;gap:8px;align-items:flex-start;margin:22px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);font-size:14px;color:#D9DCEA}
-.loc .ic{width:18px;height:18px;margin-top:1px;color:#FF9A5C}
-.loc b{display:block;color:#fff;font-weight:700}
+.izq a{display:block;width:74%}.card .lg{width:100%;height:auto;display:block}
+.der{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:16px 10px 12px 16px;padding:4cqi 2.5cqi 3.5cqi 4.2cqi}
+h1{margin:0;font-size:21px;font-size:clamp(20px,5.8cqi,32px);line-height:1.08;font-weight:800;letter-spacing:-.02em;overflow-wrap:break-word}
+.rol{margin:4px 0 0;font-size:14px;font-size:clamp(13px,3.6cqi,18px);line-height:1.25;font-weight:700;color:#E65A0B}
+.anti{margin:2px 0 0;font-size:12px;font-size:clamp(11.5px,2.9cqi,14px);color:#5B6075}
+.dat{list-style:none;margin:10px 0 0;margin-top:2.6cqi;padding:8px 0 0;padding-top:2cqi;border-top:1px solid #DFE2EA}
+.dat li{display:flex;align-items:center;gap:8px;gap:2.2cqi;min-height:30px;min-height:max(29px,7cqi);font-size:12.5px;font-size:clamp(12px,3.2cqi,16px);line-height:1.25;font-weight:500}
+.dat li[hidden],.anti[hidden]{display:none}
+.dat i{flex:none;width:20px;height:20px;width:clamp(19px,5cqi,26px);height:clamp(19px,5cqi,26px);border-radius:50%;background:var(--naranja);color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800}
+.dat i .ic{width:64%;height:64%;stroke-width:2.2}
+.dat a,.dat span{min-width:0;overflow-wrap:anywhere;text-decoration:none}
+.dat a{padding:5px 0}
 /* lo de abajo */
 .sheet{background:#fff;border-radius:22px 22px 0 0;margin:18px -14px 0;padding:22px 16px calc(28px + env(safe-area-inset-bottom))}
 @media(min-width:489px){.sheet{margin:18px 0 28px;border-radius:22px}}
+@media(min-width:620px){.pg{max-width:600px}}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;width:100%;border:0;border-radius:var(--r);padding:12px 16px;
  font:inherit;font-size:17px;font-weight:800;text-decoration:none;cursor:pointer;transition:transform .16s var(--out),background-color .2s ease;-webkit-tap-highlight-color:transparent}
 .btn:active{transform:scale(.97)}
@@ -172,21 +186,67 @@ h2{margin:28px 2px 10px;font-size:13px;font-weight:800;letter-spacing:.08em;text
 @media(prefers-reduced-motion:reduce){.btn,.quick a{transition:none}}
 """
 
-JS = """
+JS = r"""
 (function(){
-  var URL_T=%(url)s, TIT=%(tit)s, API=%(api)s;
+  var URL_T=%(url)s, TIT=%(tit)s, API=%(api)s, PORTAL=%(portal)s, SLUG=%(slug)s, DEF=%(def)s, ARCH=%(arch)s;
   var m=document.getElementById("msg");
+  function $(i){return document.getElementById(i);}
+  function todos(s,f){Array.prototype.forEach.call(document.querySelectorAll(s),f);}
   function aviso(t){m.textContent=t;clearTimeout(aviso.t);aviso.t=setTimeout(function(){m.textContent="";},3500);}
-  document.getElementById("bSh").addEventListener("click",function(){
+  $("bSh").addEventListener("click",function(){
     if(navigator.share){navigator.share({title:TIT,text:TIT+" · GR GROUP",url:URL_T}).catch(function(){});return;}
     if(navigator.clipboard){navigator.clipboard.writeText(URL_T).then(function(){aviso("Enlace copiado");},function(){aviso(URL_T);});}else{aviso(URL_T);}
   });
-  var bq=document.getElementById("bQr"), q=document.getElementById("qr");
+  var bq=$("bQr"), q=$("qr");
   bq.addEventListener("click",function(){var on=q.classList.toggle("on");bq.setAttribute("aria-expanded",on?"true":"false");bq.lastChild.textContent=on?" Ocultar QR":" Mostrar QR";if(on){q.scrollIntoView({behavior:"smooth",block:"center"});}});
+
+  /* ---- datos de la tarjeta: lo que se guardó en el portal ---- */
+  var guardar=$("bSave"), vcfFijo=guardar.getAttribute("href"), blob="", pila=DEF.nombre.split(" ")[0];
+  function txt(x,n){return typeof x==="string"?x.trim().slice(0,n):"";}
+  function bonito(d){return d.length===10?d.slice(0,3)+" "+d.slice(3,6)+" "+d.slice(6):d;}
+  function fila(id,v){var li=$(id);li.hidden=!v;li.lastChild.textContent=v;}
+  function esc(v){return String(v).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/[\r\n]+/g," ");}
+  function contacto(t,tel){
+    if(blob){URL.revokeObjectURL(blob);blob="";}
+    var igual=t.nombre===DEF.nombre&&t.puesto===DEF.puesto&&tel===DEF.tel&&t.correo===DEF.correo&&t.dir===DEF.dir;
+    if(igual||!window.Blob||!window.URL){guardar.setAttribute("href",vcfFijo);guardar.removeAttribute("download");return;}
+    var p=t.nombre.split(/\s+/), n=p.shift(), v=["BEGIN:VCARD","VERSION:3.0","N:"+esc(p.join(" "))+";"+esc(n)+";;;","FN:"+esc(t.nombre),"ORG:GR GROUP","TITLE:"+esc(t.puesto),
+      "TEL;TYPE=CELL,VOICE:+"+tel,"EMAIL;TYPE=INTERNET,WORK:"+t.correo,"URL;TYPE=WORK:"+DEF.base,t.dir===DEF.dir?DEF.adr:"ADR;TYPE=WORK:;;"+esc(t.dir)+";;;;",
+      "NOTE:"+esc("GR GROUP · Tu hogar ahora. Tarjeta: "+URL_T),"END:VCARD"].join("\r\n")+"\r\n";
+    blob=URL.createObjectURL(new Blob([v],{type:"text/vcard;charset=utf-8"}));
+    guardar.setAttribute("href",blob);guardar.setAttribute("download",ARCH+".vcf");
+  }
+  function pinta(x){
+    if(!x){return;}
+    var t={nombre:txt(x.nombre,60),puesto:txt(x.puesto,80),correo:txt(x.correo,80),dir:txt(x.dir,80),fb:txt(x.fb,60),anti:txt(x.anti,60)};
+    var tel=txt(x.tel,20).replace(/\D/g,"")||DEF.tel;if(tel.length===10){tel="52"+tel;}
+    if(!t.nombre||tel.length<12||!/^[^@\s<>"']+@[^@\s<>"']+\.[^@\s<>"']+$/.test(t.correo)){return;}
+    var corto=bonito(tel.indexOf("52")===0&&tel.length===12?tel.slice(2):tel);
+    $("tjNom").textContent=t.nombre;
+    $("tjPue").textContent=t.puesto;$("tjAnt").textContent=t.anti;$("tjAnt").hidden=!t.anti;
+    todos("[data-tel]",function(a){a.textContent=corto;});
+    todos("[data-mail]",function(a){a.textContent="";var p=t.correo.split("@");a.appendChild(document.createTextNode(p[0]+"@"));a.appendChild(document.createElement("wbr"));a.appendChild(document.createTextNode(p[1]));});
+    todos('a[href^="tel:"]',function(a){a.setAttribute("href","tel:+"+tel);});
+    todos('a[href^="mailto:"]',function(a){a.setAttribute("href","mailto:"+t.correo);});
+    var antes=encodeURIComponent("Hola "+pila+","); pila=t.nombre.split(" ")[0]; var ahora=encodeURIComponent("Hola "+pila+",");
+    todos('a[href^="https://wa.me/"]',function(a){a.setAttribute("href",a.getAttribute("href").replace(/wa\.me\/\d+/,"wa.me/"+tel).replace(antes,ahora));});
+    fila("dDir",t.dir);fila("dFb",t.fb);
+    TIT=t.nombre;document.title=t.nombre+(t.puesto?" · "+t.puesto:"")+" | GR GROUP";
+    var av=$("avt");if(!av.querySelector("img")){av.textContent=t.nombre.split(/\s+/).slice(0,2).map(function(p){return p.charAt(0);}).join("").toUpperCase();}else{av.firstChild.alt="Foto de "+t.nombre;}
+    contacto(t,tel);
+  }
+  if(PORTAL){
+    var KT="grg_tj_"+SLUG;
+    try{pinta(JSON.parse(localStorage.getItem(KT)||"null"));}catch(e){}
+    try{var y=new XMLHttpRequest();y.open("GET",PORTAL+"?accion=tarjeta&slug="+encodeURIComponent(SLUG),true);y.timeout=20000;
+      y.onload=function(){try{var r=JSON.parse(y.responseText);if(r&&r.ok&&r.tarjeta){pinta(r.tarjeta);try{localStorage.setItem(KT,JSON.stringify(r.tarjeta));}catch(e){}}}catch(e){}};
+      y.send();}catch(e){}
+  }
+
   if(!API){return;}
   /* foto del perfil del portal: la misma que "Tu asesor" del catálogo (se guarda una hora en el navegador) */
-  var K="grg_asef", av=document.getElementById("avt");
-  function ok(f){return typeof f==="string"&&/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/.test(f)&&f.length<=60000;}
+  var K="grg_asef", av=$("avt");
+  function ok(f){return typeof f==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f)&&f.length<=60000;}
   function pon(f){if(ok(f)){var i=new Image();i.alt="Foto de "+TIT;i.onload=function(){av.textContent="";av.appendChild(i);};i.src=f;}}
   try{var g=JSON.parse(localStorage.getItem(K)||"null");if(g&&g.t>Date.now()-3600000){pon(g.foto);return;}}catch(e){}
   try{var x=new XMLHttpRequest();x.open("POST",API,true);x.timeout=20000;x.setRequestHeader("Content-Type","text/plain;charset=utf-8");
@@ -234,8 +294,14 @@ def pagina(a, rel):
                '<script>(function(){var u=navigator.userAgent,w=document.getElementById("wals"),'
                'ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),and=/Android/i.test(u);'
                'if(!w||!(ios||and))return;var q=w.querySelector(ios?".w-go":".w-ap");if(q)q.remove();w.classList.add("solo");})();</script>')
+    adr = [l for l in vcard(a).split("\r\n") if l.startswith("ADR")][0]
+    fijo = {"nombre": nom, "puesto": a["puesto"], "tel": a["tel"], "correo": a["correo"], "dir": a["dir"], "adr": adr, "base": BASE}
     js = JS % {"url": json.dumps(url), "tit": json.dumps(nom, ensure_ascii=False),
-               "api": json.dumps(CLIENTES_API if a.get("foto_api") else "")}
+               "api": json.dumps(CLIENTES_API if a.get("foto_api") else ""),
+               "portal": json.dumps(PORTAL_API), "slug": json.dumps(a["slug"]),
+               "def": json.dumps(fijo, ensure_ascii=False), "arch": json.dumps(a["archivo"])}
+    usuario, dominio = a["correo"].split("@")
+    correo_html = f"{e(usuario)}@<wbr>{e(dominio)}"
     return f"""<!doctype html>
 <html lang="es-MX"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -255,14 +321,20 @@ def pagina(a, rel):
 <style>{CSS.strip()}</style></head>
 <body>
 <main class="pg">
-<section class="card" aria-label="Tarjeta de presentación">
-<a href="{rel}" aria-label="GR GROUP, ir al inicio"><img class="lg" src="{rel}logo-w.png" width="346" height="120" alt="GR GROUP · Tu hogar ahora"></a>
-<div class="who"><span class="avt" id="avt" aria-hidden="true">{e(a['iniciales'])}</span>
-<div><h1>{e(nom)}</h1><p class="rol">{e(a['puesto'])}</p><p class="area">{e(a['area'])}</p></div></div>
-<p class="loc">{ic('pin')}<span><b>{e(OFICINA)}</b>{e(ZONAS)}</span></p>
-</section>
+<div class="tj"><section class="card" aria-label="Tarjeta de presentación">
+<div class="izq"><span class="avt" id="avt" aria-hidden="true">{e(a['iniciales'])}</span>
+<a href="{rel}" aria-label="GR GROUP, ir al inicio"><img class="lg" src="{rel}logo-w.png" width="346" height="120" alt="GR GROUP · Tu hogar ahora"></a></div>
+<div class="der"><h1 id="tjNom">{e(nom)}</h1><p class="rol" id="tjPue">{e(a['puesto'])}</p><p class="anti" id="tjAnt">{e(a['antiguedad'])}</p>
+<ul class="dat">
+<li><i>{ic('movil')}</i><a data-tel href="tel:+{a['tel']}">{e(a['tel_txt'])}</a></li>
+<li><i>{ic('mail')}</i><a data-mail href="mailto:{e(a['correo'])}">{correo_html}</a></li>
+<li id="dDir"><i>{ic('pin')}</i><span>{e(a['dir'])}</span></li>
+<li id="dFb" hidden><i aria-label="Facebook">f</i><span></span></li>
+<li><i>{ic('web')}</i><a href="{rel}">grgroups.mx</a></li>
+</ul></div>
+</section></div>
 <div class="sheet">
-<a class="btn save" href="{e(a['archivo'])}.vcf">{ic('save')} Guardar contacto</a>
+<a class="btn save" id="bSave" href="{e(a['archivo'])}.vcf">{ic('save')} Guardar contacto</a>
 <div class="quick">
 <a href="tel:+{a['tel']}">{ic('tel')}Llamar</a>
 <a class="w" href="{e(w_gen)}" target="_blank" rel="noopener">{WA_IC}WhatsApp</a>
@@ -278,7 +350,7 @@ def pagina(a, rel):
 </div>
 {wal}<p class="msg" id="msg" role="status" aria-live="polite"></p>
 <div class="qr" id="qr">{qr_svg(url)}<p>Escanéalo con la cámara · {e(url.replace('https://', ''))}</p></div>
-<p class="pie">{e(a['tel_txt'])} · <a href="mailto:{e(a['correo'])}">{e(a['correo'])}</a><br><a href="{rel}">grgroups.mx</a> · Tu hogar ahora</p>
+<p class="pie"><span data-tel>{e(a['tel_txt'])}</span> · <a data-mail href="mailto:{e(a['correo'])}">{correo_html}</a><br><a href="{rel}">grgroups.mx</a> · Tu hogar ahora</p>
 </div>
 </main>
 <script>{JS_MIN(js)}</script>

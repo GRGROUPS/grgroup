@@ -4078,17 +4078,20 @@ var GOOGLE_CLIENT_ID = "";
     v.addEventListener("pointerleave", function (ev) { if (ev.pointerType === "mouse") { poner(0, 0); } });
     dlg.addEventListener("close", function () { window.removeEventListener("deviceorientation", giro); }, { once: true });
   }
+  /* Quién tiene tarjeta en el sitio para clientes (la misma lista que TARJETAS_WEB en Apps Script). */
+  var TARJETA_WEB = { "inaki.guerra@grgroups.mx": "grgroups.mx/tarjeta" };
   function tarjetaDlg(e) {
     if (!e) { return; }
-    var hoy = S.d.hoy || ahoraIso().slice(0, 10), anti = antiguedad(e.ingreso, hoy), foto = null, logo = null, cv = document.createElement("canvas"), url = "", tmr;
+    var hoy = S.d.hoy || ahoraIso().slice(0, 10), anti = antiguedad(e.ingreso, hoy), foto = null, logo = null, cv = document.createElement("canvas"), url = "", tmr, tocada = false;
+    var web = TARJETA_WEB[e.correo] || "", deQuien = e.correo === S.d.yo.correo ? "tu perfil" : "su perfil";
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Tarjeta de contacto</h2>' +
-      '<p class="sub">Sale con los datos de ' + (e.correo === S.d.yo.correo ? "tu perfil" : "su perfil") + '. Lo que cambies aquí es solo para esta imagen.</p>' +
+      '<p class="sub">' + (web ? 'Es la tarjeta que ven los clientes en <a href="https://' + web + '/" target="_blank" rel="noopener">' + web + "</a>. Al guardar, cambia ahí también." : "Sale con los datos de " + deQuien + ". Toca Guardar para que se quede así.") + "</p>" +
       '<div class="tjv" id="tjV"><div class="tj3" id="tj3"><img id="tjI" alt="Vista previa de la tarjeta"><span class="tjb" aria-hidden="true"></span><p class="vacio" id="tjM">Armando la tarjeta…</p></div><p class="tjh" id="tjH" hidden></p></div>' +
       '<div class="frm"><div class="row"><div><label for="tjN">Nombre</label><input id="tjN" value="' + esc(e.nombre || "") + '"></div><div><label for="tjP">Puesto</label><input id="tjP" value="' + esc(e.puesto || (e.rol === "Asesor" ? "Asesor inmobiliario" : "")) + '"></div></div>' +
       '<div class="row"><div><label for="tjT">Teléfono</label><input id="tjT" inputmode="tel" value="' + esc(e.tel || "") + '"></div><div><label for="tjC">Correo</label><input id="tjC" type="email" value="' + esc(e.correo || "") + '"></div></div>' +
       '<div class="row"><div><label for="tjD">Oficinas</label><input id="tjD" value="Central Park, Querétaro"></div><div><label for="tjF">Facebook (opcional)</label><input id="tjF" placeholder="Tu nombre en Facebook"></div></div>' +
       (anti ? '<label class="chkl"><input type="checkbox" id="tjA" checked> Poner antigüedad: ' + esc(anti) + "</label>" : "") +
-      '</div><div class="acc"><a class="btn" id="tjG" href="#" download>Descargar PNG</a><button class="btn sec" id="tjX">Cerrar</button></div>';
+      '</div><div class="acc"><button class="btn" id="tjS" disabled>Guardar</button><a class="btn sec" id="tjG" href="#" download>Descargar PNG</a><button class="btn sec" id="tjX">Cerrar</button></div><p class="nota" id="tjR" role="alert" hidden></p>';
     var dlg = abrirDlg();
     $("dX").onclick = $("tjX").onclick = function () { dlg.close(); };
     efectoTarjeta(dlg);
@@ -4102,7 +4105,39 @@ var GOOGLE_CLIENT_ID = "";
       $("tjG").setAttribute("download", "Tarjeta GR GROUP - " + nombreArchivo($("tjN").value || "contacto") + ".png");
     };
     $("tjG").onclick = function (ev) { if (!url) { ev.preventDefault(); toast("La tarjeta aún no está lista."); } };
-    Array.prototype.forEach.call($("dlgIn").querySelectorAll(".frm input"), function (i) { i.addEventListener("input", function () { clearTimeout(tmr); tmr = setTimeout(pintar, 150); }); i.addEventListener("change", pintar); });
+    Array.prototype.forEach.call($("dlgIn").querySelectorAll(".frm input"), function (i) { i.addEventListener("input", function () { tocada = true; clearTimeout(tmr); tmr = setTimeout(pintar, 150); }); i.addEventListener("change", function () { tocada = true; pintar(); }); });
+    /* Lo guardado manda sobre el perfil. Guardar se prende cuando ya se leyó, para no encimar lo guardado con el perfil. */
+    var bS = $("tjS"), sinCodigo = "Para guardar falta pegar el código nuevo en Apps Script.";
+    var vigente = function () { return document.body.contains(bS); };
+    /* El aviso flotante queda tapado por la ventana, así que los problemas se dicen aquí mismo. */
+    var aviso = function (t) { $("tjR").textContent = t; $("tjR").hidden = !t; if (t) { $("tjR").scrollIntoView({ block: "nearest" }); } };
+    var noGuarda = function (r) { return r.error === "Solicitud no válida." ? sinCodigo : r.error || "No se pudo guardar."; };
+    api(conS({ accion: "tarjeta", correo: e.correo }), function (r) {
+      if (!vigente()) { return; }
+      if (r.salir) { revisar(r); return; }
+      bS.disabled = false;
+      if (!r.ok) { bS.onclick = function () { aviso(noGuarda(r)); }; if (r.error === "Solicitud no válida.") { aviso(sinCodigo); } return; }
+      var g = r.guardada || {};
+      if (!tocada) {
+        [["nombre", "tjN"], ["puesto", "tjP"], ["tel", "tjT"], ["correo", "tjC"], ["dir", "tjD"], ["fb", "tjF"]].forEach(function (p) { if (g[p[0]] !== undefined) { $(p[1]).value = g[p[0]]; } });
+        if ($("tjA") && g.anti === false) { $("tjA").checked = false; }
+        if (url) { pintar(); }
+      }
+      bS.onclick = guardarT;
+    }, function () { if (vigente()) { bS.disabled = false; bS.onclick = function () { aviso("No hubo conexión. Cierra y vuelve a abrir la tarjeta."); }; } });
+    var guardarT = function () {
+      var t = datosT(), o = { nombre: t.nombre, puesto: t.puesto, tel: t.tel, correo: t.correo, dir: t.dir, fb: t.fb };
+      if ($("tjA")) { o.anti = $("tjA").checked; }
+      var listo = function () { if (vigente()) { bS.disabled = false; bS.textContent = "Guardar"; } };
+      bS.disabled = true; bS.textContent = "Guardando…"; aviso("");
+      api(conS({ accion: "tarjetaGuardar", correo: e.correo, campos: o }), function (r) {
+        listo();
+        if (r.salir) { revisar(r); return; }
+        if (!r.ok) { if (vigente()) { aviso(noGuarda(r)); } else { toast(noGuarda(r)); } return; }
+        if (vigente()) { dlg.close(); }
+        toast(web ? "Guardada. Ya cambió en " + web + "." : "Tarjeta guardada.");
+      }, function () { listo(); if (vigente()) { aviso("No hubo conexión. Revisa tu internet e intenta de nuevo."); } else { red(); } });
+    };
     var faltan = 2, uno = function () { if (--faltan === 0) { pintar(); } };
     var letra = document.fonts && document.fonts.load ? Promise.all(["800 76px Archivo", "700 36px Archivo", "500 34px Archivo", "500 28px Archivo"].map(function (f) { return document.fonts.load(f); })).catch(function () {}) : null;
     var conLetra = function (f) { if (letra && letra.then) { letra.then(f, f); } else { f(); } };

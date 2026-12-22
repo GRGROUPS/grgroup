@@ -55,6 +55,7 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 
 - Página para grabar en una etiqueta NFC, mandar por WhatsApp o mostrar como QR: datos de contacto, "Guardar contacto" (archivo .vcf), Llamar, WhatsApp, Correo, accesos por tipo de visita (busco casa, soy asesor, vender o rentar mi casa, ya soy cliente), catálogo, Compartir y QR.
 - La genera `tools/tarjeta.py` (requiere `segno` y Pillow). Los datos están en `ASESORES` dentro del script; el primero va en `tarjeta/`, los demás en `tarjeta/<slug>/`. Después de cambiar algo: `python3 tools/tarjeta.py` (con `--og` rehace también la vista previa og.jpg).
+- Arriba va la misma tarjeta del portal. Lo que se guarda en el portal (Tarjeta de contacto > Guardar) se ve aquí al abrir la página, sin volver a generarla: la lee con la acción pública `tarjeta` del Apps Script del portal (`TARJETAS_WEB` dice quién tiene página). También cambian Llamar, WhatsApp, Correo y Guardar contacto. No cambian solos la vista previa al compartir (og.jpg) ni los pases de Wallet.
 - La foto de Iñaki sale de su perfil del portal (la misma acción pública `asesor` del script de clientes que usa "Tu asesor" del catálogo). Sin foto se ven sus iniciales.
 - El sitemap la incluye (`tools/build.py`).
 
