@@ -3129,7 +3129,7 @@ var GOOGLE_CLIENT_ID = "";
     h += '<div class="bar"><input type="search" id="bQ" placeholder="Buscar folio, nombre, zona o teléfono" value="' + esc(S.filtro.bq || "") + '">' +
       '<select id="bE" aria-label="Estado">' + opts([["abiertas", "Abiertas"], ["todas", "Todas"]].concat((d.listas.busqueda || []).map(function (e) { return [e, e]; })), es) + "</select>" +
       '<select id="bA" aria-label="Asesor">' + opts([["", "Todos los asesores"], ["_libre", "Sin asesor"]].concat(d.equipo.map(function (e) { return [e.correo, e.nombre]; })), as) + "</select>" +
-      '<button class="btn sm" id="bN">Nueva búsqueda</button></div>';
+      '<button class="btn sm" id="bN">Nueva búsqueda</button><button class="btn sec sm" id="bExt" aria-haspopup="dialog">Mandar búsquedas a externo</button></div>';
     if (!lista.length) { h += '<div class="card vacio">' + (todas.length ? "No hay búsquedas con este filtro." : "Aún no hay búsquedas. Cuando a un cliente no le quede ninguna casa, ábrele una aquí o desde su prospecto.") + "</div>"; }
     h += '<div class="lista">' + lista.map(function (b, i) {
       var cr = abiertaBus(b) ? cruce(b) : { si: [], duda: [] }, cs = cr.si, dd = diasDesde(b.fecha);
@@ -3148,6 +3148,7 @@ var GOOGLE_CLIENT_ID = "";
     $("bE").onchange = function () { S.filtro.be = this.value; vBusquedas(); };
     $("bA").onchange = function () { S.filtro.ba = this.value; vBusquedas(); };
     $("bN").onclick = function () { busquedaDlg(null); };
+    $("bExt").onclick = function () { mandarBusDlg(); };
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-be]"), function (b) { b.onclick = function () { fichaBus(lista[+b.getAttribute("data-be")]); }; });
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bd]"), function (b) { b.onclick = function () { borrarBusDlg(lista[+b.getAttribute("data-bd")]); }; });
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bse]"), function (b) { b.onclick = function () { compartirBusDlg(lista[+b.getAttribute("data-bse")], false); }; });
@@ -3156,18 +3157,29 @@ var GOOGLE_CLIENT_ID = "";
   }
   /** Texto para compartir una búsqueda. Con el equipo va completo; con externos (asesores aliados, otras inmobiliarias)
    *  solo lo que el cliente busca: sin nombre, teléfono, correo, notas ni casas enviadas, y con el contacto de quien comparte. */
+  function presBus(b) { return b.pres ? "Hasta " + money(b.pres) + (b.op === "Renta" ? " al mes" : "") : ""; }
+  /** Lo que busca el cliente, renglón por renglón. Es lo único de la búsqueda que sale a externos. */
+  function pideBus(b) {
+    return [b.zona && "📍 Zona: " + b.zona, b.pres && "💰 " + presBus(b), b.rec && "🛏️ " + b.rec + " recámaras o más", b.credito && "💳 Crédito: " + b.credito, b.busca && "📝 " + b.busca].filter(Boolean);
+  }
+  function firmaExt() { var p = persona(yo()) || S.d.yo; return (p.nombre || "") + " · GR GROUP" + (p.tel ? " · " + p.tel : ""); }
+  /** Un solo mensaje con varias búsquedas para otro asesor. El folio va para saber de cuál contesta; no dice nada del cliente. */
+  function textoVariasBus(l) {
+    if (l.length === 1) { return textoBus(l[0], true); }
+    return "Hola, en GR GROUP tenemos " + l.length + " clientes que buscan casa:\n\n" +
+      l.map(function (b, i) { return ["*" + (i + 1) + ". " + (b.op === "Renta" ? "Renta" : "Compra") + "* (ref. " + b.folio + ")"].concat(pideBus(b)).join("\n"); }).join("\n\n") +
+      "\n\n¿Tienes alguna opción que le quede a alguno? Compartimos comisión.\n" + firmaExt();
+  }
+  /** ¿Lo escrito a mano trae algo que parezca dato del cliente (su nombre, un teléfono o un correo)? */
+  function traeDatos(b) {
+    var t = " " + sinAcento([b.zona, b.credito, b.busca].join(" ")).replace(/[^a-z0-9@.+]+/g, " ") + " ";
+    return /\S@\S/.test(t) || /\d{10}/.test(t.replace(/(\d)[ .]+(?=\d)/g, "$1")) ||
+      sinAcento(b.nombre).split(/[^a-z]+/).some(function (n) { return n.length > 3 && t.replace(/\./g, " ").indexOf(" " + n + " ") >= 0; });
+  }
   function textoBus(b, externo) {
-    var renta = b.op === "Renta", pres = b.pres ? "Hasta " + money(b.pres) + (renta ? " al mes" : "") : "", r = [];
+    var renta = b.op === "Renta", pres = presBus(b), r = [];
     if (externo) {
-      var p = persona(yo()) || S.d.yo;
-      r.push("Hola, en GR GROUP tenemos un cliente que busca " + (renta ? "rentar" : "comprar") + ":");
-      if (b.zona) { r.push("📍 Zona: " + b.zona); }
-      if (pres) { r.push("💰 " + pres); }
-      if (b.rec) { r.push("🛏️ " + b.rec + " recámaras o más"); }
-      if (b.credito) { r.push("💳 Crédito: " + b.credito); }
-      if (b.busca) { r.push("📝 " + b.busca); }
-      r.push("", "¿Tienes alguna opción que le quede? Compartimos comisión.", (p.nombre || "") + " · GR GROUP" + (p.tel ? " · " + p.tel : ""));
-      return r.join("\n");
+      return ["Hola, en GR GROUP tenemos un cliente que busca " + (renta ? "rentar" : "comprar") + ":"].concat(pideBus(b), "", "¿Tienes alguna opción que le quede? Compartimos comisión.", firmaExt()).join("\n");
     }
     r.push("🔎 Búsqueda " + b.folio + " (" + (b.estado || "Abierta") + ")");
     r.push("Cliente: " + b.nombre + (b.tel ? " · " + b.tel : ""));
@@ -3180,17 +3192,71 @@ var GOOGLE_CLIENT_ID = "";
   }
   function compartirBusDlg(b, externo) {
     if (!b) { return; }
-    var dlg = $("dlg"), t = textoBus(b, externo);
-    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (externo ? "Compartir con externos" : "Compartir con el equipo") + " · " + esc(b.folio) + "</h2>" +
-      '<p class="nota">' + (externo ? "Para asesores aliados u otras inmobiliarias. No lleva el nombre, teléfono ni correo del cliente, ni sus notas; revisa que el detalle tampoco tenga datos suyos." :
-        "Para el equipo de GR GROUP. Lleva los datos del cliente, así que mándalo solo por los chats del equipo.") + " Puedes cambiar el texto antes de mandarlo.</p>" +
-      '<textarea id="shT" rows="10" style="width:100%">' + esc(t) + "</textarea>" +
+    textoDlg((externo ? "Compartir con externos" : "Compartir con el equipo") + " · " + b.folio,
+      externo ? "Para asesores aliados u otras inmobiliarias. No lleva el nombre, teléfono ni correo del cliente, ni sus notas; revisa que el detalle tampoco tenga datos suyos." :
+        "Para el equipo de GR GROUP. Lleva los datos del cliente, así que mándalo solo por los chats del equipo.", textoBus(b, externo));
+  }
+  /** El mensaje listo para revisar, cambiar y compartir. El portal no manda nada solo. volver(texto): regresa a elegir. */
+  function textoDlg(titulo, nota, t, aviso, volver) {
+    var dlg = $("dlg");
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + esc(titulo) + "</h2>" +
+      '<p class="nota">' + esc(nota) + " Puedes cambiar el texto antes de mandarlo.</p>" + (aviso ? '<p class="nota" id="shA" style="color:var(--bad)">' + esc(aviso) + "</p>" : "") +
+      (volver ? '<div class="acc" style="margin:4px 0 12px"><button class="btn sec sm" id="shV">Cambiar las búsquedas</button></div>' : "") +
+      '<textarea id="shT" rows="' + (volver ? 14 : 10) + '" style="width:100%" aria-label="Mensaje">' + esc(t) + "</textarea>" +
       '<div class="acc">' + (navigator.share ? '<button class="btn" id="shS">Compartir…</button>' : "") + '<button class="btn wa" id="shW">WhatsApp</button><button class="btn sec" id="shC">Copiar</button><button class="btn sec" id="shX">Cerrar</button></div>';
     $("dX").onclick = $("shX").onclick = function () { dlg.close(); };
     $("shC").onclick = function () { copiar($("shT").value); };
-    $("shW").onclick = function () { window.open("https://wa.me/?text=" + encodeURIComponent($("shT").value), "_blank", "noopener"); };
+    $("shW").onclick = function () {
+      var u = "https://wa.me/?text=" + encodeURIComponent($("shT").value);
+      if (u.length > 7000) { copiar($("shT").value, "Es muy largo para abrirlo directo. Ya está copiado: pégalo en el chat de WhatsApp."); return; }
+      window.open(u, "_blank", "noopener");
+    };
     if ($("shS")) { $("shS").onclick = function () { navigator.share({ text: $("shT").value }).catch(function () {}); }; }
-    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+    if (volver) { $("shV").onclick = function () { volver($("shT").value); }; }
+    abrirDlg().scrollTop = 0;
+  }
+  /** Elegir varias búsquedas abiertas y armar un solo mensaje para un asesor externo. */
+  function mandarBusDlg() {
+    var todas = (S.d.busquedas || []).filter(abiertaBus), marca = {}, hecho = { k: "", t: "" };
+    function elegidas() { return todas.filter(function (b) { return marca[b.folio]; }); }
+    function elegir() {
+      $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Mandar búsquedas a externo</h2><p class="sub">' +
+        (todas.length ? "Marca las que quieres mandar y te armo un solo mensaje para otro asesor. El nombre es solo para ti: no sale en el mensaje.</p>" +
+          '<div class="frm"><label for="mbQ">Buscar</label><input type="search" id="mbQ" autocomplete="off" placeholder="Folio, nombre o zona"></div>' +
+          '<div class="acc" style="margin-top:10px"><button class="btn sec sm" id="mbT"></button></div><div class="mcL" id="mbL" role="group" aria-label="Búsquedas abiertas"></div>' +
+          '<div class="acc pie"><button class="btn" id="mbG"></button><button class="btn sec" id="mbX">Cancelar</button></div>' :
+          'No hay búsquedas abiertas para mandar.</p><div class="acc"><button class="btn sec" id="mbX">Cerrar</button></div>');
+      var dlg = abrirDlg(); dlg.scrollTop = 0;
+      $("dX").onclick = $("mbX").onclick = function () { dlg.close(); };
+      if (!todas.length) { return; }
+      function vistas() { var q = sinAcento($("mbQ").value.trim()); return todas.filter(function (b) { return !q || sinAcento([b.folio, b.nombre, b.zona].join(" ")).indexOf(q) >= 0; }); }
+      function faltan(v) { return v.some(function (b) { return !marca[b.folio]; }); }
+      function pinta() {
+        var n = elegidas().length, v = vistas();
+        $("mbG").textContent = n ? "Generar mensaje con " + (n === 1 ? "1 búsqueda" : n + " búsquedas") : "Marca al menos una";
+        $("mbG").disabled = !n;
+        $("mbT").textContent = faltan(v) || !v.length ? "Marcar todas" : "Quitar todas"; $("mbT").disabled = !v.length;
+      }
+      function lista() {
+        $("mbL").innerHTML = vistas().map(function (b) {
+          return '<label class="csel mc"><input type="checkbox" data-mb="' + esc(b.folio) + '"' + (marca[b.folio] ? " checked" : "") + "><span><b>" + esc(b.folio) + "</b> " + esc(b.nombre) + '<span class="mt">' +
+            esc([b.op === "Renta" ? "Renta" : "Compra", b.zona, b.pres ? presBus(b).toLowerCase() : "", b.rec ? b.rec + "+ rec." : "", b.credito].filter(Boolean).join(" · ")) + "</span></span></label>";
+        }).join("") || '<p class="vacio" style="padding:12px">No hay búsquedas abiertas con eso.</p>';
+        Array.prototype.forEach.call($("mbL").querySelectorAll("[data-mb]"), function (x) { x.onchange = function () { var k = x.getAttribute("data-mb"); if (x.checked) { marca[k] = 1; } else { delete marca[k]; } pinta(); }; });
+        pinta();
+      }
+      $("mbQ").oninput = lista;
+      $("mbT").onclick = function () { var v = vistas(), f = faltan(v); v.forEach(function (b) { if (f) { marca[b.folio] = 1; } else { delete marca[b.folio]; } }); lista(); };
+      $("mbG").onclick = function () {
+        var l = elegidas(), k = l.map(function (b) { return b.folio; }).join(","), ojo = l.filter(traeDatos).map(function (b) { return b.folio; });
+        if (!l.length) { return; }
+        textoDlg("Mensaje con " + (l.length === 1 ? "1 búsqueda" : l.length + " búsquedas"), "Lleva solo lo que busca cada cliente, sin su nombre, teléfono, correo ni notas.",
+          hecho.k === k ? hecho.t : textoVariasBus(l),   // si regresó sin cambiar la selección, conserva lo que ya había escrito
+          ojo.length ? "Revisa el detalle de " + ojo.join(", ") + ": parece traer un dato del cliente." : "", function (t) { hecho = { k: k, t: t }; elegir(); });
+      };
+      lista();
+    }
+    elegir();
   }
   function puedeBorrarBus(b) { return rol() !== "Asesor" || b.asesor === S.d.yo.correo; }
   function borrarBusDlg(b) {
@@ -3307,8 +3373,8 @@ var GOOGLE_CLIENT_ID = "";
   }
 
   /* ---------- inventario ---------- */
-  function copiar(t) {
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast("Copiado. Ya lo puedes pegar en WhatsApp."); }, function () { prompt("Copia el texto:", t); }); }
+  function copiar(t, msj) {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast(msj || "Copiado. Ya lo puedes pegar en WhatsApp."); }, function () { prompt("Copia el texto:", t); }); }
     else { prompt("Copia el texto:", t); }
   }
   /* Zip sin compresión (las fotos JPEG ya vienen comprimidas), armado en el navegador. */
