@@ -71,7 +71,7 @@ var plan={
   boxes:boxes.concat([
     /* muro gris azulado de la sala y tapiz de rayas en la recámara principal */
     [.1,0,.1,.13,2.6,7.2-.2,GRIS,{mat:14}],
-    [S+.03,0,9.3,S+.06,2.6,D-.1,RAYA,{mat:14}],
+    [S+.03,0,9.3,S+.07,2.6,D-.1,RAYA,{mat:14}],
     /* azulejo de los baños */
     [W-.12,0,3.3,W-.1,2.1,4.4,'#e9e6df',{mat:17}],[4.8,0,4.88,W-.1,2.1,4.9,'#e9e6df',{mat:17}],
     [W-.12,0,7.5,W-.1,2.1,8.5,'#e9e6df',{mat:17}],[W-1.4,0,7.5,W-.1,2.1,7.52,'#e9e6df',{mat:17}]

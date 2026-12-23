@@ -68,6 +68,16 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - Menú del clic derecho (`menuPieza`, `menuCasa` en `editor.js`): usa los mismos campos del panel (`CT`), así que un campo nuevo del panel se agrega al menú con `mC`, `mO`, `mS` o `mB`. Ruedita presionada gira, con Mayús recorre y con Ctrl acerca.
 - Estilo de un muro: `copiaEstilo` guarda color y acabado de cada lado en `gred_estilo` (en esa computadora) y `pegaEstilo` los pone en uno o varios muros, adentro con adentro y afuera con afuera, sin tocar medidas ni huecos. El acabado por dentro va en `mi: [lado 1, lado 2]` del muro; sin `mi`, el muro se dibuja igual que siempre.
 
+# Muebles y luz de los recorridos 3D
+
+- Cada mueble es un archivo en `recorrido/muebles/m/<nombre>.bin`; el recorrido baja solo los que usa esa casa. La lista `IDX` de `recorrido/visor.js` la escribe `tools/blender/partir.py`. Al cambiar un modelo, sube `KITV` en `visor.js`.
+- De dónde salen: `muebles.py`, `autos.py` y `edredon.py` se modelan en Blender; `polyhaven.py` convierte modelos de Poly Haven (CC0); `abo.py` convierte modelos de Amazon Berkeley Objects (CC BY 4.0, uso comercial permitido con crédito) según `abo.json`. El crédito está en `recorrido/creditos.html` y cada recorrido lo enlaza: no lo quites mientras se usen esos muebles.
+- Orden: correr el script de Blender, luego `python3 tools/blender/partir.py [carpeta]`.
+- Luz de cada planta (`luzN.jpg`, `luzN.bin`), en tres pasos por planta (en una casa nueva, sin `luzN.bin`, corre antes `python3 tools/luz/desdobla.py`; el uso viene al principio del archivo): `node tools/luz/exporta.js . GR-xxx N /tmp/luz/GR-xxx-N`, `blender -b --factory-startup -P tools/luz/hornea.py -- /tmp/luz/GR-xxx-N 24 12 1024 2 0 40` y `python3 tools/luz/limpia.py /tmp/luz/GR-xxx-N recorrido/GR-xxx/luzN.jpg` (numpy, scipy y Pillow). Al cambiar luces, sube `LUZV` en `visor.js`. La imagen guarda la raíz cuarta de la luz; si cambia la fórmula, hay que rehacer todas a la vez.
+- Cada planta lleva dos luces: `luzN.jpg` (con sus muebles) y `luzNv.jpg` (la casa vacía, se baja solo si hace falta). `luzN.bin` guarda en `pz` qué muebles había al calcularla; si alguien quita o mueve uno en el editor, el visor pone la luz de la casa vacía en ese lugar y no queda la mancha. Por eso mover muebles no obliga a recalcular; quitar o abrir muros sí conviene.
+- Casas con `edicion.json`: `exporta.js` ya usa su plano de hoy (con `plan.lmap`). No cambies el `hA` de su `luzN.bin`, va ligado a la versión guardada por el editor; `tools/luz/instala.py CARPETA_JPG CARPETA_JSON` copia todo y lo respeta.
+- El visor escoge la calidad según el equipo y la sube o baja sola según la fluidez. Para probar la versión ligera: `window.GR_LOW = true` antes de cargar `visor.js`.
+
 # Tarjeta de presentación (grgroups.mx/tarjeta)
 
 - Página para grabar en una etiqueta NFC, mandar por WhatsApp o mostrar como QR: datos de contacto, "Guardar contacto" (archivo .vcf), Llamar, WhatsApp, Correo, accesos por tipo de visita (busco casa, soy asesor, vender o rentar mi casa, ya soy cliente), catálogo, Compartir y QR.

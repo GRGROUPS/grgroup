@@ -1,5 +1,5 @@
 # GR GROUP · Muebles de Poly Haven (licencia CC0) para los recorridos 3D.
-# Uso:  blender -b -P tools/blender/polyhaven.py -- recorrido/muebles/ph.bin <carpeta con los .glb/.gltf>
+# Uso:  blender -b -P tools/blender/polyhaven.py -- tools/blender/fuente/ph.bin <carpeta con los .glb/.gltf>   (luego python3 tools/blender/partir.py)
 # Importa cada modelo, lo reduce a un número de triángulos ligero para celular, hornea en los vértices su color
 # (de la textura original), si es metal y la oclusión ambiental, y exporta un binario GRK2 que lee recorrido/visor.js.
 # Coordenadas como en el visor: metros, Y hacia arriba, frente del mueble hacia +Z, apoyado en y = 0 y centrado.

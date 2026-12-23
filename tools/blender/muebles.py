@@ -1,5 +1,5 @@
 # GR GROUP · Kit de muebles para los recorridos 3D, modelado en Blender.
-# Uso:  blender -b -P tools/blender/muebles.py -- recorrido/muebles/kit.bin
+# Uso:  blender -b -P tools/blender/muebles.py -- tools/blender/fuente/kit.bin   (luego python3 tools/blender/partir.py)
 # Modela cada mueble con modificadores de Blender (bisel, subdivisión, solidificar), hornea la oclusión
 # ambiental con Cycles en los vértices y exporta un binario compacto que lee recorrido/visor.js.
 # Coordenadas como en el visor: metros, Y hacia arriba, frente del mueble hacia +Z.

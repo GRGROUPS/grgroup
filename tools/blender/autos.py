@@ -1,5 +1,5 @@
 # GR GROUP · Cuatro autos para las cocheras de los recorridos 3D (sedán, hatchback, SUV y pickup), modelados en Blender.
-# Uso:  blender -b -P tools/blender/autos.py -- recorrido/muebles/autos.bin
+# Uso:  blender -b -P tools/blender/autos.py -- tools/blender/fuente/autos.bin   (luego python3 tools/blender/partir.py)
 # Cada carrocería es un "loft": secciones transversales a lo largo del auto que siguen el perfil lateral
 # (piso, línea de cintura y techo) y la planta (esquinas redondeadas). Faros, parrilla, placas, manijas y
 # juntas de puertas se proyectan sobre la carrocería con rayos, así siguen su curva.

@@ -3,19 +3,18 @@
    m = 1 si su espalda va contra el muro, f = campos que se pueden cambiar:
    [clave, nombre, 'm' metros | 'n' entero | 'c' color | 'b' sí/no | 'o' lista, valor normal, mínimo o lista, máximo] */
 (function () {
-  var PROPIO = 1;
   window.GRM = {
     cats: ['Sala y comedor', 'Recámara', 'Cocina y lavado', 'Baño', 'Plantas y exterior', 'Escaleras'],
     tipos: {
-      sofa: { n: 'Sofá', c: 0, m: 1, propio: PROPIO, s: 1, f: [['w', 'Ancho', 'm', 2, 1.2, 3.6], ['color', 'Tela', 'c', '#7f8c99'], ['color2', 'Cojines del asiento', 'c', '#93a0ad'], ['accent', 'Cojín decorativo', 'c', '#d9a15e']] },
-      mesaCentro: { n: 'Mesa de centro', c: 0, propio: PROPIO, s: 1, f: [['w', 'Ancho', 'm', .95, .4, 1.8], ['d', 'Fondo', 'm', .55, .3, 1.4], ['v', 'Modelo', 'o', 0, [[0, 'Rectangular'], [1, 'Redonda']]], ['color', 'Madera', 'c', '#8a6142']] },
-      tapete: { n: 'Tapete', c: 0, s: 1, f: [['w', 'Ancho', 'm', 2, .5, 5], ['d', 'Fondo', 'm', 1.4, .4, 5], ['color', 'Color', 'c', '#d8cdbb'], ['color2', 'Orilla', 'c', '#c4b59d']] },
-      tv: { n: 'Tele con mueble', c: 0, m: 1, propio: PROPIO, s: 1, f: [['w', 'Ancho', 'm', 1.6, .9, 3], ['color', 'Mueble', 'c', '#f4f4f1']] },
-      mesa: { n: 'Mesa de comedor', c: 0, propio: PROPIO, s: 1, f: [['w', 'Ancho', 'm', .9, .6, 3.2], ['d', 'Fondo', 'm', .9, .5, 1.8], ['color', 'Madera', 'c', '#9b6f48']] },
-      silla: { n: 'Silla', c: 0, propio: PROPIO, s: 1, f: [['color', 'Tela', 'c', '#e4ded2'], ['patas', 'Patas', 'c', '#6e4e35']] },
+      sofa: { n: 'Sofá', c: 0, m: 1, s: 1, o: { v: 0 }, f: [['v', 'Modelo', 'o', 0, [[0, 'Con cojines'], [1, 'Curvo'], [2, 'Recto'], [3, 'Azul'], [4, 'En L'], [5, 'Sillón de tela'], [6, 'Sillón de piel']]], ['w', 'Ancho', 'm', 2, 1.2, 3.6], ['color', 'Tela', 'c', '#7f8c99']] },
+      mesaCentro: { n: 'Mesa de centro', c: 0, s: 1, o: { v: 0 }, f: [['w', 'Ancho', 'm', .95, .4, 1.8], ['d', 'Fondo', 'm', .55, .3, 1.4], ['v', 'Modelo', 'o', 0, [[0, 'Moderna'], [1, 'Con repisa'], [2, 'Madera y metal'], [3, 'Ligera']]], ['color', 'Madera', 'c', '#8a6142']] },
+      tapete: { n: 'Tapete', c: 0, s: 1, o: { v: 0 }, f: [['v', 'Modelo', 'o', 0, [[0, 'Rombos'], [1, 'Desgastado'], [2, 'Floral']]], ['w', 'Ancho', 'm', 2, .5, 5], ['d', 'Fondo', 'm', 1.4, .4, 5]] },
+      tv: { n: 'Tele con mueble', c: 0, m: 1, s: 1, o: { v: 0 }, f: [['v', 'Modelo', 'o', 0, [[0, 'Blanco'], [1, 'Madera y metal'], [2, 'Oscuro']]], ['w', 'Ancho', 'm', 1.6, .9, 3], ['color', 'Mueble', 'c', '#f4f4f1']] },
+      mesa: { n: 'Mesa de comedor', c: 0, s: 1, o: { v: 0 }, f: [['v', 'Modelo', 'o', 0, [[0, 'Clara'], [1, 'Rústica'], [2, 'Cálida'], [3, 'Redonda']]], ['w', 'Ancho', 'm', .9, .6, 3.2], ['d', 'Fondo', 'm', .9, .5, 1.8], ['color', 'Madera', 'c', '#9b6f48']] },
+      silla: { n: 'Silla', c: 0, s: 1, o: { v: 0 }, f: [['v', 'Modelo', 'o', 0, [[0, 'Alta'], [1, 'Abierta'], [2, 'Envolvente'], [3, 'Banco alto']]], ['color', 'Tela', 'c', '#e4ded2']] },
       plafon: { n: 'Lámpara de techo', c: 0, f: [['y', 'Altura', 'm', 2.5, 1.8, 6]], luz: 1 },
-      cama: { n: 'Cama', c: 1, m: 1, s: 1, f: [['w', 'Ancho', 'm', 1.4, .8, 2.2], ['l', 'Largo', 'm', 1.9, 1.5, 2.3], ['color', 'Edredón', 'c', '#e7e1d4'], ['cabecera', 'Cabecera', 'c', '#8c7b68'], ['manta', 'Manta', 'c', '#b9703f'], ['cojin', 'Cojín', 'c', '#b9703f']] },
-      buro: { n: 'Buró', c: 1, m: 1, propio: PROPIO, s: 1, f: [['v', 'Modelo', 'o', 0, [[0, 'Clásico'], [1, 'Moderno'], [2, 'Mesa lateral']]], ['lampara', 'Lámpara', 'b', true]], luz: 1 },
+      cama: { n: 'Cama', c: 1, m: 1, s: 1, o: { v: 0 }, f: [['v', 'Modelo', 'o', 0, [[0, 'Azul'], [1, 'Madera y tela'], [2, 'Madera oscura'], [3, 'Gris'], [4, 'Beige']]], ['w', 'Ancho', 'm', 1.4, .8, 2.2], ['l', 'Largo', 'm', 1.9, 1.5, 2.3], ['color', 'Edredón', 'c', '#e7e1d4'], ['manta', 'Manta', 'c', '#b9703f'], ['cojin', 'Cojín', 'c', '#b9703f']] },
+      buro: { n: 'Buró', c: 1, m: 1, s: 1, o: { v: 0 }, f: [['v', 'Modelo', 'o', 0, [[0, 'Madera'], [1, 'Blanco'], [2, 'Madera y metal'], [3, 'Cómoda']]], ['lampara', 'Lámpara', 'b', true]], luz: 1 },
       closet: { n: 'Clóset abierto', c: 1, m: 1, s: 1, f: [['w', 'Ancho', 'm', 1.5, .8, 3], ['ropa', 'Con ropa', 'b', true]] },
       closetM: { n: 'Clóset de madera', c: 1, m: 1, f: [['w', 'Ancho', 'm', 2.2, 1.1, 4], ['color', 'Madera', 'c', '#5a2a22']] },
       vestidor: { n: 'Vestidor', c: 1, m: 1, f: [['w', 'Ancho', 'm', 2.2, 1, 4], ['alto', 'Alto', 'm', 2.3, 1.8, 3], ['color', 'Madera', 'c', '#d9c6a5']] },
@@ -36,6 +35,7 @@
       tinaco: { n: 'Tinaco', c: 4, f: [['y0', 'Altura de la azotea', 'm', 2.7, 0, 9], ['r', 'Radio', 'm', .45, .25, .9], ['h', 'Alto', 'm', .75, .4, 2], ['color', 'Color', 'c', '#202020']] },
       escalera: { n: 'Escalera', c: 5, f: [['w', 'Ancho', 'm', .9, .5, 3], ['n', 'Escalones', 'n', 14, 2, 24], ['alto', 'Altura que sube', 'm', 2.7, .3, 6], ['huella', 'Huella', 'm', .26, .15, .45], ['y0', 'Desde la altura', 'm', 0, 0, 6], ['barandal', 'Barandal', 'o', 0, [[0, 'Sin barandal'], [1, 'Lado derecho'], [-1, 'Lado izquierdo']]], ['abierta', 'Abierta por debajo', 'b', false], ['mat', 'Escalón', 'o', 6, [[6, 'Madera'], [3, 'Concreto'], [1, 'Loseta'], [18, 'Mármol'], [16, 'Acero']]], ['color', 'Color', 'c', '#d9c8ae']] },
       hueco: { n: 'Bajada de escalera', c: 5, f: [['w', 'Ancho', 'm', .9, .5, 3], ['l', 'Largo', 'm', 2.6, .8, 5], ['color', 'Escalones', 'c', '#d9c8ae']] },
+      deco: { n: 'Lámpara o cuadro', c: 0, m: 1, s: 1, o: { v: 0 }, f: [['v', 'Modelo', 'o', 0, [[0, 'Lámpara de pie'], [1, 'Cuadro']]], ['w', 'Ancho del cuadro', 'm', .8, .4, 1.6], ['y', 'Altura del cuadro', 'm', 1.55, .8, 2.4]] },
       luz: { n: 'Punto de luz', c: -1, o: { luz: 1, y: 2.1 }, f: [['y', 'Altura', 'm', 2.1, .1, 6]], luz: 1 }
     },
     mats: { 0: 'Liso', 1: 'Loseta', 2: 'Pasto', 3: 'Concreto', 4: 'Muro pintado', 6: 'Madera', 7: 'Tela', 8: 'Granito', 9: 'Color plano', 12: 'Piedra', 13: 'Duela', 14: 'Estuco', 15: 'Adoquín', 16: 'Acero', 17: 'Azulejo', 18: 'Mármol', 19: 'Cantera' }
