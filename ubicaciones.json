@@ -470,5 +470,13 @@
   "v": 3,
   "q": "Paseos del Pedregal, Qro",
   "osm": "Paseos del Pedregal, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76232, México"
+ },
+ "GR-059": {
+  "tipo": "zona",
+  "zona": "Mision del Mayorazgo, Ciudad del Sol",
+  "lat": null,
+  "lon": null,
+  "intento": 1798002167,
+  "v": 3
  }
 }
