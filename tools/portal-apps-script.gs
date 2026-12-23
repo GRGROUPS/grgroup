@@ -177,6 +177,7 @@ function doPost(e) {
       case "vistas": return json_(conSesion_(p.s, function () { return { ok: true, vistas: vistasRango_(p.desde, p.hasta) }; }));
       case "inventario": return json_(conSesion_(p.s, function (u) { return { ok: true, inventario: invPara_(u, inventario_(false)) }; }));
       case "guardar": return json_(conSesion_(p.s, function (u) { return guardar_(u, p.clave, p.campos || {}); }));
+      case "operacion": return json_(conSesion_(p.s, function (u) { return operacion_(u, p.campos || {}); }));
       case "nuevo": return json_(conSesion_(p.s, function (u) { return nuevo_(u, p.campos || {}); }));
       case "comision": return json_(conSesion_(p.s, function (u) { return comision_(u, p.campos || {}); }));
       case "pagada": return json_(conSesion_(p.s, function (u) { return pagada_(u, p.fila, p.valor); }));
@@ -449,6 +450,7 @@ function fechaVisita_(txt, reg) {
 /* Asesores extra de una cita: un segundo asesor interno (asesor2) con el reparto de la comisión entre los dos
  * ("Reparto entre asesores": "60% / 40%", el primero es del asesor principal; vacío = mitad y mitad), y un asesor
  * externo que solo se registra: sin comisión o con su comisión aparte (se arregla por fuera del portal). */
+var COL_CORR = "Datos corregidos";   // "Sí" cuando alguien corrige en el portal el nombre, teléfono, correo o casa de un prospecto; la columna se crea con la primera corrección
 var COLS_EXTRA = ["Asesor compartido", "Reparto entre asesores", "Asesor externo", "Comisión del externo"];
 var EXT_COM = ["Sin comisión", "Comisión aparte"];
 function leerParte_(x) { var mm = String(x === null || x === undefined ? "" : x).match(/(\d+(?:[.,]\d+)?)\s*%/); return mm ? +mm[1].replace(",", ".") : ""; }
@@ -484,6 +486,10 @@ function prospectos_() {
   function aplicar(it, s) {
     if (!s) { return it; }
     var v = s.v, cita = celda_(v, seg.m, "Fecha y hora de la cita"), prox = celda_(v, seg.m, "Fecha del próximo paso");
+    if (/^s[ií]/i.test(String(celda_(v, seg.m, COL_CORR) || ""))) {   // alguien corrigió sus datos en el portal: mandan los de Seguimiento
+      it.nombre = String(celda_(v, seg.m, "Nombre") || it.nombre); it.tel = String(celda_(v, seg.m, "Teléfono") || it.tel).replace(/^'/, "");
+      it.correo = String(celda_(v, seg.m, "Correo") || ""); it.casa = String(celda_(v, seg.m, "Casa de interés") || ""); it.corregido = true;
+    }
     it.asesor = normCorreo_(celda_(v, seg.m, "Asesor"));
     it.asesor2 = normCorreo_(celda_(v, seg.m, "Asesor compartido"));
     if (it.asesor2 === it.asesor) { it.asesor2 = ""; }
@@ -577,15 +583,33 @@ function guardar_(u, clave, c) {
     if (c.notas !== undefined) { it.notas = String(c.notas).slice(0, 2000); }
     if (c.proximo !== undefined) { it.proximo = String(c.proximo).slice(0, 300); }
     if (c.proximoFecha !== undefined) { it.proximoFecha = String(c.proximoFecha || "").slice(0, 10); }
+    var corr = corregir_(it, c);
+    if (corr) { return { ok: false, error: corr }; }
     escribirSeg_(it, u);
   } finally { lock.releaseLock(); }
   avisarAsignado_(it, u, [antes, antes2], citaAntes);
   return { ok: true };
 }
 
+/** Corrige nombre, teléfono, correo o casa del prospecto, solo si vienen en c y son distintos. Lo que llegó del sitio (Hoja 1) no se toca. Devuelve un error o "". */
+function corregir_(it, c) {
+  function limpio(x, n) { return String(x === null || x === undefined ? "" : x).replace(/[\r\n]+/g, " ").replace(/^\s+|\s+$/g, "").slice(0, n); }
+  var x, cambio = false;
+  if (c.nombre !== undefined) { x = limpio(c.nombre, 120); if (x.length < 2) { return "Escribe el nombre."; } if (x !== it.nombre) { it.nombre = x; cambio = true; } }
+  if (c.tel !== undefined) {
+    x = String(c.tel || "").replace(/\D/g, "");
+    if (x !== String(it.tel || "").replace(/\D/g, "")) { if (x.length < 10) { return "Escribe el teléfono a 10 dígitos."; } it.tel = x.slice(-10); cambio = true; }
+  }
+  if (c.correo !== undefined) { x = limpio(c.correo, 120); if (x && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)) { return "Revisa el correo."; } if (x !== (it.correo || "")) { it.correo = x; cambio = true; } }
+  if (c.casa !== undefined) { x = limpio(c.casa, 160); if (x !== (it.casa || "")) { it.casa = x; cambio = true; } }
+  if (cambio) { it.corregido = true; }
+  return "";
+}
+
 function escribirSeg_(it, u) {
   var seg = valores_(T_SEG), sh = seg.sh, fila = -1, i, row, m = seg.m;
   if ((it.asesor2 || it.externo) && (m["asesor compartido"] === undefined || m["reparto entre asesores"] === undefined || m["asesor externo"] === undefined || m["comisión del externo"] === undefined)) { m = asegurarCols_(sh, COLS_EXTRA); }
+  if (it.corregido && m[COL_CORR.toLowerCase()] === undefined) { m = asegurarCols_(sh, [COL_CORR]); }
   for (i = 1; i < seg.v.length; i++) { if (String(celda_(seg.v[i], m, "Clave")) === it.clave) { fila = i + 1; } }
   row = fila > 0 ? seg.v[fila - 1].slice() : ENC[T_SEG].map(function () { return ""; });
   function pon(n, val) { var k = m[n.toLowerCase()]; if (k !== undefined) { row[k] = val; } }
@@ -599,7 +623,9 @@ function escribirSeg_(it, u) {
   pon("Estado de la cita", it.estado || ""); pon("Etapa", it.etapa || "");
   pon("Notas de la visita", it.notas || ""); pon("Próximo paso", it.proximo || "");
   pon("Fecha del próximo paso", it.proximoFecha ? fecha_(it.proximoFecha) : "");
+  if (it.corregido) { pon(COL_CORR, "Sí"); }
   pon("Actualizado por", u.nombre); pon("Actualizado", new Date());
+  for (i = 0; i < row.length; i++) { if (row[i] === undefined) { row[i] = ""; } }
   if (fila > 0) { sh.getRange(fila, 1, 1, row.length).setValues([row]); } else { sh.appendRow(row); }
 }
 
@@ -630,6 +656,63 @@ function nuevo_(u, c) {
   } finally { lock.releaseLock(); }
   avisarAsignado_(it, u, [], "");
   return { ok: true };
+}
+
+/* ======================= Se apartó y Se cerró ======================= */
+/* Un solo guardado para lo que antes eran varias pantallas. c = { tipo: "apartado"|"cierre", clave, code, estatus, web,
+ * cliente: {valores} (apartado, opcional), comision: {...} (cierre, solo Dirección) }.
+ * Es todo o nada: si un paso falla, los anteriores se regresan a como estaban. Lo único que puede quedar pendiente es
+ * el aviso al catálogo web (se intenta al final y la página ofrece repetirlo). Solo corre cuando alguien toca el botón. */
+function operacion_(u, c) {
+  if (!puedeInv_(u)) { return { ok: false, error: "Esto lo registra Dirección u oficina." }; }
+  var cierre = c.tipo === "cierre", code = String(c.code || "").toUpperCase(), it = null, casa = null, hecho = [], r;
+  if (!cierre && c.tipo !== "apartado") { return { ok: false, error: "Solicitud no válida." }; }
+  if (cierre && c.comision && u.rol !== "Dirección") { return { ok: false, error: "Solo Dirección registra cierres." }; }
+  var llave = LockService.getUserLock(); llave.waitLock(30000);   // el candado de siempre lo toma cada paso por dentro
+  try {
+    // 1) Revisar todo antes de tocar nada
+    prospectos_().forEach(function (x) { if (x.clave === String(c.clave || "")) { it = x; } });
+    if (!it) { return { ok: false, error: "Ese prospecto ya no existe." }; }
+    if (!puedeVer_(u, it)) { return { ok: false, error: "Este prospecto lo lleva otro asesor." }; }
+    if (code) {
+      ((inventario_(false) || {}).casas || []).forEach(function (x) { if (x.code === code) { casa = x; } });
+      if (!casa) { return { ok: false, error: "No encontré esa casa en el inventario." }; }
+    }
+    var est = cierre ? (c.estatus === "Rentada" ? "Rentada" : "Vendida") : "Apartada";
+    // 2) Hacerlo, apuntando cómo regresar cada paso
+    if (casa && String(casa.estatus || "") !== est) {
+      r = casa_(u, { code: code, campos: { estatus: est } });
+      if (!r.ok) { return regresar_(hecho, r.error); }
+      hecho.push(function () { return casa_(u, { code: code, campos: { estatus: casa.estatus || "Disponible" } }); });
+    }
+    var et = cierre ? "Cerrado" : "Apartado", etAntes = it.etapa;
+    if (c.etapa !== false && etAntes !== et) {
+      r = guardar_(u, it.clave, { etapa: et });
+      if (!r.ok) { return regresar_(hecho, r.error); }
+      hecho.push(function () { return guardar_(u, it.clave, { etapa: etAntes }); });
+    }
+    var cli = null;
+    if (!cierre && c.cliente) {
+      cli = cliente_(u, { valores: c.cliente });
+      if (!cli.ok) { return regresar_(hecho, cli.error); }
+    }
+    if (cierre && c.comision) {
+      r = comision_(u, c.comision);
+      if (!r.ok) { return regresar_(hecho, r.error); }
+    }
+  } catch (e) {
+    console.error(e);
+    return regresar_(hecho, "No se pudo terminar.");
+  } finally { llave.releaseLock(); }
+  // 3) El catálogo web va al final: si falla, lo demás ya quedó bien
+  var web = null;
+  if (casa && c.web) { try { web = casaWeb_(u, { code: code, cambios: { status: cierre ? "Vendida" : "Apartada" } }); } catch (e2) { web = { ok: false, error: String(e2.message || e2).slice(0, 200) }; } }
+  return { ok: true, estatus: casa ? est : "", etapa: c.etapa !== false ? et : etAntes, cliente: cli, web: web, inventario: casa ? invPara_(u, inventario_(false)) : undefined };
+}
+function regresar_(hecho, error) {
+  var mal = false, r;
+  while (hecho.length) { try { r = hecho.pop()(); if (!r || !r.ok) { mal = true; } } catch (e) { console.error(e); mal = true; } }
+  return { ok: false, error: String(error || "No se pudo guardar.") + (mal ? " Revisa el estatus de la casa y la etapa del prospecto: no pude regresarlos." : " No se cambió nada.") };
 }
 
 /** Prospecto que ya tiene ese teléfono (últimos 10 dígitos), para avisar antes de dar de alta otro igual. Solo da la clave si quien pregunta lo puede abrir. */
@@ -2943,7 +3026,7 @@ function datos_(u) {
   var inv = invPara_(u, guardado || { casas: [], cargando: true }), vistas = vistas_(30);
   if (inv) { delete inv.revisar; }
   return {
-    ok: true, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol, puesto: u.puesto, foto: fotos[u.correo] || "",
+    ok: true, puede: { prospecto: 1, operacion: 1 }, yo: { correo: u.correo, nombre: u.nombre, rol: u.rol, puesto: u.puesto, foto: fotos[u.correo] || "",
       correoDiario: !PropertiesService.getScriptProperties().getProperty("nocorreo:" + u.correo),
       calendario: !!PropertiesService.getScriptProperties().getProperty("calid"), push: !!pushCuenta_() }, equipo: eq, hoy: hoyIso,
     listas: { estados: ESTADOS, etapas: ETAPAS, origenes: ORIGENES, tipos: TIPOS_CITA, estatus: CLI_ESTATUS, busqueda: ESTADOS_BUS,
