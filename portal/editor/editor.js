@@ -64,7 +64,7 @@ async function abre() {
   await script('../../recorrido/visor.js?v=' + (m ? m[1] : Date.now()));
   let tour = x.bor ? JSON.parse(plan) : leePlan(plan), esp = 0; try { S.online = ed ? JSON.parse(ed).v : ''; } catch (e) { S.online = ''; }
   let pu = null; try { pu = JSON.parse(lee('gredp_' + S.code) || 'null'); } catch (e) { /* nada */ }   // lo recién publicado que la web todavía no muestra
-  if (pu && nv(pu.v) > nv(S.online)) { S.online = pu.v; tour = pu.t; esp = 1; S.fin = 'Publicando ' + pu.v + '…'; } else if (pu) escribe('gredp_' + S.code, null);
+  if (pu && nv(pu.v) > nv(S.online)) { S.online = pu.v; tour = pu.t; esp = 1; S.maq = pu.maq || 0; S.fin = 'Publicando ' + pu.v + '…'; } else if (pu) escribe('gredp_' + S.code, null);
   S.abierta = x.bor && !esp ? '' : S.online; S.bor = x.bor || '';   // el borrador ya se puede publicar tal cual
   if (tour.levels.some(l => l.plan.hq)) { await new Promise(ok => GRVisor._loadKit(ok)); if (!Object.keys(GRVisor._lib()).length) throw new Error('muebles'); }
   let bor = null; try { bor = JSON.parse(lee('gred_' + S.code) || 'null'); } catch (e) { /* nada */ }
@@ -1128,23 +1128,25 @@ async function exporta() {   // el mismo formato de los planos: niveles, paradas
   }
   return t;
 }
+const SINMAQ = ['GR-004', 'GR-037'];   // un edificio y una oficina: su tarjeta no lleva imagen de la maqueta (también en tools/maqueta3d.py)
 $('publicar').onclick = async () => {
   if (OP) termina(); if (!hayCambios() || S.pub) return;
   const casa = esc($('casa').selectedOptions[0].text), nueva = S.bor && S.online === S.bor;
-  const nota = await dialogo(nueva ? 'Publicar el recorrido' : 'Publicar los cambios', '<p>' + (nueva ? casa + ' estrena recorrido 3D: los clientes lo ven en su ficha en unos minutos. ¿Ya comparaste cuartos, puertas y ventanas con las fotos?' : 'El recorrido de ' + casa + ' se actualiza para los clientes en unos minutos. La versión de antes queda guardada en Versiones.') + '</p><label>Qué cambiaste, si quieres anotarlo<input type="text" id="nota" maxlength="140" style="margin-top:5px"></label>', [['Cancelar', null], ['Publicar', () => $('nota').value.trim() || ' ', 'pri']]); if (!nota) return;
-  await publica(nota.trim(), false);
+  const r = await dialogo(nueva ? 'Publicar el recorrido' : 'Publicar los cambios', '<p>' + (nueva ? casa + ' estrena recorrido 3D: los clientes lo ven en su ficha en unos minutos. ¿Ya comparaste cuartos, puertas y ventanas con las fotos?' : 'El recorrido de ' + casa + ' se actualiza para los clientes en unos minutos. La versión de antes queda guardada en Versiones.') + '</p><label>Qué cambiaste, si quieres anotarlo<input type="text" id="nota" maxlength="140" style="margin-top:5px"></label>' + (SINMAQ.indexOf(S.code) >= 0 ? '' : nueva ? '<p class="nota" style="margin:12px 0 0">La imagen de la casa que sale en su tarjeta se hace sola con esta primera versión.</p>' : '<label class="chk"><input type="checkbox" id="maq"><span>¿Cambiaste partes del plano?<small>Si la marcas, la imagen de la casa que sale en su tarjeta se vuelve a hacer sola.</small></span></label>'), [['Cancelar', null], ['Publicar', () => ({ nota: $('nota').value.trim(), maq: $('maq') && $('maq').checked ? 1 : 0 }), 'pri']]); if (!r) return;
+  if (r.maq) S.maq = 1;   // se queda marcada hasta que esa versión salga en línea, por si publica otra enseguida
+  await publica(r.nota, false);
 };
 async function publica(nota, forzar) {
   S.pub = 'Guardando…'; estado(); const enviado = S.cur, ab = S.abierta; let r = null, t = null;
-  try { t = await exporta(); const datos = await gz(JSON.stringify(t)); r = await api({ accion: 'recorridoGuardar', code: S.code, nota: nota, base: S.online, datos: datos, forzar: forzar ? 1 : 0 }); } catch (e) { console.error(e); r = null; }
+  try { t = await exporta(); const datos = await gz(JSON.stringify(S.maq ? Object.assign({ maq: 1 }, t) : t)); r = await api({ accion: 'recorridoGuardar', code: S.code, nota: nota, base: S.online, datos: datos, forzar: forzar ? 1 : 0 }); } catch (e) { console.error(e); r = null; }
   S.pub = ''; if (r && r.choque) { estado(); const q = await dialogo('Alguien más publicó esta casa', '<p>' + esc(r.por || 'Otra persona') + ' publicó otra versión después de que abriste el editor. Si publicas la tuya, la de esa persona deja de verse, pero queda guardada en Versiones.</p>', [['Cancelar', null], ['Publicar la mía', 1, 'pri']]); if (q) return publica(nota, true); return; }
   if (!r || !r.ok) { estado(); const f = falla(r); return dialogo(f[0], '<p>' + esc(f[1]) + '</p>', [['Entendido', 1, 'pri']]); }
-  S.online = r.v; S.guardado = enviado; if (S.abierta === ab) S.abierta = r.v; S.vers = null; guardaBorrador(); escribe('gredp_' + S.code, JSON.stringify({ v: r.v, t: t }));
+  S.online = r.v; S.guardado = enviado; if (S.abierta === ab) S.abierta = r.v; S.vers = null; guardaBorrador(); escribe('gredp_' + S.code, JSON.stringify({ v: r.v, t: t, maq: S.maq || 0 }));
   if (r.web === 'publicando') { S.fin = 'Publicando ' + r.v + '…'; toast('Guardado. Los clientes lo ven en unos minutos.', 4500); vigila(r.v); } else { S.fin = 'Guardado, falta publicarse'; dialogo('Guardado, pero no se pudo publicar en la web', '<p>Tus cambios quedaron guardados como ' + esc(r.v) + '. Se ponen en línea solos en la siguiente actualización del catálogo.</p>', [['Entendido', 1, 'pri']]); }
   estado(); if (S.tab === 'V') versiones();
 }
 const nv = v => +String(v || '').replace(/\D/g, '') || 0;
-async function vigila(v) { for (let i = 0; i < 60; i++) { await new Promise(ok => setTimeout(ok, 15000)); if (S.online !== v) return; try { const e = JSON.parse(await texto('../../recorrido/' + S.code + '/edicion.json?t=' + Date.now(), '{}')); if (nv(e.v) >= nv(v)) { S.fin = 'En línea · ' + v; $('ver').hidden = false; estado(); toast('Listo, tus cambios ya están en línea', 5000); return; } } catch (e) { /* sigue */ } } S.fin = 'Guardado · ' + v; estado(); }
+async function vigila(v) { for (let i = 0; i < 60; i++) { await new Promise(ok => setTimeout(ok, 15000)); if (S.online !== v) return; try { const e = JSON.parse(await texto('../../recorrido/' + S.code + '/edicion.json?t=' + Date.now(), '{}')); if (nv(e.v) >= nv(v)) { S.fin = 'En línea · ' + v; S.maq = 0; $('ver').hidden = false; estado(); toast('Listo, tus cambios ya están en línea', 5000); return; } } catch (e) { /* sigue */ } } S.fin = 'Guardado · ' + v; estado(); }
 
 /* ---------- versiones ---------- */
 async function versiones() { if (S.vers) return; S.vers = { cargando: 1 }; let r = null; try { r = await api({ accion: 'recorridoVersiones', code: S.code }); } catch (e) { /* sin red */ } S.vers = r && r.ok ? { L: (r.lista || []).filter(x => !/^Pedido de recorrido 3D/.test(x.nota || '')) } : { mal: falla(r) }; if (S.tab === 'V') derecha(); }
@@ -1160,7 +1162,7 @@ async function abreVersion(id) {
   toast('Abriendo…', 9000); let t = null;
   try { if (id) { const r = await api({ accion: 'recorridoVersion', code: S.code, v: id }); if (!r || !r.ok) { const f = falla(r); toast(f[0] + '. ' + f[1], 5000); return; } t = JSON.parse(await ungz(r.datos)); } else if (S.bor) t = JSON.parse(await texto(borradorDe(S.code))); else { const d = '../../recorrido/' + S.code + '/'; t = leePlan(await texto(d + 'plan.original.js', '') || await texto(d + 'plan.js')); } } catch (e) { console.error(e); return toast('No se pudo abrir esa versión. Intenta otra vez.', 4000); }
   if (!t || !t.levels || !t.levels.length) return toast('Esa versión no se pudo leer', 4000);
-  carga(t); S.abierta = id; if (S.li >= T.levels.length) S.li = 0; V.setLight(T.luz || {}); rehace(); barra(); vista(S.vista, true); lados(); guardaBorrador(); estado(); toast((id || 'Original') + ' abierta. Publícala si quieres que los clientes la vean.', 4500);
+  delete t.maq; carga(t); S.abierta = id; if (S.li >= T.levels.length) S.li = 0; V.setLight(T.luz || {}); rehace(); barra(); vista(S.vista, true); lados(); guardaBorrador(); estado(); toast((id || 'Original') + ' abierta. Publícala si quieres que los clientes la vean.', 4500);
 }
 
 window.GRED = { S: S, U: U, get T() { return T; }, get V() { return V; }, get OP() { return OP; }, exporta: exporta, toca: toca, vista: vista, elige: elige, cuartos: cuartos, aCuarto: aCuarto, puertas: puertas, elem: elem, pintMuro: pintMuro, ponDentro: ponDentro, edita: edita };   // para las pruebas

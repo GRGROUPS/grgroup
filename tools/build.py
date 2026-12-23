@@ -24,6 +24,7 @@ from PIL import Image, ImageOps
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True  # que no quede tools/__pycache__ en el repositorio
 import guias  # noqa: E402  (tools/guias.py: páginas de búsqueda para Google)
+import maqueta3d  # noqa: E402  (tools/maqueta3d.py: imagen de la maqueta en las tarjetas)
 PUBLICADAS = []  # guías que se publican; las llena main() antes de escribir las fichas
 BASE = "https://grgroups.mx/"
 
@@ -586,6 +587,7 @@ def main():
     ip = os.path.join(ROOT, "index.html")
     src = open(ip, encoding="utf-8").read()
     nuevo = re.sub(r"var R3D = \[[^\]]*\];", "var R3D = " + json.dumps(r3d) + ";", src, count=1)
+    nuevo = maqueta3d.pon_lista(nuevo)   # las que ya tienen la imagen de su maqueta en media/maqueta/
     # enlaces estáticos a cada ficha en el pie de index.html (para que Google las encuentre)
     nombres = [h.get("corto") or h["name"] for h in casas]
     rep = {n for n in nombres if nombres.count(n) > 1}  # nombres repetidos: se les agrega el código (La Pradera · GR-036)

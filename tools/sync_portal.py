@@ -169,8 +169,10 @@ def fijar_version_3d():
 
 
 def limpia_3d(code):
-    """Una casa que se quita ya no espera su plano: se van su pedido y su borrador."""
+    """Una casa que se quita ya no espera su plano: se van su pedido, su borrador y su imagen pendiente."""
+    import maqueta3d
     import sync_recorridos as SR
+    maqueta3d.quita(code)
     p = SR.lee_pedidos()
     if p.pop(code, None) is not None:
         SR.guarda_pedidos(p)

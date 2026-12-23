@@ -77,6 +77,14 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - El repositorio es público: por eso el aviso es una publicación y no un issue, que cualquiera podría abrir.
 - Al quitar una casa del inventario se van también su pedido y su borrador.
 
+# Imagen de la maqueta en las tarjetas
+
+- `media/maqueta/GR-xxx.webp` (720 px) y `media/maqueta/t/GR-xxx.webp` (180 px) se hacen solas, por código y sin Claude: `tools/render3d/maqueta.js` dibuja el plano publicado (primera parada, sin techo, mismo ángulo, sol y losa en todas, fondo transparente) y `tools/maqueta3d.py` recorta, guarda y actualiza `var MAQ` de `index.html` (casa y huella de su imagen, para que el navegador no use la anterior).
+- Cuándo: siempre en la primera versión publicada o si falta la imagen; en las siguientes, solo si en el editor se marca "¿Cambiaste partes del plano?" en las notas de la versión. La casilla viaja dentro de los datos del recorrido (`"maq": 1`, sin cambios en el Apps Script); `sync_recorridos.py` la aparta y anota la casa en `portal/maquetas.json`. `portal-catalogo.yml` hace la imagen antes de subir, así que sale junto con el recorrido. Si falla, el recorrido se publica igual y la imagen se intenta hasta 3 veces.
+- Rehacer una a mano: `cd tools/render3d && npm ci`, y luego `python3 tools/maqueta3d.py GR-xxx` (necesita `xvfb-run`).
+- `GR-004` y `GR-037` no llevan (`SIN` en `maqueta3d.py` y `SINMAQ` en `portal/editor/editor.js`): su primera parada es un edificio completo y una oficina con terraza.
+- `maqueta.js` ajusta tres renglones de `visor.js` en memoria; si esos renglones cambian, se detiene y dice cuál no encontró. `GR-015-cocina.webp` es una foto aparte de la portada.
+
 # Muebles y luz de los recorridos 3D
 
 - Cada mueble es un archivo en `recorrido/muebles/m/<nombre>.bin`; el recorrido baja solo los que usa esa casa. La lista `IDX` de `recorrido/visor.js` la escribe `tools/blender/partir.py`. Al cambiar un modelo, sube `KITV` en `visor.js`.

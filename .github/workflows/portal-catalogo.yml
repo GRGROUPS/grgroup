@@ -40,6 +40,28 @@ jobs:
         continue-on-error: true
         run: python3 tools/sync_tarjetas.py
 
+      # imagen de la maqueta en la tarjeta de cada casa: se dibuja aquí desde el plano 3D, solo cuando toca (tools/maqueta3d.py)
+      - name: Ver si hay imágenes de maqueta por hacer
+        id: maqueta
+        continue-on-error: true
+        run: echo "hay=$(python3 tools/maqueta3d.py --hay)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.maqueta.outputs.hay == '1'
+        continue-on-error: true
+        with:
+          node-version: "22"
+
+      - name: Hacer las imágenes de maqueta
+        if: steps.maqueta.outputs.hay == '1'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq xvfb libgl1 libgl1-mesa-dri libxi6 libxext6 >/dev/null || true
+          npm ci --prefix tools/render3d --no-audit --no-fund --loglevel=error || true
+          python3 tools/maqueta3d.py
+
       - name: Publicar si hubo cambios
         env:
           GH_TOKEN: ${{ github.token }}

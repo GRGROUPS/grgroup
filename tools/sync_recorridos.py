@@ -20,6 +20,8 @@ import shutil
 import sys
 import zlib
 
+import maqueta3d
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 REC = os.path.join(ROOT, "recorrido")
@@ -200,6 +202,8 @@ def aplica(code, v, datos):
     nueva = not os.path.exists(plan)
     exige(not nueva or code in casas(), "esa casa no está en la web")
     t = abre(datos)
+    # "¿Cambiaste partes del plano?" viaja como un dato más del recorrido; aquí se aparta y no llega al plano publicado
+    cambio = isinstance(t, dict) and t.pop("maq", 0) == 1
     revisa(t)
     txt = json.dumps(t, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029").replace("</", "<\\/")
     borrador = os.path.join(BORRADORES, code + ".json")
@@ -215,6 +219,8 @@ def aplica(code, v, datos):
         f.write(f"/* Editado en el portal, versión {v}. Para cambiarlo usa el editor (grgroups.mx/portal/editor/); el plano original está en plan.original.js */\nwindow.TOUR={txt};\n")
     json.dump({"v": v}, open(os.path.join(d, "edicion.json"), "w", encoding="utf-8"))
     pon_version(code, v)
+    if nueva or cambio:   # la imagen de la tarjeta la hace tools/maqueta3d.py
+        maqueta3d.pide(code, v)
     if os.path.exists(borrador):
         os.remove(borrador)
     p = lee_pedidos()
