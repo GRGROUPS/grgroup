@@ -74,8 +74,10 @@
 
   /* al terminar el recorrido 3D: abre la misma ventana de agendar del sitio (con horarios) si la página la da */
   var CAL_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 3v4M16 3v4M4 10h16" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+  /* mientras no llegue el primer día con visitas (CITAS_DESDE en index.html), el texto lo dice; después queda como estaba */
+  function conFecha(t) { return new Date() < new Date(2027, 0, 4) ? String(t).replace("Visitas todos los días", "Visitas a partir del 4 de enero, todos los días") : t; }
   function tourCta(o) {
-    if (o.agenda) { return { tipo: "tour", titulo: o.titulo || "¿Te gustó? Conócela en persona", texto: o.texto || "Elige día y hora, y te confirmamos al momento por WhatsApp.", href: o.agenda, label: "Agendar visita", mismo: true }; }
+    if (o.agenda) { return { tipo: "tour", titulo: o.titulo || "¿Te gustó? Conócela en persona", texto: conFecha(o.texto || "Elige día y hora, y te confirmamos al momento por WhatsApp."), href: o.agenda, label: "Agendar visita", mismo: true }; }
     return { tipo: "tour", titulo: o.titulo || "¿Te gustó? Conócela en persona", texto: o.texto || "Agenda tu visita por WhatsApp. Te contestamos al momento.", href: o.wa, label: "Agendar por WhatsApp" };
   }
   /* a: { tipo, titulo, texto, href, label, t3, mismo } */
