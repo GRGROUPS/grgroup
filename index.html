@@ -2455,7 +2455,7 @@ html.vbform .vbc { display: none !important; }
   #g5 #v-home .sech, #g5 #v-home .cgrid { padding-left: 20px; padding-right: 20px; }
 }
 @media (min-width: 1000px) {
-  #g5 .sheet .x { position: sticky; align-self: flex-end; flex: none; right: auto; top: 14px; margin: 14px 14px -58px 0; }
+  #g5 .sheet .x { position: sticky; align-self: flex-end; flex: none; right: auto; top: 14px; margin: 14px 24px -58px 0; }
 }
 
 #g5 .nos .ctas .pill, #g5 .ayuda .ctas .pill { margin: 0; }
@@ -2622,10 +2622,12 @@ html.vbform .vbc { display: none !important; }
 }
 @media (min-width: 1000px) {
   #g5 .sheet { max-width: 1160px; width: calc(100% - 48px); margin-left: 0; left: 50%; transform: translateX(-50%); border-radius: 8px; overflow-x: hidden; }
-  #g5 .sheet .bd.bd5 { display: grid; grid-template-columns: minmax(0, 1fr) 336px; grid-template-rows: auto 1fr; column-gap: 48px; padding: 28px 28px 40px; overflow: visible; }
+  #g5 .sheet .bd.bd5 { display: grid; grid-template-columns: minmax(0, 1fr) 336px; grid-template-rows: auto 1fr; column-gap: 48px; padding: 28px 28px 40px; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+  #g5 .sheet .bd.bd5:focus { outline: none; }
   #g5 .bd5 .gal { grid-column: 1; grid-row: 1; margin: 0; min-width: 0; }
   #g5 .fcab { grid-column: 2; grid-row: 1 / span 2; padding: 0; }
-  #g5 .fcabin { position: sticky; top: 28px; }
+  /* en ventanas bajas sube lo necesario para que los botones de la columna siempre se vean */
+  #g5 .fcabin { position: sticky; top: 28px; top: min(28px, calc(100vh - 630px)); }
   #g5 .fmas { grid-column: 1; grid-row: 2; min-width: 0; }
   #g5 .gwrap { border-radius: var(--r); overflow: hidden; }
   #g5 .gtira { height: 480px; gap: 8px; }
@@ -4029,6 +4031,8 @@ function openDetail(code) {
   zonaVigila(h);
   $("ov").style.display = "block";
   document.body.style.overflow = "hidden";
+  /* en computadora, las flechas y AvPág desplazan la ficha desde que se abre */
+  if (window.innerWidth >= 1000) { var bdF = $("sheet").querySelector(".bd"); bdF.tabIndex = -1; try { bdF.focus({ preventScroll: true }); } catch (e) {} }
   initGallery(h);
   VB.casa(h);
   invitaCasa(h);
