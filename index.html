@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es-MX">
+<html lang="es-MX" id="g5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2180,6 +2180,480 @@ html.vbform .vbc { display: none !important; }
 .pcard .pnx span { text-decoration: underline; text-decoration-color: var(--naranja); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .pcard .pnx .ic { width: 18px; height: 18px; color: var(--naranja); flex: none; }
 .pcard .pnx[hidden] { display: none; }
+
+/* =====================================================================
+   REDISEÑO 23 dic 2026 (gana sobre todas las capas de arriba; todo va con #g5, el id de <html>)
+   - Tres escenas del mismo peso: encuentra tu casa, agenda tu visita, recórrela en 3D.
+   - Lo que se elige se llena de azul marino. El naranja lleno es solo para agendar, y todo botón de agendar es naranja.
+   - Títulos en Archivo condensado; esquinas de 6px (8px en ventanas). La barra flotante del celular no se toca.
+   ===================================================================== */
+#g5 { --bor: #8A90A3; --sub: #C9CCDA; }
+#g5 h1, #g5 h2, #g5 .hx2t h1, #g5 .sec h2, #g5 .zsec2 h2, #g5 #r3dSec .tile h2, #g5 .tile.pay h2, #g5 .tiles2 .tile h2, #g5 .ayuda h2, #g5 .rnt h2, #g5 .ph h1, #g5 .sheet h2, #g5 .tile h2, #g5 .guia .gq, #g5 .nos h2 { font-stretch: 78% !important; letter-spacing: -.005em !important; line-height: 1.05 !important; text-wrap: balance; }
+#g5 .lnk, #g5 .hx2q button, #g5 .gfil, #g5 .gvol, #g5 .gatras, #g5 .gcam, #g5 .qotro, #g5 .agcasa button, #g5 .rmore { text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+#g5 .pill.vis, #g5 .btn.vis, #g5 .fbar .fvis, #g5 #bVisita { background: var(--naranja) !important; color: var(--marino) !important; border: 1.5px solid var(--naranja) !important; }
+@media (hover: hover) {
+#g5 .pill.vis:hover, #g5 .btn.vis:hover { background: #FF7A33 !important; border-color: #FF7A33 !important; }
+}
+#g5 .grinv[data-t="agenda"] a, #g5 .grinv[data-t="tour"] a, #g5 .grinv[data-t="vuelve"] a { background: #FD6617; color: #181B2E; }
+
+/* ---------- barra de arriba: un solo renglón ---------- */
+#g5 .mast { display: none; }
+@media (min-width: 1000px) {
+  #g5:not(.pegada) .gnav .gin .logow, #g5 .gnav .gin .logow { display: block !important; height: 36px; margin-right: 30px; }
+  #g5 .gin { height: 64px; max-width: 1200px; padding: 0 20px; }
+  #g5 .gl { height: 64px; overflow: visible; align-items: center; }
+  #g5 .gl button { min-height: 64px; font-size: 15px; font-weight: 400; color: #DADDEA; padding: 0 12px; }
+  #g5 .gl button.on { background: transparent; color: #fff; font-weight: 600; }
+  #g5 .gl button.on::after { display: none; }
+  #g5 .gl .navfav svg { display: none; }
+  #g5 .gl .navfav b { margin-left: 3px; font-weight: inherit; color: inherit; background: none; padding: 0; min-width: 0; }
+  #g5 .gl #n-registro { min-height: 40px; height: 40px; padding: 0 16px; font-weight: 600; background: var(--naranja); color: var(--marino); }
+  #g5 .gin .gwa { height: 40px; min-height: 40px; font-size: 15px; font-weight: 600; box-shadow: inset 0 0 0 1.5px #5A5F78; background: transparent; }
+  #g5 .gin .gwa:hover { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1.5px #fff; }
+  #g5 .gin .gcli:not(.av) { height: 40px; box-shadow: none; padding: 0 0 0 8px; font-size: 15px; }
+  #g5 .gin .gcli:not(.av) svg { display: none; }
+}
+
+/* ---------- portada: búsqueda guiada con la foto a un lado ---------- */
+#g5 .hx2in { max-width: 1200px !important; text-align: left; justify-items: stretch; padding: 24px 16px 28px !important; row-gap: 0 !important; column-gap: 40px; grid-template-columns: minmax(0, 1fr) !important; }
+#g5 .hx2t { margin-bottom: 18px; }
+#g5 .hx2t h1 { font-size: 35px; line-height: 1.06 !important; }
+#g5 .hx2t .hs { display: block; margin: 10px 0 0; max-width: 30em; font-size: 15.5px; line-height: 1.5; color: var(--sub); }
+#g5 .hx2f { display: block !important; position: relative; min-height: 0; color: #fff; text-decoration: none; border-radius: var(--r) var(--r) 0 0; overflow: hidden; background: var(--marino2); }
+#g5 .hx2f img { position: static; display: block; width: 100%; height: 172px; object-fit: cover; object-position: 50% 50%; border-radius: var(--r) var(--r) 0 0; }
+#g5 .hx2fc { display: none; }
+#g5 .gpan { position: relative; min-width: 0; color: #fff; margin-top: -8px; }
+#g5 .guia { max-width: none; border-radius: var(--r); padding: 16px; }
+#g5 .gtop { font-size: 15px; font-weight: 400; min-height: 22px; }
+#g5 .gatras { font-size: 15px; font-weight: 600; }
+#g5 .gbar { margin: 8px 0 18px; background: #E3E6F0; }
+#g5 .gbar i { background: var(--marino); }
+#g5 .guia .gq { font-size: 25px !important; line-height: 1.15 !important; }
+#g5 .gsub { margin: 6px 0 0; font-size: 15px; line-height: 1.4; color: var(--mut); }
+#g5 .gops { gap: 10px; margin-top: 16px; grid-template-columns: 1fr 1fr; }
+#g5 .gop { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; min-height: 64px; padding: 8px 14px; border: 1.5px solid var(--bor); }
+#g5 .gop b { font-size: 16px; font-weight: 600; }
+#g5 .gop small { font-size: 14px; font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#g5 .gop small .gc { display: none; }
+#g5 .gop.sel { background: var(--marino); border-color: var(--marino); color: #fff; }
+#g5 .gop.sel small { color: var(--sub); }
+#g5 .gop:active { transform: scale(.97); }
+#g5 .glist { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; margin-top: 14px; }
+#g5 .gop.uno { min-height: 46px; padding: 4px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+#g5 .gop.uno b { font-size: 14.5px; font-weight: 500; }
+#g5 .gop.uno.sel { color: var(--marino); }
+#g5 .gop.uno.sel b { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+#g5 .gop.uno.sel small { color: var(--mut); }
+#g5 .gvol { width: auto; min-height: 44px; margin: 10px 0 -8px; padding: 0; background: transparent; color: var(--marino); font-size: 15px; font-weight: 600; text-align: left; }
+#g5 .gfil { display: block; margin: 8px 0 0; padding: 0; min-height: 44px; font-size: 15px; font-weight: 600; color: inherit; }
+#g5 .hx2 .sbar { max-width: none; border-radius: var(--r); padding: 16px; }
+#g5 .hx2q { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; justify-self: start; }
+#g5 .hx2q > :first-child, #g5 .hx2q > :last-child { margin-left: 0; margin-right: 0; }
+#g5 .hx2q button { border: 0; padding: 0; min-height: 44px; font-size: 15px; font-weight: 600; }
+#g5 .hx2q button:hover { background: none; transform: none; text-decoration-color: var(--naranja); }
+#g5 .hx2v { display: none; }
+#g5 .hx2c { display: none; }
+#g5 .guia.an0 .gopsw { animation: g5a .2s var(--out); }
+#g5 .guia.an1 .gopsw { animation: g5b .2s var(--out); }
+@media (max-width: 899px) {
+  #g5 .hx2.hz .hx2t, #g5 .hx2.hz .hx2f { display: none !important; }
+  #g5 .hx2.hz .gpan { margin-top: 0; }
+}
+@media (min-width: 900px) {
+  #g5 .hx2in { padding: 60px 20px 48px !important; grid-template-columns: 520px minmax(0, 1fr) !important; align-items: start; grid-template-rows: auto 1fr auto; }
+  #g5 .hx2t { grid-column: 1 !important; grid-row: 1; margin-bottom: 28px; }
+  #g5 .hx2t h1 { font-size: 56px; line-height: 1.04 !important; }
+  #g5 .hx2t .hs { margin-top: 14px; font-size: 17px; line-height: 1.6; }
+  #g5 .gpan { grid-column: 1; grid-row: 2; margin: 0; background: #fff; color: var(--marino); border-radius: 8px; padding: 28px; }
+  #g5 .guia, #g5 .hx2 .sbar { padding: 0; }
+  #g5 .guia .gq { font-size: 28px !important; }
+  #g5 .gbar { margin: 10px 0 24px; }
+  #g5 .gops { grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  #g5 .gop { min-height: 72px; padding: 8px 20px; }
+  #g5 .gop b { font-size: 18px; }
+  #g5 .gop small { font-size: 15px; }
+  #g5 .gop small .gc { display: inline; }
+  #g5 .gvol { margin: 14px 0 -8px; }
+  #g5 .gfil { margin: 14px 0 -8px; }
+  #g5 .gpan.convol:not(.fil) .gfil { position: absolute; right: 28px; bottom: 28px; margin: 0 0 -8px; }
+  #g5 .hx2f { grid-column: 2 !important; grid-row: 1 / span 2; background: none; border-radius: 0; overflow: visible; align-self: start; }
+  #g5 .hx2f img { height: 480px; border-radius: var(--r); }
+  #g5 .hx2fc { position: static; display: flex; flex-direction: row; justify-content: space-between; gap: 16px; padding: 14px 0 0; background: none; }
+  #g5 .hx2fc b, #g5 .hx2fc .hx2fp { font-size: 17px; font-weight: 600; margin: 0; }
+  #g5 .hx2fc b i { font-style: normal; }
+  #g5 .hx2fc .hx2fp { white-space: nowrap; }
+  #g5 .hx2q { grid-column: 1 !important; grid-row: 3; margin-top: 28px; gap: 0 28px; flex-wrap: nowrap; white-space: nowrap; }
+  #g5 .hx2v { display: flex; grid-column: 2; grid-row: 3; justify-self: end; align-items: center; gap: 14px; margin-top: 28px; font-size: 15px; color: var(--sub); }
+  #g5 .hx2v span { display: inline; margin: 0; font-size: 15px; color: var(--sub); }
+  #g5 .hx2v button { min-height: 44px; margin: 0; padding: 0 16px; border-radius: var(--r); background: var(--naranja); color: var(--marino); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform 140ms var(--out); }
+  #g5 .hx2v button:hover { color: var(--marino); background: #FF7A33; }
+  #g5 .hx2v button:active { transform: scale(.97); }
+  #g5 .hx2.hz .hx2in { grid-template-columns: 720px minmax(0, 1fr) !important; }
+  #g5 .hx2.hz .hx2t { display: none; }
+  #g5 .hx2.hz .hx2f img { height: 500px; }
+  #g5 .hx2.hz .hx2fc b i { display: none; }
+  #g5 .hx2.hz .gop:not(.uno) { min-height: 64px; }
+  #g5 .gop.uno { min-height: 44px; padding: 4px 0; }
+  #g5 .gop.uno b { font-size: 16px; }
+  #g5 .gop.uno small { font-size: 14px; }
+  #g5 .glist { column-gap: 28px; margin-top: 22px; }
+}
+@media (min-width: 900px) and (max-width: 1159px) {
+  #g5 .hx2in { grid-template-columns: 460px minmax(0, 1fr) !important; column-gap: 28px; }
+  #g5 .hx2.hz .hx2in { grid-template-columns: 600px minmax(0, 1fr) !important; }
+  #g5 .hx2t h1 { font-size: 48px; }
+  #g5 .hx2q { flex-wrap: wrap; }
+  #g5 .hx2v span { display: none; }
+}
+
+/* ---------- tarjetas: foto cuadrada, sin caja ---------- */
+#g5 .pcard, #g5 .secgris .pcard { border: 0; background: transparent; border-radius: 0 !important; overflow: visible; }
+#g5 .pcard:hover { box-shadow: none; }
+#g5 .pcard .pimg { aspect-ratio: 1 / 1; border-radius: var(--r) !important; }
+#g5 .pcard .tag { background: #fff; color: var(--marino); font-size: 14px; font-weight: 600; padding: 7px 10px; border-radius: 4px !important; }
+#g5 .pcard .tags { left: 12px; top: 12px; }
+#g5 #fam .tag.nueva { display: none; }
+#g5 .pcard .heart { border-radius: 50%; right: 12px; top: 12px; box-shadow: none; }
+#g5 .pcard .pimg .nf { left: 12px; right: auto; bottom: 12px; padding: 0 10px; height: 28px; background: var(--marino); color: #fff; font-size: 14px; font-weight: 400; border-radius: 4px !important; }
+#g5 .pcard .pimg .r3b { left: auto; right: 12px; bottom: 12px; padding: 0 10px; height: 28px; line-height: 28px; font-size: 14px; font-weight: 600; border-radius: 4px !important; }
+#g5 .r3m { position: absolute; right: 12px; bottom: 12px; width: 100px; height: 112px; padding: 6px 4px 0; background: #fff; border-radius: var(--r); text-align: center; color: var(--marino); }
+#g5 .pcard .pimg .r3m img { position: static; display: block; width: 84px; height: 78px; margin: 0 auto; object-fit: contain; transform: none !important; }
+#g5 .r3m span { display: block; margin-top: 4px; font-size: 12px; line-height: 16px; font-weight: 600; }
+#g5 .pcard .pb { padding: 16px 0 0; }
+#g5 .ppr { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+#g5 .pcard .pp { font-size: 25px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+#g5 .pcard .pmens { font-size: 14px; margin: 0; }
+#g5 .pcard .pn { font-size: 18px; font-weight: 600; font-stretch: 100%; letter-spacing: 0; margin: 8px 0 0; color: var(--marino); }
+#g5 .pcard .pn a { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+@media (hover: hover) {
+#g5 .pcard .pn a:hover { text-underline-offset: 4px; }
+}
+#g5 .pcard .pz { font-size: 15px; margin-top: 4px; }
+#g5 .pcard .pz .ic { display: none; }
+#g5 .spx { margin: 6px 0 0; font-size: 16px; line-height: 1.4; color: var(--mut); }
+#g5 .pcr { font-size: 15px; line-height: 1.4; font-weight: 500; color: var(--wa); }
+#g5 .pcard .pcr { display: block; margin: 4px 0 0; font-size: 15px; font-weight: 500; color: var(--wa); }
+#g5 .pcard .pnx, #g5 .fcab .pnx { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 14px 0 0; padding: 6px 0; background: none; border: 0; border-top: 1px solid var(--sub); font: inherit; font-size: 15.5px; font-weight: 600; line-height: 1.3; color: var(--marino); text-align: left; cursor: pointer; }
+#g5 .pcard .pnx[hidden], #g5 .fcab .pnx[hidden] { display: none; }
+#g5 .pcard .pnx span, #g5 .fcab .pnx span { text-decoration: none; }
+@media (hover: hover) {
+#g5 .pcard .pnx:hover span, #g5 .fcab .pnx:hover span { text-decoration: underline; text-underline-offset: 4px; }
+}
+#g5 .pcard .pnx .ic, #g5 .fcab .pnx .ic { width: 20px; height: 20px; color: var(--marino); flex: none; }
+#g5 .pcard .pa { grid-template-columns: 1fr 1fr !important; gap: 10px; padding-top: 6px; margin-top: auto; }
+#g5 .pcard .pa .btn { min-height: 48px; font-weight: 600; font-size: 16px; }
+#g5 .pcard .pa .btn.wa { background: #fff; color: var(--marino); border: 1.5px solid var(--bor); }
+@media (hover: hover) {
+#g5 .pcard .pa .btn.wa:hover { background: var(--cantera); border-color: var(--marino); }
+}
+#g5 .cgrid, #g5 .grid3 { gap: 40px 0; }
+@media (min-width: 640px) {
+#g5 .cgrid, #g5 .grid3 { gap: 44px 20px; }
+}
+@media (min-width: 980px) {
+#g5 .cgrid, #g5 .grid3 { gap: 56px 25px; }
+}
+#g5 .scroll .pcard .pimg { aspect-ratio: 1 / 1; }
+
+/* ---------- casas recién agregadas ---------- */
+#g5 .sec.secgris { background: #fff; padding: 40px 0 48px !important; }
+#g5 .secgris .sech, #g5 .mapsec .sech { align-items: flex-start; text-align: left; }
+#g5 .sec h2 { font-size: 32px; }
+#g5 .secgris .more { padding-top: 32px; }
+#g5 #v-home .hx2 + .sec.secgris { padding-top: 40px !important; }
+#g5 #v-home .hx2 + .sec.secgris .cgrid { padding-top: 22px; }
+@media (min-width: 980px) {
+  #g5 .sec.secgris, #g5 #v-home .hx2 + .sec.secgris { padding: 72px 0 72px !important; }
+  #g5 .sec h2, #g5 .zsec2 h2, #g5 .nos h2, #g5 .tile.pay h2, #g5 .ayuda h2, #g5 .mapsec h2 { font-size: 44px !important; line-height: 48px !important; }
+  #g5 .secgris .more { padding-top: 44px; }
+}
+
+/* ---------- franja naranja: agenda tu visita ---------- */
+#g5 .agf { background: var(--naranja); color: var(--marino); padding: 24px 16px 32px; }
+#g5 .agfin { max-width: 1160px; margin: 0 auto; }
+#g5 .agf img { display: block; width: 100%; height: 220px; object-fit: cover; object-position: 50% 62%; border-radius: var(--r); }
+#g5 .agf h2 { font-size: 40px; line-height: 1.05 !important; margin: 24px 0 10px; color: var(--marino); }
+#g5 .agf p { margin: 0; font-size: 17px; line-height: 1.47; color: var(--marino); }
+#g5 .agfb { margin-top: 22px; padding: 16px; background: var(--marino); border-radius: var(--r); }
+#g5 .agfb em { display: block; margin: 0 0 14px; font-style: normal; font-size: 16px; line-height: 1.4; color: #fff; }
+#g5 .agfb .pill { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin: 0; padding: 0 24px; font-size: 17px; font-weight: 600; }
+@media (min-width: 900px) {
+  #g5 .agf { padding: 64px 20px; }
+  #g5 .agfin { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 600px); justify-content: space-between; align-items: center; gap: 40px; }
+  #g5 .agf img { order: 2; height: 450px; }
+  #g5 .agf h2 { font-size: 64px; margin: 0 0 18px; }
+  #g5 .agf p { font-size: 20px; line-height: 1.5; }
+  #g5 .agfb { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 32px; padding: 18px 18px 18px 24px; }
+  #g5 .agfb em { margin: 0; font-size: 17px; }
+  #g5 .agfb .pill { width: auto; flex: none; min-height: 56px; }
+}
+
+/* ---------- recorridos 3D ---------- */
+#g5 #r3dSec { padding: 40px 0 44px; }
+#g5 #r3dSec .tile.r3tile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 1200px; padding: 0 16px; align-items: start; }
+#g5 #r3dSec .tile h2 { font-size: 34px; line-height: 1.09 !important; margin: 0; }
+#g5 .r3h .tg { margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: var(--sub); }
+#g5 .r3v { background: none; aspect-ratio: auto; border-radius: var(--r); margin: 14px 0; }
+#g5 .r3v img { width: 100%; height: 300px; object-fit: contain; opacity: 1; }
+#g5 .r3v.on { height: min(70vh, 460px); }
+#g5 .r3btn .pill { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin: 0; background: #fff; color: var(--marino); border: 0; font-size: 17px; font-weight: 600; }
+#g5 .r3btn .pill[hidden], #g5 .r3btn .lnk[hidden] { display: none; }
+#g5 .r3btn .lnk { display: inline-flex; align-items: center; min-height: 44px; margin: 0; color: #fff; font-size: 16px; font-weight: 600; }
+#g5 .r3how { list-style: none; counter-reset: p; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 26px 0 0; padding: 0; }
+#g5 .r3how li { counter-increment: p; border: 0; padding: 0; margin: 0; font-size: 16px; line-height: 1.45; color: var(--sub); }
+#g5 .r3how li b { display: block; font-size: 18px; font-weight: 700; color: #fff; }
+#g5 .r3how li b::before { content: counter(p) ". "; }
+#g5 .r3n { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; max-width: 1160px; margin: 32px 16px 0; padding: 18px 0 0; border-top: 1px solid rgba(255,255,255,.22); font-size: 16px; color: #fff; }
+#g5 .r3n b { font-weight: 600; }
+#g5 .r3n .lnk { margin: 0; min-height: 44px; color: #fff; font-size: 16px; font-weight: 600; }
+#g5 .r3lista { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 16px; max-width: 1160px; margin: 10px 16px 0; }
+#g5 .r3c5 { display: block; min-width: 0; color: #fff; text-decoration: none; font-size: 16px; line-height: 1.4; }
+#g5 .r3c5 img { display: block; width: 100%; height: 124px; object-fit: contain; margin-bottom: 12px; }
+#g5 .r3c5 b { display: block; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+#g5 .r3c5 span { color: var(--sub); }
+@media (min-width: 900px) {
+  #g5 #r3dSec { padding: 72px 0 72px; }
+  #g5 #r3dSec .tile.r3tile { grid-template-columns: 500px minmax(0, 1fr); column-gap: 40px; padding: 0 20px; grid-template-rows: auto auto 1fr; }
+  #g5 .r3h { grid-column: 1; grid-row: 1; }
+  #g5 .r3how { grid-column: 1; grid-row: 2; margin-top: 28px; }
+  #g5 .r3btn { grid-column: 1; grid-row: 3; margin-top: 32px; }
+  #g5 .r3demo { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  #g5 #r3dSec .tile h2 { font-size: 52px; line-height: 1.04 !important; }
+  #g5 .r3h .tg { font-size: 17px; line-height: 1.53; margin-top: 18px; }
+  #g5 .r3v { margin: 0; }
+  #g5 .r3v img { height: 452px; }
+  #g5 .r3v.on { height: 520px; }
+  #g5 .r3btn .pill { width: 240px; }
+  #g5 .r3n { margin: 56px auto 0; width: calc(100% - 40px); padding-top: 24px; }
+  #g5 .r3lista { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 18px auto 0; width: calc(100% - 40px); }
+  #g5 .r3c5 img { height: 150px; }
+}
+
+/* ---------- vende o renta tu casa: sin caja ---------- */
+#g5 .tiles2 { grid-template-columns: minmax(0, 1fr); padding-top: 24px !important; }
+#g5 .tiles2 .tile.dark { background: transparent; max-width: 1160px; justify-self: stretch; }
+#g5 .tiles2 .tile.dark .tx { padding: 32px 0 0; border-top: 1px solid var(--line2); }
+#g5 .tiles2 .tile, #g5 .tiles2 .tile .ctas { text-align: left; justify-content: flex-start; }
+#g5 .tiles2 .tile.dark h2 { color: var(--marino); font-size: 32px; }
+#g5 .tiles2 .tile.dark .tg { color: var(--mut); margin: 0; }
+#g5 .tiles2 .tile.dark .pill.ol { color: var(--marino); border: 1.5px solid var(--bor); }
+
+/* ---------- ajustes para que todo quede a la misma orilla ---------- */
+@media (min-width: 900px) {
+  #g5 .wrap { padding-left: 20px; padding-right: 20px; }
+}
+#g5 .agf, #g5 #r3dSec { margin-top: 0; margin-bottom: 0; }
+#g5 #mapaSec { padding-bottom: 40px; }
+#g5 .ccard { border: 0; background: transparent; }
+#g5 .r3c5 .dsd { color: inherit; }
+#g5 .tiles2 .tile.dark { border-radius: 0 !important; padding-left: 0; padding-right: 0; margin: 0; }
+
+#g5 .sim .si.lzv { background-image: var(--bgi); }
+#g5 .fmas .pill { vertical-align: top; }
+#g5 .zsec .zs { padding: 0; margin: 4px 0 12px; display: block; max-width: none; }
+@media (min-width: 900px) {
+  #g5 #v-home .sech, #g5 #v-home .cgrid { padding-left: 20px; padding-right: 20px; }
+}
+@media (min-width: 1000px) {
+  #g5 .sheet .x { position: sticky; align-self: flex-end; flex: none; right: auto; top: 14px; margin: 14px 14px -58px 0; }
+}
+
+#g5 .nos .ctas .pill, #g5 .ayuda .ctas .pill { margin: 0; }
+#g5 .nosl li { border-radius: 6px; }
+#g5 #r3dSec .r3btn #r3big { margin-left: 0; padding-left: 0; }
+#g5 .zmc button { border-radius: 6px; }
+/* ---------- resultados ---------- */
+#g5 .ph { padding: 28px 0 0; }
+#g5 .ph h1 { font-size: 34px; line-height: 1.09 !important; }
+#g5 .gstrip { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 16px 0 0; padding: 12px 16px; background: var(--marino); color: #fff; border-radius: var(--r); }
+#g5 .gstrip[hidden] { display: none; }
+#g5 .gres { font-size: 16px; font-weight: 600; line-height: 1.4; }
+#g5 .gres span + span::before { content: ", "; }
+#g5 .gstrip .gcam { display: inline-block; flex: none; max-width: 90px; margin: 0; padding: 0; min-height: 44px; color: #fff; font-size: 15px; font-weight: 600; text-align: right; line-height: 1.3; }
+#g5 .panel.fx { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border: 0; padding: 0; margin: 16px 0 18px; }
+#g5 .fx > .row { display: contents; }
+#g5 .fx #opRF { margin: 0; grid-column: 1 / -1; display: block; }
+#g5 .fx #opRF label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#g5 .fx .seg { height: 48px; padding: 3px; max-width: none; border-radius: var(--r); }
+#g5 .fx .seg button { min-height: 42px; border-radius: 4px; }
+#g5 .fx > .row .field { grid-column: 1 / -1; display: flex; align-items: center; height: 48px; padding: 0 0 0 14px; border: 1.5px solid var(--bor); border-radius: var(--r); background: #fff; overflow: hidden; }
+#g5 .fx > .row .field:focus-within { outline: 2px solid var(--naranja); outline-offset: 2px; }
+#g5 .fx > .row .field label { flex: none; margin: 0; font-size: 15px; font-weight: 400; color: var(--mut); white-space: nowrap; }
+#g5 .fx > .row .field select { flex: 1; min-width: 0; width: 100%; height: 45px; min-height: 0; padding-left: 8px; border: 0; background-color: transparent; box-shadow: none; outline: none; font-size: 16px; font-weight: 600; color: var(--marino); text-overflow: ellipsis; }
+#g5 .ftog { margin: 0; min-height: 48px; border: 1.5px solid var(--bor); font-size: 16px; font-weight: 600; }
+#g5 .fx #fbody { grid-column: 1 / -1; }
+#g5 .count { margin: 0 0 18px; font-size: 16px; }
+#g5 .count:empty { display: none; }
+#g5 #v-casas .grid3 { margin-top: 0; }
+@media (max-width: 759px) {
+  #g5 .fx:not(.ab) #opRF, #g5 .fx:not(.ab) > .row .field:not(.w2) { display: none; }
+  #g5 .fx:not(.ab) > .row .field.w2 { grid-column: 1; }
+  #g5 .fx.ab .ftog { grid-column: 1 / -1; order: 1; }
+  #g5 .fx.ab #fbody { order: 2; }
+}
+@media (min-width: 760px) {
+  #g5 .ph { padding-top: 48px; }
+  #g5 .ph h1 { font-size: 46px; }
+  #g5 .gstrip { min-height: 56px; margin-top: 20px; padding: 0 20px; }
+  #g5 .gres { display: flex; flex-wrap: wrap; gap: 4px 36px; font-size: 17px; padding: 8px 0; }
+  #g5 .gres span + span::before { content: none; }
+  #g5 .gstrip .gcam { max-width: none; font-size: 16px; }
+  #g5 .panel.fx { grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 20px 0 28px; }
+  #g5 .fx #opRF { grid-column: span 2; }
+  #g5 .fx > .row .field, #g5 .fx > .row .field.w2 { grid-column: span 2; }
+  #g5 .ftog { grid-column: span 2; }
+}
+@media (min-width: 1100px) {
+  #g5 .panel.fx { grid-template-columns: 170px minmax(0, 1.25fr) minmax(0, 1.35fr) minmax(0, 1fr) 160px; gap: 12px; }
+  #g5 .fx #opRF, #g5 .fx > .row .field, #g5 .fx > .row .field.w2, #g5 .ftog { grid-column: auto; }
+}
+
+/* ---------- ventana de agendar ---------- */
+#g5 .agwb { display: flex; flex-direction: column; max-width: 624px; height: min(664px, 100%); padding: 0; border-radius: 8px; overflow: hidden; }
+#g5 .agwh { flex: none; padding: 28px 32px 0; }
+#g5 .agwh h2 { font-size: 36px; margin: 0 52px 6px 0; }
+#g5 .agwh p { font-size: 16px; margin: 0 0 16px; }
+#g5 .agwb #agwBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 32px; }
+#g5 .agwb #rform { padding-bottom: 0; }
+#g5 .agwb #rok { padding: 24px 0 32px; }
+#g5 .agwb hr { display: none; }
+#g5 .agwb .form h3 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+#g5 .agwb .form #visBlock { margin-bottom: 18px; }
+#g5 .qslots { gap: 12px; margin: 0 0 6px; }
+#g5 .qs { min-height: 88px; justify-content: center; gap: 4px; padding: 10px 14px; border: 1.5px solid var(--bor); }
+#g5 .qs b, #g5 .qs b span { font-size: 15px; font-weight: 400; color: var(--mut); }
+#g5 .qs i { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+#g5 .qs[aria-pressed="true"] b, #g5 .qs[aria-pressed="true"] b span { color: var(--sub); }
+#g5 .qotro, #g5 .agcasa button { color: var(--marino); font-size: 16px; }
+#g5 .agwb .form input:not([type="radio"]):not([type="checkbox"]), #g5 .agwb .form select { border: 1.5px solid var(--bor); }
+#g5 .agwb .rmore { color: var(--marino); font-size: 16px; font-weight: 600; }
+#g5 .agpie { padding-bottom: 8px; }
+#g5 .agwb .agpie { position: sticky; bottom: 0; z-index: 3; margin: 12px -32px 0; padding: 16px 32px 18px; background: #fff; border-top: 1px solid var(--line); }
+#g5 .agpie #rsend { min-height: 52px; margin: 0 !important; font-size: 17px; font-weight: 600; }
+#g5 .agpie .rpriv, #g5 .agpie .rnota { display: inline; font-size: 14px; line-height: 1.45; margin: 0; color: var(--mut); }
+#g5 .agpie .ferr { margin: 10px 0 0; }
+#g5 .agpie #rsend { margin-bottom: 10px !important; }
+#g5 .rpriv a { color: var(--marino); }
+#g5 .agwb.fin .agwh { display: none; }
+#g5 .agcasa .spx { margin: 2px 0 0; font-size: 14px; }
+@media (min-width: 1000px) {
+  #g5 .agwb.concasa:not(.fin) { max-width: 920px; }
+  #g5 .agwb.concasa:not(.fin)::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 296px; background: var(--cantera); }
+  #g5 .agwb.concasa:not(.fin) .agwh, #g5 .agwb.concasa:not(.fin) #agwBody { margin-left: 296px; }
+  #g5 .agwb.concasa .agcasa { position: absolute; left: 0; top: 0; width: 296px; display: block; margin: 0; padding: 28px; border-radius: 0; background: transparent; }
+  #g5 .agwb.concasa .agcasa[hidden] { display: none; }
+  #g5 .agwb.concasa .agcasa img { width: 240px; height: 240px; margin-bottom: 18px; border-radius: var(--r); }
+  #g5 .agwb.concasa .agcasa b { font-size: 20px; font-weight: 600; white-space: normal; line-height: 1.25; }
+  #g5 .agwb.concasa .agcasa span { display: block; margin-top: 4px; font-size: 18px; color: var(--marino); }
+  #g5 .agwb.concasa .agcasa .spx { font-size: 16px; margin-top: 4px; }
+  #g5 .agwb.concasa .agcasa button { padding: 0; min-height: 44px; }
+  #g5 .agwb.concasa #favnote { position: absolute; left: 28px; bottom: 24px; width: 240px; max-height: 132px; overflow-y: auto; margin: 0; padding: 0; background: transparent; border: 0; font-size: 14px; line-height: 1.4; }
+  #g5 .agwb.concasa #favnote p { margin: 0; font-size: 14px; color: var(--mut); }
+}
+@media (min-width: 701px) and (max-height: 640px) {
+#g5 .agwb.concasa #favnote { position: static; width: auto; max-height: none; }
+}
+@media (max-width: 700px) {
+  #g5 .agwb { height: 100%; border-radius: 0; }
+  #g5 .agwh { padding: calc(18px + env(safe-area-inset-top)) 16px 0; }
+  #g5 .agwh h2 { font-size: 32px; }
+  #g5 .agwh p { margin-bottom: 14px; }
+  #g5 .agwb #agwBody { padding: 0 16px; }
+  #g5 .agwb .agpie { margin: 12px -16px 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
+  #g5 .agcasa { min-height: 76px; margin: 0 0 18px; }
+  #g5 .agcasa img { width: 56px; height: 56px; }
+  #g5 .agcasa .spx { display: none; }
+  #g5 .qslots { gap: 8px; }
+  #g5 .qs { min-height: 80px; padding: 8px 10px; }
+  #g5 .qs b, #g5 .qs b span { font-size: 14px; }
+  #g5 .qs i { font-size: 19px; }
+}
+@media (max-width: 700px) and (max-height: 520px) {
+#g5 .agwb .agpie { position: static; }
+}
+
+/* ---------- ficha de la casa (ventana del sitio; la página casa/GR-xxx/ no usa este archivo) ---------- */
+#g5 .sheet .bd.bd5 { padding: 0 16px 24px; }
+#g5 .sheet .x { background: #fff; border-radius: 50%; z-index: 5; }
+#g5 .gal { margin: 0; }
+#g5 .bd5 .gal { margin: 0 -16px; }
+#g5 .gwrap { border-radius: 0; background: transparent; }
+#g5 .gtira { display: flex; gap: 6px; height: 292px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; position: relative; outline: none; }
+#g5 .gtira::-webkit-scrollbar { display: none; }
+#g5 .gtira img { flex: none; display: block; height: 100%; width: auto; aspect-ratio: auto 4 / 3; max-width: none; background: var(--cantera2); scroll-snap-align: start; }
+#g5 .gcount { left: 16px; right: auto; bottom: 14px; padding: 0 10px; height: 28px; line-height: 28px; border-radius: 4px; background: var(--marino); font-size: 14px; font-weight: 400; }
+#g5 .gn { display: none; }
+#g5 .thumbs { display: flex; gap: 8px; overflow-x: auto; margin: 0; padding: 10px 16px 4px; scrollbar-width: none; position: relative; }
+#g5 .thumbs::-webkit-scrollbar { display: none; }
+#g5 .thumbs img { flex: none; width: 72px; height: 54px; margin: 0; object-fit: cover; border: 0; border-radius: 4px; opacity: 1; cursor: pointer; }
+#g5 .thumbs img.on { border: 0; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--marino); }
+#g5 .fcab { padding-top: 16px; }
+#g5 .sheet .fcab .eb { font-size: 15px; font-weight: 400; color: var(--mut); margin: 0 0 4px; }
+#g5 .sheet h2 { font-size: 32px; line-height: 1.12 !important; margin: 0; }
+#g5 .sheet .zonaL { margin: 6px 0 0; font-size: 16px; line-height: 1.4; }
+#g5 .sheet .fcab .big { margin: 14px 0 0; font-size: 29px; line-height: 1.15; font-weight: 700; }
+#g5 .sheet .big .mxn { font-size: .5em; }
+#g5 .sheet .fcab .mens { margin: 6px 0 0; padding: 0; background: none; border: 0; }
+#g5 .sheet .fcab .mens b { display: block; font-size: 17px; font-weight: 500; color: var(--marino); }
+#g5 .sheet .fcab .mens span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--mut); }
+#g5 .sheet .fcab .mens a { color: var(--marino); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#g5 .fcab .pcr { margin: 12px 0 0; }
+#g5 .fbot { display: none; }
+#g5 .fmas > .spx { margin: 0; padding: 18px 0 0; font-size: 17px; font-weight: 600; color: var(--marino); }
+#g5 .r3d { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 18px 0 0; padding: 20px 16px 16px; background: var(--cantera); color: var(--marino); border-radius: var(--r); }
+#g5 .r3d:hover, #g5 .r3d:focus-visible { outline: none; }
+#g5 .r3d:focus-visible { outline: 2px solid var(--naranja); outline-offset: 2px; }
+#g5 .r3d .r3t b { font-size: 28px; font-weight: 700; font-stretch: 78%; line-height: 1.1; color: var(--marino); }
+#g5 .r3d .r3t small { margin-top: 8px; font-size: 16px; line-height: 1.45; color: var(--mut); }
+#g5 .r3d img { display: block; width: 100%; height: 270px; object-fit: contain; margin: 10px 0 14px; }
+#g5 .r3d .r3go { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; background: var(--marino); color: #fff; font-size: 17px; font-weight: 600; border-radius: var(--r); transition: transform 140ms var(--out); }
+#g5 .r3d:active .r3go { transform: scale(.97); }
+#g5 .r3par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+#g5 .r3par figure { margin: 0; }
+#g5 .r3par img { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; border-radius: var(--r); }
+#g5 .r3par figcaption { margin-top: 8px; font-size: 15px; color: var(--mut); }
+#g5 .sheet .bd5 .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 24px 0 0; }
+#g5 .sheet .bd5 .cell { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; width: auto; margin: 0; padding: 12px 0; background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; text-align: left; }
+#g5 .sheet .bd5 .cell b { font-size: 16px; font-weight: 400; color: var(--mut); }
+#g5 .sheet .bd5 .cell span { font-size: 16px; font-weight: 600; text-align: right; }
+@media (hover: hover) and (min-width: 700px) {
+  #g5 .gn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: #fff; color: var(--marino); padding: 0 0 4px; }
+  #g5 .gn.gp { left: 12px; } .gn.gx { right: 12px; }
+}
+@media (min-width: 1000px) {
+  #g5 .sheet { max-width: 1160px; width: calc(100% - 48px); margin-left: 0; left: 50%; transform: translateX(-50%); border-radius: 8px; overflow-x: hidden; }
+  #g5 .sheet .bd.bd5 { display: grid; grid-template-columns: minmax(0, 1fr) 336px; grid-template-rows: auto 1fr; column-gap: 48px; padding: 28px 28px 40px; overflow: visible; }
+  #g5 .bd5 .gal { grid-column: 1; grid-row: 1; margin: 0; min-width: 0; }
+  #g5 .fcab { grid-column: 2; grid-row: 1 / span 2; padding: 0; }
+  #g5 .fcabin { position: sticky; top: 28px; }
+  #g5 .fmas { grid-column: 1; grid-row: 2; min-width: 0; }
+  #g5 .gwrap { border-radius: var(--r); overflow: hidden; }
+  #g5 .gtira { height: 480px; gap: 8px; }
+  #g5 .thumbs { padding: 12px 4px 4px; }
+  #g5 .sheet h2 { font-size: 36px; line-height: 1.08 !important; margin-right: 44px; }
+  #g5 .sheet .x { background: var(--cantera); }
+  #g5 .sheet .fcab .big { font-size: 32px; margin-top: 18px; }
+  #g5 .sheet .fcab .mens b { font-size: 18px; }
+  #g5 .fcab .pnx { margin-top: 18px; font-size: 15px; }
+  #g5 .fbot { display: grid; gap: 12px; margin-top: 10px; }
+  #g5 .fbot .pill { display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 0; padding: 0 16px; font-size: 17px; font-weight: 600; }
+  #g5 .fbot .pill.ol { background: #fff; color: var(--marino); border: 1.5px solid var(--bor); }
+  #g5 .sheet .fbar { display: none; }
+  #g5 .fmas > .spx { font-size: 20px; padding-top: 22px; }
+  #g5 .r3d { grid-template-columns: minmax(0, 1fr) 310px; column-gap: 24px; padding: 24px 28px; margin-top: 24px; grid-template-rows: 1fr auto auto 1fr; }
+  #g5 .r3d .r3t { grid-column: 1; grid-row: 2; }
+  #g5 .r3d .r3t b { font-size: 32px; }
+  #g5 .r3d img { grid-column: 2; grid-row: 1 / -1; height: 280px; margin: 0; }
+  #g5 .r3d .r3go { grid-column: 1; grid-row: 3; justify-self: start; width: 220px; min-height: 48px; margin-top: 18px; font-size: 16px; }
+  #g5 .r3par { gap: 20px; margin-top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+#g5 .guia.an0 .gopsw, #g5 .guia.an1 .gopsw { animation: g5o .2s ease; }
+#g5 .gop:active, #g5 .hx2v button:active, #g5 .r3d:active .r3go { transform: none; }
+}
+@keyframes g5a { from { opacity: 0; transform: translateY(6px); } }
+@keyframes g5b { from { opacity: 0; transform: translateY(6px); } }
+@keyframes g5o { from { opacity: 0; } }
 </style>
 <script src="invita.js?v=7" defer></script>
 </head>
@@ -2218,12 +2692,12 @@ html.vbform .vbc { display: none !important; }
 </div></div>
 
 <!-- ================= INICIO ================= -->
-<div id="v-home" style="padding-top:12px">
-  <section class="hx2" aria-label="Buscar casa">
+<div id="v-home">
+  <section class="hx2" id="hx2" aria-label="Buscar casa">
   <div class="hx2in">
     <div class="hx2t" id="hero"></div>
+    <div class="gpan" id="gpan">
     <section class="guia" id="guia" aria-label="Encuentra tu casa respondiendo unas preguntas"></section>
-    <button class="gfil" id="gfil" type="button" aria-expanded="false">Prefiero buscar con filtros</button>
     <div class="sbar oc" id="hsbar" role="search">
       <div class="tabs" id="hTabs" role="group" aria-label="Operación"><button id="hV" class="on" type="button">Comprar</button><button id="hR" type="button">Rentar</button></div>
       <div class="row">
@@ -2234,8 +2708,10 @@ html.vbform .vbc { display: none !important; }
       </div>
       <button class="hmas" id="hmas" type="button" aria-expanded="false" aria-controls="hmax">Precio y recámaras</button>
     </div>
+    <button class="gfil" id="gfil" type="button" aria-expanded="false">Prefiero buscar con filtros</button>
+    </div>
     <div class="hx2q" id="heroQ"></div>
-    <p class="hx2v">¿Ya viste una casa que te gustó? <button id="heroVis" type="button" data-vis>Agenda tu visita</button><span>Te contestamos al momento por WhatsApp · <em class="vdesde">Visitas todos los días desde las 12 pm</em></span></p>
+    <p class="hx2v"><span>¿Ya viste una casa que te gustó?</span> <button id="heroVis" type="button" data-vis>Agenda tu visita</button></p>
     <p class="hx2c">Con oficinas en Central Park, Querétaro. <a href="tel:+524921121116">492 112 1116</a></p>
     <a class="hx2f" id="heroF" href="#" style="display:none"></a>
   </div>
@@ -2244,11 +2720,30 @@ html.vbform .vbc { display: none !important; }
   
 
   <div class="sec secgris" style="padding-bottom:0">
-    <div class="sech"><div><p class="eb2">Casas recién agregadas</p><h2>Encuentra tu próximo hogar</h2></div>
+    <div class="sech"><div><h2>Casas recién agregadas</h2></div>
       <button class="lnk" id="goCmp" type="button" style="display:none">Compara todas</button></div>
     <div class="cgrid" id="fam"></div>
     <div class="more" id="famMore"></div>
-    <div class="cierra"><p>¿Te gustó alguna? <b>Conócela en persona.</b></p><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button></div>
+  </div>
+
+  <section class="agf" id="agfSec" aria-labelledby="agfH"><div class="agfin">
+    <img src="media/visita.jpg" alt="Sala y comedor de una casa del catálogo" width="960" height="720" loading="lazy" decoding="async">
+    <div class="agft">
+      <h2 id="agfH">Agenda tu visita</h2>
+      <p>Elige tu casa, el día y la hora, y te confirmamos al momento por WhatsApp.</p>
+      <div class="agfb"><em class="vdesde">Visitas todos los días desde las 12 pm</em><button class="pill vis" id="ctaReg" type="button">Agendar visita</button></div>
+    </div>
+  </div></section>
+
+  <div id="r3dSec" style="display:none">
+    <div class="tile dark r3tile">
+      <div class="r3h"><h2>Mira cómo se distribuye antes de ir</h2><p class="tg">Arma tu visita desde el celular: entra a cada cuarto, mira cómo se conectan y compáralo con las fotos reales.</p></div>
+      <div class="r3demo" id="r3dDemo"></div>
+      <div class="r3btn"><button class="pill r3blanco" type="button" id="r3play">Girar la maqueta 3D</button><a class="lnk" id="r3big" href="#" hidden>Abrir en grande</a></div>
+      <ol class="r3how"><li><b>Gira la maqueta</b>Ve la planta completa desde arriba y cada nivel por separado.</li><li><b>Entra a cada espacio</b>Toca la sala, la cocina o una recámara y la cámara te lleva adentro.</li><li><b>Compara con la foto</b>En cada parada aparece la foto real de ese espacio.</li></ol>
+    </div>
+    <p class="r3n" id="r3dN"></p>
+    <div class="r3lista" id="r3dList"></div>
   </div>
 
   <section class="nos" id="nosSec" aria-labelledby="nosH">
@@ -2296,18 +2791,6 @@ html.vbform .vbc { display: none !important; }
   </div></section>
 
   
-  <div id="r3dSec" style="display:none">
-    <div class="tile dark r3tile"><div class="tx">
-      
-      <h2>Mira cómo se distribuye antes de ir</h2>
-      <div class="tg">Arma tu visita desde el celular: entra a cada cuarto, mira cómo se conectan y compáralo con las fotos reales.</div>
-      <ul class="r3how"><li><b>Gira la maqueta</b>Ve la planta completa desde arriba y cada nivel por separado.</li><li><b>Entra a cada espacio</b>Toca la sala, la cocina o una recámara y la cámara te lleva adentro.</li><li><b>Compara con la foto</b>En cada parada aparece la foto real de ese espacio.</li></ul>
-      <p class="r3n" id="r3dN"></p>
-    </div><div class="r3demo" id="r3dDemo"></div></div>
-    <div class="scroll gridd" id="r3dList"></div>
-    <div class="cierra dk"><p>¿Ya la recorriste? <b>Ahora conócela en persona.</b></p><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button></div>
-  </div>
-
   <div class="sec" id="cerSec" style="display:none;padding-bottom:0">
     <div class="sech"><div><h2>Ya tienen dueño</h2><p class="sub" id="cerSub">Casas que ya se vendieron, apartaron o rentaron. Cuéntanos qué buscas y te avisamos de las nuevas.</p></div>
       <button class="lnk" id="cerReg" type="button">Quiero algo parecido</button></div>
@@ -2339,8 +2822,6 @@ html.vbform .vbc { display: none !important; }
   </section>
 
   <div class="tiles2" >
-    <div class="tile"><div class="tx"><h2>Agenda tu visita</h2><div class="tg">Elige tu casa, el día y la hora, y te confirmamos al momento por WhatsApp. <em class="vdesde">Visitas todos los días desde las 12 pm</em>.</div>
-      <div class="ctas"><button class="pill" id="ctaReg" type="button">Agendar visita</button></div></div></div>
     <div class="tile dark"><div class="tx"><h2>Véndela o réntala con nosotros</h2><div class="tg">Cuéntanos de tu propiedad y te contactamos.</div>
       <div class="ctas"><button class="pill ol" id="ctaVender" type="button">Cuéntanos de tu casa</button></div></div></div>
   </div>
@@ -2348,8 +2829,9 @@ html.vbform .vbc { display: none !important; }
 
 <!-- ================= CASAS ================= -->
 <div id="v-casas" style="display:none"><div class="wrap">
-  <div class="ph"><h1>Casas en venta y renta</h1></div>
-  <div class="panel fx">
+  <div class="ph"><h1 id="casasH">Casas en venta y renta</h1></div>
+  <div class="gstrip" id="gstrip" hidden></div>
+  <div class="panel fx" id="fxp">
     <div class="field" id="opRF"><label id="opL">Operación</label><div class="seg" role="group" aria-labelledby="opL"><button id="opV" class="on" type="button">Venta</button><button id="opR" type="button">Renta</button></div></div>
     <div class="row">
       <div class="field w2"><label for="zsel">Zona</label><select id="zsel"></select></div>
@@ -2506,11 +2988,13 @@ html.vbform .vbc { display: none !important; }
     <button class="rmore" id="rmore" type="button">+ Agregar presupuesto, forma de pago o comentarios (opcional)</button>
     <div id="favnote" class="infbox" style="display:none"></div>
     <p class="prueba" id="rprueba" hidden>Modo de prueba: esta cita no se guarda ni se cuenta.</p>
-    <button class="pill" id="rsend" type="button" style="display:block;width:100%;margin:6px 0 0;text-align:center">Agendar mi visita</button>
+    <div class="agpie">
+    <button class="pill vis" id="rsend" type="button" style="display:block;width:100%;margin:6px 0 0;text-align:center">Agendar mi visita</button>
     <div id="rerr" class="ferr" role="alert" aria-live="polite"></div>
     <p class="rpriv">Al agendar aceptas el <a href="#" id="verPriv" aria-expanded="false" aria-controls="rprivTx">aviso de privacidad</a>.</p>
     <div class="privtx" id="rprivTx" hidden></div>
     <p class="rnota" id="rnota">Se abre tu WhatsApp con tu cita ya escrita y te confirmamos por ahí.</p>
+    </div>
   </div>
 
   <div class="ok" id="rok">
@@ -2522,7 +3006,7 @@ html.vbform .vbc { display: none !important; }
     <div class="rsum" id="rsum" style="display:none"></div>
     <div class="rat" id="rat" hidden></div>
     <button class="pill ol" id="rver" type="button">Ver más casas</button>
-    <button class="pill ol" id="rnuevo" type="button">Agendar otra visita</button>
+    <button class="pill vis" id="rnuevo" type="button">Agendar otra visita</button>
   </div>
 </div></div>
 
@@ -2620,6 +3104,10 @@ var ZONAS = ["Juriquilla", "Corregidora", "El Marqués", "Cerrito Colorado", "Vi
 var HERO_FOTO = "fotos/GR-023/1.jpg";
 var R3D = ["GR-001", "GR-002", "GR-004", "GR-007", "GR-009", "GR-010", "GR-013", "GR-015", "GR-016", "GR-017", "GR-018", "GR-019", "GR-020", "GR-021", "GR-022", "GR-023", "GR-025", "GR-026", "GR-027", "GR-029", "GR-030", "GR-031", "GR-032", "GR-033", "GR-034", "GR-035", "GR-036", "GR-037", "GR-039", "GR-040", "GR-041", "GR-042", "GR-043", "GR-044", "GR-045", "GR-046", "GR-047", "GR-050", "GR-052", "GR-053", "GR-054", "GR-055", "GR-056", "GR-057"]; /* casas con recorrido 3D: lo llena tools/build.py */
 function tiene3D(code) { return inArr(R3D, code); }
+/* casas con imagen de su maqueta 3D (media/maqueta/GR-xxx.webp y la chica en media/maqueta/t/); sin imagen, sale solo el letrero */
+var MAQ = ["GR-001", "GR-002", "GR-007", "GR-009", "GR-010", "GR-013", "GR-015", "GR-016", "GR-017", "GR-018", "GR-019", "GR-020", "GR-021", "GR-022", "GR-023", "GR-025", "GR-026", "GR-027", "GR-029", "GR-030", "GR-031", "GR-032", "GR-033", "GR-034", "GR-035", "GR-036", "GR-039", "GR-040", "GR-041", "GR-042", "GR-043", "GR-044", "GR-045", "GR-046", "GR-047", "GR-050", "GR-052", "GR-053", "GR-054", "GR-055", "GR-056", "GR-057"];
+function maq(code) { return tiene3D(code) && inArr(MAQ, code) ? "media/maqueta/" + code + ".webp" : ""; }
+function maqT(code) { return maq(code).replace("maqueta/", "maqueta/t/"); }
 function r3dUrl(code) { return "recorrido/" + code + "/"; }
 var SLIDER = {
   Venta: { min: 1000000, max: 7500000, step: 100000, lo: "$1 M", hi: "$7.5 M", lab: "Precio máximo" },
@@ -3295,6 +3783,13 @@ function specsTxt(h) {
   if (h.constr) { c += "<li>" + ic("area") + "<b>" + num(h.constr) + "</b> m²</li>"; }
   return c ? '<ul class="spec">' + c + "</ul>" : "";
 }
+function specsFrase(h) {
+  var o = [], r = h.rec ? h.rec.split(" ")[0] : "";
+  if (r) { o.push(esc(r) + (r === "1" ? " recámara" : " recámaras")); }
+  if (h.banos !== null && h.banos !== undefined) { o.push(num(h.banos) + (h.banos === 1 ? " baño" : " baños")); }
+  if (h.constr) { o.push(num(h.constr) + " m²"); }
+  return o.length ? '<p class="spx">' + o.join(", ") + "</p>" : "";
+}
 /* avisos que salen en la foto solo si los datos de la casa los dicen tal cual */
 function avisoTag(h) {
   var d = (h.destacados || []).join(" | ");
@@ -3340,23 +3835,22 @@ function pcard(h, eager) {
   var off = "", stt = "", nf = "", tags, fv = isFav(h.code), cr = credTxt(h), wa;
   if (h.status === "Apartada") { off = " off"; stt = '<div class="st ap">Apartada</div>'; }
   else if (h.status === "Vendida") { off = " off"; stt = '<div class="st">Vendida</div>'; }
-  tags = '<span class="tag' + (h.op === "Renta" ? " renta" : "") + '">' + (h.op === "Renta" ? "En renta" : "En venta") + "</span>" + (esNueva(h) ? '<span class="tag nueva">Nueva</span>' : "") + avisoTag(h);
+  tags = (h.op === "Renta" ? '<span class="tag renta">En renta</span>' : "") + (esNueva(h) ? '<span class="tag nueva">Nueva</span>' : "") + avisoTag(h);
   if (st.cred && cr && inArr(h.creditos || [], st.cred)) { cr = st.cred === "banco" ? "Acepta crédito bancario" : "Acepta tu " + CRED_TXT[st.cred]; }
-  if (tiene3D(h.code)) { nf += '<div class="r3b">Recorrido 3D</div>'; }
-  if (h.fotos && h.fotos.length > 1) { nf += '<div class="nf">' + ic("camera") + " " + h.fotos.length + "</div>"; }
+  if (tiene3D(h.code)) { nf += maq(h.code) ? '<div class="r3m"><img src="' + maqT(h.code) + '" alt="" width="180" height="172" loading="lazy" decoding="async"><span>Recorrido 3D</span></div>' : '<div class="r3b">Recorrido 3D</div>'; }
+  if (h.fotos && h.fotos.length > 1) { nf += '<div class="nf">' + h.fotos.length + " fotos</div>"; }
   wa = waUrl("Hola, me interesa la casa " + h.code + ", " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?");
   return '<article class="pcard' + off + '"><a class="pimg" href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false" aria-label="Ver ' + esc(h.name) + '">' +
     (cover(h) ? '<img ' + chicaImg(cover(h)) + ' alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600"' + (eager ? "" : ' loading="lazy"') + ' decoding="async">' : "") +
     '<div class="tags">' + tags + "</div>" + stt + nf + "</a>" +
     '<button class="heart' + (fv ? " on" : "") + '" type="button" data-c="' + h.code + '" onclick="toggleFav(\'' + h.code + '\')" aria-label="Guardar ' + esc(h.corto || h.name) + '">' + heartIc(fv) + "</button>" +
-    '<div class="pb"><div class="pp">' + priceLine(h) + "</div>" + (mensEj(h) ? '<div class="pmens">' + mensLine(h) + "*</div>" : (soloContado(h) ? '<div class="pmens">Solo de contado</div>' : "")) +
+    '<div class="pb"><div class="ppr"><div class="pp">' + priceLine(h) + "</div>" + (mensEj(h) ? '<div class="pmens">' + mensLine(h).replace(" MXN", "") + "*</div>" : (soloContado(h) ? '<div class="pmens">Solo de contado</div>' : "")) + "</div>" +
     '<h3 class="pn"><a href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false">' + esc(nombreCasa(h)) + "</a></h3>" +
     (norm(h.corto || h.name).indexOf(norm(zonaCorta(h.zona))) === -1 ? '<div class="pz">' + ic("pin") + " <span>" + esc(h.zona.split(",").slice(0, 2).join(",")) + "</span></div>" : "") +
-    specsTxt(h) + (cr ? '<div class="pcr">' + ic("check") + " " + cr + "</div>" : "") +
+    specsFrase(h) + (cr ? '<div class="pcr">' + cr + "</div>" : "") +
     (h.status === "Disponible" ? '<button class="pnx" type="button" data-c="' + h.code + '" hidden></button>' : "") +
     '<div class="pa' + (h.status === "Disponible" ? "" : " sin") + '">' + (h.status === "Disponible" ? '<button class="btn vis" type="button" data-vis onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button>' : "") +
-    '<a class="btn wa" target="_blank" rel="noopener" href="' + wa + '">' + ic("chat") + ' WhatsApp</a>' +
-    '<a class="btn ver" href="casa/' + h.code + '/" onclick="openDetail(\'' + h.code + '\');return false">Ver la casa</a></div></div></article>';
+    '<a class="btn wa" target="_blank" rel="noopener" href="' + wa + '">WhatsApp</a></div></div></article>';
 }
 function render() {
   var shown, html = "", i, n = 0, gtxt;
@@ -3368,64 +3862,90 @@ function render() {
   else if (!shown.length) { html = '<div class="vacio">' + (st.favs ? "Aún no guardas casas.<br>Toca el corazón en las que te gusten." : "No hay casas con esos filtros.<br>Prueba quitando alguno, o dinos qué buscas y te ayudamos.<br><a class=\"pill wag\" target=\"_blank\" rel=\"noopener\" href=\"" + waAyuda() + "\">Ayúdame a encontrar casa</a>") + "</div>"; }
   $("list").innerHTML = html;
   if ($("ayudaCat")) { $("ayudaCat").style.display = (st.favs || !shown.length) ? "none" : ""; }
-  if (gtxt) { $("count").innerHTML = "Encontramos " + shown.length + (shown.length === 1 ? " casa" : " casas") + " para ti" + (st.guiaTxt ? '<span class="qint">' + esc(st.guiaTxt) + "</span>" : "") + '<button class="gcam" type="button" onclick="guiaCambiar()">Cambiar respuestas</button>'; } else
+  $("casasH").innerHTML = gtxt ? "Encontramos " + shown.length + (shown.length === 1 ? " casa" : " casas") + " para ti" : (st.favs && !st.sel ? "Tus casas guardadas" : "Casas en venta y renta");
+  $("gstrip").hidden = !gtxt;
+  $("gstrip").innerHTML = gtxt ? '<div class="gres"><span>' + esc(st.guiaTxt || "Todas las casas en venta").replace(/^Con (?=Info|Fovi)/, "").split(" · ").join("</span><span>") + '</span></div><button class="gcam" type="button" onclick="guiaCambiar()">Cambiar respuestas</button>' : "";
+  if (gtxt) { $("count").innerHTML = ""; } else
   $("count").innerHTML = shown.length + (shown.length === 1 ? " casa" : " casas") + " · " + (st.sel ? "selección para ti" : (st.favs ? "guardadas" : ((QP && QP.op || st.op) === "Renta" ? "en renta" : "en venta"))) +
     (QP && QP.cerca ? '<span class="qint cerca"><b>Cerca de lo que buscas.</b> Ninguna entra en ' + (QP.cMax ? "tu presupuesto de " + money(QP.cMax) : "ese rango") + "; estas son las que más se acercan.</span>" :
     (QP && QP.txt.length && !st.sel ? '<span class="qint">' + (QP.parcial ? "Ninguna tiene todo eso; estas son las más parecidas a: " : "Buscando: ") + esc(QP.txt.join(" · ")) + "</span>" : ""));
   $("selShare").innerHTML = (st.favs && !st.sel && shown.length) ? '<button class="pill" type="button" onclick="enviarSeleccion()">Enviar mi selección por WhatsApp</button><span class="selh">Se manda un enlace con solo estas casas.</span>' : "";
   if (st.cred) { n++; } if (st.q && $("zsel").value !== st.q) { n++; } if (st.sort !== "asc") { n++; } if (st.soloNuevas) { n++; } if (st.solo3d) { n++; } if (st.verTodas) { n++; } if (st.op === "Renta" && !st.favs) { n++; }
-  $("ftog").innerHTML = "Más filtros" + (n ? " (" + n + ")" : "") + ($("fbody").className === "open" ? " ▴" : " ▾"); $("ftog").setAttribute("aria-expanded", $("fbody").className === "open" ? "true" : "false");
+  if (window.matchMedia && window.matchMedia("(max-width: 759px)").matches) { if (st.max) { n++; } if (st.rec) { n++; } }
+  $("fxp").classList.toggle("ab", $("fbody").className === "open");
+  $("ftog").innerHTML = "Más filtros" + (n ? " (" + n + ")" : "") + ""; $("ftog").setAttribute("aria-expanded", $("fbody").className === "open" ? "true" : "false");
   pintaProx();
 }
 
 /* ---------- ficha ---------- */
 var gl = [], gi = 0, tx = 0;
+/* las fotos van completas, una junto a otra, en una tira que se desliza */
 function galleryHtml(h) {
-  var k, th = "";
-  if (!h.fotos || !h.fotos.length) { return ""; }
-  for (k = 0; k < h.fotos.length; k++) { th += '<img src="' + h.fotos[k] + '" alt="" onclick="gShow(' + k + ')">'; }
-  return '<div class="gal"><div class="gwrap"><div class="gbk" id="gbk"></div><div id="gmain" class="gmain"><div class="gst" id="gst"><div class="gcube" id="gcube"><div class="gf" id="gfa"></div><div class="gf" id="gfb"></div></div></div>' +
-    (h.fotos.length > 1 ? '<button class="gn gp" type="button" onclick="gShow(gi-1)">‹</button><button class="gn gx" type="button" onclick="gShow(gi+1)">›</button>' : "") +
-    '<div id="gcount" class="gcount"></div></div></div>' + (h.fotos.length > 1 ? '<div class="thumbs" id="thumbs">' + th + "</div>" : "") + "</div>";
+  var k, th = "", ti = "", n = h.fotos ? h.fotos.length : 0;
+  if (!n) { return ""; }
+  for (k = 0; k < n; k++) {
+    ti += '<img ' + (k ? "data-" : "") + 'src="' + h.fotos[k] + '" alt="' + esc((h.corto || h.name) + ", foto " + (k + 1)) + '" decoding="async">';
+    th += '<img src="' + chica(h.fotos[k]) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' + h.fotos[k] + '\'" onclick="gShow(' + k + ')">';
+  }
+  return '<div class="gal"><div class="gwrap"><div id="gmain" class="gtira" tabindex="0" role="group" aria-label="Fotos de la casa">' + ti + "</div>" +
+    (n > 1 ? '<button class="gn gp" type="button" aria-label="Foto anterior" onclick="gShow(gi-1)">‹</button><button class="gn gx" type="button" aria-label="Foto siguiente" onclick="gShow(gi+1)">›</button>' : "") +
+    '<div id="gcount" class="gcount"></div></div>' + (n > 1 ? '<div class="thumbs" id="thumbs">' + th + "</div>" : "") + "</div>";
 }
-var gTimer = null, gPend = "";
-function gBg(u) { return "url('" + u + "')"; }
-function gFinish() {
-  if (gTimer) { clearTimeout(gTimer); gTimer = null; }
-  if (gPend) { $("gmain").style.backgroundImage = gBg(gPend); gPend = ""; }
-  if ($("gst")) { $("gst").style.display = "none"; }
+function gMarca(i, ini) {
+  var k, ths, n = gl.length, t;
+  if (gi !== i || ini) { gi = i; if (window.grSenal && !ini) { window.grSenal("foto", gi); } }
+  $("gcount").innerHTML = (gi + 1) + " de " + n;
+  if ($("thumbs")) {
+    ths = $("thumbs").getElementsByTagName("img");
+    for (k = 0; k < ths.length; k++) { ths[k].className = k === gi ? "on" : ""; }
+    t = ths[gi]; k = $("thumbs");
+    if (t && (t.offsetLeft < k.scrollLeft || t.offsetLeft + t.offsetWidth > k.scrollLeft + k.clientWidth)) { k.scrollLeft = t.offsetLeft - 8; }
+  }
 }
+/* baja las fotos hasta la siguiente de la que se está viendo */
+function gCarga(i) {
+  var im = $("gmain").getElementsByTagName("img"), k;
+  for (k = 0; k < im.length && k <= i + 2; k++) { if (im[k].getAttribute("data-src")) { im[k].src = im[k].getAttribute("data-src"); im[k].removeAttribute("data-src"); } }
+}
+var gMeta = -1, gQuita = 0;
 function gShow(i, noAnim) {
-  var k, ths, prev = gi, n = gl.length, m = $("gmain"), w, h, dir, cube, fa, fb, reduce = false;
-  if (!n) { return; }
-  gFinish();
-  gi = (i + n) % n;
-  if (window.grSenal) { window.grSenal("foto", gi); }
-  try { (new Image()).src = gl[(gi + 1) % n]; (new Image()).src = gl[(gi + n - 1) % n]; } catch (e) {}
-  $("gcount").innerHTML = (gi + 1) + " / " + n;
-  if ($("gbk")) { $("gbk").style.backgroundImage = gBg(gl[gi]); }
-  if ($("thumbs")) { ths = $("thumbs").getElementsByTagName("img"); for (k = 0; k < ths.length; k++) { ths[k].className = k === gi ? "on" : ""; } }
+  var n = gl.length, m = $("gmain"), im, reduce = false;
+  if (!n || !m) { return; }
+  i = (i + n) % n;
+  gCarga(i);
+  im = m.getElementsByTagName("img")[i];
   try { reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-  if (noAnim || reduce || prev === gi || prev === undefined || prev === null || !$("gst")) { m.style.backgroundImage = gBg(gl[gi]); return; }
-  dir = ((gi > prev && !(prev === 0 && gi === n - 1)) || (prev === n - 1 && gi === 0)) ? 1 : -1;
-  w = m.offsetWidth; h = m.offsetHeight; cube = $("gcube"); fa = $("gfa"); fb = $("gfb");
-  m.style.backgroundImage = "none";
-  fa.style.cssText = "width:" + w + "px;height:" + h + "px;background-image:" + gBg(gl[prev]) + ";-webkit-transform:translateZ(" + (w / 2) + "px);transform:translateZ(" + (w / 2) + "px)";
-  fb.style.cssText = "width:" + w + "px;height:" + h + "px;background-image:" + gBg(gl[gi]) + ";-webkit-transform:rotateY(" + (dir * 90) + "deg) translateZ(" + (w / 2) + "px);transform:rotateY(" + (dir * 90) + "deg) translateZ(" + (w / 2) + "px)";
-  cube.style.cssText = "-webkit-transition:none;transition:none;-webkit-transform:translateZ(" + (-w / 2) + "px) rotateY(0deg);transform:translateZ(" + (-w / 2) + "px) rotateY(0deg)";
-  $("gst").style.display = "block";
-  gPend = gl[gi];
-  void cube.offsetWidth;
-  cube.style.cssText = "-webkit-transition:-webkit-transform .34s cubic-bezier(.77,0,.175,1);transition:transform .34s cubic-bezier(.77,0,.175,1);-webkit-transform:translateZ(" + (-w / 2) + "px) rotateY(" + (-dir * 90) + "deg);transform:translateZ(" + (-w / 2) + "px) rotateY(" + (-dir * 90) + "deg)";
-  gTimer = setTimeout(gFinish, 360);
+  if (Math.abs(i - gi) > 1) { noAnim = true; }
+  gMeta = i; clearTimeout(gQuita); gQuita = setTimeout(function () { gMeta = -1; }, noAnim ? 1500 : 600);
+  if (!noAnim && !reduce && m.scrollTo) { try { m.scrollTo({ left: im.offsetLeft, behavior: "smooth" }); } catch (e) { m.scrollLeft = im.offsetLeft; } } else { m.scrollLeft = im.offsetLeft; }
+  gMarca(i);
 }
 function initGallery(h) {
-  gl = h.fotos || []; gi = 0;
+  var m, im, k, t = false, ini;
+  gl = h.fotos || []; gi = 0; gMeta = -1;
   if (!gl.length) { return; }
-  var m = $("gmain");
-  m.ontouchstart = function (e) { tx = e.touches[0].clientX; };
-  m.ontouchend = function (e) { var dx = e.changedTouches[0].clientX - tx; if (dx > 45) { gShow(gi - 1); } else if (dx < -45) { gShow(gi + 1); } };
-  gShow(Math.min(h.portada || 1, gl.length) - 1, true);
+  m = $("gmain"); im = m.getElementsByTagName("img");
+  ini = Math.min(h.portada || 1, gl.length) - 1;
+  /* si una foto de atrás termina de bajar y cambia de ancho, la que se está viendo no se mueve de su lugar */
+  for (k = 0; k < im.length; k++) { im[k].onload = function () { if (gMeta >= 0 && gMeta < im.length) { m.scrollLeft = im[gMeta].offsetLeft; } }; }
+  gCarga(ini); gMarca(ini, true);
+  if (ini) { gMeta = ini; gQuita = setTimeout(function () { gMeta = -1; }, 1500); m.scrollLeft = im[ini].offsetLeft; }
+  m.addEventListener("scroll", function () {
+    if (t) { return; }
+    t = true;
+    (window.requestAnimationFrame || setTimeout)(function () {
+      var j, x = m.scrollLeft, mejor = 0, d, dm = 1e9;
+      t = false;
+      if (gMeta >= 0 || !document.body.contains(m)) { return; }
+      for (j = 0; j < im.length; j++) { d = Math.abs(im[j].offsetLeft - x); if (d < dm) { dm = d; mejor = j; } }
+      if (x + m.clientWidth >= m.scrollWidth - 2) { mejor = im.length - 1; }
+      gCarga(mejor);
+      if (mejor !== gi) { gMarca(mejor); }
+    });
+  }, { passive: true });
+  m.addEventListener("touchstart", function () { gMeta = -1; }, { passive: true });
+  m.addEventListener("wheel", function () { gMeta = -1; }, { passive: true });
+  m.onkeydown = function (e) { if (e.key === "ArrowRight") { e.preventDefault(); gShow(gi + 1, true); } else if (e.key === "ArrowLeft") { e.preventDefault(); gShow(gi - 1, true); } };
 }
 function cell(label, val) { return '<div class="cell"><b>' + label + "</b><span>" + val + "</span></div>"; }
 
@@ -3438,28 +3958,33 @@ function videoHtml(h) {
   return '<div class="vid"><h4>Recorrido en video</h4><a class="pill ol" target="_blank" href="' + esc(u) + '">Ver el video</a></div>';
 }
 function r3dHtml(h) {
+  var m = maq(h.code), t = "";
   if (!tiene3D(h.code)) { return ""; }
-  return '<a class="r3d" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '"><span class="r3i" aria-hidden="true">3D</span><span class="r3t"><b>Recorre esta casa en 3D</b>' +
-    '<small>Entra a cada cuarto desde tu celular y compáralo con las fotos reales.</small></span><span class="r3go">Entrar</span></a>';
+  t = '<a class="r3d" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '"><span class="r3t"><b>Recorre esta casa en 3D</b>' +
+    '<small>Entra a cada cuarto desde tu celular y compáralo con las fotos reales.</small></span>' + (m ? '<img src="' + m + '" alt="Maqueta 3D de la casa" width="720" height="690" loading="lazy" decoding="async">' : "") + '<span class="r3go">Girar la maqueta 3D</span></a>';
+  if (PAR3D[h.code] && foto(h, PAR3D[h.code].f)) {
+    t += '<div class="r3par"><figure><img src="' + PAR3D[h.code].i + '" alt="" width="720" height="480" loading="lazy" decoding="async"><figcaption>' + PAR3D[h.code].a + '</figcaption></figure><figure><img src="' + foto(h, PAR3D[h.code].f) + '" alt="" loading="lazy" decoding="async"><figcaption>' + PAR3D[h.code].b + "</figcaption></figure></div>";
+  }
+  return t;
 }
-/* un recorrido 3D de verdad en la portada: primero la foto (no carga nada), al tocar se abre la maqueta */
-function r3dDemo(r) {
-  var h = r[0], el = $("r3dDemo");
+var PAR3D = { "GR-015": { i: "media/maqueta/GR-015-cocina.webp", f: 4, a: "Cocina en 3D", b: "Foto real de la cocina" } };
+/* un recorrido 3D de verdad en la portada: primero la imagen de la maqueta, al tocar se abre la de verdad */
+function r3dDemo(h) {
+  var el = $("r3dDemo");
   if (!el) { return; }
-  if (!h) { el.style.display = "none"; return; }
-  el.innerHTML = '<div class="r3v" id="r3v">' + (cover(h) ? '<img src="' + cover(h) + '" alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600" loading="lazy" decoding="async">' : "") +
-    '<button class="r3play" type="button" id="r3play">' + ic("cube") + ' Girar la maqueta 3D</button></div>' +
-    '<div class="r3vb"><div><b>' + esc(nombreCasa(h)) + '</b><span>' + esc(h.zona.split(",")[0]) + " · " + priceLine(h) + '</span></div><a class="lnk" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '">Abrir en grande</a></div>';
+  $("r3play").parentNode.style.display = el.style.display = h ? "" : "none";
+  if (!h) { return; }
+  el.innerHTML = '<div class="r3v" id="r3v"><img src="' + maq(h.code) + '" alt="' + esc("Maqueta 3D de " + (h.corto || h.name)) + '" width="720" height="690" loading="lazy" decoding="async"></div>';
+  $("r3big").href = r3dUrl(h.code); $("r3big").setAttribute("data-v3d", "Recorrido 3D: " + (h.corto || h.name)); $("r3big").hidden = true; $("r3play").hidden = false;
   $("r3play").onclick = function () {
     var f = document.createElement("iframe");
     f.src = r3dUrl(h.code) + "?v=" + Math.floor(Date.now() / 600000); f.title = "Recorrido 3D de " + (h.corto || h.name); f.setAttribute("allow", "fullscreen");
     $("r3v").innerHTML = ""; $("r3v").appendChild(f); $("r3v").className = "r3v on";
+    $("r3play").hidden = true; $("r3big").hidden = false;
   };
 }
 function r3card(h) {
-  return '<a class="pcard r3c" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '"><div class="pimg">' + (cover(h) ? '<img ' + chicaImg(cover(h)) + ' alt="' + esc((h.corto || h.name) + ", " + h.zona) + '" width="800" height="600" loading="lazy" decoding="async">' : "") + '<div class="r3b">Recorrido 3D</div></div>' +
-    '<div class="pb"><div class="pp">' + priceLine(h) + '</div><h3 class="pn">' + esc(nombreCasa(h)) + '</h3><div class="pz">' + ic("pin") + " <span>" + esc(h.zona) + "</span></div>" +
-    '<div class="pa"><span class="btn ver">Recorrer en 3D</span></div></div></a>';
+  return '<a class="r3c5" href="' + r3dUrl(h.code) + '" data-v3d="' + esc("Recorrido 3D: " + (h.corto || h.name)) + '"><img src="' + maq(h.code) + '" alt="" width="720" height="690" loading="lazy" decoding="async"><b>' + esc(nombreCasa(h)) + "</b><span>" + priceLine(h) + "</span></a>";
 }
 function openDetail(code) {
   var h = byCode(code), g = "", li = "", j, eb, html;
@@ -3469,14 +3994,18 @@ function openDetail(code) {
   if (h.constr) { g += cell("Construcción", num(h.constr) + " m²"); }
   if (h.terr) { g += cell("Terreno", num(h.terr) + " m²"); }
   if (h.op === "Venta") { g += cell("Forma de pago", esc(pagoTxt(h))); }
-  g = cell("Tipo", esc(h.tipo || "Casa")) + cell("Operación", h.op === "Renta" ? "Renta" : "Venta") + g;
+  g = cell("Clave", esc(h.code)) + cell("Tipo", esc(h.tipo || "Casa")) + cell("Operación", h.op === "Renta" ? "Renta" : "Venta") + g;
   var dl = limpiaDst(h.destacados); for (j = 0; j < dl.length; j++) { li += "<span>" + esc(dl[j]) + "</span>"; }
   eb = h.status !== "Disponible" ? esc(h.estatus) : etiqueta(h);
-  html = '<button class="x" type="button" onclick="closeDetail()">×</button><div class="bd">' +
-    '<div class="eb">' + (h.status !== "Disponible" ? eb : (h.op === "Renta" ? "En renta" : "En venta") + (eb && eb !== "En renta" ? " · " + eb : "")) + " · " + esc(h.code) + "</div><h2>" + esc(h.name) + "</h2>" +
+  var disp = h.status === "Disponible", crd = credTxt(h);
+  html = '<button class="x" type="button" aria-label="Cerrar" onclick="closeDetail()">×</button><div class="bd bd5">' + galleryHtml(h) +
+    '<div class="fcab"><div class="fcabin">' + (!disp || (eb && eb !== "En renta" && eb !== "En venta") || h.op === "Renta" ? '<div class="eb">' + (disp && h.op === "Renta" ? "En renta" + (eb && eb !== "En renta" ? " · " + eb : "") : eb) + "</div>" : "") + "<h2>" + esc(h.name) + '</h2><p class="zonaL">' + esc(h.zona) + "</p>" +
     '<div class="big">' + priceLine(h) + (notaP(h) ? "<small>" + esc(notaP(h)) + "</small>" : "") + "</div>" +
-    (mensEj(h) ? '<div class="mens"><b>' + mensLine(h) + '</b><span>Ejemplo con ' + Math.round(MENS.eng * 100) + '% de enganche, ' + MENS.anios + ' años y tasa de ' + MENS.tasa + '%. <a onclick="openCalc(\'' + h.code + '\')">Calcula la tuya ›</a></span></div>' : "") +
-    '<p class="zonaL">' + ic("pin") + " " + esc(h.zona) + "</p>" + galleryHtml(h) + specsTxt(h) + r3dHtml(h) + videoHtml(h) + '<div class="grid">' + g + "</div>" +
+    (mensEj(h) ? '<div class="mens"><b>' + mensLine(h) + '</b><span>Ejemplo con ' + Math.round(MENS.eng * 100) + '% de enganche, ' + MENS.anios + ' años y tasa de ' + MENS.tasa + '%. <a onclick="openCalc(\'' + h.code + '\')">Calcula la tuya</a></span></div>' : "") +
+    (crd ? '<p class="pcr">' + crd + "</p>" : "") +
+    (disp ? '<button class="pnx" type="button" data-c="' + h.code + '" hidden></button><div class="fbot"><button class="pill vis" type="button" data-vis onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button><a class="pill ol" target="_blank" rel="noopener" href="' + waUrl("Hola, me interesa la casa " + h.code + ", " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">WhatsApp</a></div>'
+      : '<div class="fbot"><a class="pill ol" target="_blank" rel="noopener" href="' + waUrl("Hola, vi la casa " + h.code + ", " + h.name + " en grgroups.mx, que aparece como " + h.estatus + ". ¿Me puedes dar más información?") + '">Contactar al vendedor</a></div>') +
+    '</div></div><div class="fmas">' + specsFrase(h) + r3dHtml(h) + videoHtml(h) + '<div class="grid">' + g + "</div>" +
     (li ? '<h4>Lo más destacado</h4><div class="chips">' + li + "</div>" : "");
   /*A2*/
   html += '<div class="cta2">' +
@@ -3486,18 +4015,19 @@ function openDetail(code) {
     '<button class="pill ol" type="button" id="cpBtn" onclick="copiarEnlace(\'' + h.code + '\')">Copiar enlace</button>' +
     '<a class="pill ol" href="tel:+' + WA + '">Llamar</a>' +
     "<small>La ubicación exacta se da al agendar tu visita.</small></div>" +
-    zonaHtml(h) + asesorHtml(h) + similaresHtml(h) + "</div>" +
+    zonaHtml(h) + asesorHtml(h) + similaresHtml(h) + "</div></div>" +
     (h.status !== "Disponible"
       ? '<div class="fbar"><a class="fwa fsold" target="_blank" href="' + waUrl("Hola, vi la casa " + h.code + ", " + h.name + " en grgroups.mx, que aparece como " + h.estatus + ". ¿Me puedes dar más información?") + '">' + esc(h.estatus) + " · Contactar al vendedor</a></div>"
       : '<div class="fbar"><button class="fvis" type="button" data-vis onclick="pedirVisita(\'' + h.code + '\')">Agendar visita</button>' +
         '<a class="fwa" target="_blank" href="' + waUrl("Hola, me interesa la casa " + h.code + ", " + h.name + " (" + money(h.precio) + "). ¿Cuándo la puedo visitar?") + '">WhatsApp</a></div>');
   $("sheet").innerHTML = html;
-  asesorFoto();
-  initGallery(h);
+  $("sheet").scrollTop = 0;
+  asesorFoto(); pintaProx();
   ZONA.h = h; ZONA.cat = "escuelas"; ZONA.on = false; ZONA.mapaDe = null;
   zonaVigila(h);
   $("ov").style.display = "block";
   document.body.style.overflow = "hidden";
+  initGallery(h);
   VB.casa(h);
   invitaCasa(h);
   capaAbre({ k: "ov", c: code });
@@ -3976,14 +4506,15 @@ function privToggle(lnk, id) {
 var AG = { on: false, ov: "", de: null, casa: "", vuelve: false, t: 0, poll: 0 };
 function agCasa() {
   var code = $("r_casa").value, h = code ? byCode(code) : null, c = $("agcasa"), f;
+  $("agwb").classList.toggle("concasa", !!h);
   if (!h) { c.hidden = true; c.innerHTML = ""; $("rcasaRow").hidden = false; return; }
   f = cover(h);
-  c.innerHTML = (f ? '<img src="' + esc(f) + '" alt="" decoding="async">' : "") + '<div><b>' + esc(nombreCasa(h)) + "</b><span>" + esc(mxnT(h.precio) + (h.op === "Renta" ? " al mes" : "")) + "</span></div>" +
+  c.innerHTML = (f ? '<img src="' + esc(f) + '" alt="" decoding="async">' : "") + '<div><b>' + esc(nombreCasa(h)) + "</b><span>" + esc(mxnT(h.precio) + (h.op === "Renta" ? " al mes" : "")) + "</span>" + specsFrase(h) + "</div>" +
     '<button class="qotro" type="button" id="agcambia">Cambiar</button>';
   c.hidden = false; $("rcasaRow").hidden = true;
-  $("agcambia").onclick = function () { c.hidden = true; $("rcasaRow").hidden = false; try { $("r_casa").focus(); } catch (e) {} };
+  $("agcambia").onclick = function () { c.hidden = true; $("agwb").classList.remove("concasa"); $("rcasaRow").hidden = false; try { $("r_casa").focus(); } catch (e) {} };
 }
-function agArriba() { if (AG.on) { $("agwb").scrollTop = 0; } else { window.scrollTo(0, 0); } }
+function agArriba() { if (AG.on) { $("agwb").scrollTop = $("agwBody").scrollTop = 0; } else { window.scrollTo(0, 0); } }
 function abrirReg(prep, o) {
   o = o || {};
   resetForm(); if (prep) { prep(); } updateReg(); agCasa(); cargarOcupados();
@@ -3998,7 +4529,7 @@ function abrirReg(prep, o) {
   capaAbre({ k: "ag", c: $("r_casa").value });
   AG.on = true; document.body.style.overflow = "hidden";
   $("agw").hidden = false; document.documentElement.classList.add("agon");
-  $("agwb").scrollTop = 0;
+  $("agwb").scrollTop = $("agwBody").scrollTop = 0;
   try { $("agwb").focus({ preventScroll: true }); } catch (e) { $("agwb").focus(); }
 }
 /* mientras la agenda está abierta, las horas libres se vuelven a revisar */
@@ -4747,7 +5278,7 @@ function guiaFin(r) {
 }
 function guiaIr(paso, foco) { GUIA.paso = paso; guiaPinta(foco); }
 function guiaPinta(foco) {
-  var g = $("guia"), r = GUIA.r, ops = [], q = "", sub = "", h = "", k, n, zl, rent = guiaRentas(), tot = rent ? 5 : 4, num, gd, atras = -1;
+  var g = $("guia"), r = GUIA.r, ops = [], q = "", sub = "", h = "", k, n, zl, h2, antes, rent = guiaRentas(), tot = rent ? 5 : 4, num, gd, atras = -1;
   if (!g) { return; }
   if (GUIA.paso === 0 && !rent) { GUIA.paso = 1; GUIA.r = r = { op: "Venta" }; }
   if (GUIA.paso === 0) {
@@ -4775,8 +5306,8 @@ function guiaPinta(foco) {
   } else if (GUIA.paso === 3) {
     q = "¿En qué zona te gustaría vivir?";
     zl = guiaZonas(r);
-    for (k = 0; k < zl.length; k++) { ops.push({ t: zl[k].z, n: zl[k].n, on: r.z === zl[k].z, f: (function (z) { return function () { GUIA.r = gx(GUIA.r, { z: z }); delete GUIA.r.rec; guiaIr(4, true); }; })(zl[k].z) }); }
-    ops.push({ t: "Me da igual", n: guiaCuenta(gx(r, { z: "" })), on: r.z === "", ancho: true, f: function () { GUIA.r = gx(GUIA.r, { z: "" }); delete GUIA.r.rec; guiaIr(4, true); } });
+    for (k = 0; k < zl.length; k++) { ops.push({ t: zl[k].z, n: zl[k].n, uno: zl[k].n === 1, on: r.z === zl[k].z, f: (function (z) { return function () { GUIA.r = gx(GUIA.r, { z: z }); delete GUIA.r.rec; guiaIr(4, true); }; })(zl[k].z) }); }
+    ops.unshift({ t: "Me da igual", n: guiaCuenta(gx(r, { z: "" })), on: r.z === "", f: function () { GUIA.r = gx(GUIA.r, { z: "" }); delete GUIA.r.rec; guiaIr(4, true); } });
     atras = 2;
   } else {
     q = "¿Cuántas recámaras necesitas?";
@@ -4790,13 +5321,20 @@ function guiaPinta(foco) {
   gd = guiaGuardada();
   h = '<div class="gtop"><span>Paso ' + num + " de " + tot + "</span>" + (atras >= 0 ? '<button class="gatras" type="button" data-a="' + atras + '">Atrás</button>' : "") + "</div>" +
     '<div class="gbar" aria-hidden="true"><i style="width:' + Math.round(num / tot * 100) + '%"></i></div>' +
-    (num === 1 && gd ? '<button class="gvol" type="button">Ver otra vez tus casas (' + gd.n + ")</button>" : "") +
-    '<h2 class="gq" tabindex="-1">' + q + "</h2>" + (sub ? '<p class="gsub">' + sub + "</p>" : "") + '<div class="gops">';
+    '<h2 class="gq" tabindex="-1">' + q + "</h2>" + (sub ? '<p class="gsub">' + sub + "</p>" : "") + '<div class="gopsw"><div class="gops">';
+  h2 = "";
   for (k = 0; k < ops.length; k++) {
-    h += '<button class="gop' + (ops[k].on ? " sel" : "") + (ops[k].ancho && ops.length % 2 ? " ancho" : "") + '" type="button" data-i="' + k + '"><b>' + esc(ops[k].t) + "</b><small>" + ops[k].n + (ops[k].n === 1 ? " casa" : " casas") + "</small></button>";
+    n = '<button class="gop' + (ops[k].on ? " sel" : "") + (ops[k].uno ? " uno" : "") + '" type="button" data-i="' + k + '"><b>' + esc(ops[k].t) + "</b><small>" + ops[k].n + '<span class="gc">' + (ops[k].n === 1 ? " casa" : " casas") + "</span></small></button>";
+    if (ops[k].uno) { h2 += n; } else { h += n; }
   }
-  g.innerHTML = h + "</div>";
-  g.querySelector(".gops").onclick = function (e) { var b = e.target.closest ? e.target.closest(".gop") : null; if (b) { ops[+b.getAttribute("data-i")].f(); } };
+  antes = foco ? $("gpan").getBoundingClientRect().top : 0;
+  $("hx2").classList.toggle("hz", GUIA.paso === 3);
+  $("gpan").classList.toggle("convol", num === 1 && !!gd);
+  g.className = "guia" + (foco ? " an" + (GUIA.v = GUIA.v ? 0 : 1) : "");
+  g.innerHTML = h + "</div>" + (h2 ? '<div class="glist">' + h2 + "</div>" : "") + "</div>" +
+    (num === 1 && gd ? '<button class="gvol" type="button">Ver otra vez tus casas (' + gd.n + ")</button>" : "");
+  if (foco) { n = $("gpan").getBoundingClientRect().top; if (Math.abs(n - antes) > 2) { window.scrollBy(0, n - Math.max(antes, 72)); } }
+  g.querySelector(".gopsw").onclick = function (e) { var b = e.target.closest ? e.target.closest(".gop") : null; if (b) { ops[+b.getAttribute("data-i")].f(); } };
   if (g.querySelector(".gatras")) { g.querySelector(".gatras").onclick = function () { guiaIr(+this.getAttribute("data-a"), true); }; }
   if (g.querySelector(".gvol")) { g.querySelector(".gvol").onclick = function () { GUIA.r = gd.r; guiaFin(gd.r); }; }
   if (foco) { try { g.querySelector(".gq").focus({ preventScroll: true }); } catch (e) {} }
@@ -4808,7 +5346,7 @@ function guiaCambiar() {
 }
 function guiaFiltros() {
   var sb = $("hsbar"), b = $("gfil"), ab = sb.classList.contains("oc");
-  sb.classList.toggle("oc", !ab); $("guia").hidden = ab;
+  sb.classList.toggle("oc", !ab); $("guia").hidden = ab; $("gpan").classList.toggle("fil", ab); if (ab) { $("hx2").classList.remove("hz"); } else { $("hx2").classList.toggle("hz", GUIA.paso === 3); }
   b.innerHTML = ab ? "Mejor contesto unas preguntas" : "Prefiero buscar con filtros";
   b.setAttribute("aria-expanded", ab ? "true" : "false");
 }
@@ -4842,7 +5380,7 @@ function renderHome() {
   if (hh) {
     $("heroF").style.display = ""; $("heroF").href = "casa/" + hh.code + "/";
     $("heroF").onclick = function () { openDetail(hh.code); return false; };
-    $("heroF").innerHTML = '<img src="' + cover(hh) + '" alt="' + esc((hh.corto || hh.name) + ", " + hh.zona) + '" width="800" height="600" decoding="async"><span class="hx2fc"><b>' + esc(hh.corto || hh.name) + '</b><span>' + esc(hh.zona) + '</span><span class="hx2fp">' + priceLine(hh) + '</span></span>';
+    $("heroF").innerHTML = '<img src="' + cover(hh) + '" alt="' + esc((hh.corto || hh.name) + ", " + hh.zona) + '" width="800" height="600" decoding="async"><span class="hx2fc"><b>' + esc(hh.corto || hh.name) + '<i>, ' + esc(hh.zona.split(",")[0]) + '</i></b><span class="hx2fp">' + priceLine(hh) + '</span></span>';
   }
   list.sort(function (a, b) { return (b.agregada || "").localeCompare(a.agregada || "") || b.orden - a.orden; });
   for (i = 0; i < list.length && nf < 6; i++) { if (!used[list[i].code]) { fam += pcard(list[i], nf < 2); used[list[i].code] = 1; nf++; } }
@@ -4853,11 +5391,14 @@ function renderHome() {
       if (DATA[k].status === "Disponible" && DATA[k].op === "Venta" && DATA[k].tipo !== "Oficina" && tiene3D(DATA[k].code)) { tot++; if (!used[DATA[k].code]) { r.push(DATA[k]); } }
     }
     r.sort(function (a, b) { return (b.agregada || "").localeCompare(a.agregada || "") || a.precio - b.precio; });
-    if (r.length > 1) { r.unshift(r.pop()); }
-    r3dDemo(r);
-    for (k = 1; k < r.length && k < 7; k++) { t += r3card(r[k]); }
+    r = r.filter(function (x) { return maq(x.code); });
+    k = byCode("GR-027");
+    if (!(k && k.status === "Disponible" && maq(k.code))) { k = r.pop(); }
+    r3dDemo(k);
+    r = r.filter(function (x) { return x !== k; }).slice(0, 4);
+    for (k = 0; k < r.length; k++) { t += r3card(r[k]); }
     $("r3dList").innerHTML = t;
-    $("r3dN").innerHTML = tot + (tot === 1 ? " casa ya tiene" : " casas ya tienen") + ' recorrido 3D. <button class="lnk" type="button" onclick="goCasas({op:\'Venta\', solo3d:true})">Verlas todas en el catálogo</button>';
+    $("r3dN").innerHTML = "<b>" + tot + (tot === 1 ? " casa ya tiene" : " casas ya tienen") + ' recorrido 3D</b> <button class="lnk" type="button" onclick="goCasas({op:\'Venta\', solo3d:true})">Verlas todas en el catálogo</button>';
     $("r3dSec").style.display = tot ? "" : "none";
   })();
   $("famMore").innerHTML = '<button class="pill" type="button" onclick="goCasas({op:\'Venta\'})">Ver las ' + list.length + ' casas en venta</button>' +
@@ -4957,7 +5498,7 @@ function renderCmp() {
   html += row("Terreno", function (x) { return x.terr ? num(x.terr) + " m²" : ""; });
   html += row("Forma de pago", function (x) { return x.op === "Renta" ? "No aplica" : esc(pagoTxt(x)); });
   html += row("Destacado", function (x) { return esc(limpiaDst(x.destacados).slice(0, 3).join(" · ")); });
-  html += row("", function (x) { return '<button class="lnk sm" type="button" onclick="openDetail(\'' + x.code + '\')">Míralo en detalle</button><br><button class="pill sm" type="button" style="margin-top:8px" onclick="pedirVisita(\'' + x.code + '\')">Agendar visita</button>'; });
+  html += row("", function (x) { return '<button class="lnk sm" type="button" onclick="openDetail(\'' + x.code + '\')">Míralo en detalle</button><br><button class="pill sm vis" type="button" style="margin-top:8px" onclick="pedirVisita(\'' + x.code + '\')">Agendar visita</button>'; });
   $("cmp").innerHTML = html + "</table>";
 }
 
@@ -5094,7 +5635,7 @@ function buildQuick() {
   var q = sugeridas(horasLibres()), html = "", i, x, lab;
   for (i = 0; i < q.length; i++) {
     x = q[i]; lab = x.i === 0 ? "Hoy" : (x.i === 1 ? "Mañana" : DLARGO[x.d.getDay()].charAt(0).toUpperCase() + DLARGO[x.d.getDay()].substring(1));
-    html += '<button type="button" class="qs" aria-pressed="false" data-d="' + isoDia(x.d) + '" data-t="' + x.t + '"><b>' + lab + "</b> <span>" + x.d.getDate() + " " + MESC[x.d.getMonth()] + "</span> <i>" + x.t + "</i></button>";
+    html += '<button type="button" class="qs" aria-pressed="false" data-d="' + isoDia(x.d) + '" data-t="' + x.t + '"><b>' + lab + " <span>" + x.d.getDate() + " " + MESC[x.d.getMonth()] + "</span></b> <i>" + x.t + "</i></button>";
   }
   $("v_quick").innerHTML = html;
   markQuick();
