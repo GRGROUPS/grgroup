@@ -56,7 +56,7 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 
 # Editor de recorridos 3D (grgroups.mx/portal/editor)
 
-- Se abre desde el portal, en Inventario > "Editar 3D" (solo casas con recorrido). Solo funciona en laptop o computadora (ventana de 1000 px o más, con ratón) y para Dirección y Empleado; el script vuelve a revisar el permiso al guardar.
+- Se abre desde el portal, en Inventario > "Editar 3D" (casas con recorrido) o "Revisar 3D" (plano armado desde las fotos, por revisar). Solo funciona en laptop o computadora (ventana de 1000 px o más, con ratón) y para Dirección y Empleado; el script vuelve a revisar el permiso al guardar.
 - Archivos: `portal/editor/index.html`, `editor.css`, `editor.js`, `muebles.js` (catálogo de muebles) y `muebles.jpg` (miniaturas). Usa el mismo `recorrido/visor.js` que ven los clientes; lo propio del editor está en `api.edit` y no corre en los recorridos.
 - Guardado: mientras se edita, el borrador queda en esa computadora. "Publicar" manda la casa completa al Apps Script, que agrega una fila en la pestaña "Recorridos" (R-0001, R-0002…, nunca se borra) y avisa a GitHub.
 - `tools/sync_recorridos.py` (lo corre `sync_portal.py`) revisa cada versión nueva y escribe `recorrido/GR-xxx/plan.js`, `edicion.json` (versión en línea) y, la primera vez, `plan.original.js` (el plano como estaba antes de editarse en el portal). Una versión con datos raros se salta con un aviso y no toca lo que está en línea.
@@ -67,6 +67,15 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - Puertas: además de `from/to/head/hinge/ang/color/mat/marco`, un hueco `door` acepta `est` (lisa, tab, due, ran, vid), `hojas: 2`, `corre: 1` (corrediza; la abertura es |ang| / 90° y el signo dice de qué lado del muro) y `fija: 1` (la abertura la puso una persona y los muebles no la limitan). Las puertas sin esos campos se dibujan igual que siempre. Una hoja nueva, movida o cambiada no usa la luz calculada: se alumbra como los muebles.
 - Menú del clic derecho (`menuPieza`, `menuCasa` en `editor.js`): usa los mismos campos del panel (`CT`), así que un campo nuevo del panel se agrega al menú con `mC`, `mO`, `mS` o `mB`. Ruedita presionada gira, con Mayús recorre y con Ctrl acerca.
 - Estilo de un muro: `copiaEstilo` guarda color y acabado de cada lado en `gred_estilo` (en esa computadora) y `pegaEstilo` los pone en uno o varios muros, adentro con adentro y afuera con afuera, sin tocar medidas ni huecos. El acabado por dentro va en `mi: [lado 1, lado 2]` del muro; sin `mi`, el muro se dibuja igual que siempre.
+
+# Botón "Generar Recorrido 3D" del portal
+
+- Sale en Inventario, junto a cada casa disponible sin recorrido, para Dirección y Empleado. `BOTON3D` en `portal/index.html` lo prende o lo esconde.
+- Cadena: el botón guarda un pedido con `recorridoGuardar` (datos `{"pide":1}`, sin cambios en el Apps Script) → `portal-catalogo.yml` lo trae y `sync_recorridos.py` lo anota en `portal/pedidos.json` → `tools/avisa_claude.py` crea una publicación (release) `pedido-3d-GR-xxx-R-xxxx` → la tarea programada de Claude, con disparador "Release created" de este repositorio, sigue `tools/GENERAR-RECORRIDO.md` y sube la rama `claude/recorrido-…` con `portal/borradores/GR-xxx.json` → `recorrido-borrador.yml` lo revisa con el código de main, lo guarda y marca el pedido como `listo` o `error` → el portal muestra "Revisar 3D" → el editor abre el borrador → Publicar crea `recorrido/GR-xxx/` y las páginas se vuelven a generar.
+- Nada llega a los clientes sin que alguien le dé Publicar en el editor. Un pedido con error trae el motivo y el botón deja pedirlo otra vez; si pasan 3 horas sin respuesta, también.
+- `tools/casa3d.py` arma el plano: Claude solo llena una ficha corta (molde, medidas, colores, cuartos vistos) y el programa contesta cada revisión con SI o NO. Un plano base nuevo se agrega en `MOLDES` y `LIMITES`, y en la tabla del instructivo.
+- El repositorio es público: por eso el aviso es una publicación y no un issue, que cualquiera podría abrir.
+- Al quitar una casa del inventario se van también su pedido y su borrador.
 
 # Muebles y luz de los recorridos 3D
 

@@ -168,6 +168,17 @@ def fijar_version_3d():
                 return
 
 
+def limpia_3d(code):
+    """Una casa que se quita ya no espera su plano: se van su pedido y su borrador."""
+    import sync_recorridos as SR
+    p = SR.lee_pedidos()
+    if p.pop(code, None) is not None:
+        SR.guarda_pedidos(p)
+    b = os.path.join(SR.BORRADORES, code + ".json")
+    if os.path.exists(b):
+        os.remove(b)
+
+
 def main():
     solo_ver, estrenan = "--ver" in sys.argv, []
     if not solo_ver:   # recorridos 3D publicados desde el editor; si algo falla ahí, el catálogo sigue igual
@@ -210,6 +221,7 @@ def main():
                 if not solo_ver:
                     shutil.rmtree(os.path.join(ROOT, "fotos", code), ignore_errors=True)   # queda en el historial de git
                     estado["drive"] = {k: v for k, v in estado["drive"].items() if not v.startswith(f"fotos/{code}/")}
+                    limpia_3d(code)
                 print(f"{c['id']}: {code} quitada de la web")
             else:
                 print(f"{c['id']}: {code} se borró del inventario y no estaba en la web")

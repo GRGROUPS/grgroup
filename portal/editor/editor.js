@@ -40,34 +40,39 @@ async function inicio() {
   const s = lee('grgp_s');
   if (!s || !d || d.s !== s || !d.d || !d.d.yo) return aviso('Entra primero al portal', 'El editor usa tu sesión del portal del equipo.', '<a class="pri sec" href="../">Entrar al portal</a>');
   if (!puede(d.d.yo.rol)) return aviso('Tu cuenta no puede editar recorridos', 'Solo Dirección y empleados pueden cambiar las casas en 3D.', '<a class="sec" href="../">Regresar al portal</a>');
-  try { S.cat = JSON.parse(await texto('../catalogo.json')).filter(c => c.tour); } catch (e) { return aviso('No se pudo abrir el editor', 'Revisa tu conexión e intenta otra vez.', '<button class="sec" onclick="location.reload()">Intentar otra vez</button>'); }
+  try {   // las casas con recorrido y las que tienen un plano armado desde sus fotos, esperando revisión
+    const [cat, ped] = await Promise.all([texto('../catalogo.json'), texto('../pedidos.json?t=' + Date.now(), '{}')]); let P3 = {}; try { P3 = JSON.parse(ped) || {}; } catch (e) { /* sin pedidos */ }
+    S.cat = JSON.parse(cat).filter(c => { const p = P3[c.code]; if (!c.tour && p && p.estado === 'listo') c.bor = p.v; return c.tour || c.bor; });
+  } catch (e) { return aviso('No se pudo abrir el editor', 'Revisa tu conexión e intenta otra vez.', '<button class="sec" onclick="location.reload()">Intentar otra vez</button>'); }
   const c = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
   if (!S.cat.some(x => x.code === c)) {
     $('avT').textContent = 'Elige la casa que quieres editar'; $('avP').textContent = c ? 'La casa ' + c + ' no tiene recorrido 3D.' : '';
-    $('avB').innerHTML = '<div class="casas" style="width:100%">' + S.cat.map(x => '<a href="?c=' + x.code + '"><b>' + esc(x.corto || x.name) + '</b><span>' + x.code + (lee('gred_' + x.code) ? ' · con borrador' : '') + '</span></a>').join('') + '</div>'; return;
+    $('avB').innerHTML = '<div class="casas" style="width:100%">' + S.cat.map(x => '<a href="?c=' + x.code + '"><b>' + esc(x.corto || x.name) + '</b><span>' + x.code + (x.bor ? ' · por revisar' : lee('gred_' + x.code) ? ' · con borrador' : '') + '</span></a>').join('') + '</div>'; return;
   }
   S.code = c; try { await abre(); } catch (e) { console.error(e); aviso('No se pudo abrir la casa', 'Revisa tu conexión e intenta otra vez.', '<button class="sec" onclick="location.reload()">Intentar otra vez</button> <a class="sec" href="?">Elegir otra casa</a>'); }
 }
 
+const borradorDe = c => '../borradores/' + c + '.json?t=' + Date.now();
 const leePlan = txt => { const w = {}; new Function('window', txt)(w); return w.TOUR; };
 async function abre() {
   const dir = '../../recorrido/' + S.code + '/', x = S.cat.find(k => k.code === S.code);
   $('avT').textContent = 'Abriendo ' + (x.corto || x.name) + '…';
-  const [html, plan, ed] = await Promise.all([texto(dir + 'index.html'), texto(dir + 'plan.js'), texto(dir + 'edicion.json', '')]);
+  // una casa que estrena recorrido todavía no tiene su página: el visor es el mismo de las demás y el plano es el borrador
+  const otra = x.bor && S.cat.find(k => k.tour), [html, plan, ed] = await Promise.all(x.bor ? [otra ? texto('../../recorrido/' + otra.code + '/index.html', '') : '', texto(borradorDe(S.code)), JSON.stringify({ v: x.bor })] : [texto(dir + 'index.html'), texto(dir + 'plan.js'), texto(dir + 'edicion.json', '')]);
   const m = /visor\.js\?v=(\w+)/.exec(html);
   window.GR_LBASE = dir; window.GR_NOLOAD = 1;
   await script('../../recorrido/visor.js?v=' + (m ? m[1] : Date.now()));
-  let tour = leePlan(plan), esp = 0; try { S.online = ed ? JSON.parse(ed).v : ''; } catch (e) { S.online = ''; }
+  let tour = x.bor ? JSON.parse(plan) : leePlan(plan), esp = 0; try { S.online = ed ? JSON.parse(ed).v : ''; } catch (e) { S.online = ''; }
   let pu = null; try { pu = JSON.parse(lee('gredp_' + S.code) || 'null'); } catch (e) { /* nada */ }   // lo recién publicado que la web todavía no muestra
   if (pu && nv(pu.v) > nv(S.online)) { S.online = pu.v; tour = pu.t; esp = 1; S.fin = 'Publicando ' + pu.v + '…'; } else if (pu) escribe('gredp_' + S.code, null);
-  S.abierta = S.online;
+  S.abierta = x.bor && !esp ? '' : S.online; S.bor = x.bor || '';   // el borrador ya se puede publicar tal cual
   if (tour.levels.some(l => l.plan.hq)) { await new Promise(ok => GRVisor._loadKit(ok)); if (!Object.keys(GRVisor._lib()).length) throw new Error('muebles'); }
   let bor = null; try { bor = JSON.parse(lee('gred_' + S.code) || 'null'); } catch (e) { /* nada */ }
   $('aviso').hidden = true; $('ed').hidden = false;
   if (bor && bor.orig && bor.snap) { S.abierta = bor.abierta || ''; carga(JSON.parse(bor.orig)); restaura(bor.snap); S.cur = foto(); }
   else carga(tour);
   $('casa').innerHTML = S.cat.map(c => '<option value="' + c.code + '"' + (c.code === S.code ? ' selected' : '') + '>' + esc(c.corto || c.name) + ' · ' + c.code + '</option>').join('');
-  $('ver').href = dir; document.title = (x.corto || x.name) + ' | Editor 3D';
+  $('ver').href = dir; $('ver').hidden = !!S.bor; document.title = (x.corto || x.name) + ' | Editor 3D';
   S.li = 0;
   V = GRVisor($('c'), P(), { edit: 1, uv: (p, d, lm) => { const i = T.levels.findIndex(l => l.plan === p); const q = i < 0 ? null : mapa(i, d, lm); return q && q.uv; },
     roof: () => techo(), fast: () => !!OP && !OP.quieto || S.slow && mueve > 0 || !!S.ligero, onFrame: () => pinta(),
@@ -78,7 +83,7 @@ async function abre() {
     const viejo = nv(S.online) > nv(bor.base);
     if (viejo) dialogo('Hay una versión más nueva en línea', '<p>Tienes un borrador en esta computadora, pero después se publicó otra versión de esta casa. Puedes seguir con tu borrador o empezar desde lo que está en línea.</p>', [['Empezar desde lo que está en línea', 'n'], ['Seguir con mi borrador', 's', 'pri']]).then(r => { if (r === 'n') { escribe('gred_' + S.code, null); location.reload(); } });
     else toast('Se abrió tu borrador donde lo dejaste');
-  }
+  } else if (S.bor && !esp) toast('Plano armado desde las fotos, con medidas aproximadas. Revísalo y dale Publicar.', 7000);
   if (esp) vigila(S.online);
 }
 
@@ -1125,7 +1130,8 @@ async function exporta() {   // el mismo formato de los planos: niveles, paradas
 }
 $('publicar').onclick = async () => {
   if (OP) termina(); if (!hayCambios() || S.pub) return;
-  const nota = await dialogo('Publicar los cambios', '<p>El recorrido de ' + esc($('casa').selectedOptions[0].text) + ' se actualiza para los clientes en unos minutos. La versión de antes queda guardada en Versiones.</p><label>Qué cambiaste, si quieres anotarlo<input type="text" id="nota" maxlength="140" style="margin-top:5px"></label>', [['Cancelar', null], ['Publicar', () => $('nota').value.trim() || ' ', 'pri']]); if (!nota) return;
+  const casa = esc($('casa').selectedOptions[0].text), nueva = S.bor && S.online === S.bor;
+  const nota = await dialogo(nueva ? 'Publicar el recorrido' : 'Publicar los cambios', '<p>' + (nueva ? casa + ' estrena recorrido 3D: los clientes lo ven en su ficha en unos minutos. ¿Ya comparaste cuartos, puertas y ventanas con las fotos?' : 'El recorrido de ' + casa + ' se actualiza para los clientes en unos minutos. La versión de antes queda guardada en Versiones.') + '</p><label>Qué cambiaste, si quieres anotarlo<input type="text" id="nota" maxlength="140" style="margin-top:5px"></label>', [['Cancelar', null], ['Publicar', () => $('nota').value.trim() || ' ', 'pri']]); if (!nota) return;
   await publica(nota.trim(), false);
 };
 async function publica(nota, forzar) {
@@ -1138,20 +1144,21 @@ async function publica(nota, forzar) {
   estado(); if (S.tab === 'V') versiones();
 }
 const nv = v => +String(v || '').replace(/\D/g, '') || 0;
-async function vigila(v) { for (let i = 0; i < 60; i++) { await new Promise(ok => setTimeout(ok, 15000)); if (S.online !== v) return; try { const e = JSON.parse(await texto('../../recorrido/' + S.code + '/edicion.json?t=' + Date.now(), '{}')); if (nv(e.v) >= nv(v)) { S.fin = 'En línea · ' + v; estado(); toast('Listo, tus cambios ya están en línea', 5000); return; } } catch (e) { /* sigue */ } } S.fin = 'Guardado · ' + v; estado(); }
+async function vigila(v) { for (let i = 0; i < 60; i++) { await new Promise(ok => setTimeout(ok, 15000)); if (S.online !== v) return; try { const e = JSON.parse(await texto('../../recorrido/' + S.code + '/edicion.json?t=' + Date.now(), '{}')); if (nv(e.v) >= nv(v)) { S.fin = 'En línea · ' + v; $('ver').hidden = false; estado(); toast('Listo, tus cambios ya están en línea', 5000); return; } } catch (e) { /* sigue */ } } S.fin = 'Guardado · ' + v; estado(); }
 
 /* ---------- versiones ---------- */
-async function versiones() { if (S.vers) return; S.vers = { cargando: 1 }; let r = null; try { r = await api({ accion: 'recorridoVersiones', code: S.code }); } catch (e) { /* sin red */ } S.vers = r && r.ok ? { L: r.lista || [] } : { mal: falla(r) }; if (S.tab === 'V') derecha(); }
+async function versiones() { if (S.vers) return; S.vers = { cargando: 1 }; let r = null; try { r = await api({ accion: 'recorridoVersiones', code: S.code }); } catch (e) { /* sin red */ } S.vers = r && r.ok ? { L: (r.lista || []).filter(x => !/^Pedido de recorrido 3D/.test(x.nota || '')) } : { mal: falla(r) }; if (S.tab === 'V') derecha(); }
 function pVersiones() {
   const v = S.vers || { cargando: 1 }; let h = '<h2>Versiones</h2><p class="nota">Cada vez que publicas se guarda una. Abre cualquiera y publícala para regresar a ella.</p>';
   if (v.cargando) return h + '<p class="nota">Buscando versiones…</p>'; const fila = (id, t, s) => '<div class="ver"><div><b>' + t + '</b><span>' + s + '</span></div>' + (S.abierta === id && S.cur === S.guardado ? '<span>Abierta</span>' : F.bot('v' + id, 'Abrir', () => abreVersion(id))) + '</div>';
   if (v.mal) h += '<p>' + esc(v.mal[0]) + '. ' + esc(v.mal[1]) + '</p>' + F.bot('vr', 'Intentar otra vez', () => { S.vers = null; versiones(); derecha(); }); else v.L.slice().sort((a, b) => nv(b.v) - nv(a.v)).forEach((x, i) => { h += fila(x.v, esc(x.v) + (i ? '' : ' · la que ven los clientes'), esc([x.fecha, x.por].filter(Boolean).join(' · ')) + (x.nota ? '<br>' + esc(x.nota) : '')); });
+  if (S.bor) return h + fila('', 'Plano desde las fotos', 'Como lo armó Claude, antes de revisarlo');
   return h + fila('', 'Original' + (v.L && !v.L.length || !S.online && !v.L ? ' · la que ven los clientes' : ''), 'Como estaba antes de usar el editor');
 }
 async function abreVersion(id) {
   if (S.cur !== S.guardado && !await dialogo('Tienes cambios sin publicar', '<p>Si abres otra versión, los cambios de tu borrador se pierden.</p>', [['Cancelar', null], ['Abrir la otra versión', 1, 'pri']])) return;
   toast('Abriendo…', 9000); let t = null;
-  try { if (id) { const r = await api({ accion: 'recorridoVersion', code: S.code, v: id }); if (!r || !r.ok) { const f = falla(r); toast(f[0] + '. ' + f[1], 5000); return; } t = JSON.parse(await ungz(r.datos)); } else { const d = '../../recorrido/' + S.code + '/'; t = leePlan(await texto(d + 'plan.original.js', '') || await texto(d + 'plan.js')); } } catch (e) { console.error(e); return toast('No se pudo abrir esa versión. Intenta otra vez.', 4000); }
+  try { if (id) { const r = await api({ accion: 'recorridoVersion', code: S.code, v: id }); if (!r || !r.ok) { const f = falla(r); toast(f[0] + '. ' + f[1], 5000); return; } t = JSON.parse(await ungz(r.datos)); } else if (S.bor) t = JSON.parse(await texto(borradorDe(S.code))); else { const d = '../../recorrido/' + S.code + '/'; t = leePlan(await texto(d + 'plan.original.js', '') || await texto(d + 'plan.js')); } } catch (e) { console.error(e); return toast('No se pudo abrir esa versión. Intenta otra vez.', 4000); }
   if (!t || !t.levels || !t.levels.length) return toast('Esa versión no se pudo leer', 4000);
   carga(t); S.abierta = id; if (S.li >= T.levels.length) S.li = 0; V.setLight(T.luz || {}); rehace(); barra(); vista(S.vista, true); lados(); guardaBorrador(); estado(); toast((id || 'Original') + ' abierta. Publícala si quieres que los clientes la vean.', 4500);
 }
