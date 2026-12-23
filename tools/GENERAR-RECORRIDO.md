@@ -188,6 +188,7 @@ Por cada `NO`, corrige la ficha en el paso que le toca (1 a 3: 5.2, 5.3, 5.5 o 5
 ## Paso 8. Ponlo en su lugar
 
 ```
+mkdir -p portal/borradores
 cp /tmp/GR-xxx/salida.json portal/borradores/GR-xxx.json
 python3 tools/borradores3d.py revisa GR-xxx portal/borradores/GR-xxx.json
 ```

@@ -4889,7 +4889,7 @@ var GOOGLE_CLIENT_ID = "";
   }
   /* Generar Recorrido 3D: el botón guarda un pedido por el mismo camino que el editor; GitHub le avisa a Claude, que arma el plano desde las fotos
      (tools/GENERAR-RECORRIDO.md) y lo deja como borrador. En qué va cada pedido se lee de pedidos.json. Nada sale a los clientes hasta publicarlo en el editor. */
-  var BOTON3D = false;   // se prende cuando la tarea programada de Claude ya contesta los pedidos (tools/LEEME.md)
+  var BOTON3D = true;   // false lo esconde; pide el plano a la tarea programada "Recorridos 3D del portal" de Claude (tools/LEEME.md)
   var PIDE3D = "H4sIAAAAAAAC/6tWKshMSVWyMqwFACucw/oKAAAA", NOTA3D = "Pedido de recorrido 3D desde sus fotos";
   function nv3(v) { return +String(v || "").replace(/\D/g, "") || 0; }
   function ped3Local(o) { try { if (o) { localStorage.setItem("grgp_ped", JSON.stringify(o)); } return JSON.parse(localStorage.getItem("grgp_ped") || "{}") || {}; } catch (e) { return {}; } }
