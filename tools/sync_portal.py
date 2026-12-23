@@ -169,10 +169,11 @@ def fijar_version_3d():
 
 
 def main():
-    solo_ver = "--ver" in sys.argv
+    solo_ver, estrenan = "--ver" in sys.argv, []
     if not solo_ver:   # recorridos 3D publicados desde el editor; si algo falla ahí, el catálogo sigue igual
         try:
             import sync_recorridos
+            estrenan = sync_recorridos.NUEVAS   # casas con su primer recorrido: aunque no cambie nada más, hay que generar su página
             sync_recorridos.main(pedir)
         except Exception as e:
             print(f"::warning::No se pudieron traer los recorridos del editor: {e}")
@@ -185,6 +186,10 @@ def main():
     cambios = sorted([c for c in r.get("cambios") or [] if num_w(c.get("id")) > num_w(estado["ultimo"])], key=lambda c: num_w(c["id"]))
     if not cambios:
         print("Sin cambios nuevos del portal.")
+        if estrenan:
+            fijar_version_3d()
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build.py")], check=True, cwd=ROOT)
+            print("Recorrido nuevo en la web:", ", ".join(estrenan))
         return
     src, m, data = leer_data()
     por_code = {h["code"]: h for h in data}

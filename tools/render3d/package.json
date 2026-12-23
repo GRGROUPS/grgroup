@@ -1,0 +1,6 @@
+{
+  "name": "render3d",
+  "private": true,
+  "description": "Dibuja un recorrido 3D a imágenes sin navegador, para revisarlo",
+  "dependencies": { "gl": "^8.1.6", "jpeg-js": "^0.4.4", "pngjs": "^7.0.0" }
+}

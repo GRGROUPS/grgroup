@@ -6,9 +6,12 @@ tenga la forma de un recorrido y se escribe:
   plan.js           el recorrido que ven los clientes
   plan.original.js  como estaba antes de usar el editor (se guarda una sola vez)
   edicion.json      qué versión está en línea ({"v": "R-0007"})
+El botón "Generar Recorrido 3D" del portal guarda por el mismo camino un pedido ({"pide": 1}) de una casa que aún no tiene recorrido:
+aquí solo se anota en portal/pedidos.json; el plano lo arma Claude con tools/GENERAR-RECORRIDO.md y llega como borrador (tools/borradores3d.py).
 Lo corre sync_portal.py; también se puede correr solo: python3 tools/sync_recorridos.py [--archivo respuesta.json]
 """
 import base64
+import datetime
 import json
 import math
 import os
@@ -21,6 +24,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 REC = os.path.join(ROOT, "recorrido")
 ESTADO = os.path.join(ROOT, "portal", "sync.json")
+PEDIDOS = os.path.join(ROOT, "portal", "pedidos.json")
+BORRADORES = os.path.join(ROOT, "portal", "borradores")
+NUEVAS = []   # casas que estrenan recorrido en esta corrida: hay que volver a generar las páginas
 CODE = re.compile(r"^GR-\d{3,4}$")
 VERSION = re.compile(r"^R-(\d{4,7})$")
 CLAVE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,23}$")
@@ -133,6 +139,51 @@ def en_linea(code):
         return ""
 
 
+def ahora():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def lee_pedidos():
+    try:
+        d = json.load(open(PEDIDOS, encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def guarda_pedidos(d):
+    with open(PEDIDOS, "w", encoding="utf-8") as f:
+        f.write(json.dumps(d, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+
+
+def casas():
+    """Las casas de la web con sus fotos: {code: {...}}."""
+    src = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    return {h["code"]: h for h in json.loads(re.search(r"var DATA\s*=\s*(\[.*?\]);\n", src, re.S).group(1))}
+
+
+def es_pedido(datos):
+    """El botón del portal manda {"pide": 1}; es muy corto, así que ni se intenta con un recorrido completo."""
+    if not isinstance(datos, str) or len(datos) > 400:
+        return False
+    try:
+        t = abre(datos)
+    except (ValueError, OSError, zlib.error):
+        return False
+    return isinstance(t, dict) and set(t) == {"pide"}
+
+
+def anota_pedido(code, v):
+    if os.path.exists(os.path.join(REC, code, "plan.js")):
+        raise Malo("esa casa ya tiene recorrido")
+    h, p = casas().get(code), lee_pedidos()
+    if h and h.get("fotos"):
+        p[code] = {"v": v, "estado": "pedido", "fecha": ahora()}
+    else:
+        p[code] = {"v": v, "estado": "error", "fecha": ahora(), "nota": "La casa todavía no tiene fotos en la web."}
+    guarda_pedidos(p)
+
+
 def pon_version(code, v):
     """La página pide el plano con su versión, para que el navegador no use una copia vieja."""
     p = os.path.join(REC, code, "index.html")
@@ -146,16 +197,29 @@ def pon_version(code, v):
 def aplica(code, v, datos):
     d = os.path.join(REC, code)
     plan, orig = os.path.join(d, "plan.js"), os.path.join(d, "plan.original.js")
-    exige(os.path.exists(plan), "esa casa no tiene recorrido")
+    nueva = not os.path.exists(plan)
+    exige(not nueva or code in casas(), "esa casa no está en la web")
     t = abre(datos)
     revisa(t)
     txt = json.dumps(t, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029").replace("</", "<\\/")
-    if not os.path.exists(orig):
+    borrador = os.path.join(BORRADORES, code + ".json")
+    if nueva:   # primera vez: el original es el borrador que armó Claude desde las fotos
+        os.makedirs(d, exist_ok=True)
+        base = json.load(open(borrador, encoding="utf-8")) if os.path.exists(borrador) else t
+        with open(orig, "w", encoding="utf-8") as f:
+            f.write("/* Plano armado desde las fotos de la casa; medidas aproximadas. */\nwindow.TOUR=" + json.dumps(base, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";\n")
+        NUEVAS.append(code)
+    elif not os.path.exists(orig):
         shutil.copyfile(plan, orig)
     with open(plan, "w", encoding="utf-8") as f:
         f.write(f"/* Editado en el portal, versión {v}. Para cambiarlo usa el editor (grgroups.mx/portal/editor/); el plano original está en plan.original.js */\nwindow.TOUR={txt};\n")
     json.dump({"v": v}, open(os.path.join(d, "edicion.json"), "w", encoding="utf-8"))
     pon_version(code, v)
+    if os.path.exists(borrador):
+        os.remove(borrador)
+    p = lee_pedidos()
+    if p.pop(code, None) is not None:
+        guarda_pedidos(p)
 
 
 def main(pedir=None, archivo=None):
@@ -176,6 +240,10 @@ def main(pedir=None, archivo=None):
         if num_r(en_linea(code)) >= num_r(v):
             continue
         try:
+            if es_pedido(x.get("datos")):
+                anota_pedido(code, v)
+                print(f"{v}: pidieron el recorrido de {code}")
+                continue
             aplica(code, v, x.get("datos"))
             hechas.append(code)
             print(f"{v}: recorrido de {code} actualizado")

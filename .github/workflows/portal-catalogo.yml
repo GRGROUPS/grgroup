@@ -63,3 +63,11 @@ jobs:
           [ -n "$ok" ] || { echo "No se pudo publicar esta vez; se reintenta en la próxima vuelta."; exit 1; }
           # los empujes hechos por Actions a veces no arrancan solos la publicación de GitHub Pages
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null 2>&1 || true
+
+      # si alguien pidió un recorrido 3D desde el portal, aquí se despierta a Claude (después de publicar, para que encuentre el pedido en main)
+      - name: Avisar a Claude de los recorridos pedidos
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if grep -q '"pedido"' portal/pedidos.json 2>/dev/null; then python3 tools/avisa_claude.py; fi

@@ -1,0 +1,53 @@
+# Recibe los planos que arma Claude desde las fotos (botón "Generar Recorrido 3D" del portal).
+# Claude sube una rama claude/... con portal/borradores/GR-xxx.json; aquí se revisa con el código de main, se guarda como borrador
+# y se avisa al portal (portal/pedidos.json). No sale a los clientes: eso pasa cuando alguien le da Publicar en el editor.
+name: Borrador de recorrido 3D
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["portal/borradores/**"]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: recorrido-borrador
+  cancel-in-progress: false
+
+jobs:
+  recibir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Revisar y guardar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAMA: ${{ github.ref_name }}
+        run: |
+          git config user.name "GR GROUP portal"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ok=""
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main "+refs/heads/${RAMA}:refs/remotes/origin/${RAMA}"
+            git reset -q --hard origin/main
+            python3 tools/borradores3d.py recibe "origin/${RAMA}"
+            git add -A portal
+            if git diff --cached --quiet; then echo "Nada que guardar."; ok=nada; break; fi
+            git commit -qm "Recorridos 3D: borrador desde fotos"
+            if git push -q origin HEAD:main; then ok=1; break; fi
+            sleep 5
+          done
+          [ -n "$ok" ] || { echo "No se pudo guardar."; exit 1; }
+          [ "$ok" = nada ] || gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null 2>&1 || true
+          # la rama ya cumplió: se quita solo si no traía otra cosa
+          if [ -z "$(git diff --name-only "origin/main...origin/${RAMA}" | grep -v '^portal/borradores/GR-[0-9]*\.json$' || true)" ]; then
+            git push -q origin --delete "${RAMA}" || true
+          fi
+          python3 tools/avisa_claude.py
