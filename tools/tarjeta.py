@@ -220,6 +220,7 @@ h2{margin:28px 2px 10px;font-size:13px;font-weight:800;letter-spacing:.08em;text
 .msg{min-height:20px;margin:8px 0 0;text-align:center;font-size:14px;font-weight:700;color:var(--wa)}
 /* dentro de la ventana del catálogo (ver3d.js): lugar para la X */
 .emb .pg{padding-top:68px}
+.emb{scrollbar-color:#4a4f6a #15182a}
 .pie{margin:26px 0 0;text-align:center;font-size:13px;color:var(--mut)}.pie a{color:var(--marino);font-weight:700}
 @media(prefers-reduced-motion:reduce){.btn,.quick a{transition:none}}
 """

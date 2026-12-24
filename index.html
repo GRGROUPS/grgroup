@@ -2760,8 +2760,8 @@ html.vbform .vbc { display: none !important; }
       <li><b>Certificados</b><span>y afiliados a Infonavit</span></li>
     </ul>
     <div class="nosa">
-      <a class="nosp" href="tarjeta/"><span class="avt" data-asefoto aria-hidden="true">IG</span><div><b>Iñaki Guerra</b><span>Director Comercial</span><em>Ver su tarjeta</em></div></a>
-      <div class="nosp"><span class="avt" aria-hidden="true"><img src="media/equipo/carlos.jpg" alt="" width="64" height="64" loading="lazy" decoding="async"></span><div><b>Carlos Guerra</b><span>Director General</span></div></div>
+      <a class="nosp" href="tarjeta/" data-v3d="Tarjeta de Iñaki Guerra"><span class="avt" data-asefoto aria-hidden="true">IG</span><div><b>Iñaki Guerra</b><span>Director Comercial</span><em>Ver su tarjeta</em></div></a>
+      <a class="nosp" href="tarjeta/carlos-guerra/" data-v3d="Tarjeta de Carlos Guerra"><span class="avt" aria-hidden="true"><img src="media/equipo/carlos.jpg" alt="" width="64" height="64" loading="lazy" decoding="async"></span><div><b>Carlos Guerra</b><span>Director General</span><em>Ver su tarjeta</em></div></a>
     </div>
     <p class="nosof">Con oficinas en Central Park, Querétaro.</p>
     <div class="ctas"><button class="pill vis" type="button" data-vis onclick="irVisita()">Agendar visita</button></div>
@@ -3382,6 +3382,11 @@ function capaPone(p, i) {
 }
 /* ver3d.js carga al final; si la página se recargó con el recorrido abierto, se vuelve a abrir */
 window.capa3D = function () { var it = CAPA.tres; CAPA.tres = null; if (it) { capaPone([it], 0); capaCuadra(); } };
+/* enlaces de una tarjeta abierta en la ventana (inicio, casas, Ya soy cliente): la cierran y llevan a esa parte de esta misma página */
+window.grTarjetaIr = function (v) {
+  capaNav(function () { if (window.grCierra3D) { window.grCierra3D(); } });
+  if (v === "casas") { goCasas(); } else { show(inArr(VIEWS, v) ? v : "home"); }
+};
 /* después de pintar la página: al recargar regresan las ventanas que estaban abiertas */
 function capaVuelve(e, p) {
   if (!e && p && p.length) { capaPone(p, 0); if (!CAPA.tres) { capaCuadra(); } }
@@ -6747,7 +6752,7 @@ function init() {
 }
 init();
 </script>
-<script src="ver3d.js?v=3" defer></script>
+<script src="ver3d.js?v=4" defer></script>
 <script src="mapa3d.js?v=6"></script>
 </body>
 </html>
