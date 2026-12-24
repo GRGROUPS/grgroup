@@ -60,6 +60,11 @@ EQUIPO = os.path.join(ROOT, "tarjeta", "equipo.json")
 FOTOS_FIJAS = {"carlos-guerra": "media/equipo/carlos.jpg"}
 
 
+def js_(x):
+    """JSON para poner dentro de <script>: sin "<", para que un nombre o puesto no pueda cerrar la etiqueta."""
+    return json.dumps(x, ensure_ascii=False).replace("<", "\\u003c")
+
+
 def tel_bonito(tel):
     d = tel[2:] if len(tel) == 12 and tel.startswith("52") else tel
     return f"{d[:3]} {d[3:6]} {d[6:]}" if len(d) == 10 else d
@@ -358,10 +363,10 @@ def pagina(a, rel):
                'if(!w||!(ios||and))return;var q=w.querySelector(ios?".w-go":".w-ap");if(q)q.remove();w.classList.add("solo");})();</script>')
     adr = [l for l in vcard(a).split("\r\n") if l.startswith("ADR")][0]
     fijo = {"nombre": nom, "puesto": a["puesto"], "tel": a["tel"], "correo": a["correo"], "dir": a["dir"], "adr": adr, "base": BASE}
-    js = JS % {"url": json.dumps(url), "tit": json.dumps(nom, ensure_ascii=False),
-               "api": json.dumps(CLIENTES_API if a.get("foto_api") else ""),
-               "portal": json.dumps(PORTAL_API), "slug": json.dumps(a["slug"]),
-               "def": json.dumps(fijo, ensure_ascii=False), "arch": json.dumps(a["archivo"])}
+    js = JS % {"url": js_(url), "tit": js_(nom),
+               "api": js_(CLIENTES_API if a.get("foto_api") else ""),
+               "portal": js_(PORTAL_API), "slug": js_(a["slug"]),
+               "def": js_(fijo), "arch": js_(a["archivo"])}
     usuario, dominio = a["correo"].split("@")
     correo_html = f"{e(usuario)}@<wbr>{e(dominio)}"
     return f"""<!doctype html>
@@ -380,7 +385,7 @@ def pagina(a, rel):
 <link rel="icon" type="image/png" href="{rel}icon.png"><link rel="apple-touch-icon" href="{rel}icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script type="application/ld+json">{js_(ld)}</script>
 <style>{CSS.strip()}</style></head>
 <body>
 <main class="pg{'' if tel else ' sintel'}">

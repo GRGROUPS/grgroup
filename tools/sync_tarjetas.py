@@ -23,7 +23,7 @@ CAMPOS = ("slug", "nombre", "puesto", "tel", "correo", "dir", "fb", "anti")
 def limpia(lista):
     out = []
     for d in lista:
-        x = {k: " ".join(str(d.get(k) or "").split())[:80] for k in CAMPOS}
+        x = {k: " ".join(re.sub(r"[<>]", "", str(d.get(k) or "")).split())[:80] for k in CAMPOS}
         if SLUG.match(x["slug"]) and x["slug"] != "wallet" and x["nombre"] and CORREO.match(x["correo"]):
             out.append(x)
     return sorted(out, key=lambda x: x["slug"])

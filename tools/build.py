@@ -35,6 +35,11 @@ VER = str(int(max(os.path.getmtime(os.path.join(os.path.dirname(os.path.abspath(
                   for f in ("visor.js", "tour.js", "tour.css", "llegada.js", "../mapa3d.js"))))
 
 
+def js_(x):
+    """JSON para poner dentro de <script>: sin "<", para que ningún texto del portal pueda cerrar la etiqueta."""
+    return json.dumps(x, ensure_ascii=False).replace("<", "\\u003c")
+
+
 def esc(s):
     return html.escape(str(s), quote=True)
 
@@ -367,8 +372,8 @@ def page(h, todas, wa):
 <link rel="icon" type="image/png" href="../../icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
-<script type="application/ld+json">{json.dumps(ld_migas, ensure_ascii=False)}</script>
+<script type="application/ld+json">{js_(ld)}</script>
+<script type="application/ld+json">{js_(ld_migas)}</script>
 <style>{CSS}</style></head>
 <body>
 <header><div class="w"><a href="../../"><img src="../../logo-w.png" width="346" height="120" alt="GR GROUP, inicio"></a><nav aria-label="Principal"><a href="../../#casas">Casas</a><a class="op" href="../../#venta">Venta</a><a class="op" href="../../#renta">Renta</a><a class="ag" href="../../#visita-{code}">Agendar visita</a></nav></div></header>
@@ -399,7 +404,7 @@ def page(h, todas, wa):
 <p class="legal">Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
 <p class="copy">Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.</p></div></footer>
 <div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
-<script>window.GR_INV={json.dumps(dict(code=code, nombre=h.get("corto") or name, r3d=(f"../../recorrido/{code}/" if tiene_recorrido(code) else ""), waAyuda=wa_url(wa, "Hola, estoy viendo casas en su página y me gustaría que me ayudaran a escoger. Busco: "), wa=wa_url(wa, f"Hola, estoy viendo la casa {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
+<script>window.GR_INV={js_(dict(code=code, nombre=h.get("corto") or name, r3d=(f"../../recorrido/{code}/" if tiene_recorrido(code) else ""), waAyuda=wa_url(wa, "Hola, estoy viendo casas en su página y me gustaría que me ayudaran a escoger. Busco: "), wa=wa_url(wa, f"Hola, estoy viendo la casa {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")))};</script>
 <script src="../../invita.js?v=5" defer></script>
 <script src="../../ver3d.js?v=2" defer></script>
 </body></html>
@@ -530,11 +535,11 @@ def recorrido_page(h, wa):
 
 <div class="fail" id="fail" hidden><p>Tu navegador no pudo mostrar el recorrido 3D.<br><a href="../../casa/{code}/">Ver las fotos de {la}</a></p></div>
 
-<script>window.TOUR_META={json.dumps(meta, ensure_ascii=False)};</script>
+<script>window.TOUR_META={js_(meta)};</script>
 <script src="../visor.js?v={VER}"></script>
 <script src="plan.js?v={plan_ver(code)}"></script>
 <script src="../tour.js?v={VER}"></script>
-<script>window.GR_INV={json.dumps(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Elige día y hora, y te confirmamos al momento por WhatsApp. Visitas todos los días desde las 12 pm.", agenda=f"../../#visita-{code}", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")), ensure_ascii=False)};</script>
+<script>window.GR_INV={js_(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Elige día y hora, y te confirmamos al momento por WhatsApp. Visitas todos los días desde las 12 pm.", agenda=f"../../#visita-{code}", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")))};</script>
 <script src="../../invita.js?v=5" defer></script>
 </body>
 </html>

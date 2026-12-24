@@ -81,8 +81,8 @@ def limpio(k, v):
             return None
         return int(n) if n == int(n) else n
     if t is list:
-        return [str(x).strip()[:160] for x in (v if isinstance(v, list) else []) if str(x).strip()][:12]
-    v = str(v).strip()[:300]
+        return [x for x in (re.sub(r"[<>]", "", str(x)).strip()[:160] for x in (v if isinstance(v, list) else [])) if x][:12]
+    v = re.sub(r"[<>]", "", str(v)).strip()[:300]
     if k in VALORES and v not in VALORES[k]:
         return None
     return v
@@ -269,7 +269,7 @@ def main():
         orden.update({k: v for k, v in h.items() if k not in orden})
         h.clear()
         h.update(orden)
-    data_txt = json.dumps(data, ensure_ascii=False)
+    data_txt = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")   # nada de lo escrito en el portal puede cerrar la etiqueta <script>
     open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(src[:m.start(1)] + data_txt + src[m.end(1):])
     estado["fecha"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     os.makedirs(os.path.dirname(ESTADO), exist_ok=True)

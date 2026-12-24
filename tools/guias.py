@@ -12,6 +12,11 @@ import re
 MIN = 3
 
 
+def js_(x):
+    """JSON para poner dentro de <script>: sin "<", para que ningún texto del portal pueda cerrar la etiqueta."""
+    return json.dumps(x, ensure_ascii=False).replace("<", "\\u003c")
+
+
 def _venta(h):
     return h["op"] == "Venta"
 
@@ -161,7 +166,7 @@ def page(g, cs, publicadas, k):
 <link rel="icon" type="image/png" href="../icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
-{"".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)}
+{"".join(f'<script type="application/ld+json">{js_(x)}</script>' for x in ld)}
 <style>{k["CSS"]}{CSS_EXTRA}</style></head>
 <body>
 <header><div class="w"><a href="../"><img src="../logo-w.png" width="346" height="120" alt="GR GROUP, inicio"></a><nav aria-label="Principal"><a href="../#casas">Casas</a><a class="op" href="../#venta">Venta</a><a class="op" href="../#renta">Renta</a><a class="ag" href="../#registro">Agendar visita</a></nav></div></header>

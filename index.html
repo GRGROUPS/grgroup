@@ -4569,12 +4569,12 @@ document.addEventListener("visibilitychange", agRevisa);
 
 function privHtml() {
   return '<p><b>Quién es el responsable.</b> Santiago Iñaki Guerra Arteaga, que opera bajo la marca GR GROUP ("Tu hogar ahora"), con oficinas en Central Park, Querétaro, México, y correo inaki.guerra@grgroups.mx, es el responsable del tratamiento de tus datos personales, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>' +
-    "<p><b>Qué datos pedimos.</b> Nombre, teléfono, correo electrónico (opcional), la casa o zona que te interesa, tu presupuesto, tu forma de pago (por ejemplo, si usarás Infonavit y un monto aproximado de crédito) y los días y horarios en que podrías visitar. No pedimos datos financieros sensibles como números de cuenta o tarjeta.</p>" +
+    "<p><b>Qué datos pedimos.</b> Nombre, teléfono, correo electrónico (opcional), la casa o zona que te interesa, tu presupuesto, tu forma de pago (por ejemplo, si usarás Infonavit y un monto aproximado de crédito) y los días y horarios en que podrías visitar. Al agendar también registramos la dirección IP pública de tu conexión, que consultamos con el servicio ipify, solo para evitar citas falsas. No pedimos datos financieros sensibles como números de cuenta o tarjeta.</p>" +
     "<p><b>Para qué los usamos.</b> Para contactarte, agendar y confirmar visitas, mostrarte las casas que se ajustan a tu presupuesto y forma de pago, y darte seguimiento. De forma adicional, para avisarte de casas nuevas parecidas a lo que buscas; si no quieres esto, dínoslo y lo dejamos de hacer.</p>" +
     "<p><b>Con quién los compartimos.</b> No vendemos tus datos. Solo los compartimos con el propietario, desarrollador o asesor de la casa que quieres visitar, y únicamente lo necesario para agendar la visita.</p>" +
     "<p><b>Tus derechos.</b> Puedes pedir en cualquier momento el acceso, la rectificación o la cancelación de tus datos, u oponerte a su uso (derechos ARCO), escribiéndonos por WhatsApp o al correo inaki.guerra@grgroups.mx. Responderemos en un máximo de 20 días hábiles.</p>" +
     "<p><b>Dónde se guardan.</b> En los registros de GR GROUP (una hoja de cálculo de Google) y, para tus favoritas, en tu propio navegador. Este sitio no usa cookies de publicidad.</p>" +
-    "<p><b>Cambios.</b> Si este aviso cambia, lo publicaremos en esta misma página. Última actualización: noviembre de 2026.</p>";
+    "<p><b>Cambios.</b> Si este aviso cambia, lo publicaremos en esta misma página. Última actualización: diciembre de 2026.</p>";
 }
 function openPriv() {
   $("sheet").innerHTML = '<button class="x" type="button" onclick="closeDetail()">×</button><div class="priv"><h2>Aviso de privacidad</h2>' +
@@ -5731,6 +5731,33 @@ function regText(r) {
   if (r.coment) { t += "\nComentarios: " + r.coment; }
   return t;
 }
+/* freno a las citas en serie: con 3 visitas apartadas en una hora desde este navegador, la agenda descansa 2 horas.
+   El freno que cuida la agenda está en el script del portal (por teléfono y correo); este solo evita que se junten desde aquí. */
+var FRENO = { citas: 3, ventana: 3600000, descanso: 7200000, hasta: 0 };
+function agendaFrenada() {
+  var a, i, n = 0, ya = Date.now(), t = FRENO.hasta;
+  try { t = Math.max(t, Number(localStorage.getItem("grg_freno")) || 0); } catch (e) {}
+  if (t > ya && t <= ya + FRENO.descanso) { return true; }
+  a = loadRegs();
+  for (i = 0; i < a.length; i++) { if (a[i] && a[i].visita && a[i].id <= ya && a[i].id > ya - FRENO.ventana) { n++; } }
+  if (n < FRENO.citas) { return false; }
+  FRENO.hasta = ya + FRENO.descanso;
+  try { localStorage.setItem("grg_freno", String(FRENO.hasta)); } catch (e2) {}
+  return true;
+}
+/* IP pública de quien agenda: solo es una señal para notar muchas citas desde la misma conexión. Se puede falsear, así que
+   ningún candado depende de ella. Va aparte de la cita: si el servicio falla o tarda, la cita ya se mandó igual. */
+function senalIp(tel) {
+  if (!PORTAL_API || !window.fetch || !navigator.sendBeacon) { return; }
+  try {
+    var c = window.AbortController ? new AbortController() : null;
+    if (c) { setTimeout(function () { c.abort(); }, 4000); }
+    fetch("https://api.ipify.org?format=json", { signal: c ? c.signal : undefined, credentials: "omit", referrerPolicy: "no-referrer", keepalive: true }).then(function (x) { return x.json(); }).then(function (x) {
+      var ip = String(x && x.ip || "");
+      if (/^[0-9a-fA-F:.]{7,45}$/.test(ip)) { navigator.sendBeacon(PORTAL_API, new Blob([JSON.stringify({ accion: "senalCita", ip: ip, tel: tel })], { type: "text/plain" })); }
+    })["catch"](function () {});
+  } catch (e) {}
+}
 function enviarSheet(r) {
   if (!SHEET || SHEET.indexOf("http") !== 0) { return; }
   try {
@@ -5803,6 +5830,10 @@ function sendReg(fresca) {
     dv = getRadio("vdia"); hv = getRadio("vhor");
     if (horaOcupada(dv, hv)) { perdioHora(dv, hv); }
     if (PERDIDA) { faltaHora(); return; }
+    if (!ASESOR && !PRUEBA && agendaFrenada()) {
+      $("rerr").innerHTML = "Ya apartaste 3 visitas hace un momento. Para agendar otra escríbenos por WhatsApp o intenta más tarde."; $("rerr").style.display = "block";
+      return;
+    }
     /* si la última revisión ya tiene rato, se confirma que la hora siga libre antes de apartarla */
     if (dv && hv && hv !== "Otro" && !fresca && window.fetch && Date.now() - OCUPOK > 75000) {
       b = $("rsend"); lab = b.innerHTML; b.disabled = true; b.innerHTML = "Revisando la hora…";
@@ -5822,7 +5853,7 @@ function sendReg(fresca) {
   }
   if (favsTxt()) { r.coment = (r.coment ? r.coment + " | " : "") + "Casas guardadas: " + favsTxt(); }
   if (ORIGEN) { r.coment = (r.coment ? r.coment + " | " : "") + "Origen: " + ORIGEN; }
-  arr = loadRegs(); arr.push(r); if (!PRUEBA) { saved = saveRegs(arr); enviarSheet(r); }
+  arr = loadRegs(); arr.push(r); if (!PRUEBA) { saved = saveRegs(arr); enviarSheet(r); if (vt && !ASESOR) { senalIp(tel); } }
   cuentaPaso("termina");
   /* un solo paso: se guarda y se abre WhatsApp con la cita ya escrita */
   if (busco === "Vender o rentar mi casa") { wtxt = "Hola, quiero vender o rentar mi casa con GR GROUP.\n"; }
@@ -5910,8 +5941,8 @@ var ORIGEN = (function () {
   try { if (m) { o = decodeURIComponent(m[1]).replace(/[^A-Za-z0-9 _\-\.]/g, "").substring(0, 30); if (o) { sessionStorage.setItem("grg_org", o); } } else { o = sessionStorage.getItem("grg_org") || ""; } } catch (e) { if (m) { o = m[1].substring(0, 30); } }
   return o;
 })();
-var GC = "";   /* codigo de GoatCounter (gratis, sin cookies); vacio = sin estadisticas */
-(function () { if (GC && location.protocol.indexOf("http") === 0 && !ASESOR) { var s = document.createElement("script"); s.async = true; s.setAttribute("data-goatcounter", "https://" + GC + ".goatcounter.com/count"); s.src = "https://gc.zgo.at/count.js"; document.getElementsByTagName("head")[0].appendChild(s); } })();
+var GC = "";   /* codigo de GoatCounter (gratis, sin cookies); vacio = sin estadisticas. Si se prende, guardar antes su count.js en vendor/: no se carga código de otros sitios */
+(function () { if (GC && location.protocol.indexOf("http") === 0 && !ASESOR) { var s = document.createElement("script"); s.async = true; s.setAttribute("data-goatcounter", "https://" + GC + ".goatcounter.com/count"); s.src = "vendor/count.js"; document.getElementsByTagName("head")[0].appendChild(s); } })();
 var FAVKEY = "grg_favs";
 function loadFavs() { try { var a = JSON.parse(localStorage.getItem(FAVKEY) || "[]"); return a instanceof Array ? a : []; } catch (e) { return []; } }
 var FAVS = loadFavs();
