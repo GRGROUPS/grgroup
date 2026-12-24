@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Prueba</title></head><body>
+<script>
+/* Página temporal para revisar el diseño del portal con datos inventados. Se borra al terminar. */
+(function () {
+  var q = new URLSearchParams(location.search), n = q.get("n") || "0", w = q.get("w");
+  if (!/^\d{1,3}$/.test(n)) { return; }
+  if (w && /^\d{3}$/.test(w)) {
+    q.delete("w"); document.body.style.cssText = "margin:0;background:#d9dbe2;display:flex;gap:14px;padding:8px";
+    (q.get("tabs") || "resumen").split(",").slice(0, 4).forEach(function (t) {
+      if (!/^[a-z]+$/.test(t)) { return; }
+      var f = document.createElement("iframe"); f.src = location.pathname + "?" + q.toString() + "#" + t; f.style.cssText = "width:" + w + "px;height:844px;border:0;border-radius:18px;background:#fff;flex:none"; document.body.appendChild(f);
+    });
+    return;
+  }
+  fetch("https://raw.githubusercontent.com/GRGROUPS/grgroup/refs/heads/diseno-portal/v" + n + ".html").then(function (r) { if (!r.ok) { throw 0; } return r.text(); })
+    .then(function (h) { document.open(); document.write(h); document.close(); }, function () { document.body.textContent = "No está esa versión."; });
+})();
+</script></body></html>
