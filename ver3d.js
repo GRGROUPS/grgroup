@@ -1,5 +1,5 @@
-/* GR GROUP · recorrido 3D en una ventana encima de la ficha.
-   Cualquier enlace con data-v3d abre su recorrido aquí; la X (o Esc, o Atrás) cierra y regresa a la ficha.
+/* GR GROUP · recorrido 3D (y tarjetas del equipo) en una ventana encima de la página.
+   Cualquier enlace con data-v3d abre su recorrido aquí, y si apunta a /tarjeta/, la tarjeta, en una ventana más angosta; la X (o Esc, o Atrás) cierra y regresa a la ficha.
    En el catálogo (index.html) el historial lo lleva capaAbre/capaCierra; en las fichas de casa/, este mismo archivo. */
 (function () {
   var ov, box, x, frame, opener, prevOverflow, mia = false, atras = false;
@@ -23,8 +23,9 @@
       ".v3dx:active{transform:scale(.95)}.v3dx:focus-visible{outline:2px solid #FD6617;outline-offset:2px}" +
       ".v3dx svg{width:22px;height:22px}" +
       "@keyframes v3dIn{from{opacity:0}}@keyframes v3dUp{from{opacity:0;transform:translateY(12px) scale(.98)}}" +
+      ".v3dt .v3db{max-width:600px}.v3dt .v3db iframe{background:#181B2E}" +
       "@media (max-width:700px){.v3d{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#181B2E}" +
-      ".v3db{max-height:none;border-radius:0;box-shadow:none}.v3dx{top:10px;right:10px}}" +
+      ".v3db{max-height:none;border-radius:0;box-shadow:none}.v3dt .v3db{max-width:none}.v3dx{top:10px;right:10px}}" +
       "@media (prefers-reduced-motion:reduce){.v3d,.v3db{animation:none}}";
     document.head.appendChild(st);
     ov = document.createElement("div");
@@ -39,16 +40,20 @@
     ov.addEventListener("click", function (e) { if (e.target === ov) { close(); } });
     document.body.appendChild(ov);
   }
+  function esTarjeta(u) { return String(u).indexOf(location.origin + "/tarjeta/") === 0; }
   function open(url, title, from) {
+    var tj = esTarjeta(url), nom = title || (tj ? "Tarjeta de presentación" : "Recorrido 3D");
     build();
+    ov.className = tj ? "v3d v3dt" : "v3d";
+    x.setAttribute("aria-label", tj ? "Cerrar la tarjeta" : "Cerrar el recorrido");
     if (window.grInviteCancel) { try { window.grInviteCancel(); } catch (e) {} }
     opener = from || document.activeElement;
     if (frame) { frame.parentNode.removeChild(frame); }
     frame = document.createElement("iframe");
-    frame.src = url; frame.title = title || "Recorrido 3D";
+    frame.src = url; frame.title = nom;
     frame.setAttribute("allow", "fullscreen; web-share");
     box.insertBefore(frame, x);
-    ov.setAttribute("aria-label", title || "Recorrido 3D");
+    ov.setAttribute("aria-label", nom);
     ov.hidden = false;
     prevOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";
     x.focus();
