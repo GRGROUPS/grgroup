@@ -83,7 +83,7 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - Cuándo: siempre en la primera versión publicada o si falta la imagen; en las siguientes, solo si en el editor se marca "¿Cambiaste partes del plano?" en las notas de la versión. La casilla viaja dentro de los datos del recorrido (`"maq": 1`, sin cambios en el Apps Script); `sync_recorridos.py` la aparta y anota la casa en `portal/maquetas.json`. `portal-catalogo.yml` hace la imagen antes de subir, así que sale junto con el recorrido. Si falla, el recorrido se publica igual y la imagen se intenta hasta 3 veces.
 - Rehacer una a mano: `cd tools/render3d && npm ci`, y luego `python3 tools/maqueta3d.py GR-xxx` (necesita `xvfb-run`).
 - `GR-004` (departamento) sale con su edificio completo por fuera, por decisión de Iñaki, también cuando se rehace sola: `EDIFICIO` en `maqueta.js` dice qué nivel del recorrido y qué recorte usar.
-- `GR-037` (oficina) no lleva (`SIN` en `maqueta3d.py` y `SINMAQ` en `portal/editor/editor.js`): también la quiere con el edificio, pero su recorrido solo tiene la oficina y el pasillo.
+- `GR-037` (oficina) también sale con su edificio, pero su recorrido solo tiene la oficina y el pasillo: está dibujado aparte en `tools/render3d/edificios/GR-037.js`, aproximado desde la foto de la fachada (autorizado por Iñaki). Solo sirve para la imagen; como no cambia con el plano, el editor no le pregunta (`SINMAQ`).
 - `maqueta.js` ajusta tres renglones de `visor.js` en memoria; si esos renglones cambian, se detiene y dice cuál no encontró. `GR-015-cocina.webp` es una foto aparte de la portada.
 
 # Muebles y luz de los recorridos 3D

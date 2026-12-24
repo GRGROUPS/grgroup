@@ -5,7 +5,9 @@ const fs=require('fs'),path=require('path'),jpeg=require('jpeg-js'),{PNG}=requir
 const [,,REPO,OUT,CASA]=process.argv;const W=1920,H=1440;
 const YAW=-0.6,PITCH=0.9,ORILLA=0.7;   // el mismo ángulo y la misma orilla de losa en todas las casas
 // casas que se ven por fuera: el edificio completo de ese nivel del recorrido, recortado a su terreno (x0,z0,x1,z1) y visto más de frente que las plantas
-const EDIFICIO={'GR-004':{nivel:'Edificio',caja:[-.2,-2.05,21.2,11.1],yaw:-.6,pitch:.42}};
+const EDIFICIO={'GR-004':{nivel:'Edificio',caja:[-.2,-2.05,21.2,11.1],yaw:-.6,pitch:.42},
+  // su recorrido no trae el edificio: se dibuja aparte, en edificios/, solo para esta imagen
+  'GR-037':{aparte:'GR-037',yaw:-.6,pitch:.42}};
 const R=path.join(REPO,'recorrido'),D=path.join(R,CASA);
 const gl=require('gl')(W,H,{preserveDrawingBuffer:true,antialias:false});
 if(!gl){console.error('sin WebGL');process.exit(3)}
@@ -24,7 +26,8 @@ win.GR_LUZ={};for(let i=0;i<6;i++)if(fs.existsSync(D+`/luz${i}.bin`)&&fs.existsS
 vm.createContext(win);
 const PL=process.env.PLAN||D+'/plan.js',txt=fs.readFileSync(PL,'utf8');vm.runInContext(/\.json$/.test(PL)?'window.TOUR='+JSON.stringify(JSON.parse(txt)):txt,win);
 
-const E=EDIFICIO[CASA];
+const E=EDIFICIO[CASA],AP=E&&E.aparte?require('./edificios/'+E.aparte+'.js'):null;
+if(AP){E.caja=AP.caja;win.GR_LUZ={}}
 // el visor, con dos ajustes: el corte de los muros en blanco y un fondo liso (negro o blanco) en vez del cielo
 let VS=fs.readFileSync(R+'/visor.js','utf8');
 const rep=(a,b)=>{if(VS.split(a).length!==2){console.error('visor.js cambió, no encuentro una sola vez: '+a);process.exit(4)}VS=VS.replace(a,()=>b)};
@@ -39,9 +42,9 @@ win.GR_FONDO=0;vm.runInContext(VS,win);
 
 // la planta de la primera parada, sin patio, coches ni árboles, sobre una losa clara
 delete win.TOUR.luz;   // con el sol de siempre, para que todas las tarjetas se vean igual aunque a una casa le cambien la luz
-const tour=win.TOUR,s=tour.stops[0],l0=E?tour.levels.findIndex(l=>l.n===E.nivel):s.lvl||0;
+const tour=win.TOUR,s=tour.stops[0],l0=AP?0:E?tour.levels.findIndex(l=>l.n===E.nivel):s.lvl||0;
 if(l0<0){console.error('el recorrido ya no tiene el nivel '+E.nivel);process.exit(10)}
-const p=tour.levels[l0].plan;
+const p=AP?AP.plan:tour.levels[l0].plan;
 let b=[1e9,1e9,-1e9,-1e9];const add=(x,z)=>{b=[Math.min(b[0],x),Math.min(b[1],z),Math.max(b[2],x),Math.max(b[3],z)]};
 (p.floors||[]).forEach(f=>{add(f[0],f[1]);add(f[2],f[3])});
 (p.walls||[]).forEach(w=>{if(w.ax==='x'){add(w.from,w.c);add(w.to,w.c)}else{add(w.c,w.from);add(w.c,w.to)}});

@@ -26,7 +26,7 @@ CODE = re.compile(r"^GR-\d{3,4}$")
 INTENTOS = 3
 LADO, CHICA = 720, 180
 GRANDE = {"GR-027": 1240}   # también se usa grande, en la portada
-SIN = {"GR-037"}  # una oficina en un piso: va con su edificio por fuera y su recorrido no lo tiene dibujado (el editor también la tiene en SINMAQ)
+SIN = set()   # casas con recorrido que no deben llevar imagen
 
 
 def lee():

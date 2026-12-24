@@ -1128,7 +1128,7 @@ async function exporta() {   // el mismo formato de los planos: niveles, paradas
   }
   return t;
 }
-const SINMAQ = ['GR-037'];   // una oficina sin su edificio dibujado: su tarjeta no lleva imagen de la maqueta (también en tools/maqueta3d.py)
+const SINMAQ = ['GR-037'];   // su imagen es el edificio dibujado aparte (tools/render3d/edificios/): no cambia con el plano, así que no se pregunta
 $('publicar').onclick = async () => {
   if (OP) termina(); if (!hayCambios() || S.pub) return;
   const casa = esc($('casa').selectedOptions[0].text), nueva = S.bor && S.online === S.bor;
