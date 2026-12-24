@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="es" aria-hidden="true"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Hoja</title><style>body{margin:0;background:#c9ccd6}main{display:flex;flex-wrap:wrap;gap:10px;padding:8px}div{overflow:hidden;background:#fff;border-radius:6px}iframe{border:0;transform-origin:0 0}</style></head><body><main id="H" aria-hidden="true"></main><script>
+(function(){var R0=document.getElementById("H").attachShadow({mode:"closed"});R0.innerHTML="<style>:host{display:block}div{overflow:hidden;background:#fff;border-radius:6px;float:left;margin:0 0 10px 10px}iframe{border:0;transform-origin:0 0}</style>";var q=new URLSearchParams(location.search),w=+(q.get("w")||390),h=+(q.get("h")||844),z=+(q.get("z")||100)/100,v=/^\d{1,3}$/.test(q.get("v")||"")?q.get("v"):"0";
+(q.get("p")||"0.resumen").split(",").forEach(function(s){var sc=0,m=s.match(/~(\d+)$/);if(m){sc=+m[1];s=s.replace(/~\d+$/,"");}
+var a=s.split(".").filter(function(x){return /^[\w-]+$/.test(x)}),d=document.createElement("div"),f=document.createElement("iframe");d.style.cssText="width:"+w*z+"px;height:"+h*z+"px";f.style.cssText="width:"+w+"px;height:"+h+"px;transform:scale("+z+")";
+f.src=location.pathname+"?n="+v+"&rol="+(+a[0]||0)+(q.get("tema")==="oscuro"?"&tema=oscuro":"&tema=claro")+(q.get("vacio")?"&vacio=1":"")+(q.get("t")?"&t="+(+q.get("t")):"")+(a[1]==="login"?"&login=1":"")+(q.get("lg")?"&lg=1":"")+"#"+a[1];d.appendChild(f);R0.appendChild(d);
+var i=2,tries=0;function paso(){var D=f.contentDocument,W=f.contentWindow;if(!D||!D.getElementById||!D.getElementById("vistas")||D.getElementById("vistas").hidden){if(tries++<60&&a[1]!=="login")setTimeout(paso,150);return;}
+if(!paso.x){paso.x=1;if(a[1]&&D.querySelector('[data-t="'+a[1]+'"]'))D.querySelector('[data-t="'+a[1]+'"]').click();setTimeout(paso,250);return;}
+if(i<a.length){var k=a[i++],e=null,R=D.getElementById("dlg").open?D.getElementById("dlgIn"):D.getElementById("v-"+a[1]);if(k.indexOf("a_")===0){e=R.querySelector("[data-"+k.slice(2)+"]");}else e=D.getElementById(k);if(e)e.click();setTimeout(paso,350);return;}
+if(sc){var g=D.getElementById("dlg");if(g.open){var c=[g].concat([].slice.call(g.querySelectorAll("*")));c.forEach(function(x){if(x.scrollHeight>x.clientHeight+20)x.scrollTop=sc;});}else W.scrollTo(0,sc);}}
+setTimeout(paso,900);});})();
+</script></body></html>
