@@ -114,3 +114,8 @@ Developer Program; mientras no esté, sale un botón negro con el texto. Si alg�
 guarda como tarjeta/wallet/badge-apple-wallet.svg y el generador la usa sola. Las imágenes del
 pase están en tarjeta/wallet/ y solo funcionan con el plan Pro de WalletWallet. Para cambiar un
 pase, edítalo en su Pass Manager y guarda: el enlace no cambia.
+
+# Diseño del portal (24 dic 2026)
+
+- Los estilos del rediseño van juntos en `portal/index.html`, entre `/* >>> diseño 24 dic */` y `/* <<< diseño 24 dic */`. En computadora las secciones van en la columna izquierda (`body.conbnav`); en celular siguen la cabecera y la barra de abajo de antes.
+- Es solo diseño: no cambió nada del Apps Script ni de los datos. La versión anterior está en la rama `respaldo-antes-rediseno-portal`; para volver, basta con traer de ahí `portal/index.html`.
