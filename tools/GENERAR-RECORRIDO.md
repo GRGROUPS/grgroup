@@ -40,7 +40,7 @@ Si tienes búsqueda web, haz **una** búsqueda: `plano arquitectónico casa [nom
 
 ## Paso 3. Mira las fotos, una por una
 
-Abre **todas** las fotos con el número que les dio el paso 2. Por cada una escribe un renglón en `/tmp/GR-xxx/notas.md` con estas seis respuestas. Si algo no se ve, escribe "no se ve"; no adivines.
+Abre **todas** las fotos con el número y el archivo que les dio el paso 2. El logo **GR GROUP** semitransparente del centro es la marca de agua del sitio: no es parte de la casa, no lo describas ni lo dibujes, y no tomes colores de ahí. Por cada una escribe un renglón en `/tmp/GR-xxx/notas.md` con estas seis respuestas. Si algo no se ve, escribe "no se ve"; no adivines.
 
 | Pregunta | Se contesta con |
 |---|---|

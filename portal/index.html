@@ -515,6 +515,8 @@ dialog.ancho { width: min(820px, calc(100% - 24px)); }
 .ft.drag { opacity: .45; } .ft.sobre { border-color: var(--or); }
 .ft .por { position: absolute; left: 6px; top: 6px; background: var(--or); color: #fff; font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
 .ft .nv { position: absolute; right: 6px; top: 6px; background: rgba(24,27,46,.78); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
+.ft .aj, .ced .ft .aj { position: absolute; left: 0; right: 0; bottom: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; margin: 0; padding: 2px 6px; background: rgba(24,27,46,.78); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.15; cursor: pointer; }
+.ced .ft .aj input { width: 17px; min-height: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--or); }
 .ft .fb { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 4px; padding: 5px; border-radius: 0 0 var(--r-ctl) var(--r-ctl); background: linear-gradient(transparent, rgba(24,27,46,.7)); }
 .ft .fb button { width: 34px; height: 30px; border: 0; border-radius: max(var(--r-min), calc(var(--r-ctl) - 5px)); background: rgba(255,255,255,.94); color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; line-height: 1; }
 .ft .fb button:disabled { opacity: .35; cursor: default; }
@@ -3999,6 +4001,13 @@ var GOOGLE_CLIENT_ID = "";
     };
     img.src = url;
   }
+  /** Foto que ya trae la marca de agua de otro sitio: lleva una nota dentro del JPEG (no se ve) y tools/marca.py no le pone la de GR GROUP. */
+  function conNotaAjena(data) {
+    var k = data.indexOf(",") + 1, b = atob(data.slice(k)), t = "GRG-AJENA", p = 2;
+    if (b.charCodeAt(0) !== 0xFF || b.charCodeAt(1) !== 0xD8) { return data; }
+    if (b.charCodeAt(2) === 0xFF && b.charCodeAt(3) === 0xE0) { p = 4 + b.charCodeAt(4) * 256 + b.charCodeAt(5); }   // después del encabezado JFIF
+    return data.slice(0, k) + btoa(b.slice(0, p) + String.fromCharCode(0xFF, 0xFE, 0, t.length + 2) + t + b.slice(p));
+  }
   function casaDlg(c) {
     var nuevo = !c, di = rol() === "Dirección", dlg = $("dlg"), cat = c ? S.cat[c.code] : null, det = null, ultimo = "W-0000", guardando = false;
     c = c || { code: "", casa: "", zona: "", op: "Venta", precio: null, rec: "", banos: "", constr: "", terr: "", credito: "", comparte: "", pct: null, fijo: null, estatus: "Disponible", notas: "", ficha: "", descripcion: "" };
@@ -4041,7 +4050,7 @@ var GOOGLE_CLIENT_ID = "";
       campoTxt("ceWr", "Crédito en la web", web.credito) + "</div>" +
       '<label>Créditos que acepta</label><div class="ops">' + [["infonavit", "Infonavit"], ["fovissste", "Fovissste"], ["banco", "Bancario"]].map(function (k) { return '<label><input type="checkbox" id="ceK' + k[0] + '" data-cr="' + k[0] + '"' + ((web.creditos || []).indexOf(k[0]) >= 0 ? " checked" : "") + "> " + k[1] + "</label>"; }).join("") + "</div>" +
       '<label for="ceWd">Lo que destaca (uno por renglón)</label><textarea id="ceWd" placeholder="Dentro de privada&#10;Cocina integral&#10;1 estacionamiento">' + esc((web.destacados || []).join("\n")) + "</textarea>" +
-      '<h3>Fotos</h3><p class="ayuda">La primera es la portada. Muévelas con las flechas' + ("ontouchstart" in window ? "" : " o arrastrándolas") + '.</p><div id="cePend"></div><div class="fgrid" id="ceFg"></div>' +
+      '<h3>Fotos</h3><p class="ayuda">La primera es la portada. Muévelas con las flechas' + ("ontouchstart" in window ? "" : " o arrastrándolas") + '. En la web salen con la marca de agua de GR GROUP; si una foto nueva ya trae la de otro sitio, palomea «Ya trae otra marca» y sale sin la nuestra.</p><div id="cePend"></div><div class="fgrid" id="ceFg"></div>' +
       '<input type="file" id="ceFile" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></div>') + bloque("cb4", "Descripción para Marketplace", false, '<p class="ayuda">Se arma con los datos de arriba, sin inventar nada. Revísala y ajústala antes de publicar.</p>' +
       '<div class="acc" style="margin-top:8px"><button class="btn sec sm" id="ceGen">Generar descripción</button><button class="btn sec sm" id="ceCpD">Copiar anuncio</button><button class="btn sec sm" id="ceCpF">Copiar ficha</button></div>' +
       '<label for="ceDe">Anuncio</label><textarea class="gen" id="ceDe">' + esc(c.descripcion) + "</textarea>" +
@@ -4084,13 +4093,14 @@ var GOOGLE_CLIENT_ID = "";
       var g = $("ceFg"); if (!g) { return; } bloques();
       if (sinFotosWeb) { g.innerHTML = '<p class="ayuda">Recarga la página para ver y acomodar las fotos de esta casa.</p>'; return; }
       g.innerHTML = fotos.map(function (f, i) {
-        return '<div class="ft" draggable="true" data-i="' + i + '">' + (f.src ? '<img alt="Foto ' + (i + 1) + '" src="' + esc(f.src) + '">' : "") + (i === 0 ? '<span class="por">Portada</span>' : "") + (f.data ? '<span class="nv">Nueva</span>' : "") +
+        return '<div class="ft" draggable="true" data-i="' + i + '">' + (f.src ? '<img alt="Foto ' + (i + 1) + '" src="' + esc(f.src) + '">' : "") + (i === 0 ? '<span class="por">Portada</span>' : "") + (f.data ? '<span class="nv">Nueva</span><label class="aj"><input type="checkbox" data-aj' + (f.ajena ? " checked" : "") + ">Ya trae otra marca</label>" : "") +
           '<div class="fb"><button type="button" data-m="-1" aria-label="Mover a la izquierda"' + (i === 0 ? " disabled" : "") + '>' + ic("izq") + '</button><button type="button" class="q" data-q aria-label="Quitar foto">' + ic("x") + '</button><button type="button" data-m="1" aria-label="Mover a la derecha"' + (i === fotos.length - 1 ? " disabled" : "") + ">" + ic("der") + "</button></div></div>";
       }).join("") + '<label class="fadd" for="ceFile">+ Agregar fotos</label>';
       Array.prototype.forEach.call(g.querySelectorAll(".ft"), function (el) {
         var i = +el.getAttribute("data-i");
         Array.prototype.forEach.call(el.querySelectorAll("[data-m]"), function (b) { b.onclick = function () { var j = i + +b.getAttribute("data-m"); if (j < 0 || j >= fotos.length) { return; } var t = fotos[i]; fotos[i] = fotos[j]; fotos[j] = t; pintarFotos(); }; });
         el.querySelector("[data-q]").onclick = function () { fotos.splice(i, 1); pintarFotos(); };
+        var aj = el.querySelector("[data-aj]"); if (aj) { aj.onchange = function () { fotos[i].ajena = aj.checked; }; }
         el.ondragstart = function (e) { arr = i; el.classList.add("drag"); try { e.dataTransfer.setData("text/plain", String(i)); e.dataTransfer.effectAllowed = "move"; } catch (x) {} };
         el.ondragend = function () { arr = null; el.classList.remove("drag"); };
         el.ondragover = function (e) { if (arr !== null) { e.preventDefault(); el.classList.add("sobre"); } };
@@ -4239,7 +4249,7 @@ var GOOGLE_CLIENT_ID = "";
         }
         function subir(f) {
           activos++;
-          api(conS({ accion: "fotoCasa", campos: { code: c.code, data: f.data, mini: f.mini } }), function (r) {
+          api(conS({ accion: "fotoCasa", campos: { code: c.code, data: f.ajena ? conNotaAjena(f.data) : f.data, mini: f.mini } }), function (r) {
             activos--;
             if (r.ok) {
               f.ref = "drive:" + r.id; f.src = f.mini || f.src; f.data = null; f.mini = null;

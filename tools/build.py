@@ -23,6 +23,7 @@ from PIL import Image, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True  # que no quede tools/__pycache__ en el repositorio
+import marca  # noqa: E402  (tools/marca.py: marca de agua de GR GROUP en las fotos)
 import guias  # noqa: E402  (tools/guias.py: páginas de búsqueda para Google)
 import maqueta3d  # noqa: E402  (tools/maqueta3d.py: imagen de la maqueta en las tarjetas)
 PUBLICADAS = []  # guías que se publican; las llena main() antes de escribir las fichas
@@ -136,6 +137,37 @@ def og_version(h):
     return hashlib.sha1(og_firma(h).encode("utf-8")).hexdigest()[:8]
 
 
+def og_fondo(h):
+    return os.path.join(ROOT, "casa", h["code"], "og-fondo.jpg")
+
+
+def og_recorte(im, marcada=False):
+    """Recorte de 1200x630 para la vista previa."""
+    w, hh = im.size
+    scale = max(1200 / w, 630 / hh)
+    im = im.resize((round(w * scale), round(hh * scale)), Image.LANCZOS)
+    w, hh = im.size
+    left, top = (w - 1200) // 2, round((hh - 630) * 0.35)
+    if marcada:
+        top = max(0, min(hh - 630, round(hh / 2) - 240))
+    return im.crop((left, top, left + 1200, top + 630))
+
+
+def make_og_fondo(h):
+    """Antes de marcar una portada nueva se guarda su recorte para la vista previa, con la marca arriba de donde va el precio
+    (al centro la taparía el texto). Así la vista previa se puede rehacer cuando cambie el precio."""
+    c = cover(h)
+    p = os.path.join(ROOT, c) if c else ""
+    if not p or not os.path.exists(p):
+        return
+    im = Image.open(p)
+    if not marca.le_toca(c):
+        return
+    im = marca.poner(og_recorte(ImageOps.exif_transpose(im).convert("RGB")), ancho=430, cy=222)
+    os.makedirs(os.path.dirname(og_fondo(h)), exist_ok=True)
+    im.save(og_fondo(h), "JPEG", quality=84, optimize=True, progressive=True, comment=c.encode("utf-8"))
+
+
 def make_og(h, force):
     """Vista previa para WhatsApp y Facebook (1200x630): la foto de portada con operación, precio,
     recámaras, baños y zona. El texto va centrado para que se lea también si WhatsApp la recorta en cuadro.
@@ -152,13 +184,15 @@ def make_og(h, force):
     c = cover(h)
     if not c or not os.path.exists(os.path.join(ROOT, c)):
         return
-    im = Image.open(os.path.join(ROOT, c)).convert("RGB")
-    w, hh = im.size
-    scale = max(1200 / w, 630 / hh)
-    im = im.resize((round(w * scale), round(hh * scale)), Image.LANCZOS)
-    w, hh = im.size
-    left, top = (w - 1200) // 2, round((hh - 630) * 0.35)
-    im = im.crop((left, top, left + 1200, top + 630))
+    im = Image.open(os.path.join(ROOT, c))
+    if marca.nota(im) == marca.NOTA:
+        fondo = Image.open(og_fondo(h)) if os.path.exists(og_fondo(h)) else None
+        if fondo and marca.nota(fondo) == c:
+            im = fondo.convert("RGB")       # el mismo encuadre de siempre, con la marca arriba del precio
+        else:                               # portada que ya estaba marcada: el recorte deja su marca completa, arriba del precio
+            im = og_recorte(im.convert("RGB"), marcada=True)
+    else:
+        im = og_recorte(im.convert("RGB"))  # trae la marca de otro sitio: sale tal cual
     # degradado oscuro abajo para que el texto se lea sobre cualquier foto
     capa = Image.new("RGBA", (1200, 630), (0, 0, 0, 0))
     px = capa.load()
@@ -573,6 +607,9 @@ def main():
     for d in os.listdir(cdir):
         if d not in vivos:
             shutil.rmtree(os.path.join(cdir, d))
+    for h in casas:
+        make_og_fondo(h)
+    marca.main()     # antes de las miniaturas: así también la llevan
     make_thumbs()
     global PUBLICADAS
     PUBLICADAS = guias.lista(casas)

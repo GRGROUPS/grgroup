@@ -26,6 +26,9 @@ import urllib.request
 
 from PIL import Image, ImageOps
 
+sys.dont_write_bytecode = True  # que no quede tools/__pycache__ en el repositorio
+import marca  # noqa: E402  (tools/marca.py: marca de agua de GR GROUP en las fotos)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ESTADO = os.path.join(ROOT, "portal", "sync.json")
 CODE = re.compile(r"^GR-\d{3,4}$")
@@ -103,10 +106,11 @@ def foto_drive(fid, code):
     if not r.get("ok") or str(r.get("code", "")).upper() != code:
         raise ValueError(f"la foto {fid} no está disponible para {code}")
     im = Image.open(io.BytesIO(base64.b64decode(r["b64"])))
+    ajena = marca.NOTA_AJENA in marca.nota(im)          # casilla "Ya trae otra marca" del portal: no lleva la de GR GROUP
     im = ImageOps.exif_transpose(im).convert("RGB")      # sin datos del teléfono (ubicación, etc.)
     im.thumbnail((1600, 1600), Image.LANCZOS)
     out = io.BytesIO()
-    im.save(out, "JPEG", quality=82, optimize=True, progressive=True)
+    im.save(out, "JPEG", quality=82, optimize=True, progressive=True, comment=marca.NOTA_AJENA.encode() if ajena else b"")
     return out.getvalue()
 
 
