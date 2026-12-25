@@ -129,10 +129,10 @@ def raptor(m, i, S):
     if n in ('b55', 'teker', 'dinghyblack', '11BLACK', 'leathersw', 'undercarriage', 'Matte_Black', 'vehicle_generic_detail2'): return [(t, PLA, '#1b1c1e')]
     return [(t, NEG, '#0c0d0e')]
 RECETAS = {   # largo real en metros, giro (el frente queda en +Z), regla, centro de las ruedas (se calcula) y triángulos finales
-    'autoSuv': dict(regla=mazda, largo=4.55, giro=0, tris=17000),
-    'autoSedan': dict(regla=sentra, largo=4.64, giro=0, mica=True, tris=17000),
-    'autoHatch': dict(regla=sienna, largo=5.17, giro=180, tris=17000),
-    'autoPickup': dict(regla=raptor, largo=5.89, giro=180, tris=17000, rin=.235, dirige=('Object_42', 'Object_47', 'Object_49', 'Object_328'),
+    'autoSuv': dict(regla=mazda, largo=4.55, giro=0, tris=22000),
+    'autoSedan': dict(regla=sentra, largo=4.64, giro=0, mica=True, tris=22000),
+    'autoHatch': dict(regla=sienna, largo=5.17, giro=180, tris=22000),
+    'autoPickup': dict(regla=raptor, largo=5.89, giro=180, tris=22000, rin=.235, fondo=[((-.71, .871, -2.68), (0, 0, 1.68), (1.42, 0, 0)), ((-.71, .86, -1.035), (0, .5, 0), (1.42, 0, 0))], dirige=('Object_42', 'Object_47', 'Object_49', 'Object_328'),
         fuera=lambda P: ((P[:, 2] < -3.12) & (np.abs(P[:, 0]) < .16) & (P[:, 1] < .62)) | ((np.abs(P[:, 0]) > .72) & (P[:, 2] > 1.255) & (P[:, 1] > 1.52)))   # tirón y antena,
 }
 RUEDAS = {'autoSuv': (.365, .80), 'autoSedan': (.352, .84), 'autoHatch': (.367, .87), 'autoPickup': (.477, .91)}   # radio de la llanta, |x|
@@ -208,8 +208,12 @@ def main(nombre, src, out, budget=None):
     k = sl >= 0; T, MT, C, F, sl = T[k], MT[k], C[k], F[k], sl[k]; print('con regla', len(T))
     # qué se ve desde afuera
     G.update(P=P, T=T, F=F, bv=BVHTree.FromPolygons([tuple(p) for p in P], [tuple(int(a) for a in t) for t in T]), D=[Vector(d) for d in esfera(110) if d[1] > -.12])
-    v = np.array(paralelo(_ve, len(T))); ve = v.sum(1) > 0; vol = (v[:, 1] > v[:, 0])
-    vi = np.array([z[0] == VID for z in slots])[sl]; vol[vi] = ((F[vi] * (C[vi] * [1, 1, .35] - [0, .9, 0])).sum(1) < 0)   # los vidrios siempre miran hacia afuera T = T.copy(); T[vol] = T[vol][:, ::-1]; print('visibles', ve.sum(), 'volteados', (vol & ve).sum())
+    ca = os.environ.get('AUTOS_CACHE'); ca = ca and os.path.join(ca, nombre + '.npy')   # para probar cupos sin volver a lanzar los rayos
+    v = np.load(ca) if ca and os.path.exists(ca) else np.array(paralelo(_ve, len(T))); assert len(v) == len(T)
+    if ca: np.save(ca, v)
+    ve = v.sum(1) > 0; vol = (v[:, 1] > v[:, 0])
+    vi = np.array([z[0] == VID for z in slots])[sl]; vol[vi] = ((F[vi] * (C[vi] * [1, 1, .35] - [0, .9, 0])).sum(1) < 0)   # los vidrios siempre miran hacia afuera
+    T = T.copy(); T[vol] = T[vol][:, ::-1]; print('visibles', ve.sum(), 'volteados', (vol & ve).sum())
     T, sl = T[ve], sl[ve]
     # el hule se tornea de nuevo con las medidas del original: el dibujo de la llanta pesa mucho y aligerado se ve roto
     hu = np.array([slots[z][0] == HULE for z in range(len(slots))])[sl]; ruedas = []
@@ -222,11 +226,12 @@ def main(nombre, src, out, budget=None):
     Fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); Fn /= np.maximum(1e-12, np.linalg.norm(Fn, axis=1))[:, None]
     NC = N[T]; NC = NC * np.where((NC * Fn[:, None]).sum(2) < 0, -1, 1)[:, :, None]
     # grupos para aligerar: cada pieza conserva sus orillas
-    fam = {PINT: 'a', VID: 'v', PLA: 'a', NEG: 'a', FIJO: 'a', CROMO: 'b', LUZ: 'b', TEX: 'c', HULE: 'd'}; g = np.array([fam[slots[x][0]] for x in range(len(slots))])[sl]
+    fam = {PINT: 'p', VID: 'v', PLA: 'a', NEG: 'a', FIJO: 'a', CROMO: 'b', LUZ: 'b', TEX: 'c', HULE: 'd'}; g = np.array([fam[slots[x][0]] for x in range(len(slots))])[sl]
     cen = P[T].mean(1); rq = np.minimum(*[np.hypot(cen[:, 1] - rad, cen[:, 2] - e) for e in ej]); g[(rq < rad * 1.02) & (np.abs(cen[:, 0]) > wx * .74) & (g != 'd')] = 'w'
-    B = budget or R['tris']; part = {'v': .08, 'a': .54, 'b': .10, 'c': .10, 'w': .18}; tot = {q: int((g == q).sum()) for q in part}; print('grupos', tot)
+    B = budget or R['tris']; part = {'v': .07, 'p': .40, 'a': .25, 'b': .07, 'c': .08, 'w': .13}   # la pintura lleva lo suyo aparte: si comparte con los plásticos se arruga en las uniones, como la tapa de la gasolina
+    tot = {q: int((g == q).sum()) for q in part}; print('grupos', tot)
     cupo = {q: min(tot[q], int(B * part[q])) for q in part}; sobra = B - sum(cupo.values())
-    cupo['a'] = min(tot['a'], cupo['a'] + max(0, sobra)); print('cupos', cupo)
+    cupo['p'] = min(tot['p'], cupo['p'] + max(0, sobra)); print('cupos', cupo)
     OP = []; ON = []; OS = []; OT = []; nb = 0; tri = 0
     for q in part:
         x = np.where(g == q)[0]
@@ -270,7 +275,8 @@ def main(nombre, src, out, budget=None):
                 h.sort(key=lambda w: w[3])
                 for w in h[:12]:
                     f0 = y[w[2]]
-                    if Fn[f0] @ fn > .55: best = (f0, np.array(w[0])); break
+                    if Fn[f0] @ fn > .9: best = (f0, np.array(w[0])); break
+                    if best is None and Fn[f0] @ fn > .55: best = (f0, np.array(w[0]))
                 n = fn
                 if best:
                     A, Bb, Cc = P[T[best[0]]]; v0, v1, v2 = Bb - A, Cc - A, best[1] - A; d00, d01, d11, d20, d21 = v0 @ v0, v0 @ v1, v1 @ v1, v2 @ v0, v2 @ v1; de = d00 * d11 - d01 * d01
@@ -292,6 +298,13 @@ def main(nombre, src, out, budget=None):
                     y = [q[k] for k in t]
                     if np.cross(y[1][0] - y[0][0], y[2][0] - y[0][0]) @ y[0][1] < 0: y = y[::-1]
                     for a_, b_ in y: OP.append(a_); ON.append(b_); OS.append(zh); OT.append(None)
+    for o_, du, dv in R.get('fondo', []):   # el piso acanalado de la caja se abre al aligerar: lleva láminas lisas detrás de los canales (esquina, lado, lado)
+        zp = sid[(PLA, '#1b1c1e', None)]; o_, du, dv = (np.array(q, float) for q in (o_, du, dv)); nn = np.cross(du, dv); nn /= np.linalg.norm(nn)
+        for a in range(5):
+            for b in range(5):
+                q = [o_ + du * (a + i) / 5 + dv * (b + k_) / 5 for i, k_ in ((0, 0), (1, 0), (1, 1), (0, 1))]
+                for t in ((0, 1, 2), (0, 2, 3)):
+                    for k_ in t: OP.append(q[k_]); ON.append(nn); OS.append(zp); OT.append(None)
     OP, ON = np.array(OP), np.array(ON); lo, hi = OP.min(0), OP.max(0); OP -= [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]
     # una sola normal por vértice donde la lámina es lisa (se parte solo en los filos de más de 32°)
     gr = {}; pq = np.round(OP * 4096).astype(int)
