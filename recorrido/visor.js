@@ -849,7 +849,7 @@
   /* ---------- muebles modelados (recorrido/muebles/m/<nombre>.bin, hechos con tools/blender/) ----------
      Sólo los usan las casas con plan.hq, y cada casa baja nada más los que usa. Si no llegan se usan los muebles de LIB.
      Los de foto (Amazon Berkeley Objects, CC BY 4.0) traen textura y relieve; los demás traen oclusión ambiental horneada por vértice; los colores con nombre (main, sec, cab…) los pone cada casa. */
-  var LUZV = 5, SKYI = null, skyQ = [], KITV = 10, KIT = null, KBASE = '';
+  var VECV = 1, LUZV = 5, SKYI = null, skyQ = [], KITV = 10, KIT = null, KBASE = '';
   // lista de modelos: [caja: mínimos y máximos, KB, lado de su textura]; la escribe tools/blender/partir.py
   var IDX = {"sofa2":[-0.8,-0.0,-0.45,0.8,0.885,0.45,64],"sofa3":[-1.05,-0.0,-0.45,1.05,0.885,0.45,83],"cama":[-0.813,0.0,-1.049,0.846,1.17,1.091,194],"cama1":[-0.585,-0.0,-1.05,0.613,1.17,1.052,156],"almohada":[-0.3,0.481,-0.19,0.3,0.922,0.385,18],"almohada1":[-0.348,0.481,-0.19,0.348,0.922,0.385,18],"cojinCama":[-0.208,0.568,-0.12,0.208,0.834,0.12,23],"buro":[-0.22,0.0,-0.2,0.22,0.92,0.23,26],"mesa":[-0.8,0.0,-0.45,0.8,0.762,0.45,8],"mesaDeco":[-0.15,0.762,-0.15,0.15,0.862,0.15,21],"silla":[-0.215,0.0,-0.263,0.215,0.979,0.225,17],"mesaCentro":[-0.475,0.0,-0.275,0.475,0.41,0.275,8],"mcDeco":[-0.25,0.41,-0.12,0.32,0.524,0.14,11],"tvMueble":[-0.8,0.2,0.0,0.8,0.8,0.404,10],"tvPantalla":[-0.56,1.06,0.02,0.56,1.7,0.052,3],"wc":[-0.2,0.0,0.0,0.2,0.845,0.675,29],"lavabo":[-0.26,0.0,0.0,0.26,1.77,0.45,20],"maceta":[-0.184,-0.0,-0.184,0.184,0.395,0.184,16],"plantaFicus":[-0.358,0.338,-0.26,0.303,1.183,0.314,45],"plantaPalma":[-0.48,0.338,-0.531,0.48,1.211,0.451,101],"plantaSans":[-0.181,0.34,-0.247,0.2,1.301,0.243,11],"refri":[-0.34,0.03,0.0,0.34,1.806,0.725,28],"lavadora":[-0.3,0.0,0.0,0.3,0.86,0.627,15],"phSofa3":[-1.366,-0.001,-0.463,1.366,1.118,0.462,110],"phSofa2":[-0.904,0.0,-0.409,0.904,0.709,0.409,67],"phMesa":[-1.128,0.0,-0.695,1.128,0.877,0.695,36],"phSilla":[-0.219,0.0,-0.288,0.219,0.975,0.288,48],"phCentro":[-0.601,-0.0,-0.3,0.601,0.39,0.3,48],"phBuro":[-0.286,0.0,-0.214,0.286,0.7,0.214,39],"phBuro2":[-0.252,0.0,-0.254,0.252,0.616,0.254,18],"phEstufa":[-0.251,0.0,-0.324,0.251,0.861,0.324,73],"phMaceta":[-0.086,-0.002,-0.093,0.085,0.266,0.093,40],"phComoda":[-1.22,0.01,-0.26,1.22,0.68,0.26,57],"phLateral":[-0.274,-0.0,-0.224,0.274,0.551,0.224,32],"phCentro2":[-0.651,-0.002,-0.651,0.651,0.491,0.651,29],"phPlanta1":[-0.293,0.0,-0.318,0.285,1.348,0.308,208],"phPlanta2":[-0.349,-0.012,-0.33,0.349,0.842,0.329,87],"autoHatch":[-1.15,0.0,-2.585,1.15,1.773,2.585,431],"autoPickup":[-1.202,0.0,-2.944,1.202,2.047,2.944,454],"autoSedan":[-1.049,0.0,-2.319,1.049,1.483,2.319,443],"autoSuv":[-1.056,0.0,-2.258,1.056,1.689,2.258,431],"banco":[-0.257,0.0,-0.281,0.257,1.083,0.281,51,512],"buroA":[-0.23,0.0,-0.206,0.23,0.618,0.206,72,512],"buroB":[-0.3,0.0,-0.21,0.3,0.5,0.21,56,512],"buroC":[-0.251,0.0,-0.208,0.251,0.568,0.208,32,512],"camaA":[-0.862,0.0,-1.086,0.862,1.231,1.086,221,1024],"camaB":[-0.794,0.0,-1.098,0.794,1.275,1.098,183,1024],"camaC":[-0.806,0.0,-1.11,0.806,1.168,1.11,171,1024],"camaD":[-0.856,0.0,-1.19,0.856,1.457,1.19,216,1024],"camaE":[-0.856,0.0,-1.186,0.856,1.443,1.186,155,1024],"centroA":[-0.55,0.0,-0.349,0.55,0.442,0.349,70,512],"centroB":[-0.45,0.0,-0.45,0.45,0.45,0.45,59,512],"centroC":[-0.531,0.0,-0.287,0.531,0.393,0.287,49,512],"centroD":[-0.5,0.0,-0.25,0.5,0.4,0.25,45,512],"cojinA":[-0.216,0.0,-0.074,0.216,0.438,0.074,25,256],"cojinB":[-0.215,0.0,-0.068,0.215,0.436,0.068,44,256],"cojinC":[-0.215,0.0,-0.08,0.215,0.437,0.08,28,256],"comodaA":[-0.495,0.0,-0.202,0.495,0.659,0.202,85,512],"cuadroA":[-0.412,-0.412,0.0,0.412,0.412,0.013,39,512],"edredon":[-0.98,-0.413,-0.448,0.961,0.082,1.291,89],"florero":[-0.101,0.0,-0.1,0.101,0.335,0.1,17,256],"lampA":[-0.106,0.0,-0.106,0.106,0.493,0.106,36,256],"lampB":[-0.115,0.0,-0.115,0.115,0.569,0.115,26,256],"lampPie":[-0.225,0.0,-0.467,0.225,1.735,0.467,50,256],"macetaA":[-0.18,0.0,-0.18,0.18,0.48,0.18,21,256],"macetaB":[-0.162,0.0,-0.166,0.162,0.483,0.166,27,256],"manta":[-1.0,-0.297,0.505,0.958,0.077,1.033,39],"mesaA":[-0.8,0.0,-0.45,0.8,0.76,0.45,178,1024],"mesaB":[-0.82,0.0,-0.466,0.82,0.757,0.466,227,1024],"mesaC":[-0.495,0.0,-0.419,0.495,0.761,0.419,72,512],"mesaR":[-0.527,0.0,-0.526,0.527,0.786,0.526,69,512],"sillaA":[-0.263,0.0,-0.342,0.263,0.917,0.342,71,512],"sillaC":[-0.234,0.0,-0.278,0.234,0.794,0.278,43,512],"sillaD":[-0.265,0.0,-0.272,0.265,0.861,0.272,62,512],"sillonA":[-0.326,0.0,-0.401,0.326,0.775,0.401,104,512],"sillonB":[-0.391,0.0,-0.409,0.391,0.922,0.409,76,512],"sofaA":[-0.994,0.0,-0.486,0.994,0.853,0.486,207,1024],"sofaB":[-1.019,0.0,-0.49,1.019,0.912,0.49,204,1024],"sofaC":[-0.763,0.0,-0.485,0.763,0.973,0.485,272,1024],"sofaD":[-0.829,0.0,-0.499,0.829,0.906,0.499,218,1024],"sofaL":[-1.116,0.0,-0.752,1.116,0.955,0.752,249,1024],"tapeteB":[-1.219,0.0,-0.763,1.219,0.015,0.763,254,1024],"tapeteC":[-1.223,0.0,-0.769,1.223,0.036,0.769,373,1024],"tapeteD":[-1.215,0.0,-0.757,1.215,0.009,0.757,255,1024],"tvA":[-0.75,0.0,-0.254,0.75,0.769,0.254,62,512],"tvB":[-0.574,0.0,-0.195,0.574,0.711,0.195,69,512],"tvC":[-0.889,0.0,-0.203,0.889,0.609,0.203,66,512]};
   try { var cs = document.currentScript; if (cs && cs.src) KBASE = cs.src.replace(/[^\/]*$/, ''); } catch (e) {}
@@ -1045,7 +1045,7 @@
   }
   // los autos se apoyan en lo que tienen debajo (la calle y las cocheras están unos centímetros abajo de la casa)
   function autoPiso(plan, x, z, ang, o) {
-    var m = KIT.m && KIT.m[AUTOS[autoMod(o)]], h = m ? m.hi : [1, 1.5, 2.3], e = o.e || [1, 1, 1], a = (ang || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), t = 0, i, y;
+    var m = KIT && KIT.m && KIT.m[AUTOS[autoMod(o)]], h = m ? m.hi : [1, 1.5, 2.3], e = o.e || [1, 1, 1], a = (ang || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), t = 0, i, y;
     function en(px, pz, x0, z0, x1, z1) { return px >= Math.min(x0, x1) && px <= Math.max(x0, x1) && pz >= Math.min(z0, z1) && pz <= Math.max(z0, z1); }
     for (i = 0; i < 4; i++) {
       var lx = (i & 1 ? 1 : -1) * h[0] * 0.78 * e[0], lz = (i & 2 ? 1 : -1) * h[2] * 0.6 * e[2], px = x + lx * c + lz * s, pz = z - lx * s + lz * c; y = -9;
@@ -2027,7 +2027,7 @@
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
       return p;
     }
-    var pr, pr2, pr3, prD = null;
+    var pr, pr2, pr3, prD = null, VEC = null;
     // equipos chicos (celular, tableta o poca memoria): fotos de muebles a la mitad
     var TXU = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) >= 10, DRV = gl.getExtension('OES_standard_derivatives'), ANI = gl.getExtension('EXT_texture_filter_anisotropic');
     var prZ = null, LZ = (window.TOUR && window.TOUR.luz) || {}, NL = 0;
@@ -2404,7 +2404,7 @@
       gl.activeTexture(gl.TEXTURE0);
     }
     function setGeo(withFurn) {
-      var d = build(plan, withFurn); setAtlas(d.kit.at);
+      var d = build(plan, withFurn); setAtlas(d.kit.at); if (VEC) VEC.geo(d, plan);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufKU); gl.bufferData(gl.ARRAY_BUFFER, d.kit.u, gl.STATIC_DRAW);
       sR = chunk(d.solid);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufS); gl.bufferData(gl.ARRAY_BUFFER, d.solid, gl.STATIC_DRAW); nS = d.solid.length / 11; lunas = lunasDe(d.solid);
@@ -2431,7 +2431,7 @@
       gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(pr2); gl.uniformMatrix4fv(u2.uLVP, false, LVP); gl.uniform1f(u2.uRoof, roof);
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
-      drawScene(a2);
+      drawScene(a2); if (VEC && roof) VEC.tapa(function (b, n) { bind(b, a2); gl.drawArrays(gl.TRIANGLES, 0, n); });
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
@@ -2571,14 +2571,32 @@
       gl.uniform2f(u3.uK, Math.tan(Math.min(1.45, cam.pitch)) / th + oy0, th); gl.uniform2f(u3.uC, cam.yaw, asp * th);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufQ); gl.enableVertexAttribArray(a3); gl.vertexAttribPointer(a3, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (VEC) gl.depthRange(0, 0.9);   // el último tramo de profundidad es de la ciudad del fondo
       setU(VPm, 0);
       drawLit(VPm, 0);
+      if (VEC) { VEC.dibuja({ vp: VPm, eye: eye, ctr: ctr, cam: cam, roof: roof, fov: fov, asp: asp, oy: oy, ql: ql, w: canvas.width, h: canvas.height }); gl.useProgram(pr); }
       if (nG) {
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
         bind(bufG, a1); bindU(false); gl.drawArrays(gl.TRIANGLES, 0, nG); gl.depthMask(true);
       }
+      if (VEC) gl.depthRange(0, 1);
       if (!fast) post();
       if (hooks.onFrame) hooks.onFrame(api);
+    }
+    /* vecindario y ciudad alrededor de la casa (vecindario.js): se carga aparte; si no llega, el recorrido queda como siempre */
+    function vecinos() {
+      if (!window.GRVec) return;
+      ((window.TOUR && window.TOUR.levels) || []).forEach(function (l) { l.plan.__rec = 1; });
+      try {
+        VEC = window.GRVec(gl, { m: { persp: persp, lookAt: lookAt, mul: mul, ortho: ortho, vista: function (F, n, f) { var m = mul(mul(persp(F.fov, F.asp, n, f), lookAt(F.eye, F.ctr, [0, 1, 0])), MIRROR), i; for (i = 1; i < 16; i += 4) m[i] += F.oy * m[i + 2]; return m; } },
+          plan: function () { return plan; }, data: function () { return lastD; }, luz: function () { return { L: L, S: SOL, A: AME, X: XPO, sky: sky }; }, skyU: function (u) { skyU(u, skTm); }, ctr: function () { return ctr0; },
+          arma: function (p) { return build(p, false); }, pinta: function () { dirty = true; }, ahora: function () { return performance.now(); }, low: LOW, fijo: !!window.GR_FIJO, url: KBASE && !window.GR_NOLOAD ? KBASE + 'vecindario.js?v=' + VECV : '',
+          aplica: function () { setGeo(furnOn); } });
+      } catch (e) { VEC = null; if (window.console) console.warn(e); }
+    }
+    if (!hooks.edit && !window.GR_NOVEC) {
+      if (window.GRVec) vecinos();
+      else if (!window.GR_NOLOAD && KBASE) { var vs = document.createElement('script'); vs.async = true; vs.src = KBASE + 'vecindario.js?v=' + VECV; vs.onload = vecinos; document.head.appendChild(vs); }
     }
     function loop(now) {
       if (anim) {
