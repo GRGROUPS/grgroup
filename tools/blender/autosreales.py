@@ -108,7 +108,7 @@ def sienna(m, i, S):
     if i in (13, 8): return []                                                 # placa
     atr = S['z'] < -2; letras = atr & (S['y'] < 1.02) & (S['y'] > .85) & (np.abs(S['x']) < .72) & (np.abs(S['x']) > .13)
     if i in (12, 14, 15, 33, 34, 26, 27) and atr.any() and (letras | (atr & (S['y'] < .8) & (S['y'] > .45))).mean() > 0: t = t & ~letras & ~((i in (12, 15, 33, 34)) & atr & (S['y'] < .8))   # letreros de atrás
-    if i in (14, 15): return [(t & atr & (c[:, 0] > c[:, 2] * 1.8) & (c[:, 0] > .05), NEG, '#86101a'), (t & atr, NEG, '#1a0c0e')]
+    if i in (14, 15): return [(t & (S['y'] > 1.4), VID, '#07090b'), (t & atr & (c[:, 0] > c[:, 2] * 1.8) & (c[:, 0] > .05), NEG, '#86101a'), (t & atr, NEG, '#1a0c0e')]   # el quemacocos viene en la 15
     if i in (49, 50, 51): return [(~((S['y'] < 1.16) & (np.abs(S['z']) > 1.9)), VID, '#07090b')]   # sin la mica de los faros, para que se vean
     if i in (10, 11, 12): return [(t, TEX, None)]
     if 52 <= i <= 67 or i == 9:
