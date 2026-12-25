@@ -335,6 +335,8 @@ def main(nombre, src, out, budget=None):
             q = np.clip(np.round(q * 1.08 * 12) / 12, 0, 1); ms.append((K[NEG], hx(np.maximum(q, .045))))
         else: ms.append((K[cl], 'main' if cl == PINT else c))
     ids = [mat(*m) for m in ms]; assert len(fin) < 256, len(fin)
+    # el visor dibuja el plano con la x al revés: el auto se guarda en espejo para que sus letreros se lean derechos
+    OP, ON, ao, ids = OP * [-1, 1, 1], ON * [-1, 1, 1], np.asarray(ao), np.asarray(ids); al = np.arange(len(OP)).reshape(-1, 3)[:, ::-1].ravel(); OP, ON, ao, ids = OP[al], ON[al], ao[al], ids[al].tolist()
     vx = {}; I = []
     for p, n, a, s_ in zip(OP, ON, ao, ids):
         key = (*np.round(p * 4096).astype(int).tolist(), *np.round(n * 127).astype(int).tolist(), int(round(255 * max(0, min(1, a))) // 6 * 6), s_)
