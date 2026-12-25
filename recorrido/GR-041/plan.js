@@ -65,7 +65,7 @@ var baja={
     [3.75,0,9.4,3.85,1.0,11.2,'#d9cdb8',{mat:0}]
   ]),
   items:[
-    ['camioneta',4.95,2.4,180,{color:'#7b828a'}],
+    ['camioneta',4.95,2.45,180,{color:'#7b828a',modelo:'suv'}],
     /* recámara de planta baja con clóset de madera oscura */
     ['cama',1.65,1.05,0,{s:1,w:1.4,manta:'#c7ad8c'}],['buro',.55,.3,0,{s:1}],['closetM',.1,2.85,90,{w:1.8,color:MAD}],
     /* escalera con barandal de herrería */

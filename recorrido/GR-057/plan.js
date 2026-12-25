@@ -44,7 +44,7 @@ var plan={
   ],
   boxes:boxes,
   items:[
-    ['camioneta',3,-2.7,270,{color:'#5c6f82'}],
+    ['camioneta',3,-2.85,270,{color:'#5c6f82'}],
     ['arbol',1.2,-.85,0,{maceta:'#ecebe6',h:3.1,r:1.4,tronco:'#9a948c',seed:3}],
     /* sala y comedor */
     ['sofa',.56,5.0,90,{s:1,w:1.8,color:'#cfc6b4',color2:'#ddd5c4'}],['tapete',1.7,5.0,0,{s:1,w:1.3,d:1.0,color:'#b98a5a',color2:'#caa076'}],['tv',3.52,4.9,-90,{s:1}],

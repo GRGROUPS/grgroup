@@ -2,15 +2,14 @@
 """GR GROUP · deja cada mueble de los recorridos 3D en su propio archivo (recorrido/muebles/m/<nombre>.bin).
 
 El recorrido baja solo los muebles que usa la casa. Uso, desde la raíz del repo:
-  python3 tools/blender/partir.py [carpeta con los .bin de abo.py y edredon.py]
-Parte fuente/kit.bin, autos.bin y ph.bin (los que hacen muebles.py, autos.py y polyhaven.py), copia los de abo.py
-y edredon.py, y actualiza la lista IDX de recorrido/visor.js: nombre -> [caja del modelo, KB]. Al cambiar un modelo, sube KITV en visor.js."""
+  python3 tools/blender/partir.py [carpeta con los .bin de abo.py, edredon.py y autosreales.py]
+Parte fuente/kit.bin y ph.bin (los que hacen muebles.py y polyhaven.py), copia los de abo.py, edredon.py y autosreales.py, y actualiza la lista IDX de recorrido/visor.js: nombre -> [caja del modelo, KB]. Al cambiar un modelo, sube KITV en visor.js."""
 import json, struct, os, sys, re, shutil
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 F = os.path.join(R, 'tools/blender/fuente'); O = os.path.join(R, 'recorrido/muebles/m'); os.makedirs(O, exist_ok=True)
 idx = {}
 def r3(a): return [round(x, 3) for x in a]
-for f in ('kit', 'autos', 'ph'):
+for f in ('kit', 'ph'):   # los autos ya no salen de autos.bin: son los de autosreales.py
     b = open(f'{F}/{f}.bin', 'rb').read(); mg, h, v, i = struct.unpack('<4sIII', b[:16]); hd = json.loads(b[16:16 + h]); st = 16 if mg == b'GRK2' else 12
     v0 = 16 + h; i0 = v0 + v
     for n, m in hd['models'].items():

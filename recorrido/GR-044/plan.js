@@ -64,7 +64,7 @@ var baja={
     [-.05,0,D+2.85,W+.05,2.4,D+3.0,'#bdb6aa',{mat:12}]
   ]),
   items:[
-    ['camioneta',2.4,-3.0,180,{color:'#5d6670'}],['planta',.3,-.35,0,{h:.8}],
+    ['camioneta',2.4,-3.2,180,{color:'#5d6670'}],['planta',.3,-.35,0,{h:.8}],
     /* escalera con barandal negro */
     ['escalera',4.32,1.0,0,{w:.95,n:14,huella:.25,alto:2.6,color:'#e4dccd',mat:1,barandal:-1}],
     /* sala */

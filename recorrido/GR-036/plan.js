@@ -66,7 +66,7 @@ var baja={
     [.6,0,-6.1,4.4,.25,-6.0,'#cfc8b8',{mat:0}]
   ]),
   items:[
-    ['camioneta',2.6,-3.2,180,{color:'#9b2f2a'}],
+    ['camioneta',2.6,-2.6,180,{color:'#9b2f2a',modelo:'suv'}],
     /* escalera metálica exterior a la planta alta */
     ['escalera',.6,-4.4,0,{w:.85,n:10,huella:.34,alto:2.5,color:HERR,mat:16,barandal:1}],
     ['tinaco',3.6,7.2,0,{y0:5.0,r:.55,h:1.1,color:'#1f1f21'}],

@@ -894,7 +894,7 @@ function catalogo() {
   const B = (d, n) => '<button class="cons" data-cr="' + d + '"><svg viewBox="0 0 24 24"><path d="' + ICO[d] + '"/></svg>' + n + '</button>';
   let h = '<h3>Construcción</h3><div class="cat">' + B('muro', 'Muro') + B('door', 'Puerta') + B('window', 'Ventana') + B('glassdoor', 'Cancel') + B('gap', 'Paso abierto') + B('floor', 'Piso') + B('ceil', 'Plafón') + B('box', 'Bloque') + B('ground', 'Terreno') + B('luz', 'Luz') + '</div>', n = 0;
   const T2 = Object.keys(TIP).filter(t => TIP[t].c >= 0);
-  GRM.cats.forEach((c, i) => { h += '<h3>' + c + '</h3><div class="cat">' + T2.filter(t => TIP[t].c === i).map(t => { const k = T2.indexOf(t); return '<button data-t="' + t + '"><i style="background-image:url(muebles.jpg?v=1);background-size:600% auto;background-position:' + (k % 6) * 20 + '% ' + Math.floor(k / 6) / 4 * 100 + '%"></i>' + TIP[t].n + '</button>'; }).join('') + '</div>'; });
+  GRM.cats.forEach((c, i) => { h += '<h3>' + c + '</h3><div class="cat">' + T2.filter(t => TIP[t].c === i).map(t => { const k = T2.indexOf(t); return '<button data-t="' + t + '"><i style="background-image:url(muebles.jpg?v=2);background-size:600% auto;background-position:' + (k % 6) * 20 + '% ' + Math.floor(k / 6) / 4 * 100 + '%"></i>' + TIP[t].n + '</button>'; }).join('') + '</div>'; });
   $('pAgregar').innerHTML = h;
 }
 $('pAgregar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t || (b.dataset.cr === 'luz' ? 'luz' : ''); if (t) agrega(t); else dibuja(b.dataset.cr); b.classList.add('on'); b.blur(); };

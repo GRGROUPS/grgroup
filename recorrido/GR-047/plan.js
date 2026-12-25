@@ -77,7 +77,7 @@ var baja={
     [.05,0,D-.07,1.35,2.0,D-.05,AZUL,{mat:17}],[.05,0,7.65,.07,2.0,D-.07,AZUL,{mat:17}]
   ]),
   items:[
-    ['camioneta',2.25,-2.4,180,{color:'#eceae6',modelo:'hatch'}],['planta',-.2,-.4,0,{h:1.2}],
+    ['camioneta',2.25,-2.55,180,{color:'#eceae6',modelo:'suv'}],['planta',-.2,-.4,0,{h:1.2}],
     /* escalera forrada de loseta junto al muro izquierdo */
     ['escalera',.47,1.6,0,{w:.9,n:14,huella:.25,alto:2.6,color:'#f2f1ee',mat:1}],
     /* sala y comedor */

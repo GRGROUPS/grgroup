@@ -45,7 +45,7 @@ var baja={
     [-6.8,0,-1,-.1,5.3,D,'#efeeea',{mat:11}],[W+.1,0,-1,W+6.8,5.3,D,'#e9e8e4',{mat:11}],
   ],
   items:[
-    ['camioneta',3.55,-2.9,180,{color:'#55585c'}],['planta',.45,-.5,0,{h:1.1,seed:6}],
+    ['camioneta',3.55,-3.2,180,{color:'#55585c'}],['planta',.45,-.5,0,{h:1.1,seed:6}],
     /* escalera junto al muro izquierdo, barandal negro */
     ['escalera',.5,1.4,0,{w:.9,n:13,huella:.25,alto:2.6,color:'#d8d2c6',mat:1,barandal:1}],
     /* sala */

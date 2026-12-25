@@ -76,7 +76,7 @@ var baja={
     [W-.55,0,D+P-.5,W-.2,1.25,D+P-.15,'#3a8dc0',{mat:16}]
   ]),
   items:[
-    ['camioneta',2.25,-2.35,180,{color:'#5d6a76',modelo:'hatch'}],['planta',W+.3,-5.2,0,{h:1.3}],
+    ['camioneta',2.25,-2.36,180,{color:'#5d6a76',modelo:'suv',e:[.95,.95,.95]}],['planta',W+.3,-5.2,0,{h:1.3}],
     /* escalera junto al muro izquierdo */
     ['escalera',.47,1.2,0,{w:.9,n:14,huella:.25,alto:2.6,color:'#f2f1ed',mat:1,barandal:1}],
     /* sala */

@@ -61,7 +61,7 @@ var baja={
     [0,0,6.4,2.6,2.6,6.6,BLANCO,{mat:14}]
   ]),
   items:[
-    ['camioneta',2.0,-2.6,180,{color:'#2e3135'}],['planta',W-.3,-.4,0,{h:.9}],['planta',.3,-.4,0,{h:.9}],
+    ['camioneta',2.0,-2.65,180,{color:'#2e3135',modelo:'suv'}],['planta',W-.3,-.4,0,{h:.9}],['planta',.3,-.4,0,{h:.9}],
     /* medio baño */
     ['wc',.1,1.2,90],['lavabo',1.1,.12,0],
     /* escalera */

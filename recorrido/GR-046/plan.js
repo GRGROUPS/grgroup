@@ -72,7 +72,7 @@ var baja={
     [W-.55,0,D+2.15,W-.2,1.25,D+2.5,'#3a8dc0',{mat:16}]
   ]),
   items:[
-    ['camioneta',3.3,-2.4,180,{color:'#8c2f2a',s:.95}],['arbol',-.2,-3.6,0,{h:3.0,r:1.2,seed:5}],['planta',W+.2,-.5,0,{h:1.4}],
+    ['camioneta',3.3,-2.55,180,{color:'#8c2f2a',modelo:'suv',s:.95}],['arbol',-.2,-3.6,0,{h:3.0,r:1.2,seed:5}],['planta',W+.2,-.5,0,{h:1.4}],
     /* escalera junto al muro izquierdo */
     ['escalera',.47,1.0,0,{w:.9,n:14,huella:.25,alto:2.6,color:'#b98157',mat:13,barandal:1}],
     /* sala */
