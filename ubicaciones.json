@@ -478,5 +478,15 @@
   "lon": null,
   "intento": 1798002167,
   "v": 3
+ },
+ "GR-060": {
+  "tipo": "zona",
+  "zona": "Desarrollo San Pablo, Querétaro",
+  "lat": 20.62333,
+  "lon": -100.40813,
+  "intento": 1798166010,
+  "v": 3,
+  "q": "Desarrollo San Pablo, Querétaro",
+  "osm": "Desarrollo San Pablo, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 73130, México"
  }
 }
