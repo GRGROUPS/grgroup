@@ -11,7 +11,7 @@ const lee = k => { try { return localStorage.getItem(k); } catch (e) { return nu
 const escribe = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 const fm = v => (Math.round(v * 100) / 100).toFixed(2) + ' m';
 const TIP = GRM.tipos, MATS = GRM.mats;
-const S = { code: '', cat: [], sel: [], li: 0, tab: 'O', izq: 'A', vista: 'M', techo: 'a', iman: true, mue: true, online: '', abierta: '', ref: [], orig: [], lmap: [], base: [], cur: '', guardado: '', parada: -1, slow: false };
+const S = { code: '', cat: [], sel: [], li: 0, tab: 'O', izq: 'A', vista: 'M', techo: 'a', iman: true, mue: true, ciu: true, online: '', abierta: '', ref: [], orig: [], lmap: [], base: [], cur: '', guardado: '', parada: -1, slow: false };
 let T = null, V = null, OP = null, sobre = null, mx = 0, my = 0, dentroLienzo = false;
 const P = () => T.levels[S.li].plan, ov = $('ov'), cx = ov.getContext('2d');
 
@@ -60,7 +60,7 @@ async function abre() {
   // una casa que estrena recorrido todavía no tiene su página: el visor es el mismo de las demás y el plano es el borrador
   const otra = x.bor && S.cat.find(k => k.tour), [html, plan, ed] = await Promise.all(x.bor ? [otra ? texto('../../recorrido/' + otra.code + '/index.html', '') : '', texto(borradorDe(S.code)), JSON.stringify({ v: x.bor })] : [texto(dir + 'index.html'), texto(dir + 'plan.js'), texto(dir + 'edicion.json', '')]);
   const m = /visor\.js\?v=(\w+)/.exec(html);
-  window.GR_LBASE = dir; window.GR_NOLOAD = 1;
+  window.GR_LBASE = dir; window.GR_NOLOAD = 1; window.GR_COD = S.code;
   await script('../../recorrido/visor.js?v=' + (m ? m[1] : Date.now()));
   let tour = x.bor ? JSON.parse(plan) : leePlan(plan), esp = 0; try { S.online = ed ? JSON.parse(ed).v : ''; } catch (e) { S.online = ''; }
   let pu = null; try { pu = JSON.parse(lee('gredp_' + S.code) || 'null'); } catch (e) { /* nada */ }   // lo recién publicado que la web todavía no muestra
@@ -75,7 +75,7 @@ async function abre() {
   $('ver').href = dir; $('ver').hidden = !!S.bor; document.title = (x.corto || x.name) + ' | Editor 3D';
   S.li = 0;
   V = GRVisor($('c'), P(), { edit: 1, uv: (p, d, lm) => { const i = T.levels.findIndex(l => l.plan === p); const q = i < 0 ? null : mapa(i, d, lm); return q && q.uv; },
-    roof: () => techo(), fast: () => !!OP && !OP.quieto || S.slow && mueve > 0 || !!S.ligero, onFrame: () => pinta(),
+    roof: () => techo(), fast: () => !!OP && !OP.quieto || S.slow && mueve > 0 || !!S.ligero, onFrame: () => pinta(), espera: () => !!OP || mueve > 0, barrio: v => { VC = v; $('ciu').hidden = false; v.ver(S.ciu); if (S.tab === 'O' && !S.sel.length) derecha(); },
     onFail: () => aviso('Tu navegador no pudo mostrar el 3D', 'Actualiza Chrome o activa la aceleración por hardware en su configuración.') });
   if (!V) return;
   V.setLight(T.luz || {}); barra(); vista('M', true); lados(); estado();
@@ -118,7 +118,7 @@ function pon(dst, src) { Object.keys(dst).forEach(k => { if (k[0] !== '_' || k =
 function restaura(txt) {
   const t = JSON.parse(txt);
   t.levels.forEach((l, i) => { const p = T.levels[i].plan; pon(p, l.plan); sucio(p); T.levels[i].n = l.n; T.levels[i].rooms = l.rooms; });
-  T.stops = t.stops; if (t.luz) T.luz = t.luz; else delete T.luz;
+  T.stops = t.stops; if (t.luz) T.luz = t.luz; else delete T.luz; if (t.vec) T.vec = t.vec; else delete T.vec;
   if (S.parada >= T.stops.length) S.parada = -1;
 }
 
@@ -129,11 +129,14 @@ function edita(fn, k, o) {   // k agrupa cambios seguidos del mismo campo en un 
   if (!(k && k === U.k && now - U.t < 900)) { U.u.push(S.cur); if (U.u.length > 120) U.u.shift(); U.r = []; }
   U.k = k || null; U.t = now; fn(); cambio(o);
 }
-function cambio(o) { o = o || {}; S.cur = foto(); if (o.geo !== 0) rehace(); if (o.luz) V.setLight(T.luz || {}); if (!o.campo) derecha(); if (!o.solo) lista(); estado(); guardaBorrador(); }
+function cambio(o) { o = o || {}; S.cur = foto(); if (o.geo !== 0) rehace(); if (o.luz) V.setLight(T.luz || {}); if (!o.campo) derecha(); if (!o.solo) lista(); estado(); guardaBorrador(); barrio(o.vec); }
 function paso(de, a) {
   if (OP) cancela(); if (!de.length) return;
-  a.push(S.cur); S.cur = de.pop(); restaura(S.cur); U.k = null; S.sel = S.sel.filter(s => elem(s)); V.setLight(T.luz || {}); rehace(); barra(); lados(); estado(); guardaBorrador();
+  a.push(S.cur); S.cur = de.pop(); restaura(S.cur); U.k = null; S.sel = S.sel.filter(s => elem(s)); V.setLight(T.luz || {}); rehace(); barra(); lados(); estado(); guardaBorrador(); barrio();
 }
+/* la ciudad de alrededor: la arma recorrido/vecindario.js, igual que en el recorrido; aquí solo se ve. Las vecinas similares copian la fachada, así que se rehacen al cambiarla */
+let VC = null, tVc = 0;
+function barrio(ya) { clearTimeout(tVc); if (VC) tVc = setTimeout(() => VC.cambia(), ya ? 0 : 900); }
 let tBo = 0;
 function guardaBorrador() {
   clearTimeout(tBo); tBo = setTimeout(() => { const lim = S.cur === S.guardado && S.abierta === S.online;
@@ -863,12 +866,13 @@ function botones() {
 }
 function barra() { const n = $('niveles'); n.hidden = T.levels.length < 2; n.innerHTML = T.levels.map((l, i) => '<button data-n="' + i + '" aria-pressed="' + (i === S.li) + '">' + esc(l.n || (T.levels.length > 1 ? ['Planta baja', 'Planta alta', 'Azotea'][i] || 'Nivel ' + (i + 1) : 'Casa')) + '</button>').join(''); botones(); }
 function nivel(i, sinVista) { if (OP) cancela(); if (i === S.li) return; S.li = i; S.sel = []; sobre = null; rehace(); barra(); if (!sinVista) { const q = S.vista === 'D' && cuartos().find(q => q.li === i); if (q) return aCuarto(q); vista(S.vista === 'D' ? 'M' : S.vista, true); } lados(); }
+function ciudad(on) { S.ciu = on; if (VC) VC.ver(on); pulsa('ciu', on); }
 function muebles(on) { S.mue = on; V.setFurniture(on); if (!on) S.sel = S.sel.filter(s => !(s.k === 'item' && (elem(s)[4] || {}).s)); botones(); lados(); }
 $('niveles').onclick = e => { const b = e.target.closest('button'); if (b) nivel(+b.dataset.n); };
 $('casa').onchange = function () { location.search = '?c=' + this.value; };
 $('undo').onclick = () => paso(U.u, U.r); $('redo').onclick = () => paso(U.r, U.u);
 ['G', 'R', 'S'].forEach(t => { $('t' + t).onclick = () => { if (OP && OP.t === t) return cancela(); const s = V.edit.size(); if (!S.sel.length) return toast('Primero haz clic en algo de la casa'); const p = V.project(pivote()) || [s[0] / 2, s[1] / 2]; mx = p[0] + 60; my = p[1]; empieza(t, { boton: 1, suelta: 1 }); }; });
-$('iman').onclick = () => { S.iman = !S.iman; botones(); }; $('mue').onclick = () => muebles(!S.mue);
+$('iman').onclick = () => { S.iman = !S.iman; botones(); }; $('mue').onclick = () => muebles(!S.mue); $('ciu').onclick = () => ciudad(!S.ciu);
 ['M', 'P', 'D'].forEach(v => { $('v' + v).onclick = () => vista(v); }); [['teA', 'a'], ['teN', 'n'], ['teS', 's']].forEach(([i, v]) => { $(i).onclick = () => { S.techo = v; botones(); V.edit.redraw(); }; });
 $('ayuda').onclick = ayuda;
 function pista() {
@@ -1054,9 +1058,21 @@ function pHueco(w, e, cam, acc) {
   if (v) h += '<h3>Vidrio y persiana</h3>' + F.sw('md', 'Con división al centro', e.mid !== false, n => cam(() => { if (n) delete e.mid; else e.mid = false; }, 'md')) + (e.kind === 'window' ? F.sw('gr', 'Con herrería', e.grille, n => cam(() => { if (n) e.grille = true; else delete e.grille; }, 'gr')) : '') + F.ran('bl', 'Persiana bajada', e.blind || 0, 0, 1, n => cam(() => { if (n < .02) delete e.blind; else e.blind = r3(n); }, 'bl'), pct) + F.sw('ro', 'Persiana lisa', e.roller, n => cam(() => { if (n) e.roller = true; else delete e.roller; }, 'ro')) + F.col('bc', 'Color de la persiana', e.blindColor || '#2a2b2e', n => cam(() => { e.blindColor = n; }, 'bc')) + F.col('fr', 'Marcos de este muro', w.frame || P().frame || '#e9e9e6', n => cam(() => { w.frame = n; }, 'fr'));
   return h;
 }
+/* ---------- ciudad y vecindario ---------- */
+const PUNTO = [['', 'General'], ['centro', 'Centro'], ['norte', 'Norte'], ['sur', 'Sur'], ['oriente', 'Oriente'], ['poniente', 'Poniente']];
+function ponVec(k, v) {   // solo se guarda lo que cambia respecto a lo que la casa ya trae
+  const b = GRVecPiezas.ficha(S.code) || {}, de = { t: b.t || 'c', arcos: b.arcos ? 1 : 0, punto: '' };
+  edita(() => { const q = Object.assign({}, T.vec); if (v === de[k]) delete q[k]; else q[k] = v; if (Object.keys(q).length) T.vec = q; else delete T.vec; }, 'vec' + k, { campo: 1, solo: 1, geo: 0, vec: 1 });
+}
+function pCiudad() {
+  const c = VC && VC.vivo() && VC.ficha(); if (!c) return '';
+  const x = S.cat.find(k => k.code === S.code) || {}, b = GRVecPiezas.ficha(S.code) || {}, dep = b.t === 'a' || /depart/i.test(x.tipo || ''), sim = dep ? 'a' : 'd';
+  return '<h3>Ciudad y vecindario</h3>' + (c.ed ? '' : F.op('vt', 'Casas vecinas', c.t === 'd' || c.t === 'a' ? sim : c.t, [[sim, 'Similares'], ['c', 'Distintas'], ['r', 'Modernas']], v => ponVec('t', v))) +
+    F.op('vp', 'Punto de la ciudad', c.punto || '', PUNTO, v => ponVec('punto', v)) + F.sw('va', 'Los Arcos', c.arcos, v => ponVec('arcos', v ? 1 : 0)) + '<p class="nota">Es la vista de alrededor. No se puede mover ni editar.</p>';
+}
 function pPlanta() {
   const p = P(), l = T.levels[S.li], cam = (fn, k, o) => edita(fn, 'pl' + k, Object.assign({ campo: 1 }, o)), f = p.floors[0] || [];
-  return '<h2>' + (T.levels.length > 1 ? esc(l.n || 'Planta') : 'Toda la casa') + '</h2><p class="nota">Haz clic en un mueble, muro, puerta o ventana para cambiarlo. Aquí van los colores generales.</p>' + (T.levels.length > 1 ? F.txt('n', 'Nombre de la planta', l.n || '', v => { edita(() => { l.n = v; }, 'pln', { campo: 1, geo: 0 }); barra(); }) : '') +
+  return '<h2>' + (T.levels.length > 1 ? esc(l.n || 'Planta') : 'Toda la casa') + '</h2><p class="nota">Haz clic en un mueble, muro, puerta o ventana para cambiarlo. Aquí van los colores generales.</p>' + (T.levels.length > 1 ? F.txt('n', 'Nombre de la planta', l.n || '', v => { edita(() => { l.n = v; }, 'pln', { campo: 1, geo: 0 }); barra(); }) : '') + pCiudad() +
     '<h3>Puertas y pasos</h3><p class="fila" style="margin:4px 0 6px">' + F.bot('np', 'Agregar puerta', () => dibuja('door')) + '</p>' + puertas().map((s, i) => { CT['pu' + i] = { t: 'x', set: () => veHueco(s) }; return '<button class="li" data-c="pu' + i + '"><span>' + (esc(lados2(s)) || 'Puerta') + '</span><em>' + (esPuerta(s) ? (elem(s).to - elem(s).from).toFixed(2) + ' m' : 'sin puerta') + '</em></button>'; }).join('') +
     '<h3>Muros</h3>' + F.col('wi', 'Por dentro', p.wallIn || '#f0ece2', v => cam(() => { p.wallIn = v; }, 'wi')) + F.col('wo', 'Por fuera', p.wallOut || '#efece4', v => cam(() => { p.wallOut = v; }, 'wo')) + F.op('wm', 'Acabado de afuera', p.wallMat || 4, MT([4, 14, 3, 12, 19]), v => cam(() => { p.wallMat = v; }, 'wm')) + F.col('zo', 'Zoclo', p.zoclo || '#e8e4da', v => cam(() => { p.zoclo = v; }, 'zo')) + F.col('fr', 'Marcos de ventanas', p.frame || '#e9e9e6', v => cam(() => { p.frame = v; }, 'fr')) +
     '<h3>Pisos</h3>' + F.op('fm', 'Material de todos', f[5] == null ? 1 : f[5], MT([1, 13, 18, 6, 3, 19]), v => cam(() => p.floors.forEach(q => { q[4] = q[4] || '#d9d2c4'; q[5] = v; }), 'fm')) + F.col('fc', 'Color de todos', f[4] || '#d9d2c4', v => cam(() => p.floors.forEach(q => { q[4] = v; if (q[5] == null) q[5] = 1; }), 'fc')) + F.num('ti', 'Tamaño de la loseta', p.tile || .33, v => cam(() => { p.tile = v; }, 'ti', { geo: 0 }), { min: .1, max: 2 }) + F.ran('gl', 'Brillo del piso', p.gloss == null ? .55 : p.gloss, 0, 1, v => cam(() => { p.gloss = v; }, 'gl', { geo: 0 }), pct) +
@@ -1162,7 +1178,7 @@ async function abreVersion(id) {
   toast('Abriendo…', 9000); let t = null;
   try { if (id) { const r = await api({ accion: 'recorridoVersion', code: S.code, v: id }); if (!r || !r.ok) { const f = falla(r); toast(f[0] + '. ' + f[1], 5000); return; } t = JSON.parse(await ungz(r.datos)); } else if (S.bor) t = JSON.parse(await texto(borradorDe(S.code))); else { const d = '../../recorrido/' + S.code + '/'; t = leePlan(await texto(d + 'plan.original.js', '') || await texto(d + 'plan.js')); } } catch (e) { console.error(e); return toast('No se pudo abrir esa versión. Intenta otra vez.', 4000); }
   if (!t || !t.levels || !t.levels.length) return toast('Esa versión no se pudo leer', 4000);
-  delete t.maq; carga(t); S.abierta = id; if (S.li >= T.levels.length) S.li = 0; V.setLight(T.luz || {}); rehace(); barra(); vista(S.vista, true); lados(); guardaBorrador(); estado(); toast((id || 'Original') + ' abierta. Publícala si quieres que los clientes la vean.', 4500);
+  delete t.maq; carga(t); barrio(1); S.abierta = id; if (S.li >= T.levels.length) S.li = 0; V.setLight(T.luz || {}); rehace(); barra(); vista(S.vista, true); lados(); guardaBorrador(); estado(); toast((id || 'Original') + ' abierta. Publícala si quieres que los clientes la vean.', 4500);
 }
 
 window.GRED = { S: S, U: U, get T() { return T; }, get V() { return V; }, get OP() { return OP; }, exporta: exporta, toca: toca, vista: vista, elige: elige, cuartos: cuartos, aCuarto: aCuarto, puertas: puertas, elem: elem, pintMuro: pintMuro, ponDentro: ponDentro, edita: edita };   // para las pruebas

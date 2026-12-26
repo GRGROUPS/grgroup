@@ -5257,7 +5257,21 @@ var GOOGLE_CLIENT_ID = "";
   /* Generar Recorrido 3D: el botón guarda un pedido por el mismo camino que el editor; GitHub le avisa a Claude, que arma el plano desde las fotos
      (tools/GENERAR-RECORRIDO.md) y lo deja como borrador. En qué va cada pedido se lee de pedidos.json. Nada sale a los clientes hasta publicarlo en el editor. */
   var BOTON3D = true;   // false lo esconde; pide el plano a la tarea programada "Recorridos 3D del portal" de Claude (tools/LEEME.md)
-  var PIDE3D = "H4sIAAAAAAAC/6tWKshMSVWyMqwFACucw/oKAAAA", NOTA3D = "Pedido de recorrido 3D desde sus fotos";
+  var NOTA3D = "Pedido de recorrido 3D desde sus fotos";
+  var PUNTO3D = [["centro", "Centro"], ["norte", "Norte"], ["sur", "Sur"], ["oriente", "Oriente"], ["poniente", "Poniente"]];
+  /** Lo que el diálogo trae puesto según dónde está la casa (ubicaciones.json): su punto de la ciudad, y Los Arcos si le quedan a 7 km o menos. */
+  function lugar3d(u) {
+    if (!u || typeof u.lat !== "number" || typeof u.lon !== "number") { return null; }
+    var x = (u.lon + 100.392) * 104.2, y = (u.lat - 20.5931) * 111, ax = (u.lon + 100.3715) * 104.2, ay = (u.lat - 20.5955) * 111;
+    return { punto: Math.sqrt(x * x + y * y) < 3 ? "centro" : x > 0 && x * 1.35 > Math.abs(y) ? "oriente" : -x > Math.abs(y) ? "poniente" : y > 0 ? "norte" : "sur", arcos: Math.sqrt(ax * ax + ay * ay) <= 7 };
+  }
+  /** El pedido con sus opciones, como lo guarda la hoja: gzip en base64. Va sin comprimir (bloque "stored") para no depender del navegador. */
+  function pide3dDatos(vec) {
+    var t = JSON.stringify({ pide: 1, vec: vec }), n = t.length, c = -1, i, k, b = [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 1, n & 255, n >> 8, ~n & 255, ~n >> 8 & 255];
+    for (i = 0; i < n; i++) { b.push(t.charCodeAt(i)); c ^= t.charCodeAt(i); for (k = 0; k < 8; k++) { c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } }
+    c = ~c; b.push(c & 255, c >> 8 & 255, c >> 16 & 255, c >>> 24, n & 255, n >> 8, 0, 0);
+    return btoa(String.fromCharCode.apply(null, b));
+  }
   function nv3(v) { return +String(v || "").replace(/\D/g, "") || 0; }
   function ped3Local(o) { try { if (o) { localStorage.setItem("grgp_ped", JSON.stringify(o)); } return JSON.parse(localStorage.getItem("grgp_ped") || "{}") || {}; } catch (e) { return {}; } }
   function pedidos3d() {
@@ -5302,7 +5316,7 @@ var GOOGLE_CLIENT_ID = "";
     return '<button type="button" class="btn sec sm" data-g3="' + i + '">' + e.t + "</button>";
   }
   function pide3dDlg(c) {
-    var e = estado3d(c), cat = S.cat[c.code], fs = cat && cat.fotos ? cat.fotos.length : 0, h, si = ""; if (!e) { return; }
+    var e = estado3d(c), cat = S.cat[c.code], fs = cat && cat.fotos ? cat.fotos.length : 0, h, si = "", depto = false; if (!e) { return; }
     var viejo = e.k === "va" && Date.now() - e.d > 10800000;
     if (e.k === "rev") { h = "<p>El plano de " + esc(c.casa) + " ya está armado. Ábrelo desde tu laptop, en Inventario, con el botón Revisar 3D: ahí lo comparas con las fotos, lo ajustas y lo publicas.</p>"; }
     else if (e.k === "va" && !viejo) { h = "<p>Claude está armando el plano de " + esc(c.casa) + " desde sus fotos. Cuando esté listo, este botón cambia a Revisar 3D.</p>"; }
@@ -5311,15 +5325,25 @@ var GOOGLE_CLIENT_ID = "";
       h = (e.k === "error" ? '<p><b>La vez pasada no se pudo:</b> ' + esc(e.nota || "el plano llegó con errores.") + "</p>" : viejo ? "<p>Se pidió hace más de 3 horas y no ha llegado. Puedes pedirlo otra vez.</p>" : "") +
         "<p>Claude arma el plano de " + esc(c.casa) + " desde " + (fs === 1 ? "su única foto" : "sus " + fs + " fotos") + " y los datos de la casa. Las medidas son aproximadas, y los cuartos sin foto quedan marcados como supuestos.</p><p>Los clientes no lo ven hasta que lo revises en el editor y le des Publicar.</p>";
       si = e.k === "pide" ? "Generar" : "Pedir otra vez";
+      depto = /depart/i.test((cat && cat.tipo || "") + " " + (c.tipo || ""));
+      h += '<div class="frm"><div class="row"><div><label for="g3T">' + (depto ? "Edificios vecinos" : "Casas vecinas") + '</label><select id="g3T">' +
+        '<option value="d">' + (depto ? "Similares a este" : "Similares a esta") + '</option><option value="c"' + (depto ? "" : " selected") + '>Distintas entre sí</option><option value="r">Distintas y modernas</option></select></div>' +
+        '<div><label for="g3P">Punto de la ciudad</label><select id="g3P">' + PUNTO3D.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") + "</select></div></div></div>" +
+        '<label class="opt"><input type="checkbox" id="g3A"><span>Que se vean Los Arcos</span></label><p class="nota">Es la vista alrededor de la casa. La puedes cambiar después en el editor.</p>';
     }
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Recorrido 3D de ' + esc(c.code) + "</h2>" + h +
       '<div class="acc">' + (si ? '<button class="btn" id="g3S">' + si + '</button><button class="btn sec" id="g3N">Cancelar</button>' : '<button class="btn" id="g3N">Entendido</button>') + "</div>";
     var dlg = abrirDlg(), b = $("g3S");
     $("dX").onclick = $("g3N").onclick = function () { dlg.close(); };
-    if (b) { b.onclick = function () {
+    if (b) {
+      var toco = {}; $("g3P").onchange = function () { toco.p = 1; }; $("g3A").onchange = function () { toco.a = 1; };
+      var pon = function (u) { var l = lugar3d(u && u[c.code]); if (!l || !$("g3P") || $("g3S") !== b) { return; } if (!toco.p) { $("g3P").value = l.punto; } if (!toco.a) { $("g3A").checked = l.arcos; } };
+      if (pide3dDlg.u) { pon(pide3dDlg.u); } else { var ux = new XMLHttpRequest(); ux.open("GET", "../ubicaciones.json", true); ux.timeout = 15000; ux.onload = function () { try { pide3dDlg.u = JSON.parse(ux.responseText); } catch (x) { return; } pon(pide3dDlg.u); }; ux.send(); }
+      b.onclick = function () {
       b.disabled = true; b.textContent = "Enviando…";
+      var vt = $("g3T").value, vec = { t: vt === "d" && depto ? "a" : vt, arcos: $("g3A").checked ? 1 : 0, punto: $("g3P").value };
       var otra = function () { b.disabled = false; b.textContent = si; };
-      api(conS({ accion: "recorridoGuardar", code: c.code, nota: NOTA3D, base: e.v, datos: PIDE3D }), function (r) {
+      api(conS({ accion: "recorridoGuardar", code: c.code, nota: NOTA3D, base: e.v, datos: pide3dDatos(vec) }), function (r) {
         if (!(r.choque && r.v) && !revisar(r)) { otra(); return; }   // choque: alguien más ya lo pidió o ya lo publicó
         var o = ped3Local(); o[c.code] = { v: r.v, t: Date.now() }; ped3Local(o);
         dlg.close(); repintar(["inventario"]);

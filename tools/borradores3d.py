@@ -150,8 +150,12 @@ def recibe(rama):
             if isinstance(t, dict) and set(t) == {"error"}:
                 p.update(estado="error", nota=str(t["error"])[:200].replace("<", "").replace(">", ""))
             else:
+                if isinstance(t, dict):
+                    t.pop("vec", None)   # la ciudad de alrededor es la que se eligió en el portal, no la decide quien arma el plano
                 for a in revisa(code, t, casas[code]):
                     print(f"::warning::{code}: {a}")
+                if p.get("vec"):
+                    t["vec"] = R.revisa_vec(p["vec"])
                 os.makedirs(R.BORRADORES, exist_ok=True)
                 with open(os.path.join(R.BORRADORES, code + ".json"), "w", encoding="utf-8") as o:
                     o.write(json.dumps(t, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n")

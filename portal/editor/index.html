@@ -53,6 +53,7 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
       <div class="seg" role="group" aria-label="Vista"><button id="vM" title="Maqueta (1)">Maqueta</button><button id="vP" title="Desde arriba (7)">Planta</button><button id="vD" title="Por dentro (0)">Por dentro</button></div>
       <div class="seg" role="group" aria-label="Techo"><button id="teA" title="El techo se quita solo al ver desde arriba">Techo auto</button><button id="teN">Sin techo</button><button id="teS">Con techo</button></div>
       <button class="chip" id="mue" aria-pressed="true" title="Muebles sugeridos">Muebles</button>
+      <button class="chip" id="ciu" aria-pressed="true" title="Ver u ocultar la ciudad mientras editas. En el recorrido siempre se ve." hidden>Ciudad</button>
     </div>
     <div class="abajo"><nav class="cuartos" id="cuartos" aria-label="Ir a un cuarto"></nav><div class="pista" id="pista"></div></div>
     <div class="medida" id="medida" hidden></div>
@@ -69,6 +70,6 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
 <dialog id="dlg"><h2 id="dgT"></h2><div id="dgC"></div><div class="fila fin" id="dgB"></div></dialog>
 
 <script src="muebles.js?v=3"></script>
-<script src="editor.js?v=8"></script>
+<script src="editor.js?v=9"></script>
 </body>
 </html>

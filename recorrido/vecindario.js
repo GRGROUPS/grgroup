@@ -1,7 +1,10 @@
 /* Vecindario y ciudad alrededor de los recorridos 3D de GR GROUP.
    Lo carga visor.js por su cuenta. Si no llega o el equipo no puede, el recorrido se ve como siempre.
    Dibuja la calle, las casas vecinas (por fuera, sin nada adentro), árboles, postes, carros y, al fondo, la ciudad con sus cerros.
-   Es ambientación: no copia a los vecinos reales de ninguna casa. No se usa en el editor del portal ni toca los planos guardados. */
+   Es ambientación: no copia a los vecinos reales de ninguna casa ni toca los planos guardados.
+   El editor del portal también lo dibuja, solo para verlo. Lo que se elige ahí o al pedir el recorrido viaja en TOUR.vec y manda sobre la tabla CASAS:
+     t: igual que en CASAS (d iguales, c distintas, r distintas y modernas, a edificios iguales); arcos: 1 o 0; punto: centro, norte, sur, oriente o poniente.
+   Sin TOUR.vec todo queda como lo dice la tabla. */
 (function () {
   'use strict';
   /* ---------- qué rodea a cada casa ----------
@@ -19,6 +22,28 @@
     'GR-044': { t: 'd' }, 'GR-045': { t: 'd' }, 'GR-046': { t: 'd' }, 'GR-047': { t: 'd' }, 'GR-050': { t: 'c', arcos: 1 },
     'GR-052': { t: 'd' }, 'GR-053': { t: 'a' }, 'GR-054': { t: 'a' }, 'GR-055': { t: 'a' }, 'GR-056': { t: 'd' },
     'GR-057': { t: 'c', arcos: 1 }, 'GR-058': { t: 'd', fd: 'barda' }, 'GR-059': { t: 'd' }, 'GR-060': { t: 'd', arcos: 1 }
+  };
+
+  // lo que rodea a una casa: su renglón de la tabla y, encima, lo elegido en TOUR.vec
+  function ficha(cod, v) {
+    var b = CASAS[cod] || (/^GR-\d+$/.test(cod || '') ? { t: 'c' } : null), c = {}, k; if (!b || !v) return b;   // casa nueva sin ficha: calle con fachadas distintas
+    for (k in b) c[k] = b[k];
+    if (/^[dcra]$/.test(v.t) && !b.ed) c.t = v.t;
+    if (v.arcos != null) c.arcos = v.arcos ? 1 : 0;
+    if (PUNTOS.hasOwnProperty(v.punto)) c.punto = v.punto;
+    c.recto = c.punto || b.arcos || c.arcos ? 1 : 0;   // que la ciudad no gire al quitar o poner Los Arcos
+    return c;
+  }
+  /* ---------- la ciudad según el punto de Querétaro donde está la casa ----------
+     tor: cuántas torres y de qué alto; hueco: cuánto lote vacío (0 a 1, como el ruido de las manzanas); pisos: probabilidad de una y de hasta dos plantas
+     loma, cerro: qué tanto sube el terreno cerca y al fondo; cim: el cerro ancho y solo, como el Cimatario [x, z, alto, radio]; ver: árboles; nav: naves de bodega
+     igl: iglesia [x, z] y capillas; arc: a qué distancia y ángulo quedan Los Arcos */
+  var PUNTOS = {
+    centro: { tor: [5, 26, 44, 420, 760], hueco: 0.1, pisos: [0.42, 0.94], loma: 0.75, cerro: 0.8, cim: [1650, 2700, 210, 1150], ver: 1, nav: 0, igl: [[-62, 212], [96, 300], [-250, 330]], arc: [-40, 285, 0.13] },
+    norte: { tor: [15, 38, 84, 250, 620], hueco: 0.3, pisos: [0.1, 0.8], loma: 1.25, cerro: 0.95, cim: null, ver: 1.7, nav: 0, igl: [], arc: [-120, 690, -0.1] },
+    sur: { tor: [11, 34, 66, 270, 640], hueco: 0.22, pisos: [0.2, 0.86], loma: 1.05, cerro: 0.85, cim: [420, 1760, 330, 1080], ver: 1.1, nav: 0, igl: [[-88, 262]], arc: [60, 560, 0.2] },
+    oriente: { tor: [6, 30, 58, 380, 760], hueco: 0.44, pisos: [0.08, 0.9], loma: 1.7, cerro: 1.2, cim: null, ver: 0.55, nav: 0, igl: [], arc: [-80, 520, -0.16] },
+    poniente: { tor: [3, 22, 36, 520, 820], hueco: 0.24, pisos: [0.4, 0.95], loma: 0.35, cerro: 0.7, cim: [2300, 2300, 200, 1100], ver: 0.8, nav: 30, igl: [[-74, 238]], arc: [40, 640, 0.12] }
   };
 
   /* ---------- armado de mallas: 24 bytes por vértice ---------- */
@@ -301,16 +326,26 @@
   function ru(x, z) { var s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
   function vn(x, z) { var i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return (ru(i, j) * (1 - f) + ru(i + 1, j) * f) * (1 - g) + (ru(i, j + 1) * (1 - f) + ru(i + 1, j + 1) * f) * g; }
   function sm(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+  var RE = null;   // relieve del punto elegido; vacío, el de siempre
   function alto(x, z) {   // relieve: planicie, loma poblada y cerros al fondo
     var r = Math.hypot(x, z), a = Math.atan2(x, z), h = -0.4;
     h += sm(130, 1150, r) * (30 + 46 * vn(x * 0.0016 + 9, z * 0.0016 + 4)) + sm(140, 420, r) * 7 * vn(x * 0.009, z * 0.009);
     var c = 0.5 + 0.5 * Math.cos(a - 0.35), p = vn(a * 2.6 + 20, r * 0.0009) * 0.65 + vn(a * 7 + 3, r * 0.002) * 0.35;
     h += sm(1300, 2700, r) * (1 - 0.35 * sm(3300, 4200, r)) * (95 + 300 * p * (0.45 + 0.75 * c));
+    if (RE) return h + relieve(x, z, r, a);
     var dx = x - 1500, dz = z - 2500; h += 250 * Math.pow(Math.max(0, 1 - Math.hypot(dx, dz) / 1150), 1.5);   // un cerro ancho y solo, como el Cimatario
     return h;
   }
-  function ciudad(chica) {
-    var m = new M(chica ? 60000 : 140000), r = azar(77), i, j, k, R = [70, 100, 140, 190, 250, 330, 430, 560, 730, 950, 1200, 1500, 1850, 2200, 2550, 2900, 3300, 3800], A = chica ? 72 : 120, out = {};
+  function relieve(x, z, r, a) {   // corrige el relieve de siempre a lo del punto
+    var c = 0.5 + 0.5 * Math.cos(a - 0.35), p = vn(a * 2.6 + 20, r * 0.0009) * 0.65 + vn(a * 7 + 3, r * 0.002) * 0.35, h = 0, k = RE.cim;
+    h += (RE.loma - 1) * (sm(130, 1150, r) * (30 + 46 * vn(x * 0.0016 + 9, z * 0.0016 + 4)) + sm(140, 420, r) * 7 * vn(x * 0.009, z * 0.009));
+    h += (RE.cerro - 1) * sm(1300, 2700, r) * (1 - 0.35 * sm(3300, 4200, r)) * (95 + 300 * p * (0.45 + 0.75 * c));
+    if (k) h += k[2] * Math.pow(Math.max(0, 1 - Math.hypot(x - k[0], z - k[1]) / k[3]), 1.5);
+    return h;
+  }
+  function ciudad(chica, punto, sem) { RE = PUNTOS.hasOwnProperty(punto) ? PUNTOS[punto] : null; try { return pueblo(chica, sem || 0); } finally { RE = null; } }
+  function pueblo(chica, sem) {
+    var m = new M(chica ? 60000 : 140000), r = azar(77 + sem), i, j, k, R = [70, 100, 140, 190, 250, 330, 430, 560, 730, 950, 1200, 1500, 1850, 2200, 2550, 2900, 3300, 3800], A = chica ? 72 : 120, out = {};
     function nr(x, z) { var e = Math.max(4, Math.hypot(x, z) * 0.02), a = alto(x + e, z) - alto(x - e, z), b = alto(x, z + e) - alto(x, z - e), l = Math.hypot(a, 2 * e, b); return [-a / l, 2 * e / l, -b / l]; }
     var G = R.map(function (q) { var o = []; for (j = 0; j <= A; j++) { var a = 2 * Math.PI * j / A, x = Math.sin(a) * q, z = Math.cos(a) * q; o.push([[x, alto(x, z), z], nr(x, z)]); } return o; });
     for (i = 0; i < R.length - 1; i++) for (j = 0; j < A; j++) { var a = G[i][j], b = G[i][j + 1], c = G[i + 1][j + 1], d = G[i + 1][j], t = R[i] >= 1500 ? 21 : 20, C = [0.52, 0.5, 0.4]; m.tri(a[0], b[0], c[0], a[1], b[1], c[1], C, t); m.tri(a[0], c[0], d[0], a[1], c[1], d[1], C, t); }
@@ -326,6 +361,16 @@
     function libre(x, z) { for (var q = 0; q < TORRES.length; q++) if (Math.hypot(x - TORRES[q][0], z - TORRES[q][1]) < TORRES[q][2] * 0.8 + 9) return false; return true; }
     // torres: grupo de departamentos y oficinas, hacia el lado que mira la vista de fachada
     var TORRES = [[-128, 262, 22, 62, 20], [-168, 300, 20, 78, 24], [-92, 318, 24, 50, 16], [-214, 268, 18, 44, 14], [-236, 352, 26, 88, 27], [-150, 392, 22, 57, 18], [-40, 402, 20, 47, 15], [-296, 300, 20, 52, 17], [-320, 420, 24, 66, 21], [180, 520, 24, 58, 18], [230, 470, 20, 41, 13], [420, 260, 22, 49, 16], [-620, -180, 26, 60, 19], [-560, -260, 22, 46, 15], [120, -520, 24, 55, 17], [60, -590, 20, 72, 23]];
+    // con punto: torres propias, repartidas hacia donde mira la fachada y sin tapar Los Arcos
+    var arc = RE ? RE.arc : null;
+    function enArcos(x, z, d) { var c = Math.cos(arc[2]), s = Math.sin(arc[2]), u = x - arc[0], w = z - arc[1]; return Math.abs(u * s + w * c) < d && Math.abs(u * c - w * s) < 660; }
+    if (RE) {
+      TORRES = [];
+      for (i = 0; i < 900 && TORRES.length < RE.tor[0]; i++) {
+        var fr = TORRES.length % 4 < 3, ta = fr ? -0.75 + 1.35 * r() : r() * 6.2832, tq = RE.tor[3] + (RE.tor[4] - RE.tor[3]) * r(), tx = Math.sin(ta) * tq, tz = Math.cos(ta) * tq, tw = 18 + 9 * r(), th = RE.tor[1] + (RE.tor[2] - RE.tor[1]) * r();
+        if (enArcos(tx, tz, 34) || !libre(tx, tz) || RE.igl.some(function (q) { return Math.hypot(tx - q[0], tz - q[1]) < 60; })) continue; TORRES.push([tx, tz, tw, th, Math.round(th / 3.2)]);
+      }
+    }
     var i0 = m.n; out.suelo = [0, i0];
     TORRES.forEach(function (T, q) {
       var y = alto(T[0], T[1]), ang = 12 + q * 23 % 40, vid = q % 3 === 1, col = [[0.86, 0.84, 0.8], [0.42, 0.52, 0.56], [0.78, 0.72, 0.64], [0.9, 0.89, 0.87]][q % 4], w = T[2], p = T[4];
@@ -333,24 +378,33 @@
       m.caja(-w * 0.2, y + T[3], -w * 0.15, w * 0.15, y + T[3] + 4, w * 0.16, col, 0); m.caja(-w / 2 - 0.4, y + T[3], -w * 0.36 - 0.4, w / 2 + 0.4, y + T[3] + 1.1, w * 0.36 + 0.4, [0.8, 0.79, 0.76], 0);
       if (!vid) { m.caja(-w * 0.12, y, -w * 0.36 - 0.8, w * 0.12, y + T[3] + 2.2, w * 0.36 + 0.8, [0.6, 0.55, 0.5], 0); } else m.caja(w * 0.32, y, -w * 0.36 - 0.5, w * 0.5 + 0.5, y + T[3] + 1.5, w * 0.36 + 0.5, [0.85, 0.85, 0.83], 0);
       m.quita(); });
+    // naves de bodega, bajas y largas
+    var NAV = []; for (i = 0; RE && i < 600 && NAV.length < RE.nav; i++) {
+      var na = r() * 6.2832, nq = 210 + 620 * r(), bx = (Math.floor(Math.sin(na) * nq / 64) + 0.55) * 64, bz = (Math.floor(Math.cos(na) * nq / 40) + 0.56) * 40, bw = 34 + 14 * r(), bh = 7 + 3 * r();
+      if (Math.hypot(bx, bz) < 190 || !libre(bx, bz) || enArcos(bx, bz, 40) || NAV.some(function (q) { return Math.hypot(bx - q[0], bz - q[1]) < 62; }) || RE.igl.some(function (q) { return Math.hypot(bx - q[0], bz - q[1]) < 60; })) continue;
+      NAV.push([bx, bz]); var by = alto(bx, bz), bc = [[0.86, 0.87, 0.86], [0.74, 0.78, 0.8], [0.85, 0.8, 0.7], [0.62, 0.69, 0.75]][Math.floor(r() * 4)]; bloque(bx, bz, bw, 25, bh, by, 0, bc, 0, 1, 1, [0.8, 0.81, 0.81]);
+      m.pon(bx, bz, 0); m.caja(-bw * 0.36, by, -12.9, -bw * 0.18, by + 4.4, -12.4, [0.42, 0.45, 0.48], 0).caja(bw * 0.1, by, -12.9, bw * 0.28, by + 4.4, -12.4, [0.42, 0.45, 0.48], 0).caja(-bw / 2 - 0.3, by + bh - 0.9, -12.95, bw / 2 + 0.3, by + bh + 0.3, -12.4, [0.3, 0.42, 0.52], 0); m.quita();
+    }
+    var HU = RE ? RE.hueco : 0.2, P1 = RE ? RE.pisos[0] : 0.22, P2 = RE ? RE.pisos[1] : 0.86, IG = RE ? RE.igl : [];
     for (i = 0; i < 40000 && n < max; i++) {
       var q = 104 + 1000 * Math.pow(r(), 1.7), an = r() * 6.2832, x = Math.sin(an) * q, z = Math.cos(an) * q, mz = 64, U = Math.floor(x / mz), V = Math.floor(z / 40);
       x = U * mz + 6 + Math.floor(r() * 7) * 8.2; z = V * 40 + (r() < 0.5 ? 9 : 25); var key = Math.round(x) + '_' + Math.round(z); if (out[key]) continue;
-      if (vn(U * 0.7 + 3, V * 0.7) < 0.2 || Math.hypot(x, z) < 104 || !libre(x, z)) continue; out[key] = 1;
-      var p2 = r() < 0.22 ? 1 : r() < 0.86 ? 2 : 3, e = 0.88 + 0.2 * r(), c0 = COL[Math.floor(r() * COL.length)];
+      if (vn(U * 0.7 + 3, V * 0.7) < HU || Math.hypot(x, z) < 104 || !libre(x, z)) continue;
+      if (RE && (NAV.some(function (q) { return Math.abs(x - q[0]) < 30 && Math.abs(z - q[1]) < 21; }) || IG.some(function (q) { return Math.hypot(x - q[0], z - q[1]) < 23; }) || enArcos(x, z, 10))) continue; out[key] = 1;
+      var p2 = r() < P1 ? 1 : r() < P2 ? 2 : 3, e = 0.88 + 0.2 * r(), c0 = COL[Math.floor(r() * COL.length)];
       bloque(x, z, 7.6 + r() * 0.5, 11 + r() * 3, 0.5 + p2 * 2.75, alto(x, z), 0, [c0[0] * e, c0[1] * e, c0[2] * e], 18, p2, 2, r() < 0.3 ? [0.72, 0.42, 0.32] : null);
       if (Math.hypot(x, z) < 420 && r() < 0.5) m.cil(x + r() * 3, z + 2, alto(x, z) + 0.5 + p2 * 2.75, alto(x, z) + 2.2 + p2 * 2.75, 0.6, 0.55, r() < 0.5 ? '#222326' : '#cdbb9a', 0, { k: 5 });
       n++;
     }
     for (var kk in out) if (kk.indexOf('_') > 0) delete out[kk];
     // arbolado
-    for (i = 0; i < (chica ? 260 : 900); i++) { var q2 = 100 + 700 * Math.pow(r(), 1.4), a2 = r() * 6.2832, x2 = Math.sin(a2) * q2, z2 = Math.cos(a2) * q2, y2 = alto(x2, z2), s2 = 2.2 + 2.4 * r(), g2 = [0.24 + 0.1 * r(), 0.36 + 0.12 * r(), 0.18]; if (!libre(x2, z2)) continue;
+    for (i = 0; i < Math.round((chica ? 260 : 900) * (RE ? RE.ver : 1)); i++) { var q2 = 100 + 700 * Math.pow(r(), 1.4), a2 = r() * 6.2832, x2 = Math.sin(a2) * q2, z2 = Math.cos(a2) * q2, y2 = alto(x2, z2), s2 = 2.2 + 2.4 * r(), g2 = [0.24 + 0.1 * r(), 0.36 + 0.12 * r(), 0.18]; if (!libre(x2, z2) || NAV.some(function (q) { return Math.abs(x2 - q[0]) < 27 && Math.abs(z2 - q[1]) < 17; })) continue;
       m.cil(x2, z2, y2 + s2 * 0.35, y2 + s2 * 1.1, s2 * 0.7, s2 * 0.95, g2, 0, { k: 6, tapa: false }); m.cil(x2, z2, y2 + s2 * 1.1, y2 + s2 * 2.0, s2 * 0.95, 0.001, g2, 0, { k: 6 }); }
     // iglesia de cantera con cúpula y dos torres, genérica
-    (function () { var X = -62, Z = 232, y = alto(X, Z), C = [0.8, 0.62, 0.53], D = [0.86, 0.72, 0.62]; m.pon(X, Z, 200);
+    (RE ? IG : [[-62, 232]]).forEach(function (I, ii) { var X = I[0], Z = I[1], y = alto(X, Z) - (ii ? 3 : 0), C = [0.8, 0.62, 0.53], D = [0.86, 0.72, 0.62]; m.pon(X, Z, 200);
       m.caja(-7, y - 2, -14, 7, y + 13, 14, C, 0).caja(-7.6, y + 12.4, -14.6, 7.6, y + 13.2, 14.6, D, 0);
       [-7, 7].forEach(function (x) { m.caja(x - 3, y - 2, -17, x + 3, y + 17, -11, C, 0).caja(x - 2.4, y + 17, -16.4, x + 2.4, y + 23, -11.6, D, 0).caja(x - 1, y + 18, -16.6, x + 1, y + 21.6, -11.4, [0.25, 0.2, 0.18], 0).caja(x - 1.7, y + 23, -15.7, x + 1.7, y + 27, -12.3, C, 0).cil(x, -14, y + 27, y + 31, 2, 0.1, D, 0, { k: 8 }); });
-      m.cil(0, 5, y + 13, y + 17, 5.4, 5.4, D, 0, { k: 14, tapa: false }); for (var j = 0; j < 5; j++) { var a = j / 5 * Math.PI / 2, b = (j + 1) / 5 * Math.PI / 2; m.cil(0, 5, y + 17 + 5.4 * Math.sin(a), y + 17 + 5.4 * Math.sin(b), 5.4 * Math.cos(a), Math.max(0.02, 5.4 * Math.cos(b)), [0.78, 0.47, 0.32], 0, { k: 14, tapa: false }); } m.cil(0, 5, y + 22.2, y + 25.4, 0.9, 0.7, D, 0, { k: 8 }); m.quita(); })();
+      m.cil(0, 5, y + 13, y + 17, 5.4, 5.4, D, 0, { k: 14, tapa: false }); for (var j = 0; j < 5; j++) { var a = j / 5 * Math.PI / 2, b = (j + 1) / 5 * Math.PI / 2; m.cil(0, 5, y + 17 + 5.4 * Math.sin(a), y + 17 + 5.4 * Math.sin(b), 5.4 * Math.cos(a), Math.max(0.02, 5.4 * Math.cos(b)), [0.78, 0.47, 0.32], 0, { k: 14, tapa: false }); } m.cil(0, 5, y + 22.2, y + 25.4, 0.9, 0.7, D, 0, { k: 8 }); m.quita(); });
     out.casas = [i0, m.n - i0];
     // Los Arcos: acueducto de cantera rosa, 74 arcos, unos 28 m de alto y 1.28 km de largo. Aparte, para poder quitarlo
     var a0 = m.n; (function () {
@@ -361,7 +415,7 @@
           [-g, g].forEach(function (z) { m.quad([[p[0], p[1], z], [q[0], q[1], z], [q[0], T, z], [p[0], T, z]], [0, 0, z < 0 ? -1 : 1], C, 23); }); m.quad([[p[0], p[1], -g], [q[0], q[1], -g], [q[0], q[1], g], [p[0], p[1], g]], n, D, 23, { ao: 0.6 }); } }
       for (i = 0; i <= N; i++) { x = -L / 2 + i * P; [-g, g].forEach(function (z) { m.quad([[x - w, 19.4, z], [x + w, 19.4, z], [x + w, T, z], [x - w, T, z]], [0, 0, z < 0 ? -1 : 1], C, 23); }); }
       m.caja(-L / 2 - w, T, -g - 0.3, L / 2 + w, T + 1.5, g + 0.3, D, 23, { q: 'a' });
-    })(); out.arcos = [a0, m.n - a0]; out.m = m; return out;
+    })(); out.arcos = [a0, m.n - a0]; out.m = m; if (arc) out.arc = [arc[0], alto(arc[0], arc[1]) - 4, arc[1], arc[2]]; return out;
   }
   // copia un tramo de una malla a otra, movido, girado o en espejo, con sus colores ya aplicados
   function pega(D, src, a, n, x, z, deg, mir, A, B) {
@@ -400,18 +454,18 @@
     return { b: m.b.slice(0, m.n * 24), n: m.n, d: D };
   }
   // la ciudad repartida en rebanadas alrededor de la casa, para dibujar solo las que caen en la vista
-  function rebanadas(chica) {
-    var c = ciudad(chica), m = c.m, K = 16, N = c.arcos[0], cu = [], i, k, out = new Uint8Array(m.n * 24), seg = [], T = new Uint8Array(N / 3);
+  function rebanadas(q) {
+    var c = ciudad(q.chica, q.punto, q.sem), m = c.m, K = 16, N = c.arcos[0], cu = [], i, k, out = new Uint8Array(m.n * 24), seg = [], T = new Uint8Array(N / 3);
     for (k = 0; k < K; k++) cu[k] = 0;
     for (i = 0; i < N; i += 3) { var x = m.f[i * 6] + m.f[i * 6 + 6] + m.f[i * 6 + 12], z = m.f[i * 6 + 2] + m.f[i * 6 + 8] + m.f[i * 6 + 14]; k = Math.floor((Math.atan2(x, z) / (2 * Math.PI) + 1) * K) % K; T[i / 3] = k; cu[k] += 3; }
     var o = 0, at = []; for (k = 0; k < K; k++) { seg.push([o, cu[k]]); at[k] = o; o += cu[k]; }
     for (i = 0; i < N; i += 3) { k = T[i / 3]; out.set(m.u.subarray(i * 24, (i + 3) * 24), at[k] * 24); at[k] += 3; }
     out.set(m.u.subarray(N * 24, m.n * 24), N * 24);
-    return { b: out.buffer, n: m.n, seg: seg, arcos: c.arcos };
+    return { b: out.buffer, n: m.n, seg: seg, arcos: c.arcos, arc: c.arc };
   }
 
   if (typeof window === 'undefined') {   // dentro de un trabajador: arma las mallas sin detener la página
-    self.onmessage = function (e) { var q = e.data; try { var r = q.ciudad ? rebanadas(q.chica) : juego(q); self.postMessage(r, [r.b]); } catch (x) { self.postMessage({ mal: String(x) }); } };
+    self.onmessage = function (e) { var q = e.data; try { var r = q.ciudad ? rebanadas(q) : juego(q); self.postMessage(r, [r.b]); } catch (x) { self.postMessage({ mal: String(x) }); } };
     return;
   }
 
@@ -422,7 +476,7 @@
     'float fbm(vec2 p){return 0.5*vn(p)+0.3*vn(p*2.13+7.3)+0.2*vn(p*4.31+1.7);}';
   var CIELO = 'uniform sampler2D uSk;uniform float uSkAz;uniform float uSkOn;uniform vec3 uSkT0;uniform vec3 uSkT1;uniform vec3 uSky;' +   // el mismo cielo del visor
     'vec3 skyc(vec3 d,float b){d=normalize(d);if(uSkOn<0.5)return mix(uSky,vec3(0.4,0.58,0.8),smoothstep(0.0,0.7,d.y));float el=asin(clamp(d.y,-1.0,1.0));float v=clamp((1.5708-el)/1.74533,0.0,1.0);float u=fract(atan(d.x,d.z)/6.28318-uSkAz);' +
-    ' vec3 c=texture2D(uSk,vec2(u,v),b).rgb;float w=clamp((c.b-c.r)*4.5,0.0,1.0);return mix(c,c*mix(uSkT0,uSkT1,smoothstep(0.0,0.75,d.y)),w);}';
+    ' vec2 q=vec2(fract(u+0.5)-0.5,v);vec3 c=mix(texture2D(uSk,vec2(u,v),b).rgb,texture2D(uSk,q,b).rgb,step(abs(q.x),0.25));float w=clamp((c.b-c.r)*4.5,0.0,1.0);return mix(c,c*mix(uSkT0,uSkT1,smoothstep(0.0,0.75,d.y)),w);}';
   var TONO = 'vec3 tono(vec3 col){col*=0.92*uXp;col=clamp((col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14),0.0,1.0);col=pow(col,vec3(0.4545));float lu=dot(col,vec3(0.3,0.59,0.11));col=mix(vec3(lu),col,0.97);col=mix(col,col*col*(3.0-2.0*col),0.22);' +
     'return col*mix(vec3(0.985,0.995,1.025),vec3(1.025,1.0,0.965),smoothstep(0.2,0.8,lu));}';
   var TRAMA = 'void trama(float k){if(k<0.999&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))))>=k)discard;}';   // aparece y se quita en puntitos, sin mezclar
@@ -525,11 +579,14 @@
   function altoPiso(p) { var y = 0; (p.boxes || []).forEach(function (b) { if (!y && b[7] && b[7].mat >= 20 && b[1] > 2.2 && b[1] < 3.6 && b[3] - b[0] > 2 && b[5] - b[2] > 2 && b[4] - b[1] > 1.8) y = b[1]; }); return y || ((p.ceilings || [])[0] || [])[4] + 0.2 || 2.7; }
 
   /* ---------- motor ---------- */
+  var AUTO = /^(auto|carro|coche|sedan|camioneta|suv|pickup|hatch|van)/;
   function GRVec(gl, A) {
-    var T = window.TOUR || {}, cod = (window.TOUR_META || {}).code || (typeof location !== 'undefined' && (location.pathname.match(/GR-\d+/) || [])[0]) || window.GR_COD, C = CASAS[cod] || (/^GR-\d+$/.test(cod || '') ? { t: 'c' } : null);   // casa nueva sin ficha: calle con fachadas distintas
+    var T = window.TOUR || {}, cod = (window.TOUR_META || {}).code || (typeof location !== 'undefined' && (location.pathname.match(/GR-\d+/) || [])[0]) || window.GR_COD, C = ficha(cod, T.vec);
     if (!C || !T.levels) return null;
     var ORD = [], ctr = A.ctr(), LOW = A.low, md = medidas(T.levels[0].plan, cod), listo = 0, muerto = false, K = {}, bufs = {}, objs = [], ref = null, tapa = null, t0 = 0, ro = -1, uB = null;
-    var rz = azar(parseInt(cod.slice(3), 10) * 7919), H = [0]; T.levels.forEach(function (l, i) { H[i + 1] = H[i] + ((FIJOS[cod] || {}).h || altoPiso(l.plan)); });
+    var rz, H, NC = parseInt(cod.slice(3), 10);
+    function mide() { rz = azar(NC * 7919); H = [0]; T.levels.forEach(function (l, i) { H[i + 1] = H[i] + ((FIJOS[cod] || {}).h || altoPiso(l.plan)); }); }
+    mide();
     function nivel() { var p = A.plan(), k; for (k = 0; k < T.levels.length; k++) if (T.levels[k].plan === p) return k; return 0; }
 
     // programas: se piden todos y se revisan cuando el equipo ya los armó, para no detener la página
@@ -696,7 +753,7 @@
     }
     var _j = null, _g = null, azo = [5.6, 6];
     function jardin() { if (_j === null) { _j = 0; (T.levels[0].plan.ground || []).forEach(function (q) { if (q[6] === 2 && q[0] >= md.x0 - 0.1 && q[3] <= md.x1 + 0.1 && q[4] <= 0.6 && (q[3] - q[0]) * (q[4] - q[2]) > 0.8 && (!_j || (q[3] - q[0]) * (q[4] - q[2]) > (_j[2] - _j[0]) * (_j[3] - _j[1]))) _j = [q[0], q[2], q[3], q[4]]; }); } return _j; }
-    function garaje() { if (_g === null) { _g = 0; (T.levels[0].plan.items || []).forEach(function (it) { if (/^(auto|carro|coche|sedan|camioneta|suv|pickup|hatch|van)/.test(it[0]) && it[1] > md.x0 && it[1] < md.x1) _g = [it[1], it[2]]; }); if (!_g && -md.b1 > 4.4) { var j = jardin(); _g = [j && j[0] - md.x0 > 2.4 ? (md.x0 + j[0]) / 2 : j && md.x1 - j[2] > 2.4 ? (md.x1 + j[2]) / 2 : (md.x0 + md.x1) / 2, md.b1 / 2]; } } return _g; }
+    function garaje() { if (_g === null) { _g = 0; (T.levels[0].plan.items || []).forEach(function (it) { if (AUTO.test(it[0]) && it[1] > md.x0 && it[1] < md.x1) _g = [it[1], it[2]]; }); if (!_g && -md.b1 > 4.4) { var j = jardin(); _g = [j && j[0] - md.x0 > 2.4 ? (md.x0 + j[0]) / 2 : j && md.x1 - j[2] > 2.4 ? (md.x1 + j[2]) / 2 : (md.x0 + md.x1) / 2, md.b1 / 2]; } } return _g; }
     function barda() { var m = new M(400); m.caja(0, 0, 0, 0.18, 2.9, md.zb, '#a9a49b', 8).caja(0.18, 0, 0, 9, 2.5, 0.16, '#cdc6b8', 1); var q = [0, m.n, cajaDe(m, 0, m.n)]; q.b = 'ba'; sube('ba', new Uint8Array(m.b, 0, m.n * 24)); return q; }
     // edificios altos: el de abajo del piso que se vende y los de enfrente
     function torres() {
@@ -740,7 +797,7 @@
 
     /* ---------- cajas grises de antes: se quitan de la vista pero siguen dando la misma sombra sobre la casa ---------- */
     function geo(d, p) {
-      tapa = null; if (!listo || !d.rec || d.__vec) return; d.__vec = 1; if (C.ed && !C.alt) { if (nivel()) (d.rec.ground || []).forEach(function (r) { for (var k = r[0] * 11, v = d.solid; k < r[1] * 11; k += 11) { v[k] = Math.max(md.x0 - 0.02, Math.min(md.x1 + 0.02, v[k])); v[k + 2] = Math.max(md.b1, Math.min(md.zb, v[k + 2])); } }); return; }
+      tapa = null; if (!listo || oculto || !d.rec || d.__vec) return; d.__vec = 1; if (C.ed && !C.alt) { if (nivel()) (d.rec.ground || []).forEach(function (r) { for (var k = r[0] * 11, v = d.solid; k < r[1] * 11; k += 11) { v[k] = Math.max(md.x0 - 0.02, Math.min(md.x1 + 0.02, v[k])); v[k + 2] = Math.max(md.b1, Math.min(md.zb, v[k + 2])); } }); return; }
       var v = d.solid, L = nivel(), out = [], m = L ? medidas(p, cod) : md, fin = [];
       function quita(r, guarda) { if (!r) return; var a = r[0] * 11, b = r[1] * 11, k; if (guarda) out.push(v.slice(a, b)); var x = a ? v[a - 11] : v[a], y = a ? v[a - 10] : v[a + 1], z = a ? v[a - 9] : v[a + 2]; for (k = a; k < b; k += 11) { v[k] = x; v[k + 1] = y; v[k + 2] = z; } }
       function vid(b) { var g = d.glass, k, j; if (g) for (k = 0; k < g.length; k += 33) { for (j = 0; j < 33; j += 11) if (g[k + j] < b[0] - 0.02 || g[k + j] > b[3] + 0.02 || g[k + j + 1] < b[1] - 0.02 || g[k + j + 1] > b[4] + 0.02 || g[k + j + 2] < b[2] - 0.05 || g[k + j + 2] > b[5] + 0.05) break; if (j === 33) for (j = 11; j < 33; j++) g[k + j] = g[k + j % 11]; } }
@@ -763,7 +820,7 @@
     function dentro(P, b, dy) { for (var i = 0; i < 6; i++) { var p = P[i]; if (p[0] * (p[0] > 0 ? b[3] : b[0]) + p[1] * ((p[1] > 0 ? b[4] : b[1]) + dy) + p[2] * (p[2] > 0 ? b[5] : b[2]) + p[3] < 0) return false; } return true; }
     function comun(q, F, vp) { var u = q.u, z = A.luz(); gl.useProgram(q.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uE, -F.eye[0], F.eye[1], F.eye[2]); gl.uniform3f(u.uL, z.L[0], z.L[1], z.L[2]); gl.uniform3f(u.uS, z.S[0], z.S[1], z.S[2]); gl.uniform3f(u.uAe, z.A[0], z.A[1], z.A[2]); gl.uniform1f(u.uXp, z.X); gl.uniform3f(u.uSky, z.sky[0], z.sky[1], z.sky[2]); gl.uniform2f(u.uRes, 1 / gl.drawingBufferWidth, 1 / gl.drawingBufferHeight); A.skyU(u); }
     function dibuja(F) {
-      if (!listo || muerto) return;
+      if (!listo || muerto || oculto) return;
       var z = A.luz(); var cambio = z.L.join() !== Lk;
       var g0 = gl.getParameter, tb = [0, 1].map(function (i) { gl.activeTexture(gl.TEXTURE0 + i); return gl.getParameter(gl.TEXTURE_BINDING_2D); }), ah = A.ahora(), dt = Math.min(100, ah - tU), nv0 = nivel(), hy = -H[nv0], dy = hy - (C.alt || 0), E = [-F.eye[0], F.eye[1], F.eye[2]], P = frus(F.vp), sig = false, i, k, fg = A.fijo ? 1 : Math.min(1, (ah - t0) / 700); tU = ah; if (fg < 1) sig = true;
       // qué estorba entre la cámara y la casa
@@ -793,7 +850,7 @@
         gl.depthRange(0.9, 1); comun(q2, F, V2); ata(q2, bufs.c); gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); gl.uniform4f(u2.uO, ctr[0], dy, ctr[2], 1); gl.uniform2f(u2.uR, ciu.co, ciu.si); gl.uniform1f(u2.uF, f2);
         var az = Math.atan2(-Math.sin(F.cam.yaw), Math.cos(F.cam.yaw)), an = Math.atan(Math.tan(F.fov / 2) * F.asp) + 0.62, todo = Math.abs(F.cam.pitch) > 0.75, KK = ciu.seg.length, a0 = -1, a1 = 0;
         for (k = 0; k <= KK; k++) { var sg = ciu.seg[k], ok = false; if (sg) { var c0 = (k + 0.5) / KK * 2 * Math.PI + ciu.ang, df = Math.atan2(Math.sin(c0 - az), Math.cos(c0 - az)); ok = todo || Math.abs(df) < an; } if (ok) { if (a0 < 0) a0 = sg[0]; a1 = sg[0] + sg[1]; } else if (a0 >= 0) { gl.drawArrays(gl.TRIANGLES, a0, a1 - a0); cta.n++; cta.t += (a1 - a0) / 3; a0 = -1; } }
-        if (C.arcos) { gl.uniform4f(u2.uO, ctr[0] + ARC[0], dy + ARC[1], ctr[2] + ARC[2], 1); gl.uniform2f(u2.uR, Math.cos(ARC[3]), Math.sin(ARC[3])); gl.drawArrays(gl.TRIANGLES, ciu.arcos[0], ciu.arcos[1]); cta.n++; cta.t += ciu.arcos[1] / 3; }
+        if (C.arcos) { var Z = ciu.arc; gl.uniform4f(u2.uO, ctr[0] + Z[0], dy + Z[1], ctr[2] + Z[2], 1); gl.uniform2f(u2.uR, Math.cos(Z[3]), Math.sin(Z[3])); gl.drawArrays(gl.TRIANGLES, ciu.arcos[0], ciu.arcos[1]); cta.n++; cta.t += ciu.arcos[1] / 3; }
         gl.depthRange(0, 0.9);
       }
       [0, 1].forEach(function (i) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tb[i]); }); gl.activeTexture(gl.TEXTURE0);
@@ -802,10 +859,16 @@
     var cta = { n: 0, t: 0 }, ciu = null, ARC = [-60, 8, 430, 0.16];
 
     /* ---------- arranque: mallas en un trabajador aparte, programas, y luego todo de una vez ---------- */
-    var pide = Object.assign({ t: C.t, y: Math.max(0, Math.min(5, -md.b1)), d: Math.max(7, Math.min(14, md.zb)), f: Math.max(8, md.zb), chica: LOW });
-    var J = null, Q = null, wk = null;
+    function pideJuego() { return { t: C.t, y: Math.max(0, Math.min(5, -md.b1)), d: Math.max(7, Math.min(14, md.zb)), f: Math.max(8, md.zb), chica: LOW }; }
+    function pideCiudad() { return C.punto ? { ciudad: 1, chica: LOW, punto: C.punto, sem: NC } : { ciudad: 1, chica: LOW }; }
+    var J = null, Q = null, pj = '', pc = '', otra = 0, anda = 0, falta = 0;
+    function encarga() {   // pide solo las mallas que cambiaron; si llega una que ya no toca, se tira
+      var a = pideJuego(), b = pideCiudad(), ka = JSON.stringify(a), kb = JSON.stringify(b);
+      if (ka !== pj) { pj = ka; J = null; falta = 1; trabaja(a, function (r) { if (pj === ka) { J = r; falta = 0; anima(); } }); }
+      if (kb !== pc) { pc = kb; Q = null; trabaja(b, function (r) { if (pc === kb) { Q = r; anima(); } }); }
+    }
     function trabaja(q, fn) {
-      var aqui = function () { setTimeout(function () { try { fn(q.ciudad ? rebanadas(q.chica) : juego(q)); } catch (e) { falla(e); } }, 30); };
+      var aqui = function () { setTimeout(function () { try { fn(q.ciudad ? rebanadas(q) : juego(q)); } catch (e) { falla(e); } }, 30); };
       if (typeof Worker === 'undefined' || !A.url) { aqui(); return; }
       try { var w = new Worker(A.url); w.onmessage = function (e) { w.terminate(); if (e.data.mal) aqui(); else fn(e.data); }; w.onerror = function () { w.terminate(); aqui(); }; w.postMessage(q); } catch (e) { aqui(); }
     }
@@ -831,23 +894,49 @@
       } catch (e) { if (window.console) console.warn('carros', e); }
     }
     function falla(e) { muerto = true; listo = 0; if (window.console) console.warn('vecindario', e); }
-    trabaja(pide, function (r) { J = r; }); trabaja({ ciudad: 1, chica: LOW }, function (r) { Q = r; });
-    function paso() {
-      if (muerto) return;
-      try {
-        if (!listo && J && CR && A.data() && armados()) {
-          enlaza(); sube('j', J.b); for (var k in J.d) { K[k] = J.d[k]; K[k].b = 'j'; if (/^[cs]\d/.test(k)) K[k][3] = alta({ f: new Float32Array(J.b) }, K[k][0], K[k][1]); }
-          carros(CR); CR = 1;
-          var bu = T.levels[0].plan, yy = 0; (bu.boxes || []).forEach(function (b) { if (b[7] && b[7].mat >= 20 && b[3] - b[0] > 2 && b[5] - b[2] > 3 && b[4] > yy && b[4] < 12) { yy = b[4]; azo = [b[4], b[5], b[2]]; } }); if (!yy) azo = [2.6, md.zb * 0.7];
-          cascara(); if (!C.ed) mia = pon('casa', 0, 0, { f: 0 }), pan = [pon('la0', 0, 0, { f: 0, s: 3 }), pon('la1', 0, 0, { f: 0, s: 3 })], objs = []; acomoda(); mallaSuelo(); ocupa(); J = null; listo = 1; t0 = A.ahora(); A.aplica();
-        }
-        if (listo && Q) { sube('c', Q.b); var a = C.arcos ? 0 : Math.floor(rz() * 16) * Math.PI / 8; ciu = { seg: Q.seg, arcos: Q.arcos, t: A.ahora(), ang: a, co: Math.cos(a), si: Math.sin(a) }; Q = null; A.pinta(); return; }
-      } catch (e) { falla(e); A.pinta(); return; }
-      setTimeout(paso, 60);
+    encarga();
+    var giro = 0, firma = '', oculto = false;
+    function gira() { if (!ciu) return; var a = C.arcos || C.recto ? 0 : giro * Math.PI / 8; ciu.ang = a; ciu.co = Math.cos(a); ciu.si = Math.sin(a); }
+    function fachada() {   // lo que cambia al barrio: la casa sin sus muebles, y qué vecinas lleva
+      return C.t + JSON.stringify(T.levels.map(function (l) { return [l.plan, (l.plan.items || []).filter(function (it) { return AUTO.test(it[0]); })]; }), function (k, v) { return k[0] === '_' || k === 'items' || k === 'kit' || k === 'lmap' ? undefined : v; });
     }
-    setTimeout(paso, 0);
-    return { geo: function (d, p) { if (!muerto) geo(d, p); }, tapa: function (fn) { if (listo && tapa) fn(bufs.t, tapa.length / 11); }, dibuja: function (F) { try { dibuja(F); } catch (e) { falla(e); } }, listo: function () { return listo && !!ciu; }, cta: cta, info: function () { return JSON.stringify({ objs: objs.length, k: Object.keys(K).map(function (k) { return k + ':' + K[k][1] / 3; }).join(' '), tapa: tapa && tapa.length / 33, cta: cta, H: H, mal: muerto, bb: K.casa && K.casa[2], md: md, azo: azo, gar: garaje(), jar: jardin() }); } };
+    function monta() {   // arma el barrio con lo último que se sabe de la casa
+      if (J) {
+        if (bufs.j) { gl.deleteBuffer(bufs.j); for (var v in K) if (K[v].b === 'j') delete K[v]; }
+        sube('j', J.b); for (var k in J.d) if (!K[k] || K[k].b !== 'k') { K[k] = J.d[k]; K[k].b = 'j'; if (/^[cs]\d/.test(k)) K[k][3] = alta({ f: new Float32Array(J.b) }, K[k][0], K[k][1]); }
+        carros(CR); CR = 1; J = null;
+      }
+      var bu = T.levels[0].plan, yy = 0; azo = [5.6, 6]; (bu.boxes || []).forEach(function (b) { if (b[7] && b[7].mat >= 20 && b[3] - b[0] > 2 && b[5] - b[2] > 3 && b[4] > yy && b[4] < 12) { yy = b[4]; azo = [b[4], b[5], b[2]]; } }); if (!yy) azo = [2.6, md.zb * 0.7];
+      for (var q in bufs) if (!/^[jckt]$/.test(q)) { gl.deleteBuffer(bufs[q]); delete bufs[q]; }
+      objs = []; suelos = []; liso = {}; tapa = null; mia = pan = null; Lk = '';
+      cascara(); if (!C.ed) mia = pon('casa', 0, 0, { f: 0 }), pan = [pon('la0', 0, 0, { f: 0, s: 3 }), pon('la1', 0, 0, { f: 0, s: 3 })], objs = []; acomoda(); giro = Math.floor(rz() * 16); mallaSuelo(); ocupa(); otra = 0; A.aplica(); A.pinta();
+    }
+    function anima() { if (!anda && !muerto) { anda = 1; setTimeout(paso, 0); } }
+    function paso() {
+      anda = 0; if (muerto) return;
+      try {
+        if (!listo) { if (J && CR && A.data() && armados()) { enlaza(); listo = 1; t0 = A.ahora(); monta(); } }
+        else if (J || (otra && !falta)) {
+          if (A.espera && A.espera()) { anda = 1; setTimeout(paso, 250); return; }   // a media maniobra del editor no se toca nada
+          if (J) t0 = A.ahora(); monta(); gira();
+        }
+        if (listo && Q) { if (bufs.c) gl.deleteBuffer(bufs.c); sube('c', Q.b); ciu = { seg: Q.seg, arcos: Q.arcos, arc: Q.arc || ARC, t: A.ahora() }; gira(); Q = null; A.pinta(); }
+      } catch (e) { falla(e); A.pinta(); return; }
+      if (!listo) { anda = 1; setTimeout(paso, 60); }
+    }
+    anda = 1; setTimeout(paso, 0);
+    // en el editor: la casa o lo elegido cambió. Lo que ya se ve se queda hasta que está listo lo nuevo
+    function cambia() {
+      var c = ficha(cod, (window.TOUR || T).vec); if (muerto || !c) return; T = window.TOUR || T; C = c; var f = fachada();
+      if (f !== firma) { firma = f; md = medidas(T.levels[0].plan, cod); mide(); _j = _g = null; otra = 1; }
+      encarga(); gira(); A.pinta(); anima();
+    }
+    if (A.edit) firma = fachada();
+    return { cambia: function () { try { cambia(); } catch (e) { falla(e); A.aplica(); } }, ficha: function () { return C; }, vivo: function () { return !muerto; },
+      viva: function () { return listo && !muerto && !oculto; },
+      ver: function (si) { if (oculto === !si) return; oculto = !si; if (listo && !muerto) { A.aplica(); A.pinta(); } },
+      geo: function (d, p) { if (!muerto) geo(d, p); }, tapa: function (fn) { if (listo && tapa) fn(bufs.t, tapa.length / 11); }, dibuja: function (F) { try { dibuja(F); } catch (e) { falla(e); } }, listo: function () { return listo && !!ciu && !J && !Q && !falta && !otra; }, cta: cta, info: function () { return JSON.stringify({ objs: objs.length, k: Object.keys(K).map(function (k) { return k + ':' + K[k][1] / 3; }).join(' '), tapa: tapa && tapa.length / 33, cta: cta, H: H, mal: muerto, bb: K.casa && K.casa[2], md: md, azo: azo, gar: garaje(), jar: jardin() }); } };
   }
   window.GRVec = GRVec;
-  window.GRVecPiezas = { M: M, casa: casa, juego: juego, ciudad: ciudad, medidas: medidas, CASAS: CASAS };
+  window.GRVecPiezas = { alto: alto, ficha: ficha, PUNTOS: PUNTOS, M: M, casa: casa, juego: juego, ciudad: ciudad, medidas: medidas, CASAS: CASAS };
 })();

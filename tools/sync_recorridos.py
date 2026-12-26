@@ -75,9 +75,20 @@ def generico(o, donde, nivel=0):
         exige(num(o), f"{donde}: número no válido")
 
 
+VEC = {"t": ("d", "c", "r", "a"), "arcos": (0, 1), "punto": ("centro", "norte", "sur", "oriente", "poniente")}
+
+
+def revisa_vec(v):
+    """La ciudad de alrededor: solo las tres opciones del portal y del editor, con los valores que entiende vecindario.js."""
+    exige(isinstance(v, dict) and set(v) <= set(VEC), "vecindario")
+    for k, x in v.items():
+        exige(type(x) is type(VEC[k][0]) and x in VEC[k], "vecindario: " + k)
+    return v
+
+
 def revisa(t):
     """Revisa un recorrido completo. Lanza Malo si algo no cuadra; así nunca se publica un recorrido roto."""
-    exige(isinstance(t, dict) and set(t) <= {"levels", "stops", "luz"}, "no es un recorrido")
+    exige(isinstance(t, dict) and set(t) <= {"levels", "stops", "luz", "vec"}, "no es un recorrido")
     niveles, paradas = t.get("levels"), t.get("stops")
     exige(isinstance(niveles, list) and 1 <= len(niveles) <= 8, "niveles")
     exige(isinstance(paradas, list) and 1 <= len(paradas) <= 80, "paradas")
@@ -113,6 +124,8 @@ def revisa(t):
         exige(all(medida(s.get(k)) for k in ("yaw", "pitch", "dist")), d + ": vista")
         v = s.get("lvl", 0)
         exige(isinstance(v, int) and 0 <= v < len(niveles), d + ": nivel")
+    if "vec" in t:
+        revisa_vec(t["vec"])
     if t.get("luz") is not None:
         exige(isinstance(t["luz"], dict), "luz")
         generico(t["luz"], "luz")
@@ -165,17 +178,23 @@ def casas():
 
 
 def es_pedido(datos):
-    """El botón del portal manda {"pide": 1}; es muy corto, así que ni se intenta con un recorrido completo."""
+    """El botón del portal manda {"pide": 1, "vec": {…}}; es muy corto, así que ni se intenta con un recorrido completo.
+    Regresa None si no es un pedido; si lo es, las opciones de vecindario que se eligieron ({} si no trae o no se entienden)."""
     if not isinstance(datos, str) or len(datos) > 400:
-        return False
+        return None
     try:
         t = abre(datos)
     except (ValueError, OSError, zlib.error):
-        return False
-    return isinstance(t, dict) and set(t) == {"pide"}
+        return None
+    if not isinstance(t, dict) or "pide" not in t or not set(t) <= {"pide", "vec"}:
+        return None
+    try:
+        return revisa_vec(t.get("vec", {}))
+    except Malo:
+        return {}
 
 
-def anota_pedido(code, v):
+def anota_pedido(code, v, vec=None):
     if os.path.exists(os.path.join(REC, code, "plan.js")):
         raise Malo("esa casa ya tiene recorrido")
     h, p = casas().get(code), lee_pedidos()
@@ -183,6 +202,8 @@ def anota_pedido(code, v):
         p[code] = {"v": v, "estado": "pedido", "fecha": ahora()}
     else:
         p[code] = {"v": v, "estado": "error", "fecha": ahora(), "nota": "La casa todavía no tiene fotos en la web."}
+    if vec:
+        p[code]["vec"] = vec   # lo elegido en el portal; se le pone al borrador cuando llega
     guarda_pedidos(p)
 
 
@@ -246,8 +267,9 @@ def main(pedir=None, archivo=None):
         if num_r(en_linea(code)) >= num_r(v):
             continue
         try:
-            if es_pedido(x.get("datos")):
-                anota_pedido(code, v)
+            vec = es_pedido(x.get("datos"))
+            if vec is not None:
+                anota_pedido(code, v, vec)
                 print(f"{v}: pidieron el recorrido de {code}")
                 continue
             aplica(code, v, x.get("datos"))
