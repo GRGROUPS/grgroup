@@ -929,6 +929,7 @@ html.osc { color-scheme: dark; scrollbar-color: #3a3f58 #0e1017; }
 @media (max-width: 760px) { body:has(> main > #login:not([hidden])) .login { background: none; border: 0; box-shadow: none; padding: 14px 4px; } }
 .per .acc { gap: 6px; }
 #cargando, #cargando .esq { width: 100%; justify-self: stretch; }
+.caA { margin: 4px 0 12px !important; } .caH { margin: 16px 0 6px; font-size: 15px; } .mc input:disabled { opacity: .5; }
 /* <<< diseño 24 dic */
 </style>
 </head>
@@ -2007,7 +2008,7 @@ var GOOGLE_CLIENT_ID = "";
     out.libres.sort(function (a, b) { return (a.registro || "") < (b.registro || "") ? 1 : -1; });
     out.tareas = ((piz() || {}).items || []).filter(function (x) { return x.tipo !== "Meta" && !x.seg && x.estado !== "Hecho" && esMia(x) && x.limite && x.limite <= hoy; })
       .sort(function (a, b) { return a.limite < b.limite ? -1 : 1; });
-    out.bus = (d.busquedas || []).filter(function (b) { return abiertaBus(b) && b.asesor === me && casasPara(b).length; });
+    out.bus = (d.busquedas || []).filter(function (b) { return abiertaBus(b) && b.asesor === me && casasListas(b).length; });
     return out;
   }
   function vMiDia() {
@@ -2062,7 +2063,7 @@ var GOOGLE_CLIENT_ID = "";
     // búsquedas con casas
     if (m.bus.length) {
       h += '<section class="card"><h2>Tus búsquedas con casas que les quedan <span class="n">' + m.bus.length + "</span></h2><div class=\"lista\">" + m.bus.map(function (b, i) {
-        var n = casasPara(b).length;
+        var n = casasListas(b).length;
         return '<div class="it" data-fi="b:' + esc(b.folio || "") + '"><div class="r1"><span class="folio">' + esc(b.folio || "") + '</span><button type="button" class="nm nmb">' + esc(b.nombre) + '</button><span class="tag ok">' + n + (n === 1 ? " casa" : " casas") + "</span></div>" +
           '<div class="mt">' + [b.op, b.zona].filter(Boolean).map(esc).join(" · ") + '</div><div class="acc"><button class="btn sec sm" data-mb="' + i + '">Ver casas</button></div></div>';
       }).join("") + "</div></section>";
@@ -2673,15 +2674,16 @@ var GOOGLE_CLIENT_ID = "";
   }
   function fichaBus(b) {
     if (!b) { return; }
-    var ab = abiertaBus(b), cs = ab ? casasPara(b) : [], dd = diasDesde(b.fecha);
+    var ab = abiertaBus(b), cs = ab ? casasPara(b) : [], dd = diasDesde(b.fecha), an = anadidas(b), hay = cs.length || (ab && an.length);
     ficha({
       kick: "Búsqueda " + (b.folio || ""), titulo: b.nombre, tags: tagBus(b.estado),
       datos: [["Quiere", [b.op === "Renta" ? "Renta" : "Compra", b.zona, b.pres ? "hasta " + money(b.pres) + (b.op === "Renta" ? " al mes" : "") : "", b.rec ? b.rec + "+ recámaras" : "", b.credito].filter(Boolean).join(" · ")],
         ["Busca", b.busca], ["Teléfono", b.tel], ["Asesor", b.asesor ? nombreDe(b.asesor) : "Sin asesor"],
-        ["Abierta", dd === 0 ? "Hoy" : dd === 1 ? "Hace 1 día" : "Hace " + dd + " días"], ["Casas enviadas", b.enviadas],
+        ["Abierta", dd === 0 ? "Hoy" : dd === 1 ? "Hace 1 día" : "Hace " + dd + " días"], ["Casas enviadas", b.enviadas], ["Casas añadidas", an.map(nombreAnad).join(", ")],
         ["Le quedan", ab ? (cs.length ? (cs.length === 1 ? "1 casa del inventario" : cs.length + " casas del inventario") : "Ninguna casa del inventario todavía") : ""]],
-      nota: b.notas,
-      acciones: [cs.length ? { t: "Ver las casas que le quedan", prim: true, f: function () { casasDlg(b); } } : null,
+      nota: notasDe(b),
+      acciones: [hay ? { t: cs.length ? "Ver las casas que le quedan" : "Ver las casas añadidas", prim: true, f: function () { casasDlg(b); } } : null,
+        puedeCasas(b) ? { t: "Añadir casas", prim: !hay, f: function () { casasDlg(b, "mas"); } } : null,
         accWa(b), accTel(b),
         { t: "Editar", f: function () { busquedaDlg(b); } },
         { t: "Compartir con el equipo", f: function () { compartirBusDlg(b, false); } },
@@ -3462,15 +3464,17 @@ var GOOGLE_CLIENT_ID = "";
   }
   function casasPara(b) { return cruce(b).si; }
   function credTexto(b) { return credCliente(b.credito).map(function (k) { return CRED_N[k]; }).join(" o "); }
+  function enZona(b, c) {
+    var zonas = sinAcento(b.zona).split(/[,;\/]| o | y /).map(function (z) { return z.replace(/^\s+|\s+$/g, ""); }).filter(function (z) { return z.length > 2; }), cz = sinAcento(c.zona + " " + c.casa);
+    return !zonas.length || zonas.some(function (z) { return cz.indexOf(z) >= 0; });
+  }
   function casasBase(b) {
-    var zonas = sinAcento(b.zona).split(/[,;\/]| o | y /).map(function (z) { return z.replace(/^\s+|\s+$/g, ""); }).filter(function (z) { return z.length > 2; });
     return ((S.d.inventario || {}).casas || []).filter(function (c) {
       if (!/dispon/i.test(c.estatus || "")) { return false; }
       if ((b.op === "Renta") !== /renta/i.test(c.op || "")) { return false; }
       if (b.pres && c.precio && c.precio > b.pres * 1.05) { return false; }
       if (b.rec && parseInt(c.rec, 10) && parseInt(c.rec, 10) < b.rec) { return false; }
-      if (zonas.length) { var cz = sinAcento(c.zona + " " + c.casa); if (!zonas.some(function (z) { return cz.indexOf(z) >= 0; })) { return false; } }
-      return true;
+      return enZona(b, c);
     });
   }
   function diasDesde(iso) { if (!iso) { return 0; } return Math.max(0, Math.floor((new Date(ahoraIso().slice(0, 10) + "T12:00:00") - new Date(iso.slice(0, 10) + "T12:00:00")) / 864e5)); }
@@ -3493,16 +3497,17 @@ var GOOGLE_CLIENT_ID = "";
       "</div>";
     if (!lista.length) { h += todas.length ? vacioHtml("No hay búsquedas con este filtro", "Cambia el estado o el asesor, o borra lo que escribiste en el buscador.") : vacioHtml("Aún no hay búsquedas", "Cuando a un cliente no le quede ninguna casa, ábrele una aquí o desde su prospecto."); }
     h += '<div class="lista">' + lista.map(function (b, i) {
-      var cr = abiertaBus(b) ? cruce(b) : { si: [], duda: [] }, cs = cr.si, dd = diasDesde(b.fecha);
+      var an = anadidas(b), cr = abiertaBus(b) ? cruce(b) : { si: [], duda: [] }, cs = cr.si, dd = diasDesde(b.fecha);
       var quiere = [b.op === "Renta" ? "Renta" : "Compra", b.zona, b.pres ? "hasta " + money(b.pres) + (b.op === "Renta" ? " al mes" : "") : "", b.rec ? b.rec + "+ rec." : "", b.credito].filter(Boolean).join(" · ");
       return '<div class="it" data-fi="b:' + esc(b.folio) + '"><div class="r1"><button type="button" class="nm nmb"><span class="folio">' + esc(b.folio) + "</span> " + esc(b.nombre) + "</button>" + tagBus(b.estado) +
         (b.asesor ? '<span class="tag">' + esc(nombreDe(b.asesor)) + "</span>" : '<span class="tag warn">Sin asesor</span>') +
         '<span class="mt">' + (dd === 0 ? "Abierta hoy" : dd === 1 ? "Abierta hace 1 día" : "Abierta hace " + dd + " días") + "</span></div>" +
         '<div class="mt">' + esc(quiere) + "</div>" + (b.busca ? '<div class="mt">' + esc(b.busca) + "</div>" : "") +
         (b.enviadas ? '<div class="mt">Casas enviadas: <b style="color:var(--ink)">' + esc(b.enviadas) + "</b></div>" : "") +
+        (an.length ? '<div class="mt">Casas añadidas: ' + (abiertaBus(b) ? '<a href="#" data-bc="' + i + '"><b>' + esc(an.map(nombreAnad).join(", ")) + "</b></a>" : esc(an.map(nombreAnad).join(", "))) + "</div>" : "") +
         (abiertaBus(b) ? '<div class="mt">' + (cs.length ? '<a href="#" data-bc="' + i + '"><b style="color:var(--okT)">' + (cs.length === 1 ? "Ya le queda 1 casa del inventario" : "Ya le quedan " + cs.length + " casas del inventario") + "</b></a>" : "Todavía no le queda ninguna casa del inventario.") +
           (cr.duda.length ? ' <a href="#" data-bc="' + i + '">' + (cr.duda.length === 1 ? "1 más" : cr.duda.length + " más") + " si aceptan " + esc(credTexto(b)) + " (falta confirmarlo)</a>" : "") + "</div>" : "") +
-        '<div class="acc">' + contacto(b, true) + '<button class="btn sec sm" data-be="' + i + '">Abrir</button>' + masBus(b) + "</div></div>";
+        '<div class="acc">' + contacto(b, true) + (puedeCasas(b) ? '<button class="btn sec sm" data-ba="' + i + '">Añadir casas</button>' : "") + '<button class="btn sec sm" data-be="' + i + '">Abrir</button>' + masBus(b) + "</div></div>";
     }).join("") + "</div>";
     $("v-busquedas").innerHTML = h;
     var qq = $("bQ"); qq.oninput = function () { S.filtro.bq = qq.value; clearTimeout(qq.t); qq.t = setTimeout(function () { vBusquedas(); var n = $("bQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
@@ -3511,6 +3516,7 @@ var GOOGLE_CLIENT_ID = "";
     $("bN").onclick = function () { busquedaDlg(null); };
     $("bExt").onclick = function () { mandarBusDlg(); };
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-be]"), function (b) { b.onclick = function () { fichaBus(lista[+b.getAttribute("data-be")]); }; });
+    Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-ba]"), function (b) { b.onclick = function () { casasDlg(lista[+b.getAttribute("data-ba")], "mas"); }; });
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bd]"), function (b) { b.onclick = function () { borrarBusDlg(lista[+b.getAttribute("data-bd")]); }; });
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bse]"), function (b) { b.onclick = function () { compartirBusDlg(lista[+b.getAttribute("data-bse")], false); }; });
     Array.prototype.forEach.call($("v-busquedas").querySelectorAll("[data-bsx]"), function (b) { b.onclick = function () { compartirBusDlg(lista[+b.getAttribute("data-bsx")], true); }; });
@@ -3638,52 +3644,252 @@ var GOOGLE_CLIENT_ID = "";
     if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
   }
   function codigosEnv(t) { return String(t || "").toUpperCase().match(/GR-\d{3}/g) || []; }
-  function casasDlg(b) {
-    var cr = cruce(b), cs = cr.si.concat(cr.duda), dlg = $("dlg"), ct = credTexto(b), env = codigosEnv(b.enviadas);
-    var puede = abiertaBus(b) && !(rol() === "Asesor" && b.asesor && b.asesor !== S.d.yo.correo) && String(b.tel || "").replace(/\D/g, "").length >= 10;
-    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Casas para ' + esc(b.nombre) + '</h2><p class="sub">Disponibles hoy en el inventario con lo que pide (' + esc(b.folio) + (ct ? ", con " + esc(ct) : "") + ')' +
-      (puede && cs.length ? ". Marca las que le quieres mandar y tócale a Mandar por WhatsApp." : ".") + '</p><div class="lista">' + cs.map(function (c, i) {
-      var cat = S.cat[c.code], ya = env.indexOf(c.code) >= 0;
-      return '<div class="it"><div class="r1"><span class="nm">' + (puede ? '<label class="csel"><input type="checkbox" data-cs="' + i + '"' + (ya ? "" : " checked") + "> " : "") + esc(c.code) + " " + esc(c.casa) + (puede ? "</label>" : "") + '</span><span class="mt">' + money(c.precio) + (/renta/i.test(c.op) ? " al mes" : "") + "</span></div>" +
-        '<div class="mt">' + esc([c.zona, c.rec && c.rec + " rec.", c.banos && c.banos + " baños"].filter(Boolean).join(" · ")) + "</div>" +
-        (c.credito ? '<div class="mt">Crédito: ' + esc(c.credito) + "</div>" : "") +
-        (ya ? '<div class="mt"><span class="tag ok">Ya se la mandaste</span></div>' : "") +
-        (i >= cr.si.length ? '<div class="mt"><span class="tag warn">Falta confirmar si acepta ' + esc(ct) + "</span></div>" : "") + '<div class="acc">' +
-        (cat && cat.status === "Disponible" ? '<a class="btn sec sm" target="_blank" href="../casa/' + esc(c.code) + '/">Ficha web</a>' : "") +
-        (c.ficha ? '<button class="btn sec sm" data-cf="' + i + '">Copiar ficha</button>' : "") + "</div></div>";
-    }).join("") + '</div><div class="acc">' + (puede && cs.length ? '<a class="btn" id="cW" target="_blank" rel="noopener" href="#">Mandar por WhatsApp</a>' : "") + '<button class="btn sec" id="cC">Cerrar</button></div>';
-    $("dX").onclick = $("cC").onclick = function () { dlg.close(); };
-    Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-cf]"), function (x) { x.onclick = function () { copiar(cs[+x.getAttribute("data-cf")].ficha); }; });
-    function elegidas() { return Array.prototype.filter.call($("dlgIn").querySelectorAll("[data-cs]"), function (x) { return x.checked; }).map(function (x) { return cs[+x.getAttribute("data-cs")]; }); }
-    function texto(l) { return textoCasas(b.nombre, l); }
-    function pinta() {
-      var w = $("cW"); if (!w) { return; }
-      var l = elegidas();
-      w.textContent = l.length ? "Mandar " + (l.length === 1 ? "1 casa" : l.length + " casas") + " por WhatsApp" : "Marca al menos una casa";
-      w.href = l.length ? "https://wa.me/" + telWa(b.tel) + "?text=" + encodeURIComponent(texto(l)) : "#";
-      w.classList.toggle("sec", !l.length);
+  /* Casas añadidas a mano a una búsqueda. Se guardan al final de sus notas, para no necesitar otra columna en la hoja:
+       [Casas añadidas]
+       • GR-012                                                   (del inventario)
+       • nombre | $precio | detalles | enlace o contacto          (de fuera; el contacto solo lo ve el equipo)
+     Las notas se muestran siempre sin ese bloque, y al guardar se vuelve a poner. */
+  var CASAS_M = "[Casas añadidas]", NOTAS_MAX = 2000, ENV_MAX = 500;
+  function normCasa(t) { return sinAcento(t).replace(/\s+/g, " ").trim(); }
+  function partesNotas(t) {
+    var r = String(t || "").replace(/\r/g, "").split("\n"), i = -1, nota, l = [];
+    r.forEach(function (x, k) { if (normCasa(x) === normCasa(CASAS_M)) { i = k; } });
+    if (i < 0) { return { nota: String(t || ""), l: l }; }
+    nota = r.slice(0, i);
+    r.slice(i + 1).forEach(function (x) {
+      var m = /^\s*•\s*(.+)$/.exec(x), f, code;
+      if (!m) { if (x.trim()) { nota.push(x); } return; }   // lo que alguien haya escrito debajo sigue siendo nota
+      f = m[1].split("|").map(function (y) { return y.trim(); });
+      code = f.length === 1 && (/^GR-\d{3}(?!\d)/i.exec(f[0]) || [""])[0].toUpperCase();
+      if (code) { l.push({ code: code }); }
+      else if (f[0]) { l.push({ nom: f[0], precio: +String(f[1] || "").replace(/[^\d.]/g, "") || "", det: f[2] || "", con: f.slice(3).join("/") }); }
+    });
+    return { nota: nota.join("\n").replace(/\s+$/, ""), l: l };
+  }
+  function notasDe(b) { return partesNotas(b.notas).nota; }
+  function anadidas(b) { return partesNotas(b.notas).l; }
+  function conAnadidas(nota, l) {
+    nota = String(nota || "");
+    if (!l.length) { return nota; }
+    nota = nota.replace(/\s+$/, "");
+    return (nota ? nota + "\n\n" : "") + CASAS_M + "\n" + l.map(function (x) {
+      return "• " + (x.code || [x.nom, x.precio ? money(x.precio) : "", x.det, x.con].join(" | ").replace(/[\s|]+$/, ""));
+    }).join("\n");
+  }
+  function llaveCasa(x) { return x.code || "f:" + normCasa(x.nom); }
+  function nombreAnad(x) { var c = x.code && casaDe(x.code); return x.code ? x.code + (c ? " " + c.casa : "") : x.nom; }
+  /** ¿Ya está en "Casas enviadas"? Las del inventario por su código y las de fuera por su nombre. */
+  function yaEnviada(b, x) {
+    if (x.code) { return codigosEnv(b.enviadas).indexOf(x.code) >= 0; }
+    return String(b.enviadas || "").split(/[,;\n]/).some(function (e) { return normCasa(e) === normCasa(x.nom); });
+  }
+  /** Todo lo que se le puede mandar hoy: lo añadido a mano (si sigue disponible) y lo que le queda del inventario, sin repetir. */
+  function casasListas(b) {
+    var l = anadidas(b).filter(function (x) { var c = x.code && casaDe(x.code); return !x.code || (c && /dispon/i.test(c.estatus || "")); }), ya = l.map(llaveCasa);
+    return l.concat(casasPara(b).filter(function (c) { return ya.indexOf(c.code) < 0; }));
+  }
+  function puedeCasas(b) { return abiertaBus(b) && !(rol() === "Asesor" && b.asesor && b.asesor !== S.d.yo.correo) && String(b.tel || "").replace(/\D/g, "").length >= 10; }
+  /** Por qué una casa del inventario no salió sola en la búsqueda. */
+  function perosCasa(b, c) {
+    var l = [], renta = /renta/i.test(c.op || ""), ks = b.op === "Renta" ? [] : credCliente(b.credito), r;
+    if ((b.op === "Renta") !== renta) { l.push(renta ? "es de renta" : "es de venta"); }
+    else if (b.pres && c.precio && c.precio > b.pres) { l.push("pasa su presupuesto por " + money(c.precio - b.pres)); }
+    if (!enZona(b, c)) { l.push("no es de la zona que pide"); }
+    if (b.rec && parseInt(c.rec, 10) && parseInt(c.rec, 10) < b.rec) { l.push("tiene " + parseInt(c.rec, 10) + " rec."); }
+    if (ks.length && !renta) {
+      r = ks.map(function (k) { return aceptaCred(c.credito, k); });
+      if (r.indexOf("si") < 0) { l.push(r.indexOf("?") >= 0 ? "falta confirmar si acepta " + credTexto(b) : "no acepta " + credTexto(b)); }
     }
-    Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-cs]"), function (x) { x.onchange = pinta; });
-    pinta();
-    if ($("cW")) {
-      $("cW").onclick = function (e) {
+    return l;
+  }
+  /* Lo recién guardado aquí manda un minuto, por si llega una carga que salió antes de guardar. */
+  var busMia = {}, busGuarda = false;
+  function busViva(b) {
+    var v = (S.d.busquedas || []).filter(function (x) { return x.folio === b.folio; })[0] || b, m = busMia[v.folio];
+    if (m && Date.now() - m.t < 60000) { v.notas = m.notas; v.enviadas = m.enviadas; v.estado = m.estado; }
+    return v;
+  }
+  function guardarBus(b, cambio, bien, mal) {
+    var v = busViva(b), c = { folio: v.folio, prospecto: v.prospecto || "", nombre: v.nombre, tel: v.tel, correo: v.correo, op: v.op, zona: v.zona, pres: v.pres, rec: v.rec, credito: v.credito, busca: v.busca,
+      asesor: v.asesor || "", estado: v.estado, enviadas: v.enviadas, notas: v.notas };
+    Object.keys(cambio).forEach(function (k) { c[k] = cambio[k]; });
+    busGuarda = true; enVuelo(1);
+    function fin() { busGuarda = false; enVuelo(-1); }
+    api(conS({ accion: "busqueda", campos: c }), function (r) {
+      fin();
+      if (!r.ok) { mal(); revisar(r); return; }
+      busMia[v.folio] = { notas: c.notas, enviadas: c.enviadas, estado: c.estado, t: Date.now() };
+      busViva(v); guardarLocal(); bien(); cargar();
+    }, function () { fin(); mal(); red(); });
+  }
+  function ocupadaBus() { if (busGuarda) { toast("Espera un momento, se está guardando lo anterior."); } return busGuarda; }
+  /** Enlace para abrir la publicación de una casa de fuera; vacío si lo que se guardó es un teléfono o un nombre. */
+  function enlaceCasa(t) {
+    var m = /^fb:(\d+)$/.exec(t || "");
+    if (m) { return "https://www.facebook.com/marketplace/item/" + m[1] + "/"; }
+    if (/^https?:\/\/\S+$/i.test(t || "")) { return t; }
+    return /^[\w-]+(\.[\w-]+)+\/\S*$/.test(t || "") ? "https://" + t : "";
+  }
+  /** Las casas de una búsqueda: las añadidas a mano y las que le quedan del inventario. vista "mas": abre directo en Añadir. */
+  function casasDlg(b, vista) {
+    var dlg = $("dlg"), marca = {}, tocado = false;
+    b = busViva(b);
+    function marco(h) { $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button>' + h; $("dX").onclick = function () { dlg.close(); }; abrirDlg().scrollTop = 0; }
+    function guardaL(l, bien, mal) {
+      var t = conAnadidas(notasDe(busViva(b)), l);
+      if (t.length > NOTAS_MAX) { toast("Ya no caben más casas en esta búsqueda. Quita alguna o acorta sus notas."); mal(); return; }
+      guardarBus(b, { notas: t }, bien, mal);
+    }
+    function sigue(e) { return dlgAbierto() && $("dlgIn").contains(e); }   // la ventana sigue en la misma vista que cuando se tocó guardar
+    function lista() {
+      b = busViva(b);
+      var cr = cruce(b), ct = credTexto(b), puede = puedeCasas(b), inv = (S.d.inventario || {}).casas || [], an = anadidas(b), k = an.map(llaveCasa);
+      var cs = an.map(function (x) {
+        var c = x.code ? casaDe(x.code) : { fuera: true, casa: x.nom, precio: x.precio, op: b.op === "Renta" ? "Renta" : "Venta", det: x.det, con: x.con };
+        return { x: x, c: c, mano: true, disp: !x.code || !!(c && /dispon/i.test(c.estatus || "")) };
+      }).concat(cr.si.concat(cr.duda).filter(function (c) { return k.indexOf(c.code) < 0; }).map(function (c) { return { x: { code: c.code }, c: c, disp: true, duda: cr.duda.indexOf(c) >= 0 }; }));
+      cs.forEach(function (o) { o.k = llaveCasa(o.x); o.ya = yaEnviada(b, o.x); });
+      // De entrada van marcadas las que no se le han mandado; si hay añadidas a mano sin mandar, solo esas.
+      if (!tocado) {
+        var solo = cs.some(function (o) { return o.mano && o.disp && !o.ya; }); marca = {};
+        cs.forEach(function (o) { if (o.disp && !o.ya && (o.mano || !solo)) { marca[o.k] = 1; } });
+      }
+      function fila(o, i) {
+        var c = o.c, cat = c && S.cat[c.code], url = c && c.fuera ? enlaceCasa(c.con) : "";
+        return '<div class="it"><div class="r1"><span class="nm">' + (puede && c ? '<label class="csel"><input type="checkbox" data-cs="' + i + '"' + (marca[o.k] ? " checked" : "") + "> " : "") + esc(c ? (c.fuera ? "" : c.code + " ") + c.casa : o.x.code) + (puede && c ? "</label>" : "") + '</span><span class="mt">' + (c && (c.precio || !c.fuera) ? money(c.precio) + (/renta/i.test(c.op) ? " al mes" : "") : "") + "</span></div>" +
+          (c ? '<div class="mt">' + esc(c.fuera ? ["Fuera del inventario", c.det].filter(Boolean).join(" · ") : [c.zona, c.rec && c.rec + " rec.", c.banos && c.banos + " baños"].filter(Boolean).join(" · ")) + "</div>" : "") +
+          (c && c.credito ? '<div class="mt">Crédito: ' + esc(c.credito) + "</div>" : "") +
+          (c && c.con && !url ? '<div class="mt">Contacto: ' + esc(c.con) + "</div>" : "") +
+          (o.ya ? '<div class="mt"><span class="tag ok">Ya se la mandaste</span></div>' : "") +
+          (!o.disp ? '<div class="mt"><span class="tag warn">' + (c ? "Ya no está disponible" : inv.length ? "Ya no está en el inventario" : "El inventario sigue cargando") + "</span></div>" : "") +
+          (o.duda ? '<div class="mt"><span class="tag warn">Falta confirmar si acepta ' + esc(ct) + "</span></div>" : "") + '<div class="acc">' +
+          (cat && cat.status === "Disponible" ? '<a class="btn sec sm" target="_blank" href="../casa/' + esc(c.code) + '/">Ficha web</a>' : "") +
+          (url ? '<a class="btn sec sm" target="_blank" rel="noopener noreferrer" href="' + esc(url) + '">Ver publicación</a>' : "") +
+          (c && c.ficha ? '<button class="btn sec sm" data-cf="' + i + '">Copiar ficha</button>' : "") +
+          (o.mano && puede ? '<button class="btn sec sm" data-cq="' + i + '" aria-label="Quitar ' + esc(nombreAnad(o.x)) + '">Quitar</button>' : "") + "</div></div>";
+      }
+      var filas = cs.map(fila), aut = filas.slice(an.length);
+      marco("<h2>Casas para " + esc(b.nombre) + '</h2><p class="sub">' + (an.length ? "Las que añadiste a mano y las disponibles hoy en el inventario con lo que pide (" : "Disponibles hoy en el inventario con lo que pide (") + esc(b.folio) + (ct ? ", con " + esc(ct) : "") + ")" +
+        (puede && cs.length ? ". Marca las que le quieres mandar y tócale a Mandar por WhatsApp." : ".") + "</p>" +
+        (puede ? '<div class="acc caA"><button type="button" class="btn sec sm" id="caI">Añadir casas del inventario</button><button type="button" class="btn sec sm" id="caF">Añadir una casa de fuera</button></div>' : "") +
+        (an.length ? '<h3 class="caH">Añadidas a mano</h3><div class="lista">' + filas.slice(0, an.length).join("") + '</div><h3 class="caH">Le quedan del inventario</h3>' : "") +
+        (aut.length ? '<div class="lista">' + aut.join("") + "</div>" : '<p class="vacio">' + (an.length && cr.si.length ? "Las que le quedan ya están arriba." : "Todavía no le queda ninguna casa del inventario.") + "</p>") +
+        '<div class="acc">' + (puede && cs.length ? '<a class="btn" id="cW" target="_blank" rel="noopener" href="#">Mandar por WhatsApp</a>' : "") + '<button class="btn sec" id="cC">Cerrar</button></div>');
+      var todo = $("dlgIn").lastChild;
+      $("cC").onclick = function () { dlg.close(); };
+      if ($("caI")) { $("caI").onclick = function () { elegir(); }; $("caF").onclick = function () { fuera(); }; }
+      Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-cf]"), function (x) { x.onclick = function () { copiar(cs[+x.getAttribute("data-cf")].c.ficha); }; });
+      Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-cq]"), function (x) {
+        x.onclick = function () {
+          if (ocupadaBus()) { return; }
+          var o = cs[+x.getAttribute("data-cq")], l = anadidas(busViva(b)), en = l.map(llaveCasa).indexOf(o.k);
+          if (en < 0) { lista(); return; }
+          l.splice(en, 1); x.disabled = true; x.textContent = "Quitando…";
+          guardaL(l, function () {
+            if (sigue(todo)) { lista(); }
+            toast("Quitaste " + nombreAnad(o.x) + ".", function () {
+              if (ocupadaBus()) { return; }
+              var l2 = anadidas(busViva(b));
+              if (l2.map(llaveCasa).indexOf(o.k) < 0) { l2.splice(en, 0, o.x); }
+              guardaL(l2, function () { if (dlgAbierto() && $("caI")) { lista(); } toast("Listo, quedó como estaba."); }, function () {});
+            });
+          }, function () { x.disabled = false; x.textContent = "Quitar"; });
+        };
+      });
+      function elegidas() { return cs.filter(function (o) { return o.c && marca[o.k]; }); }
+      function pinta() {
+        var w = $("cW"); if (!w) { return; }
         var l = elegidas();
-        if (!l.length) { e.preventDefault(); return; }
-        var antes = { enviadas: b.enviadas, estado: b.estado }, nuevas = env.slice();
-        l.forEach(function (c) { if (nuevas.indexOf(c.code) < 0) { nuevas.push(c.code); } });
-        var c = { folio: b.folio, prospecto: b.prospecto || "", nombre: b.nombre, tel: b.tel, correo: b.correo, op: b.op, zona: b.zona, pres: b.pres, rec: b.rec, credito: b.credito, busca: b.busca,
-          asesor: b.asesor || "", estado: b.estado === "Abierto" || b.estado === "Buscando" ? "Opciones enviadas" : b.estado, enviadas: nuevas.join(", "), notas: b.notas };
-        b.enviadas = c.enviadas; b.estado = c.estado;
+        w.textContent = l.length ? "Mandar " + (l.length === 1 ? "1 casa" : l.length + " casas") + " por WhatsApp" : "Marca al menos una casa";
+        w.href = l.length ? "https://wa.me/" + telWa(b.tel) + "?text=" + encodeURIComponent(textoCasas(b.nombre, l.map(function (o) { return o.c; }))) : "#";
+        w.classList.toggle("sec", !l.length);
+      }
+      Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-cs]"), function (x) {
+        x.onchange = function () { var o = cs[+x.getAttribute("data-cs")]; tocado = true; if (x.checked) { marca[o.k] = 1; } else { delete marca[o.k]; } pinta(); };
+      });
+      pinta();
+      if (!$("cW")) { return; }
+      $("cW").onclick = function (e) {
+        var l = elegidas(), v = busViva(b), antes = { enviadas: v.enviadas, estado: v.estado }, faltan, env;
+        if (!l.length || ocupadaBus()) { e.preventDefault(); return; }
+        faltan = l.filter(function (o) { return !yaEnviada(v, o.x); }).map(function (o) { return o.x.code || o.x.nom; });
+        env = [String(v.enviadas || "").replace(/[\s,;]+$/, "")].concat(faltan).filter(Boolean).join(", ");
+        if (env.length > ENV_MAX) { e.preventDefault(); toast("Ya no caben más en Casas enviadas. Abre Editar y borra las que ya no necesites."); return; }
+        v.enviadas = env; if (v.estado === "Abierto" || v.estado === "Buscando") { v.estado = "Opciones enviadas"; }
         setTimeout(function () { dlg.close(); repintar(); toast((l.length === 1 ? "Anoté la casa como enviada" : "Anoté las " + l.length + " casas como enviadas") + " en " + b.folio + "."); }, 300);
-        enVuelo(1);
-        api(conS({ accion: "busqueda", campos: c }), function (r) {
-          enVuelo(-1);
-          if (!r || !r.ok) { b.enviadas = antes.enviadas; b.estado = antes.estado; repintar(); revisar(r || { ok: false, error: "No se pudieron anotar las casas enviadas. Vuelve a intentarlo." }); return; }
-          cargar();
-        });
+        delete busMia[v.folio];
+        guardarBus(v, {}, function () {}, function () { v.enviadas = antes.enviadas; v.estado = antes.estado; repintar(); });
       };
     }
-    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+    /** Elegir del inventario: todas las disponibles, también las que no cumplen con lo que pide. */
+    function elegir() {
+      var sel = {}, an = anadidas(b).map(llaveCasa), cr = cruce(b), aut = cr.si.concat(cr.duda).map(function (c) { return c.code; });
+      var todas = ((S.d.inventario || {}).casas || []).filter(function (c) { return /dispon/i.test(c.estatus || ""); }).map(function (c) {
+        var ya = an.indexOf(c.code) >= 0 || aut.indexOf(c.code) >= 0, p = ya ? [] : perosCasa(b, c);
+        return { c: c, ya: ya, p: p, o: (ya ? 100 : 0) + ((b.op === "Renta") !== /renta/i.test(c.op || "") ? 50 : 0) + p.length };
+      }).sort(function (x, y) { return x.o - y.o || (x.c.code < y.c.code ? -1 : 1); });
+      marco("<h2>Añadir casas a " + esc(b.folio) + '</h2><p class="sub">Elige las que quieras para ' + esc(b.nombre) + ", aunque no cumplan todo lo que pide.</p>" +
+        '<div class="frm"><label for="caQ">Buscar casa</label><input type="search" id="caQ" autocomplete="off" placeholder="Código, nombre o zona"></div><div class="mcL" id="caL" role="group" aria-label="Casas disponibles"></div>' +
+        '<p class="nota"><button type="button" class="lnk" id="caF">Añadir una casa que no está en el inventario</button></p>' +
+        '<div class="acc pie"><button class="btn" id="caG"></button><button class="btn sec" id="caV">Volver</button></div>');
+      function n() { return Object.keys(sel).length; }
+      function pinta() { $("caG").disabled = !n(); $("caG").textContent = n() ? "Añadir " + (n() === 1 ? "1 casa" : n() + " casas") : "Marca al menos una"; }
+      function filas() {
+        var q = normCasa($("caQ").value);
+        $("caL").innerHTML = todas.filter(function (o) { return !q || sinAcento(o.c.code + " " + o.c.casa + " " + o.c.zona).indexOf(q) >= 0; }).map(function (o) {
+          var c = o.c;
+          return '<label class="csel mc"><input type="checkbox" data-ca="' + esc(c.code) + '"' + (sel[c.code] || o.ya ? " checked" : "") + (o.ya ? " disabled" : "") + "><span><b>" + esc(c.code) + "</b> " + esc(c.casa) + '<span class="mt">' +
+            esc([money(c.precio) + (/renta/i.test(c.op) ? " al mes" : ""), c.zona, c.rec && c.rec + " rec."].filter(Boolean).join(" · ")) + "</span>" +
+            (o.ya ? '<span class="mt">Ya está en la lista</span>' : o.p.length ? '<span class="mt">Ojo: ' + esc(o.p.join(", ")) + "</span>" : "") + "</span></label>";
+        }).join("") || '<p class="vacio" style="padding:12px">' + (todas.length ? "No hay casas disponibles con eso." : "El inventario sigue cargando.") + "</p>";
+        Array.prototype.forEach.call($("caL").querySelectorAll("[data-ca]"), function (x) { x.onchange = function () { var c = x.getAttribute("data-ca"); if (x.checked) { sel[c] = 1; } else { delete sel[c]; } pinta(); }; });
+      }
+      $("caQ").oninput = filas; $("caV").onclick = lista; $("caF").onclick = function () { fuera(); };
+      $("caG").onclick = function () {
+        var g = $("caG"), cods = todas.map(function (o) { return o.c.code; }).filter(function (c) { return sel[c]; }), l;
+        if (!cods.length || ocupadaBus()) { return; }
+        l = anadidas(busViva(b)); cods.forEach(function (c) { if (l.map(llaveCasa).indexOf(c) < 0) { l.push({ code: c }); } });
+        g.disabled = true; g.textContent = "Añadiendo…";
+        guardaL(l, function () { cods.forEach(function (c) { marca[c] = 1; }); if (sigue(g)) { lista(); } toast(cods.length === 1 ? "Añadiste 1 casa a " + b.folio + "." : "Añadiste " + cods.length + " casas a " + b.folio + "."); }, pinta);
+      };
+      filas(); pinta();
+    }
+    /** Una casa que no está en el inventario: de otro asesor, de Marketplace o de otra inmobiliaria. */
+    function fuera() {
+      var bk = "casaf:" + b.folio;
+      marco("<h2>Añadir una casa de fuera</h2><p class=\"sub\">De otro asesor, de Marketplace o de otra inmobiliaria. Se queda solo en " + esc(b.folio) + "; no entra al inventario.</p>" +
+        '<div class="frm"><label for="afN">Cómo la vas a llamar</label><input id="afN" autocomplete="off" maxlength="40" placeholder="Casa en Juriquilla San Isidro">' +
+        '<label for="afP">Precio' + (b.op === "Renta" ? " al mes" : "") + ' (opcional)</label><input id="afP" inputmode="numeric" autocomplete="off" placeholder="' + (b.op === "Renta" ? "12000" : "2500000") + '">' +
+        '<label for="afD">Detalles para el cliente (opcional)</label><input id="afD" autocomplete="off" maxlength="120" placeholder="3 recámaras, 2 baños, jardín">' +
+        '<label for="afC">Enlace o contacto de quien la vende (opcional)</label><input id="afC" autocomplete="off" placeholder="Enlace de la publicación o teléfono"></div>' +
+        '<p class="nota">El nombre, el precio y los detalles van en el mensaje. El enlace o contacto solo lo ve el equipo.</p>' +
+        '<p class="nota"><button type="button" class="lnk" id="caI">Buscar mejor en el inventario</button></p>' +
+        '<div class="acc pie"><button class="btn" id="afG">Añadir</button><button class="btn sec" id="afO">Añadir y poner otra</button><button class="btn sec" id="caV">Volver</button></div>');
+      function limpio(id) { return $(id).value.replace(/\|/g, "/").replace(/[\s•]+/g, " ").trim(); }
+      function manda(btn, otra) {
+        var x = { nom: limpio("afN").replace(/\s*[,;]\s*/g, " "), det: limpio("afD"), con: limpio("afC") }, p = $("afP").value.trim(), l, fb, t = btn.textContent;
+        if (ocupadaBus()) { return; }
+        if (normCasa(x.nom).length < 3) { falta("afN", "Escribe un nombre para reconocerla."); return; }
+        if (/gr-\d{3}/i.test(x.nom)) { falta("afN", "Si tiene código GR, añádela desde el inventario."); return; }
+        x.precio = p ? numTxt(p) : "";
+        if (p && !(x.precio >= 500)) { falta("afP", "Escribe el precio completo, con números."); return; }
+        fb = /facebook\.com\/marketplace\/(?:[^\s?#]*\/)?item\/(\d+)/i.exec(x.con); if (fb) { x.con = "fb:" + fb[1]; }
+        if (x.con.length > 250) { falta("afC", "El enlace es muy largo. Pega uno más corto."); return; }
+        l = anadidas(busViva(b));
+        if (l.map(llaveCasa).indexOf(llaveCasa(x)) >= 0) { falta("afN", "Ya hay una casa con ese nombre en esta búsqueda. Ponle otro."); return; }
+        if (yaEnviada(busViva(b), x)) { falta("afN", "Ya le mandaste una casa con ese nombre. Ponle otro para distinguirlas."); return; }
+        l.push(x); btn.disabled = true; btn.textContent = "Añadiendo…";
+        guardaL(l, function () {
+          marca[llaveCasa(x)] = 1; quitarBorrador(bk);
+          if (sigue(btn)) { if (otra) { fuera(); $("afN").focus(); } else { lista(); } }
+          toast("Añadiste " + x.nom + " a " + b.folio + ".");
+        }, function () { btn.disabled = false; btn.textContent = t; });
+      }
+      $("afG").onclick = function () { manda(this, false); }; $("afO").onclick = function () { manda(this, true); };
+      $("caV").onclick = lista; $("caI").onclick = elegir;
+      borrador(bk, fuera);
+    }
+    if (vista === "mas" && puedeCasas(b)) { elegir(); } else { lista(); }
   }
   function busquedaDlg(b) {
     var d = S.d, yo = d.yo, nuevo = !b || b.nuevo, dlg = $("dlg");
@@ -3692,9 +3898,9 @@ var GOOGLE_CLIENT_ID = "";
     var aseSel = rol() === "Asesor" ?
       (nuevo ? "" : !b.asesor ? '<p class="kv"><a href="#" id="kbTomar">Tomar esta búsqueda</a></p>' : '<p class="kv">La lleva ' + (b.asesor === yo.correo ? "tú" : esc(nombreDe(b.asesor))) + ".</p>") :
       '<label for="kbA">La atiende</label><select id="kbA">' + opts(d.equipo.map(function (e) { return [e.correo, e.nombre]; }), b.asesor, "Sin asesor") + "</select>";
-    var cs = !nuevo && abiertaBus(b) ? casasPara(b) : [];
+    var cs = !nuevo && abiertaBus(b) ? casasListas(b) : [];
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (nuevo ? "Nueva búsqueda" : esc(b.folio) + " · " + esc(b.nombre)) + "</h2>" +
-      (!nuevo ? '<p class="sub">Abierta el ' + fechaCorta(b.fecha) + (b.actPor ? " · última vez la movió " + esc(b.actPor) : "") + (cs.length ? ' · <a href="#" id="kbCasas">le quedan ' + cs.length + " casas · mandárselas</a>" : "") + "</p>" : "") +
+      (!nuevo ? '<p class="sub">Abierta el ' + fechaCorta(b.fecha) + (b.actPor ? " · última vez la movió " + esc(b.actPor) : "") + (cs.length ? ' · <a href="#" id="kbCasas">' + (cs.length === 1 ? "le queda 1 casa" : "le quedan " + cs.length + " casas") + " · mandárselas</a>" : !nuevo && puedeCasas(b) ? ' · <a href="#" id="kbCasas">añadirle casas</a>' : "") + "</p>" : "") +
       (ajeno ? '<p class="nota">Esta búsqueda la lleva otro asesor; solo puedes verla.</p>' : "") +
       '<div class="frm"><label for="kbN">Cliente</label><input id="kbN" autocomplete="off" value="' + esc(b.nombre) + '">' +
       '<div class="row"><div><label for="kbT">Teléfono (10 dígitos)</label><input id="kbT" inputmode="tel" value="' + esc(b.tel) + '"></div><div><label for="kbC">Correo (opcional)</label><input id="kbC" type="email" value="' + esc(b.correo) + '"></div></div>' +
@@ -3705,20 +3911,22 @@ var GOOGLE_CLIENT_ID = "";
       aseSel +
       (nuevo ? "" : '<label for="kbE">Estado</label><select id="kbE">' + opts(d.listas.busqueda || [], b.estado) + "</select>" +
         '<label for="kbEn">Casas que ya le mandaste</label><input id="kbEn" value="' + esc(b.enviadas) + '" placeholder="GR-012, GR-030">') +
-      '<label for="kbNo">Notas de seguimiento</label><textarea id="kbNo">' + esc(b.notas) + "</textarea>" +
+      '<label for="kbNo">Notas de seguimiento</label><textarea id="kbNo">' + esc(notasDe(b)) + "</textarea>" +
       '</div><div class="acc">' + (ajeno ? "" : '<button class="btn" id="kbG">' + (nuevo ? "Abrir búsqueda" : "Guardar") + "</button>") + '<button class="btn sec" id="kbX">Cancelar</button>' +
       (!nuevo && puedeBorrarBus(b) ? '<button class="btn sec" id="kbDel" style="margin-left:auto;color:var(--bad)">Eliminar ticket</button>' : "") + "</div>";
     $("dX").onclick = $("kbX").onclick = function () { dlg.close(); };
-    if ($("kbCasas")) { $("kbCasas").onclick = function (e) { e.preventDefault(); casasDlg(b); }; }
+    if ($("kbCasas")) { $("kbCasas").onclick = function (e) { e.preventDefault(); casasDlg(b, cs.length ? "" : "mas"); }; }
     if ($("kbDel")) { $("kbDel").onclick = function () { borrarBusDlg(b); }; }
     function mandar(c, msg) {
-      api(conS({ accion: "busqueda", campos: c }), function (r) { if (!revisar(r)) { return; } quitarBorrador("bus:" + (nuevo ? "nueva" : b.folio)); dlg.close(); toast(msg.replace("{f}", r.folio)); cargar(function () { if (S.tab !== "busquedas" && nuevo) { ir("busquedas"); } }); });
+      if (ocupadaBus()) { return; }
+      if (!nuevo && c.notas.length > NOTAS_MAX && anadidas(c).length) { falta("kbNo", "Las notas y las casas añadidas no caben juntas. Quita " + (c.notas.length - NOTAS_MAX) + " letras."); return; }
+      api(conS({ accion: "busqueda", campos: c }), function (r) { if (!revisar(r)) { return; } delete busMia[c.folio]; quitarBorrador("bus:" + (nuevo ? "nueva" : b.folio)); dlg.close(); toast(msg.replace("{f}", r.folio)); cargar(function () { if (S.tab !== "busquedas" && nuevo) { ir("busquedas"); } }); });
     }
     function campos() {
       return { folio: nuevo ? "" : b.folio, prospecto: b.prospecto || "", nombre: $("kbN").value, tel: $("kbT").value, correo: $("kbC").value, op: $("kbO").value, zona: $("kbZ").value,
         pres: numTxt($("kbP").value), rec: numTxt($("kbR").value), credito: $("kbCr").value, busca: $("kbB").value,
         asesor: $("kbA") ? $("kbA").value : (b.asesor || (rol() === "Asesor" && nuevo ? yo.correo : "")), estado: $("kbE") ? $("kbE").value : b.estado,
-        enviadas: $("kbEn") ? $("kbEn").value : b.enviadas, notas: $("kbNo").value };
+        enviadas: $("kbEn") ? $("kbEn").value : b.enviadas, notas: conAnadidas($("kbNo").value, nuevo ? [] : anadidas(busViva(b))) };
     }
     if ($("kbTomar")) { $("kbTomar").onclick = function (e) { e.preventDefault(); var c = campos(); c.asesor = yo.correo; mandar(c, "Ahora llevas la búsqueda {f}."); }; }
     if ($("kbG")) {
@@ -4920,7 +5128,7 @@ var GOOGLE_CLIENT_ID = "";
     if (!solo) {
       (d.busquedas || []).forEach(function (b) {
         if (!abiertaBus(b) || (rol() === "Asesor" && b.asesor !== me)) { return; }
-        var env = codigosEnv(b.enviadas), n = casasPara(b).filter(function (c) { return env.indexOf(c.code) < 0; }).length;
+        var n = casasListas(b).filter(function (x) { return !yaEnviada(b, x); }).length;
         if (n) { l.push({ o: 4, f: b.fecha || "", mio: b.asesor === me, k: "bus", b: b, n: n }); }
       });
     }
@@ -5382,7 +5590,7 @@ var GOOGLE_CLIENT_ID = "";
   function textoCasas(nombre, l, tour) {
     var base = new URL("../", location.href).href, n = String(nombre || "").split(" ")[0];
     return "Hola" + (n ? " " + n : "") + ", te escribo de GR GROUP. Te comparto " + (l.length === 1 ? "una casa que te puede gustar" : l.length + " casas que te pueden gustar") + ":\n" +
-      l.map(function (c) { var cat = S.cat[c.code]; return "\n• " + (cat ? cat.name : c.casa) + (c.zona ? ", " + c.zona : "") + " · " + money(c.precio) + (/renta/i.test(c.op) ? " al mes" : "") + (cat && cat.status === "Disponible" ? "\n" + base + "casa/" + c.code + "/" + (tour && cat.tour ? "\nRecorrido 3D: " + base + "recorrido/" + c.code + "/" : "") : ""); }).join("\n") +
+      l.map(function (c) { var cat = S.cat[c.code]; return "\n• " + (cat ? cat.name : c.casa) + (c.zona ? ", " + c.zona : "") + (c.fuera && !c.precio ? "" : " · " + money(c.precio) + (/renta/i.test(c.op) ? " al mes" : "")) + (c.fuera && c.det ? "\n" + c.det : "") + (cat && cat.status === "Disponible" ? "\n" + base + "casa/" + c.code + "/" + (tour && cat.tour ? "\nRecorrido 3D: " + base + "recorrido/" + c.code + "/" : "") : ""); }).join("\n") +
       "\n\n¿Te gustaría visitar alguna?";
   }
   var ABIERTAS = "grgp_ab";   // en este aparato: a quién se le abrió WhatsApp con qué casa y cuándo (solo claves, nada de datos)
