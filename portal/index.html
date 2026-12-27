@@ -506,7 +506,7 @@ body.conbnav dialog .toast, body.lg.conbnav dialog .toast { bottom: auto; }
 .frm .ficz { display: grid; place-items: center; text-align: center; min-height: 96px; margin: 0; padding: 14px; border: 2px dashed var(--inp); border-radius: var(--r-ctl); cursor: pointer; overflow-wrap: anywhere; }
 .ficz small { display: block; margin-top: 3px; font-size: 13px; font-weight: 500; color: var(--mut); }
 .ficz:hover, .ficz.sobre { border-color: var(--or); } .ficz.lista { border-style: solid; }
-.ficin { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+.frm { position: relative; } .frm .ficin { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; overflow: hidden; }
 .ficz:has(+ .ficin:focus-visible) { outline: 2px solid var(--or); outline-offset: 2px; }
 .fics { margin-bottom: 14px; } .fics h2 { margin: 0 0 4px; } .fics .pend li { flex-wrap: wrap; } .fics .pend li:last-child { border-bottom: 0; } .fics .pend li > span { min-width: 190px; } .fics .mt { white-space: normal; }
 /* editor de casas (Inventario) */
