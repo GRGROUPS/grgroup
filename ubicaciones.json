@@ -488,5 +488,15 @@
   "v": 3,
   "q": "Desarrollo San Pablo, Querétaro",
   "osm": "Desarrollo San Pablo, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 73130, México"
+ },
+ "GR-061": {
+  "tipo": "zona",
+  "zona": "Col. Desarrollo San Pablo, Querétaro",
+  "lat": 20.62333,
+  "lon": -100.40813,
+  "intento": 1798337042,
+  "v": 3,
+  "q": "Desarrollo San Pablo, Querétaro",
+  "osm": "Desarrollo San Pablo, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 73130, México"
  }
 }
