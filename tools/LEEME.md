@@ -90,6 +90,15 @@ Las zonas de las listas de búsqueda salen de `ZONAS` en `index.html`. Para que 
 - El repositorio es público: por eso el aviso es una publicación y no un issue, que cualquiera podría abrir.
 - Al quitar una casa del inventario se van también su pedido y su borrador.
 
+# Botón "Agregar con ficha" del portal
+
+- Sale en Inventario, junto a "Nueva casa", para Dirección y Empleado, cuando el Apps Script contesta `puede.ficha`. Pide la ficha técnica (PDF o imágenes, 20 hojas como máximo), quién la comparte y, a Dirección, cuánto da.
+- Cadena: `portal/index.html` dibuja cada hoja con `portal/pdf/` y la manda al Drive del equipo (acción `ficha` del Apps Script, carpeta junto al Excel) → `portal-catalogo.yml` corre `tools/avisa_ficha.py`, que crea una publicación (release) `pedido-ficha-F-0001-1` solo con el folio → la misma tarea programada de los recorridos sigue `tools/ALTA-DESDE-FICHA.md`: baja las hojas con el conector de Google Drive, ubica las fotos con `tools/ficha.py` y sube el resultado a la misma carpeta → el portal, abierto en cualquier sección, corta las fotos y agrega la casa con los pasos de "Nueva casa" (Excel, fotos con marca de agua, web).
+- El repositorio es público: la ficha, quién comparte, la comisión, la dirección y el contacto nunca pasan por aquí, ni en commits, ni en publicaciones, ni en registros de Actions.
+- Lo que la ficha no trae queda vacío y anotado en Notas como "Falta: …". Si falta operación, precio, fraccionamiento o municipio, o si se parece a una casa que ya está, el portal pregunta antes de agregarla.
+- Si la ventana se cierra a medias, al abrir el portal se sigue donde iba, sin repetir la casa ni sus fotos.
+- `portal/pdf/` es pdf.js 4.2.67 (Mozilla, licencia Apache 2.0, incluida), versión "legacy"; se carga solo al subir un PDF.
+
 # Imagen de la maqueta en las tarjetas
 
 - `media/maqueta/GR-xxx.webp` (720 px) y `media/maqueta/t/GR-xxx.webp` (180 px) se hacen solas, por código y sin Claude: `tools/render3d/maqueta.js` dibuja el plano publicado (primera parada, sin techo, mismo ángulo, sol y losa en todas, fondo transparente) y `tools/maqueta3d.py` recorta, guarda y actualiza `var MAQ` de `index.html` (casa y huella de su imagen, para que el navegador no use la anterior).

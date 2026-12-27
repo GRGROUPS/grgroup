@@ -93,3 +93,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if grep -q '"pedido"' portal/pedidos.json 2>/dev/null; then python3 tools/avisa_claude.py; fi
+
+      # lo mismo con las fichas técnicas que se suben para dar de alta una casa (solo el folio: la ficha se queda en Drive)
+      - name: Avisar a Claude de las fichas por leer
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/avisa_ficha.py
