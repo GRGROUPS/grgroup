@@ -4509,7 +4509,7 @@ var GOOGLE_CLIENT_ID = "";
      La página manda las hojas de la ficha al Drive de GR GROUP; Claude las lee ahí (tools/ALTA-DESDE-FICHA.md) y deja los datos y dónde está cada foto.
      Esta página corta las fotos y agrega la casa con los mismos pasos de "Nueva casa": Excel, fotos y web. Nada de la ficha pasa por el sitio público. */
   var FIC = { max: 20, haz: {}, rev: {}, inten: {}, yo: "p" + Math.random().toString(36).slice(2, 12) };
-  var FICHA_LISTA = false;   // el botón se enseña cuando la tarea de Claude ya sabe leer fichas
+  var FICHA_LISTA = true;   // el botón se enseña cuando la tarea de Claude ya sabe leer fichas
   function puedeFicha() { return FICHA_LISTA && !!S.d && puedeInv() && puedeNuevo("ficha"); }
   function apiF(campos, ok, mal, ms) { api(conS({ accion: "ficha", campos: campos }), ok, mal, ms || 90000); }
 
@@ -4520,7 +4520,7 @@ var GOOGLE_CLIENT_ID = "";
   }
   function hojaJpg(cv) { var d = cv.toDataURL("image/jpeg", 0.88); if (d.length > 7800000) { d = cv.toDataURL("image/jpeg", 0.72); } cv.width = cv.height = 1; return d; }
   /** Abre los archivos y dice cuántas hojas son; cada una se dibuja hasta que le toca subir. ok([{ texto, pinta(ok, mal) }]) */
-  function abrirFicha(files, ok, mal) {
+  function abrirFichaTec(files, ok, mal) {
     var out = [], k = 0;
     function otra() {
       if (out.length > FIC.max) { mal("La ficha trae " + out.length + " hojas y el máximo son " + FIC.max + ". Sube solo las de esta casa."); return; }
@@ -4609,7 +4609,7 @@ var GOOGLE_CLIENT_ID = "";
       va = true; $("fiE").style.display = "none"; $("fiG").disabled = true; $("fiG").textContent = "Subiendo…";
       if (env) { sube(); return; }
       di_("Abriendo la ficha…");
-      abrirFicha(arch, function (hojas) {
+      abrirFichaTec(arch, function (hojas) {
         if (!hojas.length) { fallo("El archivo no trae hojas."); return; }
         apiF({ paso: "nueva", comparte: quien, pct: da.pct, fijo: da.fijo, hojas: hojas.length, textos: hojas.map(function (x) { return x.texto; }) }, function (r) {
           if (!r.ok) { no(r); return; }
@@ -4768,7 +4768,7 @@ var GOOGLE_CLIENT_ID = "";
   }
 
   /* --- 4. agregar la casa: Excel → fotos → web, con los mismos pasos de "Nueva casa" --- */
-  function fichaCasa(f, x) {
+  function fichaTecCasa(f, x) {
     var v = x.v, hoy = S.d.hoy ? new Date(S.d.hoy + "T12:00:00") : new Date(), propia = /^propia$/i.test(x.comparte), sinCuartos = /^(Terreno|Local|Oficina)$/.test(v.tipo), falta = [], n = [], ds = [], contado = /contado/i.test(v.credito);
     var fr = v.fracc.replace(/^(fracc\.?|fraccionamiento|col\.?|colonia)\s+/i, ""), zona = (v.zona || v.fracc).replace(new RegExp("[,\\s]+" + v.municipio + "(,.*)?$", "i"), "") + ", " + v.municipio;
     if (!sinCuartos) { if (v.rec === null) { falta.push("recámaras"); } if (v.banos === null) { falta.push("baños"); } if (v.constr === null) { falta.push("m² de construcción"); } }
@@ -4785,7 +4785,12 @@ var GOOGLE_CLIENT_ID = "";
     if (v.nota) { n.push("Revisar: " + v.nota.replace(/\.$/, "") + "."); }
     if (falta.length) { n.push("Falta: " + falta.join(", ") + "."); }
     var casa = v.tipo + " en " + fr + (propia ? "" : " (" + x.comparte.replace(/[()]/g, "") + ")"), rec = v.rec === null ? "" : String(v.rec);
-    var gen = generarTextos({ casa: v.tipo + " en " + fr, zona: zona, op: v.op, precio: v.precio, rec: rec, banos: v.banos === null ? "" : v.banos, constr: v.constr, terr: v.terr, credito: v.op === "Renta" || contado ? "" : v.credito, creditos: v.creditos, destacados: contado ? ds.concat(["Solo de contado"]) : ds, precioNota: v.precioNota, tipo: v.tipo });
+    var dt = ds.join(" "), dg = ds;   // "Balcón en la recámara principal" no dice cuántas hay: la línea de recámaras y baños se pone igual
+    if (/rec[aá]mara|habitaci|baño/i.test(dt)) {
+      if (v.banos && !/\d\s*(baño|½|y medio)/i.test(dt)) { dg = [nBanos(v.banos)].concat(dg); }
+      if (rec && !/\d\s*(rec[aá]mara|habitaci)/i.test(dt)) { dg = [nRec(rec)].concat(dg); }
+    }
+    var gen = generarTextos({ casa: v.tipo + " en " + fr, zona: zona, op: v.op, precio: v.precio, rec: rec, banos: v.banos === null ? "" : v.banos, constr: v.constr, terr: v.terr, credito: v.op === "Renta" || contado ? "" : v.credito, creditos: v.creditos, destacados: contado ? dg.concat(["Solo de contado"]) : dg, precioNota: v.precioNota, tipo: v.tipo });
     var o = { inv: { casa: casa, zona: zona, op: v.op, precio: v.precio, rec: rec, banos: v.banos === null ? "" : String(v.banos), constr: v.constr === null ? "" : String(v.constr), terr: v.terr === null ? "" : String(v.terr), credito: v.credito, estatus: "Disponible", notas: n.join(" "), ficha: gen.ficha, descripcion: gen.descripcion },
       web: { corto: fr, name: v.tipo + " en " + fr, zona: zona, op: v.op, precio: v.precio, precioNota: v.precioNota, rec: rec, banos: v.banos, constr: v.constr, terr: v.terr, credito: v.credito, creditos: v.creditos, destacados: ds, status: "Disponible", tipo: v.tipo }, falta: falta };
     if (x.pctMio) { o.inv.pct = x.pct === null ? "" : x.pct; o.inv.fijo = x.fijo === null ? "" : x.fijo; }
@@ -4816,7 +4821,7 @@ var GOOGLE_CLIENT_ID = "";
       }, red2);
     }
     toma(function () {
-      if (!x.code) { o = fichaCasa(f, x); }
+      if (!x.code) { o = fichaTecCasa(f, x); }
       fichaDi(f, "Guardando en el Excel…");
       enVuelo(1);
       apiF({ paso: "alta", id: id, campos: o ? o.inv : {} }, function (r) {
@@ -4830,7 +4835,7 @@ var GOOGLE_CLIENT_ID = "";
         var c = ((S.d.inventario || {}).casas || []).filter(function (y) { return y.code === code; })[0];
         if (c) { x.v.op = /renta/i.test(c.op) ? "Renta" : "Venta"; x.v.precio = c.precio || x.v.precio; var z = partesZona(c.zona); x.v.fracc = x.v.fracc || z.corto; x.v.municipio = x.v.municipio || z.ciudad; }
         else if (!x.v.precio || !x.v.fracc || !x.v.municipio || !x.v.op) { para(""); return; }
-        o = fichaCasa(f, x);
+        o = fichaTecCasa(f, x);
         api(conS({ accion: "casaDetalle", code: code }), function (d) {
           if (!bien(d)) { return; }
           (d.fotos || []).forEach(function (y) { refs.push("drive:" + y.id); }); hechas = refs.length;
