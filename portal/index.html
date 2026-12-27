@@ -4509,7 +4509,8 @@ var GOOGLE_CLIENT_ID = "";
      La página manda las hojas de la ficha al Drive de GR GROUP; Claude las lee ahí (tools/ALTA-DESDE-FICHA.md) y deja los datos y dónde está cada foto.
      Esta página corta las fotos y agrega la casa con los mismos pasos de "Nueva casa": Excel, fotos y web. Nada de la ficha pasa por el sitio público. */
   var FIC = { max: 20, haz: {}, rev: {}, inten: {}, yo: "p" + Math.random().toString(36).slice(2, 12) };
-  function puedeFicha() { return !!S.d && puedeInv() && puedeNuevo("ficha"); }
+  var FICHA_LISTA = false;   // el botón se enseña cuando la tarea de Claude ya sabe leer fichas
+  function puedeFicha() { return FICHA_LISTA && !!S.d && puedeInv() && puedeNuevo("ficha"); }
   function apiF(campos, ok, mal, ms) { api(conS({ accion: "ficha", campos: campos }), ok, mal, ms || 90000); }
 
   /* --- 1. mandar la ficha --- */
