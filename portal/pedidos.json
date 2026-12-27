@@ -1,9 +1,8 @@
 {
  "GR-061": {
-  "estado": "error",
-  "fecha": "2026-12-27T02:12:15Z",
-  "nota": "No se pudo armar un plano que cumpla las medidas. Falta: que la casa, la cochera y el patio quepan en los 60 m² de terreno de la ficha (con una cochera al frente de 4.80 m ocupan 81 m²).",
-  "v": "R-0017",
+  "estado": "pedido",
+  "fecha": "2026-12-27T02:16:21Z",
+  "v": "R-0018",
   "vec": {
    "arcos": 1,
    "punto": "norte",
