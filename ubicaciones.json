@@ -498,5 +498,15 @@
   "v": 3,
   "q": "Desarrollo San Pablo, Querétaro",
   "osm": "Desarrollo San Pablo, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 73130, México"
+ },
+ "GR-063": {
+  "tipo": "zona",
+  "zona": "Fracc. La Loma, Querétaro",
+  "lat": 20.64373,
+  "lon": -100.47082,
+  "intento": 1798490267,
+  "v": 3,
+  "q": "La Loma, Querétaro",
+  "osm": "La Loma, Delegación Félix Osores, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76118, México"
  }
 }
