@@ -3153,7 +3153,11 @@ function heartIc(on) { return ic("heart", on); }
 function $(id) { return document.getElementById(id); }
 /* Opiniones de clientes: solo textos reales que manda Iñaki. Mientras la lista esté vacía, la sección no se muestra.
    Formato: { nombre: "Laura M.", texto: "…", casa: "GR-0xx" (opcional), fecha: "dic 2026" (opcional) } */
-var OPINIONES = [];
+var OPINIONES = [
+  { nombre: "Jorge", texto: "Ya me entregaron mi casa y logramos cerrar todo. Se parece mucho a la casa de mi papá, donde crecí, es de la misma zona y por pura experiencia sé que estas casas están bien hechas." },
+  { nombre: "Miguel y Rosa", texto: "Es nuestra primera casa. Ya no queríamos esperarnos, seguir rentando y regalándole nuestro dinero a otras personas. Queremos tener lo nuestro." },
+  { nombre: "Claudia", texto: "La casa es súper grande, tiene amenidades que otros condominios no tienen y recibí muy buena asesoría." }
+];
 function pintaOpiniones() {
   var sec = $("opinSec"); if (!sec) { return; }
   var ok = OPINIONES.filter(function (o) { return o && o.nombre && o.texto; });
