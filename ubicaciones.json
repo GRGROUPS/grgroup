@@ -518,5 +518,15 @@
   "v": 3,
   "q": "La Loma, Querétaro",
   "osm": "La Loma, Delegación Félix Osores, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76118, México"
+ },
+ "GR-064": {
+  "tipo": "zona",
+  "zona": "Fracc. Jardines de Santiago, Querétaro",
+  "lat": 20.65284,
+  "lon": -100.39222,
+  "intento": 1798497083,
+  "v": 3,
+  "q": "Jardines de Santiago, Querétaro",
+  "osm": "Jardines de Santiago, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76128, México"
  }
 }
