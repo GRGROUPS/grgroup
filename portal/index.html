@@ -1136,13 +1136,19 @@ var GOOGLE_CLIENT_ID = "";
   function rol() { return S.d.yo.rol; }
 
   function api(o, ok, fail, ms) {
-    var x = new XMLHttpRequest();
+    var x = new XMLHttpRequest(), rep = o.vez === undefined && ((o.accion === "casa" && o.code) || /^(asesoresCasa|casaWeb)$/.test(o.accion)) ? 0 : 9;
+    if (!rep) { api.rep(o, ok, fail, ms); return; }
     x.open("POST", PORTAL_API, true); x.timeout = ms || 45000;
     x.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
     x.onload = function () { var r = null; try { r = JSON.parse(x.responseText); } catch (e) {} if (r) { ok(r); } else { (fail || red)(); } };
     x.onerror = x.ontimeout = function () { (fail || red)(); };
     x.send(JSON.stringify(o));
   }
+  /** Cambios a una casa: repetirlos no hace daño, así que un corte de internet o Google ocupado se vuelven a intentar solos (hasta 4 veces). */
+  api.rep = function (o, ok, fail, ms) {
+    var k = 0; o.vez = 1;
+    (function va() { api(o, function (r) { if (!r.ok && r.reintenta && ++k < 4) { setTimeout(va, 2000 * k + Math.random() * 1000); } else { ok(r); } }, function () { if (++k < 4) { setTimeout(va, 2000 * k); } else { (fail || red)(); } }, ms); })();
+  };
   function red() { toast("No hubo conexión. Revisa tu internet e intenta de nuevo."); }
   function conS(o) { o.s = S.s; return o; }
   function revisar(r) { if (r.salir) { salir(true); showErr(r.error); return false; } if (!r.ok) { if (!errorEnCampo(r.error)) { toast(r.error || "No se pudo guardar."); } return false; } return true; }
@@ -1198,11 +1204,12 @@ var GOOGLE_CLIENT_ID = "";
   function salir(silencioso) {
     if (S.s && !silencioso) { api({ accion: "salir", s: S.s }, function () {}, function () {}); }
     if (!silencioso) { limpiarBorradores(); }
-    S.s = null; S.d = null; S.fic = null; FIC.haz = {}; FIC.rev = {}; try { localStorage.removeItem("grgp_s"); localStorage.removeItem("grgp_d"); } catch (e) {}
+    S.s = null; S.d = null; S.fic = null; SUB.de = ""; try { localStorage.removeItem("grgp_s"); localStorage.removeItem("grgp_d"); } catch (e) {}
     $("lgPaso2").hidden = true; $("lgPaso1").hidden = false; $("lgCod").value = ""; showErr("");
     verLogin();
   }
-  $("salir").onclick = function (e) { e.preventDefault(); salir(false); };
+  $("salir").onclick = function (e) { e.preventDefault(); if (salirOk()) { salir(false); } };
+  function salirOk() { var n = subFaltan(); return !n || confirm((n === 1 ? "Hay una casa que todavía se está subiendo" : "Hay " + n + " casas que todavía se están subiendo") + " desde aquí. Si sales, se pausa y sigue cuando vuelvas a entrar. ¿Salir?"); }
 
   /* Carga rápida: al abrir se muestra al instante lo último que se vio en este teléfono (solo lectura)
      y en seguida se actualiza desde la hoja, que siempre es la fuente de verdad. */
@@ -1820,7 +1827,7 @@ var GOOGLE_CLIENT_ID = "";
     Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-m2]"), function (b) { b.onclick = function () { dlg.close(); ir(b.getAttribute("data-m2")); }; });
     $("mAct").onclick = function () { dlg.close(); actualizar(); };
     $("mPerf").onclick = function () { dlg.close(); var yo = persona(S.d.yo.correo) || S.d.yo; perfilDlg(yo); };
-    $("mSal").onclick = function () { dlg.close(); salir(false); };
+    $("mSal").onclick = function () { dlg.close(); if (salirOk()) { salir(false); } };
     botonesTema($("dlgIn"));
   }
   $("fab").onclick = function () {
@@ -4233,6 +4240,7 @@ var GOOGLE_CLIENT_ID = "";
     return data.slice(0, k) + btoa(b.slice(0, p) + String.fromCharCode(0xFF, 0xFE, 0, t.length + 2) + t + b.slice(p));
   }
   function casaDlg(c) {
+    if (c && enCamino(c.code)) { toast(c.code + " todavía se está guardando. En cuanto termine la puedes editar."); return; }
     var nuevo = !c, di = rol() === "Dirección", dlg = $("dlg"), cat = c ? S.cat[c.code] : null, det = null, ultimo = "W-0000", guardando = false;
     c = c || { code: "", casa: "", zona: "", op: "Venta", precio: null, rec: "", banos: "", constr: "", terr: "", credito: "", comparte: "", pct: null, fijo: null, estatus: "Disponible", notas: "", ficha: "", descripcion: "" };
     var base = cat ? JSON.parse(JSON.stringify(cat)) : webDeInventario(c), web = JSON.parse(JSON.stringify(base)), enWeb = !!cat, fotos = [], fotosBase = "[]", pendiente = 0;
@@ -4312,7 +4320,7 @@ var GOOGLE_CLIENT_ID = "";
       ["ceWc", "ceWz", "ceWr"].forEach(function (id) { $(id).addEventListener("input", function () { this.setAttribute("data-t", "1"); }); });
     }
     /* --- fotos --- */
-    var arr = null;
+    var arr = null, preparando = 0, alTerminar = false;
     function pintarFotos() {
       var g = $("ceFg"); if (!g) { return; } bloques();
       if (sinFotosWeb) { g.innerHTML = '<p class="ayuda">Recarga la página para ver y acomodar las fotos de esta casa.</p>'; return; }
@@ -4335,9 +4343,15 @@ var GOOGLE_CLIENT_ID = "";
     $("ceFile").onchange = function () {
       var files = Array.prototype.slice.call(this.files || []), k = 0, inp = this;
       if (fotos.length + files.length > 40) { toast("Máximo 40 fotos por casa."); files = files.slice(0, Math.max(0, 40 - fotos.length)); }
-      $("ceP").textContent = files.length ? "Preparando fotos…" : "";
+      if (!files.length) { return; }
+      $("ceP").textContent = "Preparando fotos…"; preparando++;
       (function sig() {
-        if (k >= files.length) { $("ceP").textContent = ""; inp.value = ""; pintarFotos(); return; }
+        if ($("ceFile") !== inp) { return; }   // se cerró la ventana
+        if (k >= files.length) {
+          preparando--; inp.value = ""; pintarFotos(); if (preparando) { return; }
+          $("ceP").textContent = ""; if (alTerminar) { alTerminar = false; $("ceG").disabled = false; $("ceG").click(); }
+          return;
+        }
         prepararFoto(files[k++], function (data, mini) { fotos.push({ ref: null, src: data, data: data, mini: mini }); pintarFotos(); sig(); }, function (m) { toast(m); sig(); });
       })();
     };
@@ -4386,9 +4400,10 @@ var GOOGLE_CLIENT_ID = "";
     };
     $("ceCpD").onclick = function () { if (v("ceDe")) { copiar(v("ceDe")); } else { toast("Primero genera o escribe el anuncio."); } };
     $("ceCpF").onclick = function () { if (v("ceFc")) { copiar(v("ceFc")); } else { toast("Primero genera o escribe la ficha."); } };
-    /* --- guardar: Excel → fotos → web --- */
+    /* --- guardar: una casa nueva, o con fotos nuevas, se va en segundo plano; los demás cambios, Excel → asesores → web --- */
     $("ceG").onclick = function () {
       if (guardando) { return; }
+      if (preparando) { alTerminar = true; this.disabled = true; $("ceP").textContent = "Preparando fotos… en cuanto terminen se guarda."; return; }   // si no, se iría sin las que faltan
       var precio = numTxt(v("cePr")), inv = { casa: v("ceCa"), zona: v("ceZo"), op: v("ceOp"), precio: precio === "" ? "" : precio, rec: v("ceRe"), banos: v("ceBa"), constr: v("ceCo"), terr: v("ceTe"),
         credito: v("ceCr"), comparte: v("ceCm"), estatus: v("ceEs"), notas: v("ceNo"), ficha: v("ceFc"), descripcion: v("ceDe") }, k;
       if (di) { var p = numCampo(v("cePc")); inv.pct = p === null ? "" : p / 100; var fj = numCampo(v("ceFi")); inv.fijo = fj === null ? "" : fj; }
@@ -4429,7 +4444,7 @@ var GOOGLE_CLIENT_ID = "";
       var soloAse = !nuevo && !Object.keys(cambiosInv).length && !Object.keys(camWeb).length && !subir.length && JSON.stringify(fotos.map(function (f) { return f.ref; })) === fotosBase && !(publicar && !enWeb);
       guardando = true; $("ceE").style.display = "none";
       var bG = $("ceG"), P = $("ceP"); bG.disabled = true; bG.textContent = "Guardando…";
-      function fallo(m) { guardando = false; bG.disabled = false; bG.textContent = nuevo && !c.code ? "Agregar casa" : "Guardar"; P.textContent = ""; if (m) { var e = $("ceE"); e.textContent = m; e.style.display = "block"; e.scrollIntoView && e.scrollIntoView({ block: "nearest" }); } }
+      function fallo(m) { guardando = false; bG.disabled = false; bG.textContent = nuevo ? "Agregar casa" : "Guardar"; P.textContent = ""; if (m) { var e = $("ceE"); e.textContent = m; e.style.display = "block"; e.scrollIntoView && e.scrollIntoView({ block: "nearest" }); } }
       function okCasa(r) {
         if (r.salir) { revisar(r); return false; }
         if (r.ok) { return true; }
@@ -4438,8 +4453,19 @@ var GOOGLE_CLIENT_ID = "";
         else if (/^No pudimos cargar el portal/.test(m)) { m = "Google tuvo un error al guardar. No se guardó nada de este paso; intenta de nuevo en un minuto."; }
         else if (/has not been used|is disabled|accessNotConfigured|SERVICE_DISABLED/i.test(m)) { m = "Falta activar Drive API en el script de Google. En el editor, a la izquierda en Servicios dale +, elige Drive API y Agregar; luego Implementar → Gestionar implementaciones → lápiz → Nueva versión → Implementar, y vuelve a darle Guardar aquí. (Google dijo: " + m.replace(/^Google no pudo guardar:\s*/, "") + ")"; }
         else if (r.permiso) { m = "Google no dejó guardar en Drive. Quita el acceso del proyecto en tu Cuenta de Google → Seguridad → Apps de terceros con acceso; luego abre el script, elige la función autorizar, dale Ejecutar y marca todas las casillas; haz Nueva versión y vuelve a darle Guardar aquí. (Google dijo: " + m.replace(/^Google no pudo guardar:\s*/, "") + ")"; }
-        fallo(m + (c.code && nuevo ? " La casa ya quedó en el Excel como " + c.code + "." : ""));
+        fallo(m);
         return false;
+      }
+      if (nuevo || subir.length) {
+        var k2 = 0, aWeb = publicar || enWeb, refs2 = fotos.map(function (f) { return f.data ? "n:" + (++k2) : f.ref; });
+        subMete({ tipo: "manual", nombre: inv.casa.trim(), edita: nuevo ? "" : c.code, total: subir.length, mini: nuevo && subir[0] ? subir[0].mini : "",
+          base: { datos: { code: nuevo ? "" : c.code, seccion: nuevo ? seccion() : "", campos: cambiosInv, asesores: aseCambio ? aseSel : null, conWeb: aWeb, publicar: !enWeb && publicar, web: aWeb ? camWeb : {}, refs: aWeb ? refs2 : null, nombre: inv.casa } } },
+          subir.map(function (f) { return { data: f.ajena ? conNotaAjena(f.data) : f.data, mini: f.mini }; }), function (q, e) {
+            if (!q) { fallo(e); return; }
+            guardando = false; quitarBorrador("casa:" + (nuevo ? "nueva" : c.code)); if ($("ceG") === bG) { dlg.close(); }
+            toast((nuevo ? "Agregando " + inv.casa.trim() : "Guardando " + c.code) + " en segundo plano. Puedes seguir usando el portal.");
+          });
+        return;
       }
       function paso3() {   // catálogo web
         if ((!publicar && !enWeb) || soloAse) { listo(); return; }
@@ -4449,55 +4475,29 @@ var GOOGLE_CLIENT_ID = "";
         api(conS({ accion: "casaWeb", campos: o }), function (r) {
           if (!okCasa(r)) { return; }
           enWeb = enWeb || o.publicar; fotosBase = JSON.stringify(refs); camWeb = {}; listo(r.web === "publicando" ? 2 : 1);
-        }, function () { fallo("No hubo conexión al actualizar la web. Lo del Excel y las fotos ya quedó; vuelve a darle Guardar."); }, 60000);
+        }, function () { fallo("No hubo conexión al actualizar la web. Lo del Excel ya quedó; vuelve a darle Guardar."); }, 60000);
       }
       function pasoA() {   // asesores a cargo
-        if (!aseCambio) { paso2(); return; }
+        if (!aseCambio) { paso3(); return; }
         P.textContent = "Guardando los asesores…";
         api(conS({ accion: "asesoresCasa", campos: { code: c.code, asesores: aseSel } }), function (r) {
           if (!okCasa(r)) { return; }
           if (S.d) { S.d.asesoresCasa = S.d.asesoresCasa || {}; S.d.asesoresCasa[c.code] = r.asesores || aseSel; guardarLocal(); repintar(["inventario"]); }
-          aseAntes = aseSel.slice(); aseCambio = false; paso2();
+          aseAntes = aseSel.slice(); aseCambio = false; paso3();
         }, function () { fallo("No hubo conexión al guardar los asesores. Lo demás ya quedó; vuelve a darle Guardar."); }, 60000);
       }
-      function paso2() {   // fotos nuevas a Drive, varias a la vez
-        var pend = fotos.filter(function (f) { return f.data; }), total = pend.length, hechas = 0, sig = 0, activos = 0, malo = null, corte = false;
-        if (!total) { paso3(); return; }
-        function pinta() { P.textContent = "Subiendo fotos: " + hechas + " de " + total + "…"; }
-        function lanzar() {
-          while (!malo && !corte && activos < 4 && sig < total) { subir(pend[sig++]); }
-          if (activos) { return; }
-          if (malo) { pintarFotos(); okCasa(malo); }
-          else if (corte) { pintarFotos(); fallo("Se cortó la conexión subiendo fotos (" + hechas + " de " + total + " subidas). Vuelve a darle Guardar para seguir con las que faltan."); }
-          else { paso3(); }
-        }
-        function subir(f) {
-          activos++;
-          api(conS({ accion: "fotoCasa", campos: { code: c.code, data: f.ajena ? conNotaAjena(f.data) : f.data, mini: f.mini } }), function (r) {
-            activos--;
-            if (r.ok) {
-              f.ref = "drive:" + r.id; f.src = f.mini || f.src; f.data = null; f.mini = null;
-              if (det) { det.fotos.push({ id: r.id, archivo: r.archivo, mini: r.mini }); }
-              hechas++; pinta();
-            } else if (!malo) { malo = r; }
-            lanzar();
-          }, function () { activos--; corte = true; lanzar(); }, 120000);
-        }
-        pinta(); lanzar();
-      }
       function listo(conWeb) {
-        guardando = false; quitarBorrador("casa:" + (nuevo ? "nueva" : c.code)); dlg.close();
+        guardando = false; quitarBorrador("casa:" + c.code); dlg.close();
         if (repintar.t) { clearTimeout(repintar.t); repintar.t = 0; repintar(); }
         var w = conWeb === 2 ? "; ya se está publicando en la web, sale en unos 2 minutos." : conWeb ? "; sale en la web en la próxima revisión." : ".";
-        toast(nuevo ? c.code + " agregada al inventario" + w : "Guardado" + w);
+        toast("Guardado" + w);
       }
-      if (!Object.keys(cambiosInv).length || (nuevo && c.code)) { pasoA(); return; }
+      if (!Object.keys(cambiosInv).length) { pasoA(); return; }
       P.textContent = "Guardando en el Excel…";
-      api(conS({ accion: "casa", code: nuevo ? "" : c.code, seccion: nuevo ? seccion() : "", campos: cambiosInv }), function (r) {
+      api(conS({ accion: "casa", code: c.code, seccion: "", campos: cambiosInv }), function (r) {
         if (!okCasa(r)) { return; }
         if (r.inventario && S.d) { S.d.inventario = r.inventario; guardarLocal(); repintar(["inventario", "busquedas", "resumen"]); }
-        if (nuevo) { c.code = r.code; c.casa = inv.casa; $("dlgIn").querySelector("h2").textContent = "Nueva casa · " + r.code; }
-        else { for (k in cambiosInv) { if (cambiosInv.hasOwnProperty(k)) { c[k] = cambiosInv[k]; } } }
+        for (k in cambiosInv) { if (cambiosInv.hasOwnProperty(k)) { c[k] = cambiosInv[k]; } }
         cambiosInv = {};
         pasoA();
       }, function () { fallo("No hubo conexión. No se guardó nada; intenta de nuevo."); }, 120000);
@@ -4507,10 +4507,231 @@ var GOOGLE_CLIENT_ID = "";
   }
   function numW(id) { var m = String(id || "").match(/^W-(\d+)$/); return m ? +m[1] : 0; }
 
+  /* ---------- subir en segundo plano (Agregar con ficha, Agregar con fotos, Nueva casa y fotos nuevas en Editar) ----------
+     Al dar Agregar, la casa se guarda en este aparato (IndexedDB) y la ventana se cierra; aquí se manda por partes, varias casas a la vez y con reintentos.
+     En cuanto llega lo último, el script de Google termina solo: guarda en el Excel, acomoda las fotos y la publica, aunque el portal ya esté cerrado.
+     Si el portal se cierra antes, al volver a abrirlo sigue con lo que faltaba. Cada casa lleva una llave: aunque algo se repita, no se duplica. */
+  var SUB = { l: [], cola: [], van: 0, max: 6, esperan: [], pintando: Promise.resolve(), yo: "p" + Math.random().toString(36).slice(2, 12) };
+  function subDb(ok) {   // ok(null) si este navegador no deja guardar: entonces sube igual, mientras el portal siga abierto
+    if (SUB.db) { ok(SUB.db); return; }
+    var r, listo = false; function da(d) { if (!listo) { listo = true; SUB.db = d; ok(d); } }
+    try { r = indexedDB.open("grgp_sub", 1); } catch (e) { da(null); return; }
+    setTimeout(function () { da(null); }, 4000);
+    r.onupgradeneeded = function () { r.result.createObjectStore("t", { keyPath: "llave" }); r.result.createObjectStore("a", { keyPath: "llave" }); };
+    r.onerror = r.onblocked = function () { da(null); };
+    r.onsuccess = function () { var d = r.result; d.onclose = d.onversionchange = function () { try { d.close(); } catch (e) {} SUB.db = null; }; da(d); };
+  }
+  function subTx(modo, haz, ok, otra) {   // el iPhone a veces suelta la base al dejar la app en segundo plano: se abre otra vez
+    subDb(function (d) {
+      if (!d) { ok(false); return; }
+      var t, sale, ya = false; function fin(v) { if (!ya) { ya = true; ok(v); } }
+      try { t = d.transaction(["t", "a"], modo); haz(t, function (v) { sale = v; }); }
+      catch (e) { SUB.db = null; if (!otra) { subTx(modo, haz, ok, true); } else { fin(false); } return; }
+      t.oncomplete = function () { fin(sale === undefined ? true : sale); }; t.onerror = t.onabort = function () { fin(false); };
+    });
+  }
+  function subMeta(j) { var o = {}; ["llave", "u", "tipo", "nombre", "creado", "id", "mal", "total", "code", "edita", "mini", "base"].forEach(function (k) { o[k] = j[k]; }); return o; }
+  function subAnota(j) { if (j.guardada) { subTx("readwrite", function (t) { t.objectStore("t").put(subMeta(j)); }, function () {}); } }
+  function subArchivos(j, ok) {
+    if (j.arch) { ok(j.arch); return; }
+    subTx("readonly", function (t, da) { t.objectStore("a").get(j.llave).onsuccess = function (e) { da(e.target.result ? e.target.result.a : null); }; }, function (a) { j.arch = a || null; ok(j.arch); });
+  }
+  function subBorra(ll) { subTx("readwrite", function (t) { t.objectStore("t").delete(ll); t.objectStore("a").delete(ll); }, function () {}); }
+  function subViva(j) { return !!S.s && !!S.d && S.d.yo.correo === j.u && SUB.l.indexOf(j) >= 0; }
+  function subMias() { return S.d ? SUB.l.filter(function (j) { return j.u === S.d.yo.correo; }) : []; }
+  function subFaltan() { return subMias().filter(function (j) { return !j.mal && !j.otra; }).length; }   // las que todavía dependen de este aparato
+  /** Una casa a la vez por ventana: si el portal está abierto en dos, solo una la sube. ok(suelta) u ok(null). */
+  function subCandado(ll, ok) {
+    var ya = false, k = "grgp_l_" + ll, v, t; function da(x) { if (!ya) { ya = true; ok(x); } }
+    if (navigator.locks && navigator.locks.request) {
+      navigator.locks.request("grgp:" + ll, { ifAvailable: true }, function (c) { if (!c) { da(null); return; } return new Promise(function (suelta) { da(suelta); }); }).catch(function () { da(function () {}); });
+      return;
+    }
+    try { v = (localStorage.getItem(k) || "").split("|"); if (v[0] && v[0] !== SUB.yo && Date.now() - +v[1] < 40000) { da(null); return; } } catch (e) {}
+    function late() { try { localStorage.setItem(k, SUB.yo + "|" + Date.now()); } catch (e) {} } late(); t = setInterval(late, 10000);
+    da(function () { clearInterval(t); try { localStorage.removeItem(k); } catch (e) {} });
+  }
+  /** Una petición que no se rinde: sin internet espera a que regrese; si Google está ocupado, lo vuelve a intentar. */
+  function subApi(j, campos, ok, mal, ms) {
+    var red = 0, ocupado = 0;
+    (function va() {
+      if (!subViva(j)) { subSuelta(j); return; }
+      apiF(campos, function (r) {
+        if (!subViva(j)) { subSuelta(j); return; }
+        if (r.salir) { subSuelta(j); revisar(r); return; }
+        if (!r.ok && r.reintenta && ++ocupado < 9) { subEspera(va, Math.min(20000, 1500 * ocupado + Math.random() * 1500)); return; }
+        if (j.sinRed) { j.sinRed = false; subPinta(j); }
+        if (r.ok) { ok(r); } else { mal(r); }
+      }, function () {
+        red++; if (red > 1 && !j.sinRed) { j.sinRed = true; subPinta(j); }
+        subEspera(va, [1500, 4000, 8000, 15000][Math.min(red - 1, 3)] + Math.random() * 1000);
+      }, ms);
+    })();
+  }
+  function subEspera(f, ms) { var x = { f: f }; x.t = setTimeout(function () { SUB.esperan.splice(SUB.esperan.indexOf(x), 1); f(); }, ms); SUB.esperan.push(x); }
+  function subDespierta() { SUB.esperan.splice(0).forEach(function (x) { clearTimeout(x.t); x.f(); }); subReanuda(); }
+  window.addEventListener("online", function () { setTimeout(subDespierta, 300); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { subDespierta(); subLuz(); } });
+  window.addEventListener("beforeunload", function (e) { if (subFaltan()) { e.preventDefault(); e.returnValue = ""; } });
+  /** Mientras sube, la pantalla no se apaga sola: con el celular bloqueado la subida se pausa. */
+  function subLuz() {
+    if (!navigator.wakeLock) { return; }
+    if (!subFaltan()) { if (SUB.luz) { SUB.luz.release().catch(function () {}); SUB.luz = null; } return; }
+    if (SUB.luz && !SUB.luz.released || document.visibilityState !== "visible") { return; }
+    navigator.wakeLock.request("screen").then(function (l) { if (subFaltan()) { SUB.luz = l; } else { l.release(); } }, function () {});
+  }
+  /** Turno para mandar un archivo: van varios a la vez entre todas las casas, y el resto espera. */
+  function subTurno(f) { SUB.cola.push(f); subSigue(); }
+  function subSigue() { while (SUB.van < SUB.max && SUB.cola.length) { SUB.van++; (function (f) { var ya = false; f(function () { if (!ya) { ya = true; SUB.van--; subSigue(); } }); })(SUB.cola.shift()); } }
+
+  /** Mete una casa. o: { tipo, nombre, edita, total, mini, base (lo que lleva "nueva") }, arch: sus archivos.
+      cuando("ok") si Google ya la registró, cuando("luego") si va a tardar (sigue sola), cuando("", error) si no se puede. */
+  function subMete(o, arch, cuando) {
+    var j = { llave: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12), u: S.d.yo.correo, tipo: o.tipo, nombre: o.nombre, edita: o.edita || "", creado: Date.now(), id: "", mal: "", total: o.total, code: "", mini: o.mini || "", base: o.base, arch: arch, hojas: o.hojas || null, hechas: 0 };
+    var t = setTimeout(function () { avisa("luego"); }, 9000), ya = false;
+    function avisa(q, e) { if (ya) { return; } ya = true; clearTimeout(t); j.primera = null; subPinta(j, true); cuando(q, e); }
+    j.primera = avisa; SUB.l.push(j); subLuz();
+    subTx("readwrite", function (x) { x.objectStore("t").put(subMeta(j)); x.objectStore("a").put({ llave: j.llave, a: arch }); }, function (bien) { j.guardada = !!bien; subCorre(j); });
+  }
+  function subCorre(j) {
+    if (j.va || j.mal) { return; }
+    j.va = true;
+    subCandado(j.llave, function (suelta) {
+      if (!suelta) { j.va = false; if (!j.otra) { j.otra = true; subPinta(j, true); } return; }
+      j.suelta = suelta; if (j.otra) { j.otra = false; subPinta(j, true); }
+      if (j.id) { que(); return; }
+      var c = { paso: "nueva", tipo: j.tipo, llave: j.llave, hojas: j.total }; Object.keys(j.base).forEach(function (k) { c[k] = j.base[k]; });
+      subApi(j, c, function (r) {
+        j.id = r.id; subAnota(j);
+        if (j.primera) { j.primera("ok"); } else { subPinta(j, true); }
+        if (r.estado !== "Subiendo") { fin(r.estado); return; }
+        if (j.tipo === "manual") { subEmpuja(j.id, 0, j); }   // el Excel se guarda mientras suben las fotos
+        if (j.vieja) { que(); } else { manda(cuenta(j.total), 0); }
+      }, function (r) {   // no se registró nada
+        var m = r.error || "No se pudo agregar la casa.";
+        if (j.primera) { SUB.l.splice(SUB.l.indexOf(j), 1); subBorra(j.llave); subSuelta(j); subLuz(); j.primera("", m); } else { para(m); }
+      }, 120000);
+    });
+    function cuenta(n) { var l = [], i; for (i = 1; i <= n; i++) { l.push(i); } return l; }
+    function que() {   // se había quedado a medias: Google dice qué le falta
+      subApi(j, { paso: "que", id: j.id }, function (r) {
+        if (r.code) { j.code = r.code; }
+        if (r.estado !== "Subiendo" && !(r.faltan || []).length) { fin(r.estado); return; }
+        if (j.tipo === "manual" && !r.code) { subEmpuja(j.id, 0, j); }
+        manda(r.faltan, 0);
+      }, function () { fin("Cancelada"); });
+    }
+    function manda(faltan, vuelta) {
+      j.hechas = j.total - faltan.length; subPinta(j);
+      if (!faltan.length) { cierra(vuelta); return; }
+      subArchivos(j, function (a) {
+        if (!a) { fin("Subiendo"); return; }   // este aparato ya no tiene los archivos: la lista ofrece terminar con las que hay, o quitarla
+        var l = faltan.slice(), activos = 0, tope = j.tipo === "manual" ? 4 : 2, estado = "", roto = "";
+        (function lanza() {
+          if (roto) { if (!activos) { para(roto); } return; }
+          while (activos < tope && l.length) { activos++; uno(l.shift()); }
+          if (!activos) { if (estado && estado !== "Subiendo") { fin(estado); } else { cierra(vuelta); } }
+        function uno(n) {
+          subTurno(function (libre) {
+            function ya() { libre(); activos--; lanza(); }
+            j.libres = j.libres || []; j.libres.push(libre);
+            if (!subViva(j)) { libre(); subSuelta(j); return; }
+            if (roto) { ya(); return; }
+            subDato(j, a, n, function (data, mini) {
+              subApi(j, j.tipo === "manual" ? { paso: "foto", id: j.id, n: n, data: data, mini: mini } : { paso: "hoja", id: j.id, n: n, data: data }, function (r) {
+                if (r.estado) { estado = r.estado; } j.hechas++; subPinta(j); ya();
+              }, function (r) { if (j.tipo === "manual") { j.malas = (j.malas || 0) + 1; } else { roto = r.error || "No se pudo mandar una hoja."; } ya(); }, 240000);
+            }, function (m) { roto = m; ya(); });
+          });
+        }
+        })();
+      });
+    }
+    function cierra(vuelta) {
+      subApi(j, j.tipo === "manual" ? { paso: "listo", id: j.id, asi: !!j.malas } : { paso: "pedir", id: j.id, primera: true }, function (r) { fin(r.estado || "Leyendo"); }, function (r) {
+        if (r.faltan && r.faltan.length && vuelta < 3) { manda(r.faltan, vuelta + 1); } else { para(r.error || "No se pudo terminar de mandar."); }
+      });
+    }
+    function para(m) { j.mal = m; j.va = false; subSuelta(j); subAnota(j); subLuz(); if (j.primera) { j.primera("luego"); } else { subPinta(j, true); toast(subNombre(j) + ": " + m); } }
+    function fin(estado) {   // de aquí en adelante la termina el script de Google
+      var i = SUB.l.indexOf(j); if (i >= 0) { SUB.l.splice(i, 1); }
+      subBorra(j.llave); subSuelta(j); subLuz(); if (j.primera) { j.primera("ok"); }
+      if (estado === "Cancelada") { repintar(["inventario"]); return; }
+      if (estado === "Agregada") { apiF({ paso: "que", id: j.id }, function (r) { if (r.ok) { fichaAcabo(j.id, r); } }, function () {}); return; }
+      S.fic = (S.fic || []).filter(function (x) { return x.id !== j.id; }).concat([{ id: j.id, estado: estado, tipo: j.tipo, comparte: j.base.comparte || "", casa: j.nombre, edita: j.edita, code: j.code, nota: "", min: 0, mia: true }]); S.d.fichas = S.fic.length;
+      repintar(["inventario"]);
+      if (estado === "Subiendo") { fichasPide(); return; }
+      if (j.total && !subFaltan() && !j.primera) { toast(SUB.l.length ? "Ya se mandó " + subNombre(j) + "." : "Ya se mandó todo. Si quieres, ya puedes cerrar el portal."); }
+      if (estado === "Lista") { subEmpuja(j.id, 0); }
+    }
+  }
+  function subSuelta(j) { j.va = false; (j.libres || []).splice(0).forEach(function (f) { f(); }); if (j.suelta) { var f = j.suelta; j.suelta = null; f(); } }
+  function subNombre(j) { return j.tipo === "manual" ? (j.edita ? j.edita + " " : "") + j.nombre : "La casa de " + j.nombre; }
+  /** Pide que se guarde ya, sin esperar la vuelta de cada minuto. Si no se puede, el script lo hace solo. */
+  function subEmpuja(id, k, j) {
+    apiF({ paso: "avanza", id: id }, function (r) {
+      if (!r.ok || !S.d) { return; }
+      if (r.estado === "Agregada") { fichaAcabo(id, r); return; }
+      if (r.code) { fichaCode(id, r.code, j); }
+      if (/^(Falta|Error)$/.test(r.estado)) { fichasPide(); return; }
+      if (r.sigue && k < 8) { setTimeout(function () { if (S.s) { subEmpuja(id, k + 1, j); } }, 5000 + k * 2000); }
+    }, function () {}, 330000);
+  }
+  /** La casa ya tiene código: se ve en el inventario aunque sus fotos sigan subiendo. */
+  function fichaCode(id, code, j) {
+    var f = (S.fic || []).filter(function (x) { return x.id === id; })[0], nuevo = false;
+    if (j && !j.code) { j.code = code; subAnota(j); nuevo = true; if (j.mini && !j.edita && !S.minis[code]) { S.minis[code] = j.mini; } subPinta(j); }
+    if (f && !f.code) { f.code = code; nuevo = true; }
+    if (nuevo) { cargar(); }
+  }
+  function subDato(j, a, n, ok, mal) {
+    if (j.tipo === "manual") { var f = a[n - 1]; if (f) { ok(f.data, f.mini); } else { mal("Falta una foto en este aparato."); } return; }
+    function pinta() { SUB.pintando = SUB.pintando.then(function () { return new Promise(function (sig) { j.hojas[n - 1].pinta(function (d) { sig(); ok(d); }, function (m) { sig(); mal(m); }); }); }); }   // de una en una: cada hoja ocupa mucha memoria
+    if (j.hojas) { pinta(); return; }
+    if (j.tipo === "fotos") { j.hojas = hojasDeFotos(a.l, a.desc); pinta(); return; }
+    j.abre = j.abre || new Promise(function (bien, no) { abrirFichaTec(a.files, bien, no); });
+    j.abre.then(function (h) { j.hojas = h; pinta(); }, mal);
+  }
+  function subPinta(j, todo) {
+    if (todo) { repintar(["inventario"]); return; }
+    var e = $("ficT-" + j.llave); if (e) { e.textContent = subTxt(j).t; }
+  }
+  function subTxt(j) {
+    if (j.mal) { return { t: j.mal, b: (j.code ? [] : [["sq", "Quitar"]]).concat([["so", "Intentar otra vez", 1]]) }; }
+    if (j.otra) { return { t: "Se está subiendo en otra ventana del portal." }; }
+    if (j.sinRed) { return { t: "Sin conexión. Sigue sola cuando regrese el internet." }; }
+    if (!j.id) { return { t: "Mandando los datos…" }; }
+    var q = j.tipo === "ficha" ? (j.total === 1 ? "la ficha" : "la ficha, hoja " + Math.min(j.total, j.hechas + 1) + " de " + j.total) : j.tipo === "fotos" ? "las fotos, parte " + Math.min(j.total, j.hechas + 1) + " de " + j.total : "fotos: " + j.hechas + " de " + j.total;
+    return { t: (j.code && !j.edita ? "Ya está en el inventario como " + j.code + ". " : "") + "Subiendo " + q + "…" };
+  }
+  /** Lo que se quedó a medias en este aparato, al abrir el portal o si se cerró la otra ventana que lo estaba subiendo. */
+  function subReanuda() {
+    if (!S.s || !S.d || !puedeFicha()) { return; }
+    subTx("readonly", function (t, da) { t.objectStore("t").getAll().onsuccess = function (e) { da(e.target.result || []); }; }, function (l) {
+      if (!l || !S.d) { return; }
+      var cambio = false, hay = {};
+      l.forEach(function (m) {
+        hay[m.llave] = 1; if (m.u !== S.d.yo.correo) { return; }
+        var j = SUB.l.filter(function (x) { return x.llave === m.llave; })[0];
+        if (!j) { j = m; j.vieja = j.guardada = true; j.hechas = 0; SUB.l.push(j); cambio = true; } else if (j.otra) { j.id = m.id || j.id; }
+        if (!j.va) { subCorre(j); }
+      });
+      SUB.l.slice().forEach(function (j) { if (j.otra && !hay[j.llave]) { SUB.l.splice(SUB.l.indexOf(j), 1); cambio = true; } });   // la terminó la otra ventana
+      if (cambio) { repintar(["inventario"]); fichasPide(); } subLuz();
+    });
+  }
+  setInterval(function () { if (S.d && SUB.de !== S.d.yo.correo) { SUB.de = S.d.yo.correo; subReanuda(); } }, 1500);
+  setInterval(function () { if (SUB.l.some(function (j) { return !j.va && !j.mal; })) { subReanuda(); } }, 15000);
+  /** ¿Esta casa todavía se está guardando? Mientras, no se abre para editarla: se pisarían los cambios. */
+  function enCamino(code) {
+    if (!code) { return false; }
+    return subMias().some(function (j) { return j.code === code || j.edita === code; }) || (S.fic || []).some(function (f) { return f.estado !== "Error" && (f.code === code || f.edita === code); });
+  }
+
   /* ---------- casas desde su ficha técnica o desde fotos y descripción (Inventario > Agregar con ficha / Agregar con fotos) ----------
      Las dos usan el mismo camino. La página manda las hojas de la ficha (o las fotos, de cuatro en cuatro, y la descripción) al Drive de GR GROUP; Claude las lee ahí (tools/ALTA-DESDE-FICHA.md) y deja los datos y dónde está cada foto.
      Esta página corta las fotos y agrega la casa con los mismos pasos de "Nueva casa": Excel, fotos y web. Nada de la ficha pasa por el sitio público. */
-  var FIC = { max: 20, fotos: 40, letras: 5000, haz: {}, rev: {}, inten: {}, yo: "p" + Math.random().toString(36).slice(2, 12) };
+  var FIC = { max: 20, fotos: 40, letras: 5000, fin: {} };
   var FICHA_LISTA = true;   // el botón se enseña cuando la tarea de Claude ya sabe leer fichas
   function puedeFicha() { return FICHA_LISTA && !!S.d && puedeInv() && puedeNuevo("ficha"); }
   function apiF(campos, ok, mal, ms) { api(conS({ accion: "ficha", campos: campos }), ok, mal, ms || 90000); }
@@ -4599,7 +4820,7 @@ var GOOGLE_CLIENT_ID = "";
     return null;
   }
   function fichaDlg(sueltas) {   // sueltas: fotos y descripción en vez de la ficha
-    var di = rol() === "Dirección", dlg, arch = [], va = false, env = null, nom = {}, abriendo = false;
+    var di = rol() === "Dirección", dlg, arch = [], va = false, nom = {}, abriendo = false;
     ((S.d.inventario || {}).casas || []).forEach(function (c) { if (c.comparte && !/^propia$/i.test(c.comparte)) { nom[c.comparte] = 1; } });
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Agregar con ' + (sueltas ? "fotos" : "ficha") + '</h2><p class="sub" style="margin-bottom:0">' + (sueltas ? "Claude saca los datos de la descripción y acomoda las fotos; la casa queda en el inventario y en la web." : "Claude saca los datos y las fotos de la ficha, y la casa queda en el inventario y en la web.") + "</p>" +
       '<div class="frm"><label for="fiA">' + (sueltas ? "Fotos de la casa" : "Ficha técnica") + '</label><label class="ficz" id="fiZ" for="fiA"><span id="fiT">' + (sueltas ? "Elige las fotos o arrástralas aquí<small>Hasta " + FIC.fotos + ", de una sola casa</small>" : "Elige el PDF o arrástralo aquí<small>También sirven capturas o fotos de la ficha</small>") + '</span></label><input type="file" id="fiA" class="ficin" accept="' + (sueltas ? "" : "application/pdf,") + 'image/*" multiple>' +
@@ -4609,19 +4830,19 @@ var GOOGLE_CLIENT_ID = "";
       '<p class="nota">Si es de GR GROUP, escribe Propia.' + (di ? "" : " El porcentaje lo pone Dirección.") + "</p></div>" +
       '<div class="err" id="fiE" role="alert"></div><div class="acc pie"><button class="btn" id="fiG">Agregar casa</button><button class="btn sec" id="fiX">Cancelar</button></div><p class="nota" id="fiS" role="status"></p>';
     dlg = abrirDlg();
-    function cerrar() { if (va) { toast("Espera a que termine de subir."); return; } dlg.close(); }
+    function cerrar() { if (va) { toast("Un momento, se está preparando."); return; } dlg.close(); }
     $("dX").onclick = $("fiX").onclick = cerrar;
-    dlg.oncancel = function (e) { if (va) { e.preventDefault(); toast("Espera a que termine de subir."); } };
+    dlg.oncancel = function (e) { if (va) { e.preventDefault(); toast("Un momento, se está preparando."); } };
     dlg.onclose = function () { dlg.onclose = null; dlg.oncancel = null; };
     function pintaF() {
       var n = arch.length; $("fiZ").classList.toggle("lista", !!n);
       $("fiT").innerHTML = abriendo ? "Abriendo las fotos…" : n ? (n === 1 ? "1 foto" : n + " fotos") + "<small>Toca para agregar más</small>" : "Elige las fotos o arrástralas aquí<small>Hasta " + FIC.fotos + ", de una sola casa</small>";
       $("fiF").innerHTML = arch.map(function (f, i) { return '<div class="ft"><img alt="Foto ' + (i + 1) + '" src="' + esc(f.mini) + '"><button type="button" class="q" data-fq="' + i + '" aria-label="Quitar la foto ' + (i + 1) + '">' + ic("x") + "</button></div>"; }).join("");
-      Array.prototype.forEach.call($("fiF").querySelectorAll("[data-fq]"), function (b) { b.onclick = function () { if (va || abriendo) { return; } arch.splice(+b.getAttribute("data-fq"), 1); env = null; pintaF(); }; });
+      Array.prototype.forEach.call($("fiF").querySelectorAll("[data-fq]"), function (b) { b.onclick = function () { if (va || abriendo) { return; } arch.splice(+b.getAttribute("data-fq"), 1); pintaF(); }; });
     }
     function ponF(l) {   // se van juntando; la que no abre, está repetida o es muy chica se queda fuera y se dice cuál
       if (va || abriendo || !l.length) { return; }
-      var fuera = [], k = 0, tope = false; abriendo = true; env = null; $("fiE").style.display = "none"; quitaFalta($("fiA")); pintaF();
+      var fuera = [], k = 0, tope = false; abriendo = true; $("fiE").style.display = "none"; quitaFalta($("fiA")); pintaF();
       (function sig() {
         if (arch.length >= FIC.fotos && k < l.length) { tope = true; k = l.length; }
         if (k >= l.length) {
@@ -4642,18 +4863,15 @@ var GOOGLE_CLIENT_ID = "";
     function pon(l) {
       l = Array.prototype.slice.call(l || []); if (!l.length || va) { return; }
       if (sueltas) { ponF(l); return; }
-      arch = l; env = null; $("fiE").style.display = "none"; quitaFalta($("fiA"));
+      arch = l; $("fiE").style.display = "none"; quitaFalta($("fiA"));
       $("fiZ").classList.add("lista"); $("fiT").innerHTML = esc(l.length === 1 ? l[0].name : l.length + " archivos") + "<small>Toca para cambiarla</small>";
     }
     $("fiA").onchange = function () { pon(this.files); };
     var z = $("fiZ");
     z.ondragover = function (e) { e.preventDefault(); z.classList.add("sobre"); }; z.ondragleave = function () { z.classList.remove("sobre"); };
     z.ondrop = function (e) { e.preventDefault(); z.classList.remove("sobre"); pon(e.dataTransfer && e.dataTransfer.files); };
-    $("fiC").oninput = function () { env = null; }; if (sueltas) { $("fiD").oninput = function () { env = null; }; } if (di) { $("fiP").oninput = function () { env = null; }; }
     function di_(t) { $("fiS").textContent = t || ""; }
-    function fallo(m) { va = false; $("fiG").disabled = false; $("fiG").textContent = env ? "Seguir subiendo" : "Agregar casa"; di_(""); if (m) { var e = $("fiE"); e.textContent = m; e.style.display = "block"; } }
-    var corte = function () { fallo("Se cortó la conexión. Lo que ya subió se queda; toca Seguir subiendo."); };
-    function no(r) { if (r.salir) { va = false; revisar(r); return; } fallo(r.error || (sueltas ? "No se pudieron mandar las fotos." : "No se pudo mandar la ficha.")); }
+    function fallo(m) { va = false; $("fiG").disabled = false; $("fiG").textContent = "Agregar casa"; di_(""); if (m) { var e = $("fiE"); e.textContent = m; e.style.display = "block"; } }
     $("fiG").onclick = function () {
       if (va) { return; }
       var quien = $("fiC").value.replace(/\s+/g, " ").trim(), da = di ? cuantoDa($("fiP").value) : { pct: "", fijo: "" };
@@ -4665,82 +4883,107 @@ var GOOGLE_CLIENT_ID = "";
       if (!quien) { falta("fiC", "Escribe quién la comparte, o Propia."); return; }
       if (!da) { falta("fiP", "Escribe un porcentaje, como 2.5%, o un monto, como $35,000."); return; }
       if (di && da.pct === "" && da.fijo === "" && !/^propia$/i.test(quien)) { falta("fiP", "Escribe cuánto da."); return; }
-      va = true; $("fiE").style.display = "none"; $("fiG").disabled = true; $("fiG").textContent = "Subiendo…";
-      if (env) { sube(); return; }
+      va = true; $("fiE").style.display = "none"; $("fiG").disabled = true; $("fiG").textContent = "Agregando…";
       di_(sueltas ? "Preparando las fotos…" : "Abriendo la ficha…");
-      (sueltas ? function (l, ok) { ok(hojasDeFotos(l, desc)); } : abrirFichaTec)(arch, function (hojas) {
+      var l = sueltas ? arch.map(function (a) { return { file: a.file, w: a.w, h: a.h }; }) : null;
+      (sueltas ? function (a, ok) { ok(hojasDeFotos(l, desc)); } : abrirFichaTec)(arch, function (hojas) {
         if (!hojas.length) { fallo("El archivo no trae hojas."); return; }
-        apiF({ paso: "nueva", comparte: quien, pct: da.pct, fijo: da.fijo, hojas: hojas.length, textos: hojas.map(function (x) { return x.texto; }) }, function (r) {
-          if (!r.ok) { no(r); return; }
-          env = { id: r.id, h: hojas, n: 0, quien: quien }; sube();
-        }, function () { fallo("No hubo conexión. No se mandó nada; intenta de nuevo."); });
+        subMete({ tipo: sueltas ? "fotos" : "ficha", nombre: quien, total: hojas.length, hojas: hojas, base: { comparte: quien, pct: da.pct, fijo: da.fijo, textos: hojas.map(function (x) { return x.texto; }) } }, sueltas ? { l: l, desc: desc } : { files: arch }, function (q, e) {
+          if (!q) { fallo(e); return; }
+          va = false; if ($("fiG")) { dlg.close(); }
+          toast((sueltas ? "Las fotos" : "La ficha") + " se " + (sueltas ? "están" : "está") + " subiendo en segundo plano. Puedes seguir usando el portal, y mandar otra casa.");
+        });
       }, function (m) { fallo(m); });
     };
-    function sube() {
-      var e = env; if (e.n >= e.h.length) { pide(); return; }
-      di_(sueltas ? "Subiendo fotos: " + Math.min(arch.length, e.n * 4 + 4) + " de " + arch.length + "…" : e.h.length === 1 ? "Subiendo la ficha…" : "Subiendo la hoja " + (e.n + 1) + " de " + e.h.length + "…");
-      e.h[e.n].pinta(function (data) {
-        apiF({ paso: "hoja", id: e.id, n: e.n + 1, data: data }, function (r) { if (!r.ok) { no(r); return; } e.n++; sube(); }, corte, 180000);
-      }, function (m) { env = null; fallo(m); });
-    }
-    function pide() {
-      di_("Avisándole a Claude…");
-      apiF({ paso: "pedir", id: env.id }, function (r) {
-        if (!r.ok) { no(r); return; }
-        va = false; dlg.close();
-        S.fic = (S.fic || []).concat([{ id: env.id, estado: "Leyendo", comparte: env.quien, nota: "", code: "", min: 0, mia: true }]);
-        repintar(["inventario"]); toast(sueltas ? "Fotos enviadas. La casa se agrega sola cuando Claude termine." : "Ficha enviada. La casa se agrega sola cuando Claude termine de leerla.");
-      }, corte);
-    }
   }
 
-  /* --- 2. en qué va cada ficha --- */
+  /* --- 2. en qué va cada casa --- */
   function fichasPide() {
     if (fichasPide.va || !puedeFicha()) { return; }
     fichasPide.va = true; fichasPide.t = Date.now(); var ses = S.s;
-    apiF({ paso: "lista" }, function (r) {
+    function firma(l) { return JSON.stringify(l.map(function (f) { return [f.id, f.estado, f.nota, f.code, f.min > 45, f.min > 10]; })); }
+    apiF({ paso: "lista", v: 2 }, function (r) {
       fichasPide.va = false; if (!r.ok || S.s !== ses || !S.d) { return; }
-      var antes = JSON.stringify((S.fic || []).map(function (f) { return [f.id, f.estado, f.nota, f.min > 45]; })), viejas = S.fic || [];
+      var viejas = S.fic || [], antes = firma(viejas), hay = {}, code = false;
       S.fic = r.fichas || []; S.d.fichas = S.fic.length;
-      S.fic.forEach(function (f) { var v = viejas.filter(function (x) { return x.id === f.id; })[0]; if (f.estado === "Error" && v && v.estado === "Leyendo") { toast("La casa de " + f.comparte + " no se pudo leer. En Inventario dice por qué."); } });
-      if (JSON.stringify(S.fic.map(function (f) { return [f.id, f.estado, f.nota, f.min > 45]; })) !== antes) { repintar(["inventario"]); }
-      S.fic.forEach(function (f) { if (f.estado === "Lista") { fichaRevisa(f); } });
+      S.fic.forEach(function (f) {
+        hay[f.id] = 1; var v = viejas.filter(function (x) { return x.id === f.id; })[0]; if (!v) { return; }
+        if (f.code && !v.code) { code = true; }
+        if (f.estado === v.estado) { return; }
+        if (f.estado === "Error") { toast(fichaNombre(f) + " no se pudo " + (f.code || f.tipo === "manual" ? "guardar" : "leer") + ". En Inventario dice por qué."); }
+        if (f.estado === "Falta") { toast(fichaNombre(f) + " necesita un dato. Está en Inventario."); }
+      });
+      viejas.forEach(function (f) {   // ya no está en la lista: se agregó, o alguien la quitó
+        if (hay[f.id] || FIC.fin[f.id]) { return; }
+        apiF({ paso: "que", id: f.id }, function (q) { if (q.ok && q.estado === "Agregada") { fichaAcabo(f.id, q); } }, function () {});
+      });
+      if (code) { cargar(); }
+      if (firma(S.fic) !== antes) { repintar(["inventario"]); }
     }, function () { fichasPide.va = false; });
   }
   setInterval(function () {   // solo se pregunta seguido mientras hay alguna en camino
     if (!S.d || !puedeFicha() || !((S.fic || []).length || S.d.fichas)) { return; }
-    if (Date.now() - (fichasPide.t || 0) > (document.visibilityState === "visible" ? 25000 : 55000)) { fichasPide(); }
-  }, 5000);
+    var ya = (S.fic || []).some(function (f) { return f.estado === "Lista"; });
+    if (Date.now() - (fichasPide.t || 0) > (document.visibilityState !== "visible" ? 55000 : ya ? 12000 : 25000)) { fichasPide(); }
+  }, 4000);
+  function fichaNombre(f) { return f.tipo === "manual" ? (f.edita ? f.edita + " " : "") + (f.casa || "") : "La casa de " + f.comparte; }
+  /** Terminó: se avisa una vez y se trae el inventario nuevo. */
+  function fichaAcabo(id, r) {
+    if (FIC.fin[id] || !S.d) { return; } FIC.fin[id] = 1;
+    var f = (S.fic || []).filter(function (x) { return x.id === id; })[0] || {}, m = /^(\d+ fotos?)(?:\. )?([\s\S]*)$/.exec(r.nota || ""), mas = (m ? m[2] : r.nota || "").trim();
+    S.fic = (S.fic || []).filter(function (x) { return x.id !== id; }); S.d.fichas = S.fic.length; repintar(["inventario"]); cargar();
+    toast((r.code || "La casa") + (f.edita ? " guardada" : " agregada") + (m ? ", con " + m[1] + (f.edita ? (m[1] === "1 foto" ? " nueva" : " nuevas") : "") : "") + "." + (r.web === false ? "" : " Sale en la web en unos minutos.") + (mas ? " " + mas.replace(/\.?$/, ".") : ""));
+  }
   function fichasTira() {
-    if (!puedeFicha() || !(S.fic || []).length) { return ""; }
-    return '<div class="card fics"><h2>Casas en camino</h2><ul class="pend">' + S.fic.map(function (f) {
-      var t = fichaTxt(f), b = t.b ? t.b.map(function (x) { return '<button type="button" class="btn sm' + (x[2] ? "" : " sec") + '" data-fic="' + x[0] + '" data-fid="' + esc(f.id) + '">' + x[1] + "</button>"; }).join("") : "";
-      return '<li><span><b>' + esc(f.comparte) + '</b><br><span class="mt" id="ficT-' + esc(f.id) + '">' + esc(t.t) + "</span></span>" + b + "</li>";
-    }).join("") + "</ul></div>";
+    if (!puedeFicha()) { return ""; }
+    var mias = subMias(), ll = {}, ids = {}, otras, aqui = subFaltan(), sola, h;
+    mias.forEach(function (j) { ll[j.llave] = 1; if (j.id) { ids[j.id] = 1; } });
+    otras = (S.fic || []).filter(function (f) { return !ids[f.id] && !(f.llave && ll[f.llave]); });
+    if (!mias.length && !otras.length) { return ""; }
+    sola = otras.some(function (f) { return /^(Lista|Leyendo)$/.test(f.estado); });
+    h = aqui ? "Puedes seguir usando el portal. No lo cierres hasta que terminen de subir" + ("ontouchstart" in window ? "; si cambias de app se pausan, y siguen al volver." : ".") : sola ? "Si quieres, ya puedes cerrar el portal: se terminan solas." : "";
+    function fila(nom, id, t, attr) {
+      return '<li><span><b>' + esc(nom) + '</b><br><span class="mt" id="ficT-' + esc(id) + '">' + esc(t.t) + "</span></span>" + (t.b || []).map(function (x) { return '<button type="button" class="btn sm' + (x[2] ? "" : " sec") + '" data-fic="' + x[0] + '" ' + attr + '="' + esc(id) + '">' + x[1] + "</button>"; }).join("") + "</li>";
+    }
+    return '<div class="card fics"><h2>Casas en camino</h2>' + (h ? '<p class="nota">' + h + "</p>" : "") + '<ul class="pend">' + mias.map(function (j) { return fila((j.edita ? j.edita + " " : "") + j.nombre, j.llave, subTxt(j), "data-sid"); }).join("") +
+      otras.map(function (f) { return fila(f.tipo === "manual" ? fichaNombre(f) : f.comparte, f.id, fichaTxt(f), "data-fid"); }).join("") + "</ul></div>";
   }
   function fichaTxt(f) {
-    var x = FIC.haz[f.id], v = FIC.rev[f.id];
-    if (x) { return { t: x.t || "Agregando la casa…" }; }
-    if (f.estado === "Error") { return { t: f.nota || "No se pudo leer.", b: [["quita", "Quitar"], ["otra", "Pedir otra vez", 1]] }; }
+    var ya = f.code && !f.edita ? "Ya está en el inventario como " + f.code + ". " : "", quita = ya ? [] : [["quita", "Quitar"]], man = f.tipo === "manual";
+    if (f.estado === "Error") { return { t: ya + (f.nota || "No se pudo leer."), b: quita.concat([["otra", f.code || man || f.leida ? "Intentar otra vez" : "Pedir otra vez", 1]]) }; }
     if (f.estado === "Leyendo") { return f.min > 45 ? { t: "Está tardando más de lo normal.", b: [["quita", "Quitar"], ["otra", "Pedir otra vez", 1]] } : { t: "Claude está leyendo los datos y las fotos…" }; }
-    if (v && v.falta) { return { t: v.falta.map(function (p) { return p.t; }).join(" "), b: [["ver", v.falta.length === 1 && v.falta[0].k === "dup" ? "Revisar" : "Completar", 1]] }; }
-    if (v && v.err) { return { t: v.err, b: [["sigue", "Intentar de nuevo", 1]] }; }
-    return { t: "Lista. Agregando la casa…" };
+    if (f.estado === "Falta") { return { t: f.nota || "Falta un dato.", b: [["ver", /^Se parece a /.test(f.nota) ? "Revisar" : "Completar", 1]] }; }
+    if (f.estado === "Subiendo") {   // no la está subiendo este aparato
+      if (f.min <= 10) { return { t: ya + "Subiendo desde otro aparato…" }; }
+      return { t: ya + "No terminó de subir. Sigue sola al abrir el portal en el aparato donde se mandó.", b: quita.concat(man ? [["asi", "Terminar con las que llegaron", 1]] : []) };
+    }
+    return { t: ya ? ya + "Acomodando las fotos y publicándola…" : f.edita ? "Guardando los cambios…" : "Guardándola en el inventario…" };
   }
   function fichasWire() {
-    Array.prototype.forEach.call($("v-inventario").querySelectorAll("[data-fic]"), function (b) { b.onclick = function () {
-      var id = b.getAttribute("data-fid"), que = b.getAttribute("data-fic"), f = S.fic.filter(function (x) { return x.id === id; })[0]; if (!f) { return; }
-      if (que === "ver") { fichaFaltaDlg(f); return; }
-      if (que === "sigue") { FIC.rev[id].err = ""; FIC.inten[id] = 0; repintar(["inventario"]); fichasPide(); return; }
+    function pon(sel, f) { Array.prototype.forEach.call($("v-inventario").querySelectorAll(sel), function (b) { b.onclick = function () { f(b, b.getAttribute("data-fic")); }; }); }
+    pon("[data-sid]", function (b, que) {
+      var j = SUB.l.filter(function (x) { return x.llave === b.getAttribute("data-sid"); })[0]; if (!j) { return; }
+      if (que === "so") { j.mal = ""; j.malas = 0; j.vieja = true; subAnota(j); subCorre(j); subLuz(); repintar(["inventario"]); return; }
+      function fuera() { var i = SUB.l.indexOf(j); if (i >= 0) { SUB.l.splice(i, 1); } subBorra(j.llave); repintar(["inventario"]); toast("Quitada. No se agregó ninguna casa."); }
+      if (!j.id) { fuera(); return; }
+      b.disabled = true; apiF({ paso: "cancelar", id: j.id }, function (r) { b.disabled = false; if (revisar(r)) { S.fic = (S.fic || []).filter(function (x) { return x.id !== j.id; }); fuera(); } }, function () { b.disabled = false; red(); });
+    });
+    pon("[data-fid]", function (b, que) {
+      var id = b.getAttribute("data-fid"), f = (S.fic || []).filter(function (x) { return x.id === id; })[0]; if (!f) { return; }
+      function suelta() { b.disabled = false; } function mal() { suelta(); red(); }
+      function va(estado, txt) { f.estado = estado; f.nota = ""; f.min = 0; repintar(["inventario"]); toast(txt); if (estado === "Lista") { subEmpuja(id, 0); } }
       b.disabled = true;
-      if (que === "quita") { fichaQuita(f, function () { b.disabled = false; }); return; }
-      apiF({ paso: "pedir", id: id }, function (r) { b.disabled = false; if (!revisar(r)) { return; } f.estado = "Leyendo"; f.nota = ""; f.min = 0; repintar(["inventario"]); toast("Listo, Claude la vuelve a leer."); }, function () { b.disabled = false; red(); });
-    }; });
+      if (que === "ver") { fichaVer(f, suelta); return; }
+      if (que === "quita") { fichaQuita(f, suelta); return; }
+      if (que === "asi") { apiF({ paso: "listo", id: id, asi: true }, function (r) { suelta(); if (revisar(r)) { va(r.estado, "Listo, se termina con las fotos que llegaron."); } }, mal); return; }
+      function pide() { apiF({ paso: "pedir", id: id }, function (r) { suelta(); if (revisar(r)) { va("Leyendo", "Listo, Claude la vuelve a leer."); } }, mal); }
+      if (f.estado === "Leyendo") { pide(); return; }
+      apiF({ paso: "otra", id: id }, function (r) { if (!r.ok && /^Pídela otra vez/.test(r.error || "")) { pide(); return; } suelta(); if (revisar(r)) { va(r.estado, "Listo, sigue desde donde se quedó."); } }, mal);
+    });
   }
   function fichaQuita(f, luego) {
-    apiF({ paso: "cancelar", id: f.id }, function (r) { luego(); if (!revisar(r)) { return; } S.fic = S.fic.filter(function (x) { return x.id !== f.id; }); S.d.fichas = S.fic.length; delete FIC.rev[f.id]; repintar(["inventario"]); toast("Quitada. No se agregó ninguna casa."); }, function () { luego(); red(); });
+    apiF({ paso: "cancelar", id: f.id }, function (r) { luego(); if (!revisar(r)) { return; } S.fic = S.fic.filter(function (x) { return x.id !== f.id; }); S.d.fichas = S.fic.length; repintar(["inventario"]); toast("Quitada. No se agregó ninguna casa."); }, function () { luego(); red(); });
   }
-  function fichaDi(f, t) { FIC.haz[f.id].t = t; var e = $("ficT-" + f.id); if (e) { e.textContent = t; } }
 
   /* --- 3. revisar lo que leyó Claude --- */
   /** Todo lo que viene del archivo se limpia aquí: tipos, largos y listas conocidas. Lo que no pasa queda vacío. */
@@ -4779,24 +5022,26 @@ var GOOGLE_CLIENT_ID = "";
     if (!l.length && !x.otraOk && (q = fichaParecida(v))) { l.push({ k: "dup", c: q, t: "Se parece a " + q.code + " " + q.casa + ", de " + money(q.precio) + "." }); }
     return l;
   }
-  function fichaRevisa(f) {
-    var id = f.id, x = FIC.rev[id];
-    if (FIC.haz[id] || (x && (x.falta || x.err)) || !S.d.inventario || (S.d.inventario.cargando && !(S.d.inventario.casas || []).length)) { return; }
-    if (x && x.v) { x.code = x.code || f.code; sigue(); return; }   // si la vez pasada alcanzó a quedar en el Excel, se sigue desde ahí
-    FIC.haz[id] = { t: "Revisando los datos…" };
-    apiF({ paso: "leer", id: id }, function (r) {
-      delete FIC.haz[id];
-      if (!r.ok) { if (r.salir) { revisar(r); } return; }
-      x = FIC.rev[id] = { v: fichaLimpia(r.datos, r.hojas), comparte: r.comparte, pct: r.pct, fijo: r.fijo, hojas: r.hojas, code: r.code }; sigue();
-    }, function () { delete FIC.haz[id]; });
-    function sigue() {
-      var l = x.code ? [] : fichaPide(x);
-      if (l.length) { x.falta = l; repintar(["inventario"]); if (S.tab !== "inventario") { toast("La casa de " + f.comparte + " necesita un dato. Está en Inventario."); } return; }
-      fichaArma(f);
-    }
+  /** Lo que no decía la ficha: se pregunta aquí y se manda; el script revisa otra vez y la agrega. */
+  function fichaVer(f, luego) {
+    apiF({ paso: "leer", id: f.id }, function (r) {
+      luego(); if (!r.ok) { if (r.salir) { revisar(r); } else { fichasPide(); } return; }
+      var x = { v: fichaLimpia(r.datos, r.hojas), comparte: r.comparte, pct: r.pct, fijo: r.fijo, pctOk: !!(r.aj || {}).pctOk, otraOk: !!(r.aj || {}).otraOk }, aj = r.aj || {};
+      ["op", "precio", "fracc", "municipio"].forEach(function (k) { if (aj[k]) { x.v[k] = aj[k]; } });
+      fichaFaltaDlg(f, x, fichaPide(x), {});
+    }, function () { luego(); red(); });
   }
-  function fichaFaltaDlg(f) {
-    var x = FIC.rev[f.id], v = x.v, l = x.falta || [], di = rol() === "Dirección", d = l.filter(function (p) { return p.k === "dup"; })[0], dlg, h = ""; if (!l.length) { return; }
+  function fichaFaltaDlg(f, x, l, manda) {
+    var v = x.v, di = rol() === "Dirección", d = l.filter(function (p) { return p.k === "dup"; })[0], dlg, h = "";
+    function envia(b) {
+      if (b) { b.disabled = true; b.textContent = "Guardando…"; }
+      function no() { if (b) { b.disabled = false; b.textContent = d ? "Es otra, agregarla" : "Agregar casa"; } }
+      apiF({ paso: "completar", id: f.id, campos: manda }, function (r) {
+        no(); if (!revisar(r)) { return; } if (dlg) { dlg.close(); }
+        f.estado = r.estado || "Lista"; f.nota = ""; f.min = 0; repintar(["inventario"]); toast("Listo, se está agregando."); subEmpuja(f.id, 0);
+      }, function () { no(); red(); });
+    }
+    if (!l.length) { envia(null); return; }
     if (d) { h = "<p>" + esc(d.t) + "</p><p>La nueva: " + esc(v.tipo + " en " + v.fracc) + ", " + money(v.precio) + (v.rec ? ", " + nRec(v.rec) : "") + ". La comparte: " + esc(x.comparte) + ".</p>"; }
     else {
       h = '<p class="sub">' + esc(v.tipo + (v.fracc ? " en " + v.fracc : "")) + (v.precio ? ", " + money(v.precio) : "") + '. Esto no viene en lo que mandaste:</p><div class="frm">' + l.map(function (p) {
@@ -4811,126 +5056,19 @@ var GOOGLE_CLIENT_ID = "";
     dlg = abrirDlg(); $("dX").onclick = function () { dlg.close(); };
     $("fvQ").onclick = function () { var b = this; b.disabled = true; fichaQuita(f, function () { b.disabled = false; dlg.close(); }); };
     $("fvG").onclick = function () {
-      var i, k, t, da;
-      if (d) { x.otraOk = true; }
+      var i, k, t, da, otra;
+      if (d) { x.otraOk = manda.otraOk = true; }
       for (i = 0; i < l.length; i++) {
-        k = l[i].k; if (k === "dup" || !$("fv" + k)) { if (k === "pct") { x.pctOk = true; } continue; }
+        k = l[i].k; if (k === "dup" || !$("fv" + k)) { if (k === "pct") { x.pctOk = manda.pctOk = true; } continue; }
         t = $("fv" + k).value.replace(/\s+/g, " ").trim();
-        if (k === "pct") { da = cuantoDa(t); if (!da || (da.pct === "" && da.fijo === "")) { falta("fvpct", "Escribe un porcentaje, como 2.5%, o un monto, como $35,000."); return; } x.pct = da.pct === "" ? null : da.pct; x.fijo = da.fijo === "" ? null : da.fijo; x.pctOk = x.pctMio = true; continue; }
+        if (k === "pct") { da = cuantoDa(t); if (!da || (da.pct === "" && da.fijo === "")) { falta("fvpct", "Escribe un porcentaje, como 2.5%, o un monto, como $35,000."); return; } manda.pct = da.pct; manda.fijo = da.fijo; x.pct = da.pct === "" ? null : da.pct; x.pctOk = manda.pctOk = true; continue; }
         if (!t || (k === "precio" && !(numTxt(t) >= 1000))) { falta("fv" + k, "Falta este dato."); return; }
-        v[k] = k === "precio" ? numTxt(t) : t.replace(/[<>{}]/g, " ").slice(0, 80);
-        if (k === "fracc") { v.zona = ""; } if (k === "op" && t === "Renta") { v.credito = "No aplica"; v.creditos = []; }
+        v[k] = manda[k] = k === "precio" ? numTxt(t) : t.replace(/[<>{}]/g, " ").slice(0, 80);
       }
-      x.falta = null; dlg.close(); fichaRevisa(f); repintar(["inventario"]);
-      if (x.falta && x.falta[0].k === "dup") { fichaFaltaDlg(f); }
+      otra = fichaPide(x);   // con el dato nuevo puede resultar que ya la tenías
+      if (otra.length) { dlg.close(); fichaFaltaDlg(f, x, otra, manda); return; }
+      envia(this);
     };
-  }
-
-  /* --- 4. agregar la casa: Excel → fotos → web, con los mismos pasos de "Nueva casa" --- */
-  function fichaTecCasa(f, x) {
-    var v = x.v, hoy = S.d.hoy ? new Date(S.d.hoy + "T12:00:00") : new Date(), propia = /^propia$/i.test(x.comparte), sinCuartos = /^(Terreno|Local|Oficina)$/.test(v.tipo), falta = [], n = [], ds = [], contado = /contado/i.test(v.credito);
-    var fr = v.fracc.replace(/^(fracc\.?|fraccionamiento|col\.?|colonia)\s+/i, ""), zona = (v.zona || v.fracc).replace(new RegExp("[,\\s]+" + v.municipio + "(,.*)?$", "i"), "") + ", " + v.municipio;
-    if (!sinCuartos) { if (v.rec === null) { falta.push("recámaras"); } if (v.banos === null) { falta.push("baños"); } if (v.constr === null) { falta.push("m² de construcción"); } }
-    if (v.terr === null && v.tipo !== "Departamento") { falta.push("m² de terreno"); }
-    if (v.credito === "Por confirmar") { falta.push("créditos"); }
-    if (!v.fotos.length) { falta.push("fotos"); }
-    if (!propia && rol() === "Dirección" && !x.pct && !x.fijo) { falta.push("comisión"); }
-    if (v.niveles && !v.destacados.some(function (d) { return /nivel|planta|piso/i.test(d); })) { ds.push(v.niveles === 1 ? "Una sola planta" : v.tipo + " de " + v.niveles + " niveles"); }
-    if (v.estac && !v.destacados.some(function (d) { return /estacionamiento|cochera/i.test(d); })) { ds.push(v.estac === 1 ? "1 estacionamiento" : v.estac + " estacionamientos"); }
-    ds = ds.concat(v.destacados).slice(0, 12);
-    n.push("Agregada " + hoy.getDate() + "-" + MESES[hoy.getMonth()].slice(0, 3) + " desde el portal (" + f.id + ").");
-    if (v.direccion) { n.push("Dirección (solo con cita agendada): " + v.direccion + "."); }
-    if (v.contacto) { n.push("Contacto: " + v.contacto + "."); }
-    if (v.nota) { n.push("Revisar: " + v.nota.replace(/\.$/, "") + "."); }
-    if (falta.length) { n.push("Falta: " + falta.join(", ") + "."); }
-    var casa = v.tipo + " en " + fr + (propia ? "" : " (" + x.comparte.replace(/[()]/g, "") + ")"), rec = v.rec === null ? "" : String(v.rec);
-    var dt = ds.join(" "), dg = ds;   // "Balcón en la recámara principal" no dice cuántas hay: la línea de recámaras y baños se pone igual
-    if (/rec[aá]mara|habitaci|baño/i.test(dt)) {
-      if (v.banos && !/\d\s*(baño|½|y medio)/i.test(dt)) { dg = [nBanos(v.banos)].concat(dg); }
-      if (rec && !/\d\s*(rec[aá]mara|habitaci)/i.test(dt)) { dg = [nRec(rec)].concat(dg); }
-    }
-    var gen = generarTextos({ casa: v.tipo + " en " + fr, zona: zona, op: v.op, precio: v.precio, rec: rec, banos: v.banos === null ? "" : v.banos, constr: v.constr, terr: v.terr, credito: v.op === "Renta" || contado ? "" : v.credito, creditos: v.creditos, destacados: contado ? dg.concat(["Solo de contado"]) : dg, precioNota: v.precioNota, tipo: v.tipo });
-    var o = { inv: { casa: casa, zona: zona, op: v.op, precio: v.precio, rec: rec, banos: v.banos === null ? "" : String(v.banos), constr: v.constr === null ? "" : String(v.constr), terr: v.terr === null ? "" : String(v.terr), credito: v.credito, estatus: "Disponible", notas: n.join(" "), ficha: gen.ficha, descripcion: gen.descripcion },
-      web: { corto: fr, name: v.tipo + " en " + fr, zona: zona, op: v.op, precio: v.precio, precioNota: v.precioNota, rec: rec, banos: v.banos, constr: v.constr, terr: v.terr, credito: v.credito, creditos: v.creditos, destacados: ds, status: "Disponible", tipo: v.tipo }, falta: falta };
-    if (x.pctMio) { o.inv.pct = x.pct === null ? "" : x.pct; o.inv.fijo = x.fijo === null ? "" : x.fijo; }
-    return o;
-  }
-  /** Corta una foto de su hoja: 1600 px y su miniatura, como prepararFoto. Se mete unos pixeles para no llevarse la orilla blanca. */
-  function cortaFoto(im, f) {
-    var m = Math.max(3, Math.round(Math.max(im.width, im.height) * 0.0018)), W = im.width, H = im.height, x = Math.round(f.x * W / 1000) + m, y = Math.round(f.y * H / 1000) + m, w = Math.min(W - x, Math.round(f.w * W / 1000) - 2 * m), h = Math.min(H - y, Math.round(f.h * H / 1000) - 2 * m);
-    function hacer(max, q) { var k = Math.min(1, max / Math.max(w, h)), cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k); cv.getContext("2d").drawImage(im, x, y, w, h, 0, 0, cv.width, cv.height); return cv.toDataURL("image/jpeg", q); }
-    if (w < 120 || h < 90) { return null; }
-    var data = hacer(1600, 0.86), mini = hacer(320, 0.7); if (mini.length > 40000) { mini = hacer(240, 0.6); }
-    return { data: f.ajena ? conNotaAjena(data) : data, mini: mini };
-  }
-  function fichaArma(f) {
-    var id = f.id, x = FIC.rev[id], o, code = "", refs = [], hechas = 0, hojaN = 0, hojaIm = null, t0 = 0, publicada = false, malas = 0;
-    FIC.haz[id] = { t: "Agregando la casa…" }; repintar(["inventario"]);
-    function para(m) {   // sin conexión se reintenta solo; si Google dijo por qué no, se enseña
-      delete FIC.haz[id]; if (m || (FIC.inten[id] = (FIC.inten[id] || 0) + 1) >= 3) { x.err = m || "Se cortó la conexión al agregar la casa. Lo que ya quedó no se repite."; } repintar(["inventario"]);
-    }
-    var red2 = function () { para(""); };
-    function bien(r) { if (r.ok) { return true; } if (r.salir) { delete FIC.haz[id]; revisar(r); return false; } para(r.error || "No se pudo agregar la casa."); return false; }
-    function toma(sig) {   // una sola ventana arma la casa, aunque el portal esté abierto en varias
-      if (Date.now() - t0 < 90000) { sig(); return; }
-      apiF({ paso: "tomar", id: id, yo: FIC.yo }, function (r) {
-        if (!bien(r)) { return; }
-        if (!r.tomada) { delete FIC.haz[id]; if (r.estado !== "Lista") { S.fic = S.fic.filter(function (y) { return y.id !== id; }); S.d.fichas = S.fic.length; if (r.estado === "Agregada") { cargar(); } repintar(["inventario"]); } return; }
-        t0 = Date.now(); sig();
-      }, red2);
-    }
-    toma(function () {
-      if (!x.code) { o = fichaTecCasa(f, x); }
-      fichaDi(f, "Guardando en el Excel…");
-      enVuelo(1);
-      apiF({ paso: "alta", id: id, campos: o ? o.inv : {} }, function (r) {
-        enVuelo(-1); if (!bien(r)) { return; }
-        code = x.code = r.code;
-        if (r.inventario && S.d) { S.d.inventario = r.inventario; }
-        if (r.asesores && S.d) { S.d.asesoresCasa = S.d.asesoresCasa || {}; S.d.asesoresCasa[code] = r.asesores; }
-        guardarLocal(); repintar(["inventario", "busquedas", "resumen"]);
-        if (!r.ya) { fotos(); return; }
-        // retomada a medias: se conserva lo que ya tiene (código, precio y zona del Excel, fotos subidas, si ya está en la web)
-        var c = ((S.d.inventario || {}).casas || []).filter(function (y) { return y.code === code; })[0];
-        if (c) { x.v.op = /renta/i.test(c.op) ? "Renta" : "Venta"; x.v.precio = c.precio || x.v.precio; var z = partesZona(c.zona); x.v.fracc = x.v.fracc || z.corto; x.v.municipio = x.v.municipio || z.ciudad; }
-        else if (!x.v.precio || !x.v.fracc || !x.v.municipio || !x.v.op) { para(""); return; }
-        o = fichaTecCasa(f, x);
-        api(conS({ accion: "casaDetalle", code: code }), function (d) {
-          if (!bien(d)) { return; }
-          (d.fotos || []).forEach(function (y) { refs.push("drive:" + y.id); }); hechas = refs.length;
-          publicada = !!S.cat[code] || (d.web || []).some(function (w) { return w.publicar; });
-          if (publicada) { fin(); } else { fotos(); }
-        }, red2, 60000);
-      }, function () { enVuelo(-1); red2(); }, 150000);
-    });
-    function hoja(n, sig) {
-      if (hojaN === n && hojaIm) { sig(hojaIm); return; }
-      apiF({ paso: "verHoja", id: id, n: n }, function (r) {
-        if (!bien(r)) { return; }
-        var im = new Image(); im.onload = function () { hojaN = n; hojaIm = im; sig(im); }; im.onerror = function () { para("Unas fotos no se pudieron abrir. La casa quedó como " + code + "; agrega sus fotos en Editar."); }; im.src = "data:image/jpeg;base64," + r.b64;
-      }, red2, 150000);
-    }
-    function fotos() {
-      var l = x.v.fotos, i = hechas + malas;
-      if (i >= l.length) { web(); return; }
-      fichaDi(f, "Subiendo fotos: " + (i + 1) + " de " + l.length + "…");
-      toma(function () { hoja(l[i].p, function (im) {
-        var c = cortaFoto(im, l[i]); if (!c) { malas++; fotos(); return; }
-        api(conS({ accion: "fotoCasa", campos: { code: code, data: c.data, mini: c.mini } }), function (r) { if (!bien(r)) { return; } refs.push("drive:" + r.id); if (!hechas) { S.minis[code] = c.mini; } hechas++; fotos(); }, red2, 120000);
-      }); });
-    }
-    function web() {
-      fichaDi(f, "Publicando en la web…");
-      api(conS({ accion: "casaWeb", campos: { code: code, publicar: true, cambios: o.web, fotos: refs } }), function (r) { if (bien(r)) { fin(); } }, red2, 60000);
-    }
-    function fin() {
-      apiF({ paso: "terminar", id: id, nota: hechas + " fotos" + (o.falta.length ? ". Falta: " + o.falta.join(", ") : "") }, function (r) {
-        if (!bien(r)) { return; }
-        delete FIC.haz[id]; delete FIC.rev[id]; S.fic = (S.fic || []).filter(function (y) { return y.id !== id; }); S.d.fichas = S.fic.length;
-        repintar(["inventario"]);
-        toast(code + " agregada, con " + (hechas === 1 ? "1 foto" : hechas + " fotos") + ". Sale en la web en unos minutos." + (o.falta.length ? " Falta: " + o.falta.join(", ") + "." : ""));
-      }, red2);
-    }
   }
 
   /* ---------- comisiones ---------- */
@@ -5856,6 +5994,7 @@ var GOOGLE_CLIENT_ID = "";
   /** que: "precio" o "estatus". Siempre pide Guardar, porque sale en la web, y deja Deshacer. */
   function toqueDlg(c, que) {
     if (!c || !puedeInv()) { return; }
+    if (enCamino(c.code)) { toast(c.code + " todavía se está guardando. En cuanto termine le puedes cambiar " + (que === "precio" ? "el precio." : "el estatus.")); return; }
     var esP = que === "precio", cat = S.cat[c.code], code = c.code, dlg, listo = false, viejo = money(c.precio), renta = /renta/i.test(c.op);
     var enAn = esP && c.precio && String(c.descripcion || "").indexOf(viejo) >= 0, enFi = esP && c.precio && String(c.ficha || "").indexOf(viejo) >= 0, fiOk = enFi && String(c.ficha).length <= 390;
     $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (esP ? "Precio" : "Estatus") + " de " + esc(code) + '</h2><p class="sub">' + esc(c.casa) + '</p><div class="frm">' +
