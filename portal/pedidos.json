@@ -10,8 +10,8 @@
   }
  },
  "GR-063": {
-  "estado": "pedido",
-  "fecha": "2026-12-28T22:35:50Z",
+  "estado": "listo",
+  "fecha": "2026-12-28T22:38:34Z",
   "v": "R-0022",
   "vec": {
    "arcos": 0,
