@@ -8,5 +8,15 @@
    "punto": "poniente",
    "t": "c"
   }
+ },
+ "GR-063": {
+  "estado": "pedido",
+  "fecha": "2026-12-28T22:35:50Z",
+  "v": "R-0022",
+  "vec": {
+   "arcos": 0,
+   "punto": "oriente",
+   "t": "c"
+  }
  }
 }
