@@ -12,7 +12,7 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
 <link rel="icon" href="../../icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;display=swap">
-<link rel="stylesheet" href="editor.css?v=4">
+<link rel="stylesheet" href="editor.css?v=5">
 </head>
 <body>
 
@@ -54,8 +54,19 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
       <div class="seg" role="group" aria-label="Techo"><button id="teA" title="El techo se quita solo al ver desde arriba">Techo auto</button><button id="teN">Sin techo</button><button id="teS">Con techo</button></div>
       <button class="chip" id="mue" aria-pressed="true" title="Muebles sugeridos">Muebles</button>
       <button class="chip" id="ciu" aria-pressed="true" title="Ver u ocultar la ciudad mientras editas. En el recorrido siempre se ve." hidden>Ciudad</button>
+      <button class="chip" id="fot" aria-pressed="true" title="Ver u ocultar la foto real de la parada donde estás">Foto real</button>
     </div>
-    <div class="abajo"><nav class="cuartos" id="cuartos" aria-label="Ir a un cuarto"></nav><div class="pista" id="pista"></div></div>
+    <div class="abajo">
+      <section class="freal" id="fr" aria-label="Foto real de la parada" hidden>
+        <button class="fim" id="frB"><img id="frI" alt="" draggable="false"></button>
+        <p id="frP" hidden></p>
+        <div class="fpie"><div><b id="frN"></b><span id="frC"></span></div>
+          <button class="ib" id="frA" title="Foto anterior" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="ib" id="frS" title="Foto siguiente" aria-label="Foto siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button class="ib" id="frX" title="Ocultar la foto" aria-label="Ocultar la foto"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      </section>
+      <nav class="cuartos" id="cuartos" aria-label="Ir a un cuarto"></nav><div class="pista" id="pista"></div>
+    </div>
     <div class="medida" id="medida" hidden></div>
   </main>
 
@@ -70,6 +81,6 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
 <dialog id="dlg"><h2 id="dgT"></h2><div id="dgC"></div><div class="fila fin" id="dgB"></div></dialog>
 
 <script src="muebles.js?v=3"></script>
-<script src="editor.js?v=9"></script>
+<script src="editor.js?v=10"></script>
 </body>
 </html>

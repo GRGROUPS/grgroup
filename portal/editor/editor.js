@@ -112,13 +112,13 @@ function carga(t) {   // empieza a editar desde esta versión
   T = window.TOUR = t;
   t.levels.forEach((l, i) => { const p = l.plan; delete p.lmap; p.items = p.items || []; p.boxes = p.boxes || []; congela(p); KIN.forEach(k => { p[k] = p[k] || []; }); l.rooms = l.rooms || [];
     p.__ids = {}; KIN.forEach(k => { p.__ids[k] = p[k].map((_, j) => j); }); p.__rec = 1; if (lms[i]) p.__lm = lms[i]; });
-  S.ref = t.levels.map(l => serP(l.plan)); S.cur = S.guardado = foto(); U.u = []; U.r = []; S.sel = []; S.parada = -1;
+  S.ref = t.levels.map(l => serP(l.plan)); S.cur = S.guardado = foto(); U.u = []; U.r = []; S.sel = []; S.parada = -1; FR.s = null; FR.ir = 0;
 }
 function pon(dst, src) { Object.keys(dst).forEach(k => { if (k[0] !== '_' || k === '__ids') delete dst[k]; }); Object.assign(dst, src); }
 function restaura(txt) {
   const t = JSON.parse(txt);
   t.levels.forEach((l, i) => { const p = T.levels[i].plan; pon(p, l.plan); sucio(p); T.levels[i].n = l.n; T.levels[i].rooms = l.rooms; });
-  T.stops = t.stops; if (t.luz) T.luz = t.luz; else delete T.luz; if (t.vec) T.vec = t.vec; else delete T.vec;
+  const fi = T.stops.indexOf(FR.s); T.stops = t.stops; if (fi >= 0) FR.v = FR.s = t.stops.find(s => s.n === FR.s.n && String(s.f) === String(FR.s.f)) || t.stops[fi] || null; if (t.luz) T.luz = t.luz; else delete T.luz; if (t.vec) T.vec = t.vec; else delete T.vec;
   if (S.parada >= T.stops.length) S.parada = -1;
 }
 
@@ -129,7 +129,7 @@ function edita(fn, k, o) {   // k agrupa cambios seguidos del mismo campo en un 
   if (!(k && k === U.k && now - U.t < 900)) { U.u.push(S.cur); if (U.u.length > 120) U.u.shift(); U.r = []; }
   U.k = k || null; U.t = now; fn(); cambio(o);
 }
-function cambio(o) { o = o || {}; S.cur = foto(); if (o.geo !== 0) rehace(); if (o.luz) V.setLight(T.luz || {}); if (!o.campo) derecha(); if (!o.solo) lista(); estado(); guardaBorrador(); barrio(o.vec); }
+function cambio(o) { o = o || {}; S.cur = foto(); if (o.geo !== 0) rehace(); if (o.luz) V.setLight(T.luz || {}); if (!o.campo) derecha(); if (!o.solo) lista(); estado(); guardaBorrador(); barrio(o.vec); fotoReal(); }
 function paso(de, a) {
   if (OP) cancela(); if (!de.length) return;
   a.push(S.cur); S.cur = de.pop(); restaura(S.cur); U.k = null; S.sel = S.sel.filter(s => elem(s)); V.setLight(T.luz || {}); rehace(); barra(); lados(); estado(); guardaBorrador(); barrio();
@@ -332,7 +332,7 @@ function elige(s, mas) {
 let mueve = 0, ultimo = 0, ritmo = 16;
 const cam = () => V.edit.cam, adentro = () => cam().dist < .6;
 function limites() { const b = [1e9, 1e9, -1e9, -1e9]; P().floors.forEach(f => { b[0] = Math.min(b[0], f[0]); b[1] = Math.min(b[1], f[1]); b[2] = Math.max(b[2], f[2]); b[3] = Math.max(b[3], f[3]); }); return b[0] > b[2] ? [-4, -4, 4, 4] : b; }
-function vuela(o, ya) { V.goTo(Object.assign({ ms: 420 }, o), ya); }
+function vuela(o, ya) { FR.ir = 0; V.goTo(Object.assign({ ms: 420 }, o), ya); }
 function camara(o, ya) {   // o en coordenadas del plano, sin los ajustes de lente que hace goTo
   const c = Object.assign({ t: [-cam().tx, cam().ty, cam().tz], yaw: -cam().yaw, pitch: cam().pitch, dist: cam().dist, fov: cam().fov }, o), z = V.edit.zo;
   vuela({ t: c.t, yaw: c.yaw, pitch: c.pitch, dist: c.dist < .6 ? c.dist : c.dist / z[1], fov: c.dist < .6 ? c.fov / z[0] : c.fov }, ya);
@@ -376,7 +376,7 @@ function acerca(f, x, y) {
 let tMo = 0;
 function camMovio() {   // si la laptop va lenta, mientras se mueve la cámara se dibuja sin reflejos y al soltar queda completo
   const n = performance.now(); if (mueve && n - ultimo < 400) { ritmo = ritmo * .85 + (n - ultimo) * .15; if (ritmo > 48) S.slow = true; } ultimo = n;
-  mueve = 1; V.edit.redraw(); clearTimeout(tMo); tMo = setTimeout(() => { mueve = 0; V.edit.redraw(); }, 160);
+  mueve = 1; FR.ir = 0; V.edit.redraw(); clearTimeout(tMo); tMo = setTimeout(() => { mueve = 0; V.edit.redraw(); }, 160);
 }
 const tecla = {};
 function camina(t0) {
@@ -418,7 +418,7 @@ function sitioDe(q) {   // para un cuarto sin parada: dónde pararse para verlo 
 function aCuarto(q) {
   if (!q) return; if (OP) cancela(); const ya = q.li !== S.li; if (ya) nivel(q.li, true); S.sel = []; S.vista = 'D'; let s = q.st;
   if (s) vuela({ t: s.t, yaw: s.yaw, pitch: s.pitch, dist: .01, fov: s.fov }, ya); else { const o = sitioDe(q); camara({ t: [o[0], 1.55, o[1]], yaw: o[2], pitch: o[3] < 1.6 ? .5 : .1, dist: .01, fov: 1.25 }, ya); }
-  S.cu = q; S.cuT = performance.now(); lados(); botones(); pista(); marcaCuarto();
+  S.cu = q; S.cuT = performance.now(); fotoDe(q.st || { n: q.n }); lados(); botones(); pista(); marcaCuarto();
 }
 function cuartoActual() {
   if (performance.now() - (S.cuT || -1e9) < 700) return S.cu; if (!adentro()) return null; const p = [-cam().tx, cam().tz]; let m = 1e9, r = null;
@@ -431,7 +431,7 @@ function barraCuartos() {
   L.forEach((q, i) => { if (q.li === o) h += '<button data-q="' + i + '">' + esc(q.n) + '</button>'; }); T.levels.forEach((l, i) => { if (i !== o && L.some(q => q.li === i)) h += '<button class="piso" data-q="' + L.findIndex(q => q.li === i) + '" title="Cuartos de ' + esc(nom(i)) + '">' + (i > o ? '↑ ' : '↓ ') + esc(nom(i)) + '</button>'; });
   if (h !== cuH) { $('cuartos').innerHTML = cuH = h; cuP = ''; } $('cuartos').hidden = !L.length; marcaCuarto();
 }
-function marcaCuarto() { if (!V || !cuH) return; const q = S.vista === 'D' ? cuartoActual() : null, i = q ? cuartos().indexOf(q) : -1, k = S.li + ':' + i; if (k === cuP) return; cuP = k; $('cuartos').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === i && !b.classList.contains('piso'))); }
+function marcaCuarto() { if (V) fotoReal(); if (!V || !cuH) return; const q = S.vista === 'D' ? cuartoActual() : null, i = q ? cuartos().indexOf(q) : -1, k = S.li + ':' + i; if (k === cuP) return; cuP = k; $('cuartos').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === i && !b.classList.contains('piso'))); }
 $('cuartos').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.blur(); aCuarto(cuartos()[+b.dataset.q]); };
 
 /* ---------- mover, girar y cambiar tamaño ---------- */
@@ -858,11 +858,43 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { delete tecla[e.key]; tecla.Shift = e.shiftKey; }); addEventListener('blur', () => { for (const k in tecla) delete tecla[k]; });
 addEventListener('beforeunload', () => { if (V && tBo) { clearTimeout(tBo); if (hayCambios()) escribe('gred_' + S.code, JSON.stringify({ base: S.online, abierta: S.abierta, orig: S.origT, snap: S.cur, t: Date.now() })); } });
 
+/* ---------- foto real de la parada ---------- */
+// la misma conexión del recorrido de los clientes: stop.f trae los números de foto de esa parada en fotos/GR-xxx/. Aquí solo se ven.
+const FR = { s: null, ir: 0, i: 0, k: '', u: '', on: lee('gred_fotos') !== '0', g: lee('gred_fotog') === '1' };
+const urlFoto = (n, mini) => '../../fotos/' + S.code + (mini ? '/t/' : '/') + encodeURIComponent(n) + '.jpg';
+function fotoDe(s) { FR.s = s; FR.ir = 1; fotoReal(); }   // al ir a una parada se queda en ella, aunque el camino cruce otros cuartos, hasta que mueva la cámara
+function paradaVista() {   // la parada donde está parado; por fuera se queda la última que vio de esa planta. Un cuarto sin parada llega solo con su nombre
+  const ST = T.stops, es = ST.indexOf(FR.s) >= 0; if (FR.ir && FR.s && (es || !FR.s.t)) return FR.s;
+  if (adentro()) {
+    const c = cam(), gira = s => Math.abs(Math.atan2(Math.sin(s.yaw + c.yaw), Math.cos(s.yaw + c.yaw))), L = ST.filter(s => (s.lvl || 0) === S.li && s.dist < .6 && Math.hypot(s.t[0] + c.tx, s.t[2] - c.tz) < .3).sort((a, b) => gira(a) - gira(b)); if (L.length) return L[0];
+    const q = cuartoActual(); return q ? q.st || { n: q.n } : null;
+  }
+  return es && (FR.s.lvl || 0) === S.li ? FR.s : ST.find(s => (s.lvl || 0) === S.li) || null;
+}
+function fotoReal() {
+  const s = FR.on ? paradaVista() : null, f = s && s.f || [], k = s ? [s.n, f, !!s.t, FR.i, FR.g].join('|') : ''; if (k === FR.k) { if (s) FR.s = s; return; }
+  if (s !== FR.v) { FR.i = 0; FR.v = s; } FR.s = s; FR.i = clamp(FR.i, 0, Math.max(0, f.length - 1)); FR.k = s ? [s.n, f, !!s.t, FR.i, FR.g].join('|') : '';
+  $('fr').hidden = !s; pulsa('fot', FR.on); if (!s) return;
+  $('fr').classList.toggle('gde', FR.g); $('frN').textContent = s.n; $('frC').textContent = f.length > 1 ? 'Foto real · ' + (FR.i + 1) + ' de ' + f.length : f.length ? 'Foto real' : s.t ? 'Esta parada no tiene foto' : 'Este cuarto no tiene parada ni foto';
+  $('frA').hidden = $('frS').hidden = f.length < 2; $('frB').hidden = !f.length; $('frP').hidden = true; $('frB').title = FR.g ? 'Ver la foto más chica' : 'Ver la foto más grande'; $('frB').setAttribute('aria-label', $('frB').title); $('frI').alt = f.length ? 'Foto real: ' + s.n : '';
+  if (f.length) ponFoto([urlFoto(f[FR.i], !FR.g), urlFoto(f[FR.i], FR.g)]); else FR.u = '';
+}
+function ponFoto(L) {   // la nueva entra cuando ya cargó, para que no se vea a medias
+  const u = FR.u = L[0]; if ($('frI').getAttribute('src') === u) return $('fr').classList.remove('carga'); $('fr').classList.add('carga'); const im = new Image();
+  im.onload = () => { if (FR.u !== u) return; $('frI').src = u; $('fr').classList.remove('carga'); };
+  im.onerror = () => { if (FR.u !== u) return; if (L[1]) return ponFoto([L[1]]); $('fr').classList.remove('carga'); $('frB').hidden = true; $('frP').hidden = false; $('frP').textContent = 'No se pudo cargar esta foto. Revisa tu conexión.'; };
+  im.src = u;
+}
+function verFotos(on) { FR.on = on; FR.k = '?'; escribe('gred_fotos', on ? null : '0'); fotoReal(); }
+[['frA', -1], ['frS', 1]].forEach(([i, d]) => { $(i).onclick = e => { e.currentTarget.blur(); const n = (FR.s.f || []).length; FR.i = (FR.i + d + n) % n; fotoReal(); }; });
+$('frB').onclick = e => { e.currentTarget.blur(); FR.g = !FR.g; escribe('gred_fotog', FR.g ? '1' : null); fotoReal(); };
+$('frX').onclick = () => verFotos(false); $('fot').onclick = e => { e.currentTarget.blur(); verFotos(!FR.on); };
+
 /* ---------- barra de arriba ---------- */
 const pulsa = (i, v) => { $(i).setAttribute('aria-pressed', !!v); };
 function botones() {
-  $('cuartos').classList.toggle('lejos', !!OP);
-  ['G', 'R', 'S'].forEach(t => pulsa('t' + t, OP && !OP.crea && OP.t === t)); pulsa('iman', S.iman); pulsa('mue', S.mue); ['M', 'P', 'D'].forEach(v => pulsa('v' + v, S.vista === v)); pulsa('teA', S.techo === 'a'); pulsa('teN', S.techo === 'n'); pulsa('teS', S.techo === 's');
+  $('cuartos').classList.toggle('lejos', !!OP); $('fr').classList.toggle('lejos', !!OP);
+  ['G', 'R', 'S'].forEach(t => pulsa('t' + t, OP && !OP.crea && OP.t === t)); pulsa('iman', S.iman); pulsa('mue', S.mue); pulsa('fot', FR.on); ['M', 'P', 'D'].forEach(v => pulsa('v' + v, S.vista === v)); pulsa('teA', S.techo === 'a'); pulsa('teN', S.techo === 'n'); pulsa('teS', S.techo === 's');
 }
 function barra() { const n = $('niveles'); n.hidden = T.levels.length < 2; n.innerHTML = T.levels.map((l, i) => '<button data-n="' + i + '" aria-pressed="' + (i === S.li) + '">' + esc(l.n || (T.levels.length > 1 ? ['Planta baja', 'Planta alta', 'Azotea'][i] || 'Nivel ' + (i + 1) : 'Casa')) + '</button>').join(''); botones(); }
 function nivel(i, sinVista) { if (OP) cancela(); if (i === S.li) return; S.li = i; S.sel = []; sobre = null; rehace(); barra(); if (!sinVista) { const q = S.vista === 'D' && cuartos().find(q => q.li === i); if (q) return aCuarto(q); vista(S.vista === 'D' ? 'M' : S.vista, true); } lados(); }
@@ -888,7 +920,7 @@ function pista() {
   $('pista').innerHTML = t;
 }
 function ayuda() {
-  dialogo('Teclas del editor', '<div class="tec">' + [['Clic', 'elegir; con Mayús se suma a lo elegido'], ['G', 'mover. Luego X, Y o Z para un solo eje, o escribe la medida'], ['R', 'girar, de 15 en 15 grados con el imán. Una puerta se abre o se cierra'], ['S', 'cambiar tamaño'], ['Mayús + D', 'duplicar'], ['Supr o X', 'quitar'], ['Mayús + A', 'buscar un mueble y agregarlo'], ['Ctrl + Z', 'deshacer; Ctrl + Mayús + Z rehace'], ['Ctrl + C, Ctrl + V', 'copiar y pegar, también entre casas'], ['Flechas', 'mover lo elegido 5 cm; con Mayús, 1 cm. Sin nada elegido, caminar por dentro'], ['Q, E', 'ir al cuarto anterior o al siguiente; también Re Pág y Av Pág'], ['F', 'acercar la vista a lo elegido'], ['1, 7, 0', 'maqueta, desde arriba y por dentro'], ['M', 'prender o apagar el imán; Ctrl lo invierte un momento'], ['Clic derecho', 'menú de lo que tocas o elegiste; en un lugar vacío, el de la casa. Si lo arrastras, recorre la vista'], ['Ruedita', 'acercar. Presionada y moviendo el ratón, girar la vista; con Mayús recorre y con Ctrl acerca'], ['Doble clic', 'elegir el piso'], ['Estilo de un muro', 'clic derecho en el muro, Copiar estilo; luego clic derecho en otro o en varios, Pegar estilo'], ['Esc', 'cancelar o soltar']].map(q => '<kbd>' + q[0] + '</kbd><span>' + q[1] + '</span>').join('') + '</div>', [['Cerrar', 1]]);
+  dialogo('Teclas del editor', '<div class="tec">' + [['Clic', 'elegir; con Mayús se suma a lo elegido'], ['G', 'mover. Luego X, Y o Z para un solo eje, o escribe la medida'], ['R', 'girar, de 15 en 15 grados con el imán. Una puerta se abre o se cierra'], ['S', 'cambiar tamaño'], ['Mayús + D', 'duplicar'], ['Supr o X', 'quitar'], ['Mayús + A', 'buscar un mueble y agregarlo'], ['Ctrl + Z', 'deshacer; Ctrl + Mayús + Z rehace'], ['Ctrl + C, Ctrl + V', 'copiar y pegar, también entre casas'], ['Flechas', 'mover lo elegido 5 cm; con Mayús, 1 cm. Sin nada elegido, caminar por dentro'], ['Q, E', 'ir al cuarto anterior o al siguiente; también Re Pág y Av Pág'], ['F', 'acercar la vista a lo elegido'], ['1, 7, 0', 'maqueta, desde arriba y por dentro'], ['M', 'prender o apagar el imán; Ctrl lo invierte un momento'], ['Clic derecho', 'menú de lo que tocas o elegiste; en un lugar vacío, el de la casa. Si lo arrastras, recorre la vista'], ['Ruedita', 'acercar. Presionada y moviendo el ratón, girar la vista; con Mayús recorre y con Ctrl acerca'], ['Doble clic', 'elegir el piso'], ['Estilo de un muro', 'clic derecho en el muro, Copiar estilo; luego clic derecho en otro o en varios, Pegar estilo'], ['Foto real', 'abajo a la derecha sale la foto de la parada donde estás. Clic en ella la agranda'], ['Esc', 'cancelar o soltar']].map(q => '<kbd>' + q[0] + '</kbd><span>' + q[1] + '</span>').join('') + '</div>', [['Cerrar', 1]]);
 }
 
 /* ---------- panel izquierdo ---------- */
@@ -1106,7 +1138,7 @@ function vistaHoy() { const c = cam(), z = V.edit.zo, d = adentro(); return { t:
 function pParadas() {
   const ST = T.stops, o = { geo: 0, solo: 1 }; let h = '<h2>Paradas del recorrido</h2><p class="nota">Son las vistas que el cliente ve en orden, con su texto.</p>';
   ST.forEach((s, i) => {
-    const on = i === S.parada; h += '<div class="par' + (on ? ' on' : '') + '">'; CT['s' + i] = { t: 'x', set: () => { S.parada = on ? -1 : i; if (!on) irParada(i); derecha(); } }; h += '<button class="li" data-c="s' + i + '"><em>' + (i + 1) + '</em><span>' + esc(s.n) + '</span>' + (T.levels.length > 1 ? '<em>' + esc(T.levels[s.lvl || 0].n || (s.lvl || 0) + 1) + '</em>' : '') + '</button>';
+    const on = i === S.parada; h += '<div class="par' + (on ? ' on' : '') + '">'; CT['s' + i] = { t: 'x', set: () => { S.parada = on ? -1 : i; if (!on) irParada(i); derecha(); } }; h += '<button class="li" data-c="s' + i + '"><em>' + (i + 1) + '</em>' + ((s.f || []).length ? '<img class="mini" loading="lazy" draggable="false" alt="" src="' + urlFoto(s.f[0], 1) + '">' : '') + '<span>' + esc(s.n) + '</span>' + (T.levels.length > 1 ? '<em>' + esc(T.levels[s.lvl || 0].n || (s.lvl || 0) + 1) + '</em>' : '') + '</button>';
     if (on) { const c = (fn, k) => edita(fn, 'par' + i + k, Object.assign({ campo: 1 }, o)); h += F.txt('sn', 'Título', s.n, v => c(() => { s.n = v; }, 'n')) + F.txt('sd', 'Texto', s.d || '', v => c(() => { s.d = v; }, 'd'), 1) + F.txt('sb', 'Etiqueta', s.badge || '', v => c(() => { if (v) s.badge = v; else delete s.badge; }, 'b')) +
       '<div class="fila">' + F.bot('su', 'Usar esta vista', () => { edita(() => { Object.assign(s, vistaHoy()); delete s.v; if (S.li) s.lvl = S.li; else if (s.lvl) s.lvl = 0; }, null, o); toast('La parada ahora se ve desde aquí'); }, 'pri') + F.bot('si', 'Ir', () => irParada(i)) + (i ? F.bot('sa', 'Subir', () => edita(() => { ST.splice(i - 1, 0, ST.splice(i, 1)[0]); S.parada = i - 1; }, null, o)) : '') + (i < ST.length - 1 ? F.bot('sj', 'Bajar', () => edita(() => { ST.splice(i + 1, 0, ST.splice(i, 1)[0]); S.parada = i + 1; }, null, o)) : '') + (ST.length > 1 ? F.bot('sq', 'Quitar', () => { edita(() => { ST.splice(i, 1); S.parada = -1; }, null, o); toast('Se quitó la parada. Ctrl+Z la regresa.'); }, 'sec pel') : '') + '</div>'; }
     h += '</div>';
@@ -1115,7 +1147,7 @@ function pParadas() {
   T.levels[S.li].rooms.forEach((r, i) => { CT['r' + i] = { t: 'x', set: () => { elige({ k: 'room', i: i }); } }; const on = tiene({ k: 'room', i: i }); h += '<div class="par' + (on ? ' on' : '') + '"><button class="li" data-c="r' + i + '"><span>' + esc(r[0]) + '</span></button>' + (on ? F.txt('rn', 'Nombre', r[0], v => { edita(() => { r[0] = v; }, 'rm' + i, { campo: 1, geo: 0, solo: 1 }); V.edit.redraw(); }) + '<div class="fila">' + F.bot('rq', 'Quitar', quita, 'sec pel') + '</div>' : '') + '</div>'; });
   return h + '<p class="fila" style="margin:10px 0">' + F.bot('ra', 'Agregar letrero', () => { edita(() => { const c = vistaHoy(); T.levels[S.li].rooms.push(['Cuarto', c.t[0], c.t[2]]); S.sel = [{ k: 'room', i: T.levels[S.li].rooms.length - 1 }]; }, null, { geo: 0 }); }) + '</p>';
 }
-function irParada(i) { const s = T.stops[i], l = s.lvl || 0; if (l !== S.li) nivel(l, true); S.vista = s.dist < .6 ? 'D' : 'M'; V.goTo(s); botones(); pista(); }
+function irParada(i) { const s = T.stops[i], l = s.lvl || 0; if (l !== S.li) nivel(l, true); S.vista = s.dist < .6 ? 'D' : 'M'; V.goTo(s); fotoDe(s); botones(); pista(); }
 
 /* ---------- guardar en el portal ---------- */
 let API = null;
@@ -1181,6 +1213,6 @@ async function abreVersion(id) {
   delete t.maq; carga(t); barrio(1); S.abierta = id; if (S.li >= T.levels.length) S.li = 0; V.setLight(T.luz || {}); rehace(); barra(); vista(S.vista, true); lados(); guardaBorrador(); estado(); toast((id || 'Original') + ' abierta. Publícala si quieres que los clientes la vean.', 4500);
 }
 
-window.GRED = { S: S, U: U, get T() { return T; }, get V() { return V; }, get OP() { return OP; }, exporta: exporta, toca: toca, vista: vista, elige: elige, cuartos: cuartos, aCuarto: aCuarto, puertas: puertas, elem: elem, pintMuro: pintMuro, ponDentro: ponDentro, edita: edita };   // para las pruebas
+window.GRED = { S: S, U: U, get T() { return T; }, get V() { return V; }, get OP() { return OP; }, exporta: exporta, toca: toca, vista: vista, elige: elige, cuartos: cuartos, aCuarto: aCuarto, puertas: puertas, elem: elem, pintMuro: pintMuro, ponDentro: ponDentro, edita: edita, FR: FR, irParada: irParada };   // para las pruebas
 catalogo(); inicio();
 })();
