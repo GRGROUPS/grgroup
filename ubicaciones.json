@@ -499,6 +499,16 @@
   "q": "Desarrollo San Pablo, Querétaro",
   "osm": "Desarrollo San Pablo, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 73130, México"
  },
+ "GR-062": {
+  "tipo": "zona",
+  "zona": "Fracc. Villas de Santiago, Querétaro",
+  "lat": 20.65578,
+  "lon": -100.39645,
+  "intento": 1798490547,
+  "v": 3,
+  "q": "Villas de Santiago, Querétaro",
+  "osm": "Villas de Santiago, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76128, México"
+ },
  "GR-063": {
   "tipo": "zona",
   "zona": "Fracc. La Loma, Querétaro",
