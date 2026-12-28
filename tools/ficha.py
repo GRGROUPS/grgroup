@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Herramienta para leer la ficha técnica de una casa (instrucciones: tools/ALTA-DESDE-FICHA.md).
+"""Herramienta para leer la ficha técnica de una casa, o sus fotos con descripción (instrucciones: tools/ALTA-DESDE-FICHA.md).
 
   python3 tools/ficha.py hojas DIR ARCHIVO...   Guarda en DIR lo que entregó Google Drive (hojas y datos), con su nombre correcto.
   python3 tools/ficha.py mira DIR               Dibuja cada hoja con cuadrícula y con los recuadros que parecen fotos, numerados.
@@ -51,6 +51,20 @@ def bytes_de(ruta):
         return b"", ""
 
 
+def sueltas(dat):
+    """Botón "Agregar con fotos": la descripción y dónde quedó cada foto en su hoja, {n: (p, x, y, w, h)}. None si es una ficha."""
+    ts = dat.get("textos") or []
+    if not ts or not str(ts[0]).startswith("GRG-FOTOS\n"):
+        return None
+    desc = ""; pos = {}
+    for p, t in enumerate(ts, 1):
+        t, _, resto = str(t).partition("\nDESCRIPCION\n")   # lo que sigue lo escribió una persona: no se busca ahí ninguna posición
+        if p == 1: desc = resto
+        for m in re.finditer(r"^foto (\d+): (\d+) (\d+) (\d+) (\d+)$", t, re.M):
+            pos[int(m.group(1))] = (p,) + tuple(int(m.group(k)) for k in range(2, 6))
+    return desc.strip(), pos
+
+
 def hojas(d, rutas):
     os.makedirs(d, exist_ok=True)
     malas = 0
@@ -80,7 +94,13 @@ def hojas(d, rutas):
         j = json.load(open(p, encoding="utf-8"))
         f = [i for i in range(1, j["hojas"] + 1) if not os.path.exists(os.path.join(d, "hoja-%02d.jpg" % i))]
         print("RESULTADO: " + ("faltan las hojas %s" % f if f else "COMPLETA"))
-        for i, t in enumerate(j.get("textos") or []):
+        su = sueltas(j)
+        if su:
+            open(os.path.join(d, "descripcion.txt"), "w", encoding="utf-8").write(su[0])
+            print("FORMA: FOTOS Y DESCRIPCIÓN (%d fotos; la descripción está en descripcion.txt)" % len(su[1]))
+        else:
+            print("FORMA: FICHA")
+        for i, t in enumerate([] if su else j.get("textos") or []):
             if t.strip():
                 open(os.path.join(d, "texto-%02d.txt" % (i + 1)), "w", encoding="utf-8").write(t)
     else:
@@ -170,15 +190,18 @@ def cuadricula(im, cajas=()):
 
 
 def mira(d):
-    n = 0; todo = {}
+    n = 0; su = sueltas(json.load(open(os.path.join(d, "datos.json"), encoding="utf-8")))
+    if su: print("Son fotos sueltas: cada recuadro azul es una foto completa. Copia sus números tal cual.")
     for p, ruta in lista_hojas(d):
         im = Image.open(ruta).convert("RGB"); cs = []
-        for c in recuadros(im):
-            n += 1; todo[n] = dict(p=p, **c); cs.append((n, c))
+        if su:
+            cs = [(k, dict(zip("xywh", c[1:]))) for k, c in sorted(su[1].items()) if c[0] == p]
+        for c in [] if su else recuadros(im):
+            n += 1; cs.append((n, c))
         cuadricula(im, cs).save(os.path.join(d, "ver-%02d.png" % p))
         print("Hoja %d (%d × %d): abre ver-%02d.png" % (p, im.width, im.height, p))
         for k, c in cs:
-            print('  recuadro %d: "p":%d,"x":%d,"y":%d,"w":%d,"h":%d' % (k, p, c["x"], c["y"], c["w"], c["h"]))
+            print(('  foto' if su else '  recuadro') + ' %d: "p":%d,"x":%d,"y":%d,"w":%d,"h":%d' % (k, p, c["x"], c["y"], c["w"], c["h"]))
         if not cs: print("  sin recuadros: mide tú las fotos con la cuadrícula")
 
 
@@ -231,11 +254,13 @@ def cortes(d):
     if g("credito") in (None, "Por confirmar") and not renta: fa.append("credito")
     if not isinstance(g("faltan"), list) or set(g("faltan")) != set(fa): no("faltan debe ser exactamente %s" % json.dumps(fa))
     # texto de la ficha: el precio tiene que venir en ella
-    tx = re.sub(r"[ ,.\u00a0]", "", "".join(dat.get("textos") or []))
+    su = sueltas(dat); mx = 40 if su else 30
+    tx = re.sub(r"[ ,.\u00a0']", "", su[0] if su else "".join(dat.get("textos") or []))
     if len(tx) > 80 and g("precio") and str(int(g("precio"))) not in tx: aviso("el precio %s no aparece tal cual en el texto de la ficha; vuelve a verlo en la hoja" % g("precio"))
     fs = g("fotos"); hs = dict(lista_hojas(d)); hechas = []; ims = {}
-    if not isinstance(fs, list) or len(fs) > 30: no("fotos es una lista de hasta 30"); fs = []
-    if not fs: aviso("no hay ninguna foto; solo está bien si la ficha de verdad no trae")
+    if not isinstance(fs, list) or len(fs) > mx: no("fotos es una lista de hasta %d" % mx); fs = []
+    if not fs: aviso("no hay ninguna foto; solo está bien si de verdad no hay fotos de la casa")
+    if su and len(fs) < len(su[1]): aviso("dejaste fuera %d de %d fotos; la nota debe decir cuántas y por qué" % (len(su[1]) - len(fs), len(su[1])))
     for i, f in enumerate(fs, 1):
         try:
             p, x, y, w, h = (int(f[k]) for k in "pxywh"); aj = f["ajena"]; q = str(f["que"])
@@ -244,12 +269,13 @@ def cortes(d):
             no('foto %d: lleva "p","x","y","w","h" (números), "ajena" (true o false) y "que" (texto corto)' % i); continue
         if p not in hs: no("foto %d: no existe la hoja %d" % (i, p)); continue
         if x < 0 or y < 0 or w < 40 or h < 25 or x + w > 1001 or y + h > 1001: no("foto %d: el recuadro se sale de la hoja o es muy chico" % i); continue
+        if su and (p, x, y, w, h) not in su[1].values(): no("foto %d: sus números no son los de ninguna foto. Cópialos tal cual del comando mira" % i); continue
         im = ims.setdefault(p, Image.open(hs[p]).convert("RGB")); W, H = im.size
         c = im.crop((round(x * W / 1000), round(y * H / 1000), round((x + w) * W / 1000), round((y + h) * H / 1000)))
-        if min(c.size) < 250: no("foto %d: queda muy chica (%d × %d). Quítala" % (i, c.width, c.height)); continue
+        if min(c.size) < 250 and not su: no("foto %d: queda muy chica (%d × %d). Quítala" % (i, c.width, c.height)); continue
         if textura(np.asarray(c)) < .35: aviso("foto %d: parece texto, mapa, plano o logotipo. Mírala" % i)
         a = np.asarray(c.resize((200, 200))).astype(int)
-        for lado, b in (("arriba", a[:3]), ("abajo", a[-3:]), ("izquierda", a[:, :3]), ("derecha", a[:, -3:])):
+        for lado, b in () if su else (("arriba", a[:3]), ("abajo", a[-3:]), ("izquierda", a[:, :3]), ("derecha", a[:, -3:])):
             if b.reshape(-1, 3).std(axis=0).max() < 5: aviso("foto %d: le sobra una orilla lisa %s" % (i, lado))
         for j, (p2, x2, y2, w2, h2, _) in enumerate(hechas, 1):
             if p2 == p:

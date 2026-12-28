@@ -519,6 +519,8 @@ dialog.ancho { width: min(820px, calc(100% - 24px)); }
 .ced .ops input { width: 20px; min-height: 20px; height: 20px; margin: 0; accent-color: var(--or); }
 .ced .sw { display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 12px 0 0; cursor: pointer; }
 .ced .sw input { width: 22px; min-height: 22px; height: 22px; margin: 0; accent-color: var(--or); }
+.fgrid.fotC { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; max-height: 204px; overflow-y: auto; } .fgrid.fotC:empty { display: none; }
+.fotC .q { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(24,27,46,.78); color: #fff; cursor: pointer; }
 .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; margin-top: 10px; }
 .ft { position: relative; border-radius: var(--r-ctl); overflow: hidden; background: var(--soft); aspect-ratio: 4 / 3; border: 2px solid transparent; }
 .ft img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -905,7 +907,7 @@ main { width: 100%; box-sizing: border-box; } #cargando { display: block; paddin
 }
 @media (max-width: 760px) {
   .tinv td.n .mt { display: block; margin: 1px 0 0; } .bar select { padding-left: 10px; }
-  .hero:has(.rapido > .btn:only-child) { flex-wrap: nowrap; align-items: flex-start; } .hero .rapido:has(> .btn:only-child) { width: auto; flex: none; }
+  .hero:has(.rapido > .btn:only-child) { flex-wrap: nowrap; align-items: flex-start; } .hero .rapido:has(> .btn:only-child) { width: auto; flex: none; } .hero .rapido:has(> #iFo) { flex-wrap: wrap; }
   #v-comisiones .tw td:not([data-l="Casa"]) .mt { display: inline; margin-left: 6px; } #v-comisiones .tw td[data-l="Pagada"] { display: flex; align-items: center; gap: 6px; }
 }
 /* ---- ventanas ---- */
@@ -4087,7 +4089,7 @@ var GOOGLE_CLIENT_ID = "";
       var on = campo === key || (otro && campo === otro[1]);
       return '<th' + (cls ? ' class="' + cls + '"' : "") + ' aria-sort="' + (on ? (baja ? "descending" : "ascending") : "none") + '">' + b(txt, key) + (otro ? b(otro[0], otro[1]) : "") + "</th>";
     }
-    h += '<div class="hero"><div><h1>Inventario</h1><p class="sub">Del Excel del inventario' + (inv.actualizado ? ", actualizado " + esc(inv.actualizado) : "") + ". " + (puedeInv() ? "Toca el precio o el estatus para cambiarlo; " : "Toca una casa para verla completa; ") + "en Más está todo lo demás.</p></div>" + (puedeInv() ? '<div class="rapido">' + (puedeFicha() ? '<button class="btn sm" id="iFi">Agregar con ficha</button><button class="btn sec sm" id="iN">Nueva casa</button>' : '<button class="btn sm" id="iN">Nueva casa</button>') + "</div>" : "") + "</div>";
+    h += '<div class="hero"><div><h1>Inventario</h1><p class="sub">Del Excel del inventario' + (inv.actualizado ? ", actualizado " + esc(inv.actualizado) : "") + ". " + (puedeInv() ? "Toca el precio o el estatus para cambiarlo; " : "Toca una casa para verla completa; ") + "en Más está todo lo demás.</p></div>" + (puedeInv() ? '<div class="rapido">' + (puedeFicha() ? '<button class="btn sm" id="iFi">Agregar con ficha</button><button class="btn sec sm" id="iFo">Agregar con fotos</button><button class="btn sec sm" id="iN">Nueva casa</button>' : '<button class="btn sm" id="iN">Nueva casa</button>') + "</div>" : "") + "</div>";
     h += fichasTira();
     if (inv.error) { h += '<div class="card vacio">' + esc(inv.error) + "</div>"; }
     h += '<div class="bar"><input type="search" id="iQ" placeholder="Buscar código, zona o asesor aliado" value="' + esc(S.filtro.iq || "") + '"><select id="iE" aria-label="Estatus">' +
@@ -4118,7 +4120,7 @@ var GOOGLE_CLIENT_ID = "";
     });
     if (anchoInv()) { pintaCasaLado(lista.filter(function (c) { return c.code === S.invSel; })[0] || lista[0]); }
     if ($("iN")) { $("iN").onclick = function () { casaDlg(null); }; }
-    if ($("iFi")) { $("iFi").onclick = fichaDlg; }
+    if ($("iFi")) { $("iFi").onclick = function () { fichaDlg(false); }; $("iFo").onclick = function () { fichaDlg(true); }; }
     fichasWire();
     // fachada de las casas que no están en la web: la miniatura de su primera foto subida desde el portal
     var faltan = lista.filter(function (c) { var k = S.cat[c.code]; return !(k && k.fotos && k.fotos.length) && !S.minis.hasOwnProperty(c.code); }).map(function (c) { return c.code; });
@@ -4505,10 +4507,10 @@ var GOOGLE_CLIENT_ID = "";
   }
   function numW(id) { var m = String(id || "").match(/^W-(\d+)$/); return m ? +m[1] : 0; }
 
-  /* ---------- casas desde su ficha técnica (Inventario > Agregar con ficha) ----------
-     La página manda las hojas de la ficha al Drive de GR GROUP; Claude las lee ahí (tools/ALTA-DESDE-FICHA.md) y deja los datos y dónde está cada foto.
+  /* ---------- casas desde su ficha técnica o desde fotos y descripción (Inventario > Agregar con ficha / Agregar con fotos) ----------
+     Las dos usan el mismo camino. La página manda las hojas de la ficha (o las fotos, de cuatro en cuatro, y la descripción) al Drive de GR GROUP; Claude las lee ahí (tools/ALTA-DESDE-FICHA.md) y deja los datos y dónde está cada foto.
      Esta página corta las fotos y agrega la casa con los mismos pasos de "Nueva casa": Excel, fotos y web. Nada de la ficha pasa por el sitio público. */
-  var FIC = { max: 20, haz: {}, rev: {}, inten: {}, yo: "p" + Math.random().toString(36).slice(2, 12) };
+  var FIC = { max: 20, fotos: 40, letras: 5000, haz: {}, rev: {}, inten: {}, yo: "p" + Math.random().toString(36).slice(2, 12) };
   var FICHA_LISTA = true;   // el botón se enseña cuando la tarea de Claude ya sabe leer fichas
   function puedeFicha() { return FICHA_LISTA && !!S.d && puedeInv() && puedeNuevo("ficha"); }
   function apiF(campos, ok, mal, ms) { api(conS({ accion: "ficha", campos: campos }), ok, mal, ms || 90000); }
@@ -4562,6 +4564,31 @@ var GOOGLE_CLIENT_ID = "";
     }
     otra();
   }
+  function abrirImg(file, ok, mal) {
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onerror = function () { URL.revokeObjectURL(url); mal("No se pudo abrir “" + file.name + "”. Prueba con JPG o PNG (en iPhone, compártela como JPG)."); };
+    im.onload = function () { ok(im, function () { URL.revokeObjectURL(url); }); }; im.src = url;
+  }
+  /** Fotos sueltas (Agregar con fotos): van hasta cuatro por hoja, completas y sin encimarse. El texto de cada hoja dice en qué lugar quedó cada una
+      (escala de 0 a 1000) y el de la primera trae al final la descripción; así los lee tools/ficha.py. l: [{ file, w, h }] */
+  function hojasDeFotos(l, desc) {
+    var out = [], i;
+    function una(g, n0) {
+      var aire = 24, p = g.map(function (f) { var e = Math.min(1, 1600 / Math.max(f.w, f.h)); return { file: f.file, w: Math.round(f.w * e), h: Math.round(f.h * e) }; }), W = 0, H = 0,
+        x2 = Math.max(p[0].w, p[2] ? p[2].w : 0) + aire, y2 = Math.max(p[0].h, p[1] ? p[1].h : 0) + aire;
+      p.forEach(function (q, k) { q.x = k % 2 ? x2 : 0; q.y = k > 1 ? y2 : 0; W = Math.max(W, q.x + q.w); H = Math.max(H, q.y + q.h); });
+      return { texto: "GRG-FOTOS\n" + p.map(function (q, k) { return "foto " + (n0 + k + 1) + ": " + [q.x / W, q.y / H, q.w / W, q.h / H].map(function (z) { return Math.round(z * 1000); }).join(" "); }).join("\n") + (n0 ? "" : "\nDESCRIPCION\n" + desc),
+        pinta: function (bien, no) {
+          var cv = document.createElement("canvas"), cx, k = 0; cv.width = W; cv.height = H; cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H);
+          (function sig() {
+            if (k >= p.length) { bien(hojaJpg(cv)); return; }
+            var q = p[k++]; abrirImg(q.file, function (im, suelta) { cx.drawImage(im, q.x, q.y, q.w, q.h); suelta(); sig(); }, no);
+          })();
+        } };
+    }
+    for (i = 0; i < l.length; i += 4) { out.push(una(l.slice(i, i + 4), i)); }
+    return out;
+  }
   /** "2.5", "2.5%", "35,000", "$35 mil" → { pct (fracción) } o { fijo }; null si no se entiende. */
   function cuantoDa(t) {
     t = String(t || "").replace(/^\s+|\s+$/g, "").replace(/^(\d+),(\d{1,2})(\s*%)?$/, "$1.$2$3");
@@ -4571,11 +4598,12 @@ var GOOGLE_CLIENT_ID = "";
     if (/^\$?\s*[\d.,]+\s*(k|mil|mdp|mill[oó]n(es)?)?\s*(pesos|mxn)?$/i.test(t)) { n = numTxt(t); return n > 100 ? { pct: "", fijo: n } : null; }
     return null;
   }
-  function fichaDlg() {
-    var di = rol() === "Dirección", dlg, arch = [], va = false, env = null, nom = {};
+  function fichaDlg(sueltas) {   // sueltas: fotos y descripción en vez de la ficha
+    var di = rol() === "Dirección", dlg, arch = [], va = false, env = null, nom = {}, abriendo = false;
     ((S.d.inventario || {}).casas || []).forEach(function (c) { if (c.comparte && !/^propia$/i.test(c.comparte)) { nom[c.comparte] = 1; } });
-    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Agregar con ficha</h2><p class="sub" style="margin-bottom:0">Claude saca los datos y las fotos de la ficha, y la casa queda en el inventario y en la web.</p>' +
-      '<div class="frm"><label for="fiA">Ficha técnica</label><label class="ficz" id="fiZ" for="fiA"><span id="fiT">Elige el PDF o arrástralo aquí<small>También sirven capturas o fotos de la ficha</small></span></label><input type="file" id="fiA" class="ficin" accept="application/pdf,image/*" multiple>' +
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>Agregar con ' + (sueltas ? "fotos" : "ficha") + '</h2><p class="sub" style="margin-bottom:0">' + (sueltas ? "Claude saca los datos de la descripción y acomoda las fotos; la casa queda en el inventario y en la web." : "Claude saca los datos y las fotos de la ficha, y la casa queda en el inventario y en la web.") + "</p>" +
+      '<div class="frm"><label for="fiA">' + (sueltas ? "Fotos de la casa" : "Ficha técnica") + '</label><label class="ficz" id="fiZ" for="fiA"><span id="fiT">' + (sueltas ? "Elige las fotos o arrástralas aquí<small>Hasta " + FIC.fotos + ", de una sola casa</small>" : "Elige el PDF o arrástralo aquí<small>También sirven capturas o fotos de la ficha</small>") + '</span></label><input type="file" id="fiA" class="ficin" accept="' + (sueltas ? "" : "application/pdf,") + 'image/*" multiple>' +
+      (sueltas ? '<div class="fgrid fotC" id="fiF"></div><label for="fiD">Descripción</label><textarea id="fiD" rows="7" placeholder="Pega el anuncio o escribe los datos: venta o renta, precio, fraccionamiento, municipio, recámaras, baños y m²"></textarea>' : "") +
       '<div class="row"><div><label for="fiC">Quién la comparte</label><input id="fiC" list="fiCL" autocomplete="off" placeholder="Nombre, agencia"><datalist id="fiCL"><option value="Propia">' + Object.keys(nom).sort().map(function (x) { return '<option value="' + esc(x) + '">'; }).join("") + "</datalist></div>" +
       (di ? '<div><label for="fiP">Cuánto da</label><input id="fiP" autocomplete="off" placeholder="2.5% o $35,000"></div>' : "") + "</div>" +
       '<p class="nota">Si es de GR GROUP, escribe Propia.' + (di ? "" : " El porcentaje lo pone Dirección.") + "</p></div>" +
@@ -4585,8 +4613,35 @@ var GOOGLE_CLIENT_ID = "";
     $("dX").onclick = $("fiX").onclick = cerrar;
     dlg.oncancel = function (e) { if (va) { e.preventDefault(); toast("Espera a que termine de subir."); } };
     dlg.onclose = function () { dlg.onclose = null; dlg.oncancel = null; };
+    function pintaF() {
+      var n = arch.length; $("fiZ").classList.toggle("lista", !!n);
+      $("fiT").innerHTML = abriendo ? "Abriendo las fotos…" : n ? (n === 1 ? "1 foto" : n + " fotos") + "<small>Toca para agregar más</small>" : "Elige las fotos o arrástralas aquí<small>Hasta " + FIC.fotos + ", de una sola casa</small>";
+      $("fiF").innerHTML = arch.map(function (f, i) { return '<div class="ft"><img alt="Foto ' + (i + 1) + '" src="' + esc(f.mini) + '"><button type="button" class="q" data-fq="' + i + '" aria-label="Quitar la foto ' + (i + 1) + '">' + ic("x") + "</button></div>"; }).join("");
+      Array.prototype.forEach.call($("fiF").querySelectorAll("[data-fq]"), function (b) { b.onclick = function () { if (va || abriendo) { return; } arch.splice(+b.getAttribute("data-fq"), 1); env = null; pintaF(); }; });
+    }
+    function ponF(l) {   // se van juntando; la que no abre, está repetida o es muy chica se queda fuera y se dice cuál
+      if (va || abriendo || !l.length) { return; }
+      var fuera = [], k = 0, tope = false; abriendo = true; env = null; $("fiE").style.display = "none"; quitaFalta($("fiA")); pintaF();
+      (function sig() {
+        if (arch.length >= FIC.fotos && k < l.length) { tope = true; k = l.length; }
+        if (k >= l.length) {
+          abriendo = false; if (!$("fiF")) { return; } $("fiA").value = ""; pintaF();
+          var m = fuera.join(" ") + (tope ? (fuera.length ? " " : "") + "Son máximo " + FIC.fotos + " fotos; las demás no se pusieron." : ""); if (m) { var e = $("fiE"); e.textContent = m; e.style.display = "block"; } return;
+        }
+        var f = l[k++];
+        if (arch.some(function (x) { return x.file.name === f.name && x.file.size === f.size && x.file.lastModified === f.lastModified; })) { sig(); return; }
+        if (!/^image\//.test(f.type)) { fuera.push("“" + f.name + "” no es una foto."); sig(); return; }
+        abrirImg(f, function (im, suelta) {
+          var w = im.width, h = im.height, e = Math.min(1, 240 / Math.max(w, h)), cv = document.createElement("canvas");
+          if (Math.min(w, h) < 200) { suelta(); fuera.push("“" + f.name + "” es muy chica."); sig(); return; }
+          cv.width = Math.round(w * e); cv.height = Math.round(h * e); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); suelta();
+          arch.push({ file: f, w: w, h: h, mini: cv.toDataURL("image/jpeg", 0.7) }); sig();
+        }, function (m) { fuera.push(m); sig(); });
+      })();
+    }
     function pon(l) {
       l = Array.prototype.slice.call(l || []); if (!l.length || va) { return; }
+      if (sueltas) { ponF(l); return; }
       arch = l; env = null; $("fiE").style.display = "none"; quitaFalta($("fiA"));
       $("fiZ").classList.add("lista"); $("fiT").innerHTML = esc(l.length === 1 ? l[0].name : l.length + " archivos") + "<small>Toca para cambiarla</small>";
     }
@@ -4594,22 +4649,26 @@ var GOOGLE_CLIENT_ID = "";
     var z = $("fiZ");
     z.ondragover = function (e) { e.preventDefault(); z.classList.add("sobre"); }; z.ondragleave = function () { z.classList.remove("sobre"); };
     z.ondrop = function (e) { e.preventDefault(); z.classList.remove("sobre"); pon(e.dataTransfer && e.dataTransfer.files); };
-    $("fiC").oninput = function () { env = null; }; if (di) { $("fiP").oninput = function () { env = null; }; }
+    $("fiC").oninput = function () { env = null; }; if (sueltas) { $("fiD").oninput = function () { env = null; }; } if (di) { $("fiP").oninput = function () { env = null; }; }
     function di_(t) { $("fiS").textContent = t || ""; }
     function fallo(m) { va = false; $("fiG").disabled = false; $("fiG").textContent = env ? "Seguir subiendo" : "Agregar casa"; di_(""); if (m) { var e = $("fiE"); e.textContent = m; e.style.display = "block"; } }
     var corte = function () { fallo("Se cortó la conexión. Lo que ya subió se queda; toca Seguir subiendo."); };
-    function no(r) { if (r.salir) { va = false; revisar(r); return; } fallo(r.error || "No se pudo mandar la ficha."); }
+    function no(r) { if (r.salir) { va = false; revisar(r); return; } fallo(r.error || (sueltas ? "No se pudieron mandar las fotos." : "No se pudo mandar la ficha.")); }
     $("fiG").onclick = function () {
       if (va) { return; }
       var quien = $("fiC").value.replace(/\s+/g, " ").trim(), da = di ? cuantoDa($("fiP").value) : { pct: "", fijo: "" };
-      if (!arch.length) { falta("fiA", "Elige la ficha técnica."); return; }
+      var desc = sueltas ? $("fiD").value.replace(/\r/g, "").trim() : "";
+      if (abriendo) { return; }
+      if (!arch.length) { falta("fiA", sueltas ? "Elige las fotos de la casa." : "Elige la ficha técnica."); return; }
+      if (sueltas && desc.length < 15) { falta("fiD", "Escribe la descripción de la casa."); return; }
+      if (desc.length > FIC.letras) { falta("fiD", "La descripción es muy larga (" + desc.length + " letras; máximo " + FIC.letras + "). Deja solo lo de esta casa."); return; }
       if (!quien) { falta("fiC", "Escribe quién la comparte, o Propia."); return; }
       if (!da) { falta("fiP", "Escribe un porcentaje, como 2.5%, o un monto, como $35,000."); return; }
       if (di && da.pct === "" && da.fijo === "" && !/^propia$/i.test(quien)) { falta("fiP", "Escribe cuánto da."); return; }
       va = true; $("fiE").style.display = "none"; $("fiG").disabled = true; $("fiG").textContent = "Subiendo…";
       if (env) { sube(); return; }
-      di_("Abriendo la ficha…");
-      abrirFichaTec(arch, function (hojas) {
+      di_(sueltas ? "Preparando las fotos…" : "Abriendo la ficha…");
+      (sueltas ? function (l, ok) { ok(hojasDeFotos(l, desc)); } : abrirFichaTec)(arch, function (hojas) {
         if (!hojas.length) { fallo("El archivo no trae hojas."); return; }
         apiF({ paso: "nueva", comparte: quien, pct: da.pct, fijo: da.fijo, hojas: hojas.length, textos: hojas.map(function (x) { return x.texto; }) }, function (r) {
           if (!r.ok) { no(r); return; }
@@ -4619,7 +4678,7 @@ var GOOGLE_CLIENT_ID = "";
     };
     function sube() {
       var e = env; if (e.n >= e.h.length) { pide(); return; }
-      di_(e.h.length === 1 ? "Subiendo la ficha…" : "Subiendo la hoja " + (e.n + 1) + " de " + e.h.length + "…");
+      di_(sueltas ? "Subiendo fotos: " + Math.min(arch.length, e.n * 4 + 4) + " de " + arch.length + "…" : e.h.length === 1 ? "Subiendo la ficha…" : "Subiendo la hoja " + (e.n + 1) + " de " + e.h.length + "…");
       e.h[e.n].pinta(function (data) {
         apiF({ paso: "hoja", id: e.id, n: e.n + 1, data: data }, function (r) { if (!r.ok) { no(r); return; } e.n++; sube(); }, corte, 180000);
       }, function (m) { env = null; fallo(m); });
@@ -4630,7 +4689,7 @@ var GOOGLE_CLIENT_ID = "";
         if (!r.ok) { no(r); return; }
         va = false; dlg.close();
         S.fic = (S.fic || []).concat([{ id: env.id, estado: "Leyendo", comparte: env.quien, nota: "", code: "", min: 0, mia: true }]);
-        repintar(["inventario"]); toast("Ficha enviada. La casa se agrega sola cuando Claude termine de leerla.");
+        repintar(["inventario"]); toast(sueltas ? "Fotos enviadas. La casa se agrega sola cuando Claude termine." : "Ficha enviada. La casa se agrega sola cuando Claude termine de leerla.");
       }, corte);
     }
   }
@@ -4643,7 +4702,7 @@ var GOOGLE_CLIENT_ID = "";
       fichasPide.va = false; if (!r.ok || S.s !== ses || !S.d) { return; }
       var antes = JSON.stringify((S.fic || []).map(function (f) { return [f.id, f.estado, f.nota, f.min > 45]; })), viejas = S.fic || [];
       S.fic = r.fichas || []; S.d.fichas = S.fic.length;
-      S.fic.forEach(function (f) { var v = viejas.filter(function (x) { return x.id === f.id; })[0]; if (f.estado === "Error" && v && v.estado === "Leyendo") { toast("La ficha de " + f.comparte + " no se pudo leer. En Inventario dice por qué."); } });
+      S.fic.forEach(function (f) { var v = viejas.filter(function (x) { return x.id === f.id; })[0]; if (f.estado === "Error" && v && v.estado === "Leyendo") { toast("La casa de " + f.comparte + " no se pudo leer. En Inventario dice por qué."); } });
       if (JSON.stringify(S.fic.map(function (f) { return [f.id, f.estado, f.nota, f.min > 45]; })) !== antes) { repintar(["inventario"]); }
       S.fic.forEach(function (f) { if (f.estado === "Lista") { fichaRevisa(f); } });
     }, function () { fichasPide.va = false; });
@@ -4654,7 +4713,7 @@ var GOOGLE_CLIENT_ID = "";
   }, 5000);
   function fichasTira() {
     if (!puedeFicha() || !(S.fic || []).length) { return ""; }
-    return '<div class="card fics"><h2>Fichas en camino</h2><ul class="pend">' + S.fic.map(function (f) {
+    return '<div class="card fics"><h2>Casas en camino</h2><ul class="pend">' + S.fic.map(function (f) {
       var t = fichaTxt(f), b = t.b ? t.b.map(function (x) { return '<button type="button" class="btn sm' + (x[2] ? "" : " sec") + '" data-fic="' + x[0] + '" data-fid="' + esc(f.id) + '">' + x[1] + "</button>"; }).join("") : "";
       return '<li><span><b>' + esc(f.comparte) + '</b><br><span class="mt" id="ficT-' + esc(f.id) + '">' + esc(t.t) + "</span></span>" + b + "</li>";
     }).join("") + "</ul></div>";
@@ -4663,7 +4722,7 @@ var GOOGLE_CLIENT_ID = "";
     var x = FIC.haz[f.id], v = FIC.rev[f.id];
     if (x) { return { t: x.t || "Agregando la casa…" }; }
     if (f.estado === "Error") { return { t: f.nota || "No se pudo leer.", b: [["quita", "Quitar"], ["otra", "Pedir otra vez", 1]] }; }
-    if (f.estado === "Leyendo") { return f.min > 45 ? { t: "Está tardando más de lo normal.", b: [["quita", "Quitar"], ["otra", "Pedir otra vez", 1]] } : { t: "Claude está leyendo la ficha…" }; }
+    if (f.estado === "Leyendo") { return f.min > 45 ? { t: "Está tardando más de lo normal.", b: [["quita", "Quitar"], ["otra", "Pedir otra vez", 1]] } : { t: "Claude está leyendo los datos y las fotos…" }; }
     if (v && v.falta) { return { t: v.falta.map(function (p) { return p.t; }).join(" "), b: [["ver", v.falta.length === 1 && v.falta[0].k === "dup" ? "Revisar" : "Completar", 1]] }; }
     if (v && v.err) { return { t: v.err, b: [["sigue", "Intentar de nuevo", 1]] }; }
     return { t: "Lista. Agregando la casa…" };
@@ -4679,7 +4738,7 @@ var GOOGLE_CLIENT_ID = "";
     }; });
   }
   function fichaQuita(f, luego) {
-    apiF({ paso: "cancelar", id: f.id }, function (r) { luego(); if (!revisar(r)) { return; } S.fic = S.fic.filter(function (x) { return x.id !== f.id; }); S.d.fichas = S.fic.length; delete FIC.rev[f.id]; repintar(["inventario"]); toast("Ficha quitada. No se agregó ninguna casa."); }, function () { luego(); red(); });
+    apiF({ paso: "cancelar", id: f.id }, function (r) { luego(); if (!revisar(r)) { return; } S.fic = S.fic.filter(function (x) { return x.id !== f.id; }); S.d.fichas = S.fic.length; delete FIC.rev[f.id]; repintar(["inventario"]); toast("Quitada. No se agregó ninguna casa."); }, function () { luego(); red(); });
   }
   function fichaDi(f, t) { FIC.haz[f.id].t = t; var e = $("ficT-" + f.id); if (e) { e.textContent = t; } }
 
@@ -4699,7 +4758,7 @@ var GOOGLE_CLIENT_ID = "";
     if (!limpioWeb(v.zona)) { v.zona = ""; } if (!limpioWeb(v.fracc)) { v.fracc = ""; }
     if (v.op === "Renta") { v.creditos = []; v.credito = "No aplica"; } else if (!v.credito || v.credito === "No aplica") { v.credito = "Por confirmar"; }
     if (/^(Terreno|Local|Oficina)$/.test(v.tipo) && !v.rec) { v.rec = null; }
-    v.fotos = (Array.isArray(d.fotos) ? d.fotos : []).filter(function (f) { return f && num(f.p, 1, hojas) && num(f.x, 0, 1000) !== null && num(f.y, 0, 1000) !== null && num(f.w, 30, 1000) && num(f.h, 20, 1000) && f.x + f.w <= 1002 && f.y + f.h <= 1002; }).slice(0, 30)
+    v.fotos = (Array.isArray(d.fotos) ? d.fotos : []).filter(function (f) { return f && num(f.p, 1, hojas) && num(f.x, 0, 1000) !== null && num(f.y, 0, 1000) !== null && num(f.w, 30, 1000) && num(f.h, 20, 1000) && f.x + f.w <= 1002 && f.y + f.h <= 1002; }).slice(0, FIC.fotos)
       .map(function (f) { return { p: Math.round(f.p), x: f.x, y: f.y, w: f.w, h: f.h, ajena: f.ajena === true }; });
     return v;
   }
@@ -4712,10 +4771,10 @@ var GOOGLE_CLIENT_ID = "";
   }
   function fichaPide(x) {   // lo que no se puede dejar vacío, o que alguien debe confirmar
     var v = x.v, l = [], q;
-    if (!v.op) { l.push({ k: "op", t: "La ficha no dice si es venta o renta." }); }
-    if (!v.precio) { l.push({ k: "precio", t: "La ficha no dice el precio." }); }
-    if (!v.fracc) { l.push({ k: "fracc", t: "La ficha no dice el fraccionamiento o colonia." }); }
-    if (!v.municipio) { l.push({ k: "municipio", t: "La ficha no dice el municipio." }); }
+    if (!v.op) { l.push({ k: "op", t: "No dice si es venta o renta." }); }
+    if (!v.precio) { l.push({ k: "precio", t: "No dice el precio." }); }
+    if (!v.fracc) { l.push({ k: "fracc", t: "No dice el fraccionamiento o colonia." }); }
+    if (!v.municipio) { l.push({ k: "municipio", t: "No dice el municipio." }); }
     if (x.pct && x.pct > 0.1 && v.op === "Venta" && !x.pctOk) { l.push({ k: "pct", t: "Escribiste " + pct(x.pct) + " de comisión; en venta va sobre el precio de la casa." }); }
     if (!l.length && !x.otraOk && (q = fichaParecida(v))) { l.push({ k: "dup", c: q, t: "Se parece a " + q.code + " " + q.casa + ", de " + money(q.precio) + "." }); }
     return l;
@@ -4732,15 +4791,15 @@ var GOOGLE_CLIENT_ID = "";
     }, function () { delete FIC.haz[id]; });
     function sigue() {
       var l = x.code ? [] : fichaPide(x);
-      if (l.length) { x.falta = l; repintar(["inventario"]); if (S.tab !== "inventario") { toast("La ficha de " + f.comparte + " necesita un dato. Está en Inventario."); } return; }
+      if (l.length) { x.falta = l; repintar(["inventario"]); if (S.tab !== "inventario") { toast("La casa de " + f.comparte + " necesita un dato. Está en Inventario."); } return; }
       fichaArma(f);
     }
   }
   function fichaFaltaDlg(f) {
     var x = FIC.rev[f.id], v = x.v, l = x.falta || [], di = rol() === "Dirección", d = l.filter(function (p) { return p.k === "dup"; })[0], dlg, h = ""; if (!l.length) { return; }
-    if (d) { h = "<p>" + esc(d.t) + "</p><p>La de la ficha: " + esc(v.tipo + " en " + v.fracc) + ", " + money(v.precio) + (v.rec ? ", " + nRec(v.rec) : "") + ". La comparte: " + esc(x.comparte) + ".</p>"; }
+    if (d) { h = "<p>" + esc(d.t) + "</p><p>La nueva: " + esc(v.tipo + " en " + v.fracc) + ", " + money(v.precio) + (v.rec ? ", " + nRec(v.rec) : "") + ". La comparte: " + esc(x.comparte) + ".</p>"; }
     else {
-      h = '<p class="sub">' + esc(v.tipo + (v.fracc ? " en " + v.fracc : "")) + (v.precio ? ", " + money(v.precio) : "") + '. Esto no viene en la ficha:</p><div class="frm">' + l.map(function (p) {
+      h = '<p class="sub">' + esc(v.tipo + (v.fracc ? " en " + v.fracc : "")) + (v.precio ? ", " + money(v.precio) : "") + '. Esto no viene en lo que mandaste:</p><div class="frm">' + l.map(function (p) {
         if (p.k === "op") { return '<label for="fvop">Operación</label><select id="fvop">' + opts(["Venta", "Renta"], "", "Elige") + "</select>"; }
         if (p.k === "precio") { return '<label for="fvprecio">Precio (MXN)</label><input id="fvprecio" inputmode="decimal" placeholder="1700000">'; }
         if (p.k === "fracc") { return '<label for="fvfracc">Fraccionamiento o colonia</label><input id="fvfracc" autocomplete="off" placeholder="La Pradera">'; }
@@ -4748,7 +4807,7 @@ var GOOGLE_CLIENT_ID = "";
         return di ? '<label for="fvpct">Comisión</label><input id="fvpct" autocomplete="off" value="' + esc(pct(x.pct)) + '"><p class="nota">' + esc(p.t) + "</p>" : "";
       }).join("") + "</div>";
     }
-    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (d ? "¿Ya la tienes?" : "Completar la ficha") + "</h2>" + h + '<div class="acc pie"><button class="btn" id="fvG">' + (d ? "Es otra, agregarla" : "Agregar casa") + '</button><button class="btn sec" id="fvQ">' + (d ? "Ya la tengo" : "No agregarla") + "</button></div>";
+    $("dlgIn").innerHTML = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + (d ? "¿Ya la tienes?" : "Completar los datos") + "</h2>" + h + '<div class="acc pie"><button class="btn" id="fvG">' + (d ? "Es otra, agregarla" : "Agregar casa") + '</button><button class="btn sec" id="fvQ">' + (d ? "Ya la tengo" : "No agregarla") + "</button></div>";
     dlg = abrirDlg(); $("dX").onclick = function () { dlg.close(); };
     $("fvQ").onclick = function () { var b = this; b.disabled = true; fichaQuita(f, function () { b.disabled = false; dlg.close(); }); };
     $("fvG").onclick = function () {
@@ -4779,9 +4838,9 @@ var GOOGLE_CLIENT_ID = "";
     if (v.niveles && !v.destacados.some(function (d) { return /nivel|planta|piso/i.test(d); })) { ds.push(v.niveles === 1 ? "Una sola planta" : v.tipo + " de " + v.niveles + " niveles"); }
     if (v.estac && !v.destacados.some(function (d) { return /estacionamiento|cochera/i.test(d); })) { ds.push(v.estac === 1 ? "1 estacionamiento" : v.estac + " estacionamientos"); }
     ds = ds.concat(v.destacados).slice(0, 12);
-    n.push("Agregada " + hoy.getDate() + "-" + MESES[hoy.getMonth()].slice(0, 3) + " desde su ficha técnica (" + f.id + ").");
+    n.push("Agregada " + hoy.getDate() + "-" + MESES[hoy.getMonth()].slice(0, 3) + " desde el portal (" + f.id + ").");
     if (v.direccion) { n.push("Dirección (solo con cita agendada): " + v.direccion + "."); }
-    if (v.contacto) { n.push("Contacto de la ficha: " + v.contacto + "."); }
+    if (v.contacto) { n.push("Contacto: " + v.contacto + "."); }
     if (v.nota) { n.push("Revisar: " + v.nota.replace(/\.$/, "") + "."); }
     if (falta.length) { n.push("Falta: " + falta.join(", ") + "."); }
     var casa = v.tipo + " en " + fr + (propia ? "" : " (" + x.comparte.replace(/[()]/g, "") + ")"), rec = v.rec === null ? "" : String(v.rec);
@@ -4848,7 +4907,7 @@ var GOOGLE_CLIENT_ID = "";
       if (hojaN === n && hojaIm) { sig(hojaIm); return; }
       apiF({ paso: "verHoja", id: id, n: n }, function (r) {
         if (!bien(r)) { return; }
-        var im = new Image(); im.onload = function () { hojaN = n; hojaIm = im; sig(im); }; im.onerror = function () { para("Una hoja de la ficha no se pudo abrir. La casa quedó como " + code + "; agrega sus fotos en Editar."); }; im.src = "data:image/jpeg;base64," + r.b64;
+        var im = new Image(); im.onload = function () { hojaN = n; hojaIm = im; sig(im); }; im.onerror = function () { para("Unas fotos no se pudieron abrir. La casa quedó como " + code + "; agrega sus fotos en Editar."); }; im.src = "data:image/jpeg;base64," + r.b64;
       }, red2, 150000);
     }
     function fotos() {
