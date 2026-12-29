@@ -136,7 +136,7 @@ def aplicar_fotos(h, refs, estado, solo_ver):
                 continue
             os.makedirs(carpeta, exist_ok=True)
             usados = [int(m.group(1)) for f in os.listdir(carpeta) for m in [re.match(r"^(\d+)\.jpg$", f)] if m]
-            ruta = f"fotos/{code}/{max(usados + [0]) + 1}.jpg"
+            ruta = f"fotos/{code}/{max(usados + [(estado.get('numeros') or {}).get(code, 0)]) + 1}.jpg"
             open(os.path.join(ROOT, ruta), "wb").write(jpg)
             estado["drive"][fid] = ruta
             nuevas.append(ruta)
@@ -146,6 +146,11 @@ def aplicar_fotos(h, refs, estado, solo_ver):
             print(f"  {code}: no encontré la foto {ref}; la salto")
     quitadas = [f for f in previas if f not in nuevas and f.startswith(f"fotos/{code}/")]
     if not solo_ver:
+        # el número de una foto quitada no se vuelve a usar: las paradas del recorrido 3D guardan sus fotos por número
+        nums = [int(m.group(1)) for f in quitadas for m in [re.match(r".*/(\d+)\.jpg$", f)] if m]
+        if nums:
+            tope = estado.setdefault("numeros", {})
+            tope[code] = max(nums + [tope.get(code, 0)])
         for f in quitadas:
             p = os.path.join(ROOT, f)
             if os.path.exists(p):

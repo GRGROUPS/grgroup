@@ -118,7 +118,7 @@ function pon(dst, src) { Object.keys(dst).forEach(k => { if (k[0] !== '_' || k =
 function restaura(txt) {
   const t = JSON.parse(txt);
   t.levels.forEach((l, i) => { const p = T.levels[i].plan; pon(p, l.plan); sucio(p); T.levels[i].n = l.n; T.levels[i].rooms = l.rooms; });
-  const fi = T.stops.indexOf(FR.s); T.stops = t.stops; if (fi >= 0) FR.v = FR.s = t.stops.find(s => s.n === FR.s.n && String(s.f) === String(FR.s.f)) || t.stops[fi] || null; if (t.luz) T.luz = t.luz; else delete T.luz; if (t.vec) T.vec = t.vec; else delete T.vec;
+  const fi = T.stops.indexOf(FR.s); T.stops = t.stops; if (fi >= 0) FR.v = FR.s = t.stops[fi] && t.stops[fi].n === FR.s.n ? t.stops[fi] : t.stops.find(s => s.n === FR.s.n && String(s.f) === String(FR.s.f)) || t.stops[fi] || null; if (t.luz) T.luz = t.luz; else delete T.luz; if (t.vec) T.vec = t.vec; else delete T.vec;
   if (S.parada >= T.stops.length) S.parada = -1;
 }
 
@@ -859,7 +859,7 @@ addEventListener('keyup', e => { delete tecla[e.key]; tecla.Shift = e.shiftKey; 
 addEventListener('beforeunload', () => { if (V && tBo) { clearTimeout(tBo); if (hayCambios()) escribe('gred_' + S.code, JSON.stringify({ base: S.online, abierta: S.abierta, orig: S.origT, snap: S.cur, t: Date.now() })); } });
 
 /* ---------- foto real de la parada ---------- */
-// la misma conexión del recorrido de los clientes: stop.f trae los números de foto de esa parada en fotos/GR-xxx/. Aquí solo se ven.
+// la misma conexión del recorrido de los clientes: stop.f trae los números de foto de esa parada en fotos/GR-xxx/.
 const FR = { s: null, ir: 0, i: 0, k: '', u: '', on: lee('gred_fotos') !== '0', g: lee('gred_fotog') === '1' };
 const urlFoto = (n, mini) => '../../fotos/' + S.code + (mini ? '/t/' : '/') + encodeURIComponent(n) + '.jpg';
 function fotoDe(s) { FR.s = s; FR.ir = 1; fotoReal(); }   // al ir a una parada se queda en ella, aunque el camino cruce otros cuartos, hasta que mueva la cámara
@@ -876,19 +876,42 @@ function fotoReal() {
   if (s !== FR.v) { FR.i = 0; FR.v = s; } FR.s = s; FR.i = clamp(FR.i, 0, Math.max(0, f.length - 1)); FR.k = s ? [s.n, f, !!s.t, FR.i, FR.g].join('|') : '';
   $('fr').hidden = !s; pulsa('fot', FR.on); if (!s) return;
   $('fr').classList.toggle('gde', FR.g); $('frN').textContent = s.n; $('frC').textContent = f.length > 1 ? 'Foto real · ' + (FR.i + 1) + ' de ' + f.length : f.length ? 'Foto real' : s.t ? 'Esta parada no tiene foto' : 'Este cuarto no tiene parada ni foto';
-  $('frA').hidden = $('frS').hidden = f.length < 2; $('frB').hidden = !f.length; $('frP').hidden = true; $('frB').title = FR.g ? 'Ver la foto más chica' : 'Ver la foto más grande'; $('frB').setAttribute('aria-label', $('frB').title); $('frI').alt = f.length ? 'Foto real: ' + s.n : '';
+  $('frE').hidden = !s.t; $('frA').hidden = $('frS').hidden = f.length < 2; $('frB').hidden = !f.length; $('frP').hidden = true; $('frB').title = FR.g ? 'Ver la foto más chica' : 'Ver la foto más grande'; $('frB').setAttribute('aria-label', $('frB').title); $('frI').alt = f.length ? 'Foto real: ' + s.n : '';
   if (f.length) ponFoto([urlFoto(f[FR.i], !FR.g), urlFoto(f[FR.i], FR.g)]); else FR.u = '';
 }
 function ponFoto(L) {   // la nueva entra cuando ya cargó, para que no se vea a medias
   const u = FR.u = L[0]; if ($('frI').getAttribute('src') === u) return $('fr').classList.remove('carga'); $('fr').classList.add('carga'); const im = new Image();
   im.onload = () => { if (FR.u !== u) return; $('frI').src = u; $('fr').classList.remove('carga'); };
-  im.onerror = () => { if (FR.u !== u) return; if (L[1]) return ponFoto([L[1]]); $('fr').classList.remove('carga'); $('frB').hidden = true; $('frP').hidden = false; $('frP').textContent = 'No se pudo cargar esta foto. Revisa tu conexión.'; };
+  im.onerror = () => { if (FR.u !== u) return; if (L[1]) return ponFoto([L[1]]); $('fr').classList.remove('carga'); $('frB').hidden = true; $('frP').hidden = false; $('frP').textContent = fotosCasa().indexOf((FR.s && FR.s.f || [])[FR.i]) < 0 ? 'Esta foto ya no está en la casa.' : 'No se pudo cargar esta foto. Revisa tu conexión.'; };
   im.src = u;
 }
 function verFotos(on) { FR.on = on; FR.k = '?'; escribe('gred_fotos', on ? null : '0'); fotoReal(); }
 [['frA', -1], ['frS', 1]].forEach(([i, d]) => { $(i).onclick = e => { e.currentTarget.blur(); const n = (FR.s.f || []).length; FR.i = (FR.i + d + n) % n; fotoReal(); }; });
 $('frB').onclick = e => { e.currentTarget.blur(); FR.g = !FR.g; escribe('gred_fotog', FR.g ? '1' : null); fotoReal(); };
+$('frE').onclick = e => { e.currentTarget.blur(); if (T.stops.indexOf(FR.s) >= 0) eligeFotos(FR.s); };
 $('frX').onclick = () => verFotos(false); $('fot').onclick = e => { e.currentTarget.blur(); verFotos(!FR.on); };
+
+/* ---------- escoger las fotos de una parada ---------- */
+// solo cambia stop.f de esa parada, y solo si se acepta algo distinto: es un cambio como los demás (se deshace, queda en el borrador y sale al publicar)
+const fotosCasa = () => ((S.cat.find(c => c.code === S.code) || {}).fotos || []).map(u => /\/(\d+)\.jpg$/.exec(u)).filter(Boolean).map(m => +m[1]);
+async function eligeFotos(s) {
+  const L = (s.f || []).slice(), H = fotosCasa(), d = $('dlg'), c = $('dgC'), img = n => '<img src="' + urlFoto(n, 1) + '" alt="Foto ' + n + '" loading="lazy" draggable="false">';
+  const pt = p => '<svg viewBox="0 0 24 24"><path d="' + p + '"/></svg>', b = (a, i, t, p, no) => '<button type="button" class="ib" data-a="' + a + '" data-i="' + i + '" title="' + t + '" aria-label="' + t + '"' + (no ? ' disabled' : '') + '>' + pt(p) + '</button>';
+  const pinta = () => {
+    c.querySelector('.fsel').innerHTML = L.map((n, i) => '<div class="fs' + (H.indexOf(n) < 0 ? ' no' : '') + '">' + (H.indexOf(n) < 0 ? '<p>Esta foto ya no está en la casa</p>' : img(n)) + '<em>' + (i + 1) + '</em><div>' + b('a', i, 'Ponerla antes', 'M15 5l-7 7 7 7', !i) + b('s', i, 'Ponerla después', 'M9 5l7 7-7 7', i === L.length - 1) + b('x', i, 'Quitarla de la parada', 'M6 6l12 12M18 6L6 18') + '</div></div>').join('') || '<p class="nota">Esta parada no tiene fotos. Elige una de abajo.</p>';
+    c.querySelectorAll('.fcasa button').forEach(q => { const k = L.indexOf(+q.dataset.n); q.setAttribute('aria-pressed', k >= 0); q.querySelector('em').textContent = k >= 0 ? k + 1 : ''; });
+  };
+  const espera = dialogo('Fotos de ' + s.n, '<p>El cliente las ve en este orden en esta parada.</p><div class="fsel"></div><h3>Fotos de la casa</h3><div class="fcasa">' + (H.map(n => { const o = T.stops.filter(q => q !== s && (q.f || []).indexOf(n) >= 0).map(q => q.n).join(', '); return '<button type="button" data-n="' + n + '">' + img(n) + '<em></em><span>' + (o ? 'En ' + esc(o) : '') + '</span></button>'; }).join('') || '<p class="nota">Esta casa todavía no tiene fotos en la web.</p>') + '</div>', [['Cancelar', null], ['Aceptar', 1, 'pri']]);
+  d.classList.add('fotos'); pinta();
+  c.onclick = e => {
+    const q = e.target.closest('button'); if (!q) return; const i = +q.dataset.i, a = q.dataset.a;
+    if (q.dataset.n) { const n = +q.dataset.n, k = L.indexOf(n); if (k >= 0) L.splice(k, 1); else L.push(n); } else if (a === 'x') L.splice(i, 1); else { const j = i + (a === 'a' ? -1 : 1); L.splice(j, 0, L.splice(i, 1)[0]); }
+    pinta(); if (a && L.length) { const j = clamp(a === 'a' ? i - 1 : a === 's' ? i + 1 : i, 0, L.length - 1), w = c.querySelector('.fs:nth-child(' + (j + 1) + ') [data-a=' + a + ']'); if (w && !w.disabled) w.focus(); }
+  };
+  const r = await espera; c.onclick = null; d.classList.remove('fotos');
+  if (!r || String(L) === String(s.f || [])) return;
+  FR.i = 0; edita(() => { s.f = L; }, null, { geo: 0, solo: 1 }); toast('Listo. Ctrl+Z regresa las fotos de antes.');
+}
 
 /* ---------- barra de arriba ---------- */
 const pulsa = (i, v) => { $(i).setAttribute('aria-pressed', !!v); };
@@ -920,7 +943,7 @@ function pista() {
   $('pista').innerHTML = t;
 }
 function ayuda() {
-  dialogo('Teclas del editor', '<div class="tec">' + [['Clic', 'elegir; con Mayús se suma a lo elegido'], ['G', 'mover. Luego X, Y o Z para un solo eje, o escribe la medida'], ['R', 'girar, de 15 en 15 grados con el imán. Una puerta se abre o se cierra'], ['S', 'cambiar tamaño'], ['Mayús + D', 'duplicar'], ['Supr o X', 'quitar'], ['Mayús + A', 'buscar un mueble y agregarlo'], ['Ctrl + Z', 'deshacer; Ctrl + Mayús + Z rehace'], ['Ctrl + C, Ctrl + V', 'copiar y pegar, también entre casas'], ['Flechas', 'mover lo elegido 5 cm; con Mayús, 1 cm. Sin nada elegido, caminar por dentro'], ['Q, E', 'ir al cuarto anterior o al siguiente; también Re Pág y Av Pág'], ['F', 'acercar la vista a lo elegido'], ['1, 7, 0', 'maqueta, desde arriba y por dentro'], ['M', 'prender o apagar el imán; Ctrl lo invierte un momento'], ['Clic derecho', 'menú de lo que tocas o elegiste; en un lugar vacío, el de la casa. Si lo arrastras, recorre la vista'], ['Ruedita', 'acercar. Presionada y moviendo el ratón, girar la vista; con Mayús recorre y con Ctrl acerca'], ['Doble clic', 'elegir el piso'], ['Estilo de un muro', 'clic derecho en el muro, Copiar estilo; luego clic derecho en otro o en varios, Pegar estilo'], ['Foto real', 'abajo a la derecha sale la foto de la parada donde estás. Clic en ella la agranda'], ['Esc', 'cancelar o soltar']].map(q => '<kbd>' + q[0] + '</kbd><span>' + q[1] + '</span>').join('') + '</div>', [['Cerrar', 1]]);
+  dialogo('Teclas del editor', '<div class="tec">' + [['Clic', 'elegir; con Mayús se suma a lo elegido'], ['G', 'mover. Luego X, Y o Z para un solo eje, o escribe la medida'], ['R', 'girar, de 15 en 15 grados con el imán. Una puerta se abre o se cierra'], ['S', 'cambiar tamaño'], ['Mayús + D', 'duplicar'], ['Supr o X', 'quitar'], ['Mayús + A', 'buscar un mueble y agregarlo'], ['Ctrl + Z', 'deshacer; Ctrl + Mayús + Z rehace'], ['Ctrl + C, Ctrl + V', 'copiar y pegar, también entre casas'], ['Flechas', 'mover lo elegido 5 cm; con Mayús, 1 cm. Sin nada elegido, caminar por dentro'], ['Q, E', 'ir al cuarto anterior o al siguiente; también Re Pág y Av Pág'], ['F', 'acercar la vista a lo elegido'], ['1, 7, 0', 'maqueta, desde arriba y por dentro'], ['M', 'prender o apagar el imán; Ctrl lo invierte un momento'], ['Clic derecho', 'menú de lo que tocas o elegiste; en un lugar vacío, el de la casa. Si lo arrastras, recorre la vista'], ['Ruedita', 'acercar. Presionada y moviendo el ratón, girar la vista; con Mayús recorre y con Ctrl acerca'], ['Doble clic', 'elegir el piso'], ['Estilo de un muro', 'clic derecho en el muro, Copiar estilo; luego clic derecho en otro o en varios, Pegar estilo'], ['Foto real', 'abajo a la derecha sale la foto de la parada donde estás. Clic en ella la agranda; el lápiz cambia cuáles lleva la parada'], ['Esc', 'cancelar o soltar']].map(q => '<kbd>' + q[0] + '</kbd><span>' + q[1] + '</span>').join('') + '</div>', [['Cerrar', 1]]);
 }
 
 /* ---------- panel izquierdo ---------- */
@@ -1140,6 +1163,7 @@ function pParadas() {
   ST.forEach((s, i) => {
     const on = i === S.parada; h += '<div class="par' + (on ? ' on' : '') + '">'; CT['s' + i] = { t: 'x', set: () => { S.parada = on ? -1 : i; if (!on) irParada(i); derecha(); } }; h += '<button class="li" data-c="s' + i + '"><em>' + (i + 1) + '</em>' + ((s.f || []).length ? '<img class="mini" loading="lazy" draggable="false" alt="" src="' + urlFoto(s.f[0], 1) + '">' : '') + '<span>' + esc(s.n) + '</span>' + (T.levels.length > 1 ? '<em>' + esc(T.levels[s.lvl || 0].n || (s.lvl || 0) + 1) + '</em>' : '') + '</button>';
     if (on) { const c = (fn, k) => edita(fn, 'par' + i + k, Object.assign({ campo: 1 }, o)); h += F.txt('sn', 'Título', s.n, v => c(() => { s.n = v; }, 'n')) + F.txt('sd', 'Texto', s.d || '', v => c(() => { s.d = v; }, 'd'), 1) + F.txt('sb', 'Etiqueta', s.badge || '', v => c(() => { if (v) s.badge = v; else delete s.badge; }, 'b')) +
+      '<div class="cam an"><span>Fotos</span><div class="fpar">' + (s.f || []).map(n => '<img class="mini" loading="lazy" draggable="false" alt="" src="' + urlFoto(n, 1) + '">').join('') + F.bot('sf', (s.f || []).length ? 'Cambiar fotos' : 'Elegir fotos', () => eligeFotos(s)) + '</div></div>' +
       '<div class="fila">' + F.bot('su', 'Usar esta vista', () => { edita(() => { Object.assign(s, vistaHoy()); delete s.v; if (S.li) s.lvl = S.li; else if (s.lvl) s.lvl = 0; }, null, o); toast('La parada ahora se ve desde aquí'); }, 'pri') + F.bot('si', 'Ir', () => irParada(i)) + (i ? F.bot('sa', 'Subir', () => edita(() => { ST.splice(i - 1, 0, ST.splice(i, 1)[0]); S.parada = i - 1; }, null, o)) : '') + (i < ST.length - 1 ? F.bot('sj', 'Bajar', () => edita(() => { ST.splice(i + 1, 0, ST.splice(i, 1)[0]); S.parada = i + 1; }, null, o)) : '') + (ST.length > 1 ? F.bot('sq', 'Quitar', () => { edita(() => { ST.splice(i, 1); S.parada = -1; }, null, o); toast('Se quitó la parada. Ctrl+Z la regresa.'); }, 'sec pel') : '') + '</div>'; }
     h += '</div>';
   });
