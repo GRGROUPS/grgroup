@@ -1,14 +1,4 @@
 {
- "GR-063": {
-  "estado": "listo",
-  "fecha": "2026-12-28T22:38:34Z",
-  "v": "R-0022",
-  "vec": {
-   "arcos": 0,
-   "punto": "oriente",
-   "t": "c"
-  }
- },
  "GR-064": {
   "estado": "listo",
   "fecha": "2026-12-29T00:35:40Z",
