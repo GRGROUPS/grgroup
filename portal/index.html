@@ -768,6 +768,7 @@ table { font-size: 14px; } th { font-size: 12.5px; font-weight: 650; text-transf
 .tcam { width: 100%; border-collapse: collapse; } .tcam th, .tcam td { text-align: left; padding: 10px 8px; } .tcam th { background: none; color: var(--mut); vertical-align: bottom; border-bottom: 1px solid var(--line); }
 .tcam td { border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .tcam .n { width: 24%; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: normal; } .tcam td.n { font-weight: 700; } .tcam th:first-child, .tcam td:first-child { padding-left: 0; } .tcam .n:last-child { padding-right: 0; }
 .tcam tfoot td { font-weight: 700; border-bottom: 0; }
+.cams .otros { background: none; box-shadow: none; border: 1px solid var(--line2); } .cams .otros table { background: none; }
 
 /* ---- ventanas ---- */
 .dlg h2 { font-size: 19px; } .dlg .x { display: grid; place-items: center; width: 38px; height: 38px; margin: -4px -6px 0 6px; color: var(--mut); } .dlg .x svg { width: 20px; height: 20px; }
@@ -2117,7 +2118,8 @@ var GOOGLE_CLIENT_ID = "";
   }
 
   /* ---------- campañas: visitas por el enlace de cada una ---------- */
-  /* Salen solas: cada enlace con utm_campaign (campaña) y utm_source (video) que abre alguien aparece aquí con su primera visita. */
+  /* Salen solas: cada enlace con utm_campaign (campaña) y utm_source (video) que abre alguien aparece aquí con su primera visita.
+     Quien entra sin el enlace de una campaña llega como "otros": va aparte, al final, y no se suma con ninguna campaña. */
   function camNombre(t) {
     t = String(t || "").replace(/[-_]+/g, " ").replace(/\b(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]* ?(20\d\d)\b/, function (x, m, a) {
       return MESES.filter(function (y) { return y.slice(0, 3) === m; })[0] + " " + a;
@@ -2138,16 +2140,17 @@ var GOOGLE_CLIENT_ID = "";
     }, function () { fin(null, "No hubo conexión. Revisa tu internet."); });
   }
   function vCampanas() {
-    var l = S.cam, h = '<div class="hero"><div><h1>Campañas</h1><p class="sub">Cada campaña sale sola aquí en cuanto alguien entra al sitio por su enlace.</p></div></div>';
+    var l = S.cam, cs = (l || []).filter(function (c) { return c.campana !== "otros"; }), ot = (l || []).filter(function (c) { return c.campana === "otros"; })[0], h = '<div class="hero"><div><h1>Campañas</h1><p class="sub">Cada campaña sale sola aquí en cuanto alguien entra al sitio por su enlace.</p></div></div>';
     if (S.camMal) { h += '<div class="card"><p class="vacio">' + esc(S.camMal) + '</p><button type="button" class="btn sec sm" id="camR">Intentar de nuevo</button></div>'; }
     else if (!l) { h += '<div class="card"><p class="vacio" role="status">Cargando las campañas…</p></div>'; }
-    else if (!l.length) { h += '<div class="card"><p class="vacio">Todavía nadie ha entrado por el enlace de una campaña.</p></div>'; }
+    else if (!cs.length) { h += '<div class="card"><p class="vacio">Todavía nadie ha entrado por el enlace de una campaña.</p></div>'; }
     if (l && l.length) {
-      h += '<div class="cams">' + l.map(function (c) {
+      h += '<div class="cams"' + (cs.length ? "" : ' style="margin-top:12px"') + ">" + cs.map(function (c) {
         return '<section class="card"><h2>' + esc(camNombre(c.campana)) + '</h2><p class="nota">' + esc(camDias(c)) + '</p><table class="tcam"><thead><tr><th scope="col">Video</th><th scope="col" class="n">Entraron</th><th scope="col" class="n">Agendaron o escribieron</th></tr></thead><tbody>' +
           c.videos.map(function (v) { return "<tr><td>" + esc(camNombre(v.video)) + '</td><td class="n">' + v.entra + '</td><td class="n">' + v.contacta + "</td></tr>"; }).join("") + "</tbody>" +
           (c.videos.length > 1 ? '<tfoot><tr><td>Total</td><td class="n">' + c.entra + '</td><td class="n">' + c.contacta + "</td></tr></tfoot>" : "") + "</table></section>";
-      }).join("") + '</div><p class="nota">Cada persona cuenta una vez por video. Si entra desde otro celular o navegador, cuenta de nuevo. «Agendaron o escribieron» cuenta a quien lo hizo en los 7 días después de entrar.</p>';
+      }).join("") + (ot ? '<section class="card otros"><h2>Otros</h2><p class="nota">Entraron sin el enlace de una campaña. ' + esc(camDias(ot)) + '</p><table class="tcam"><thead><tr><th scope="col">Origen</th><th scope="col" class="n">Entraron</th><th scope="col" class="n">Agendaron o escribieron</th></tr></thead><tbody><tr><td>Sin campaña</td><td class="n">' + ot.entra + '</td><td class="n">' + ot.contacta + "</td></tr></tbody></table></section>" : "") +
+        '</div><p class="nota">Cada persona cuenta una vez por video' + (ot ? " y una vez en «Otros»" : "") + '. Si entra desde otro celular o navegador, cuenta de nuevo. «Agendaron o escribieron» cuenta a quien lo hizo en los 7 días después de entrar.</p>';
     }
     $("v-campanas").innerHTML = h;
     if ($("camR")) { $("camR").onclick = function () { S.camMal = ""; vCampanas(); camPide(); }; }
