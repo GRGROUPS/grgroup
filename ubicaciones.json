@@ -528,5 +528,15 @@
   "v": 3,
   "q": "Jardines de Santiago, Querétaro",
   "osm": "Jardines de Santiago, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76128, México"
+ },
+ "GR-065": {
+  "tipo": "zona",
+  "zona": "Pie de la Cuesta, Querétaro",
+  "lat": 20.6369,
+  "lon": -100.40519,
+  "intento": 1798673912,
+  "v": 3,
+  "q": "Pie de la Cuesta, Querétaro",
+  "osm": "Pie de la Cuesta, Fracc. Cuesta Azul, Delegación Epigmenio González, Santiago de Querétaro, Municipio de Querétaro, Querétaro, 76148, México"
  }
 }
