@@ -180,7 +180,7 @@ def page(g, cs, publicadas, k):
 <footer><div class="w"><div class="fcols">
 <div><img src="../logo-w.png" width="346" height="120" alt="GR GROUP"></div>
 <div><b>Casas</b><a href="../#casas">Todas las casas</a><a href="../#venta">En venta</a><a href="../#renta">En renta</a></div>
-<div><b>Contacto</b><span>Iñaki Guerra</span><a href="tel:+524421035902">442 103 5902</a><a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a><span>Oficinas en Central Park, Querétaro</span></div>
+<div><b>Contacto</b><span>Iñaki Guerra</span><a href="tel:+524421035902">442 103 5902</a><a href="mailto:contacto@grgroups.mx">contacto@grgroups.mx</a><span>Oficinas en Central Park, Querétaro</span></div>
 </div>
 <p class="legal">Precios en pesos mexicanos, sujetos a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
 <p class="copy">Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.</p></div></footer>

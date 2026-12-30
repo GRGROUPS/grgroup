@@ -338,7 +338,7 @@ def page(h, todas, wa):
         "@context": "https://schema.org", "@type": "RealEstateListing", "name": name, "url": url,
         "description": desc, "image": [BASE + f for f in fotos[:6]],
         "offers": {"@type": "Offer", "price": h["precio"], "priceCurrency": "MXN", "availability": "https://schema.org/InStock"},
-        "provider": {"@type": "RealEstateAgent", "name": "GR GROUP", "telephone": "+" + wa, "email": "inaki.guerra@grgroups.mx", "address": {"@type": "PostalAddress", "streetAddress": "Central Park", "addressLocality": "Querétaro", "addressRegion": "Qro.", "addressCountry": "MX"}, "url": BASE},
+        "provider": {"@type": "RealEstateAgent", "name": "GR GROUP", "telephone": "+" + wa, "email": "contacto@grgroups.mx", "address": {"@type": "PostalAddress", "streetAddress": "Central Park", "addressLocality": "Querétaro", "addressRegion": "Qro.", "addressCountry": "MX"}, "url": BASE},
     }
     _tipos = {"Casa": "SingleFamilyResidence", "Departamento": "Apartment", "Oficina": "Place"}
     _viv = {"@type": _tipos.get(tipo, "Accommodation"), "name": name,
@@ -399,7 +399,7 @@ def page(h, todas, wa):
 <div><img src="../../logo-w.png" width="346" height="120" alt="GR GROUP"></div>
 <div><b>Casas</b><a href="../../#casas">Todas las casas</a><a href="../../#venta">En venta</a><a href="../../#renta">En renta</a></div>
 {f'<div><b>Buscar por</b>{guias.enlaces(PUBLICADAS, "../../")}</div>' if PUBLICADAS else ''}
-<div><b>Contacto</b><span>Iñaki Guerra</span><a href="tel:+524421035902">442 103 5902</a><a href="mailto:inaki.guerra@grgroups.mx">inaki.guerra@grgroups.mx</a><span>Oficinas en Central Park, Querétaro</span></div>
+<div><b>Contacto</b><span>Iñaki Guerra</span><a href="tel:+524421035902">442 103 5902</a><a href="mailto:contacto@grgroups.mx">contacto@grgroups.mx</a><span>Oficinas en Central Park, Querétaro</span></div>
 </div>
 <p class="legal">Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
 <p class="copy">Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.</p></div></footer>
