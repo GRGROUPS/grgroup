@@ -2660,6 +2660,7 @@ html.vbform .vbc { display: none !important; }
 @keyframes g5o { from { opacity: 0; } }
 </style>
 <script src="invita.js?v=7" defer></script>
+<script src="campana.js?v=1" defer></script>
 </head>
 <body class="home">
 
@@ -5859,6 +5860,7 @@ function sendReg(fresca) {
   if (ORIGEN) { r.coment = (r.coment ? r.coment + " | " : "") + "Origen: " + ORIGEN; }
   arr = loadRegs(); arr.push(r); if (!PRUEBA) { saved = saveRegs(arr); enviarSheet(r); if (vt && !ASESOR) { senalIp(tel); } }
   cuentaPaso("termina");
+  if (!ASESOR && !PRUEBA && window.grContacto) { window.grContacto(); }   /* campana.js: agendó alguien que llegó por el enlace de una campaña */
   /* un solo paso: se guarda y se abre WhatsApp con la cita ya escrita */
   if (busco === "Vender o rentar mi casa") { wtxt = "Hola, quiero vender o rentar mi casa con GR GROUP.\n"; }
   else { wtxt = "Hola, quiero agendar una visita con GR GROUP.\n"; }

@@ -763,6 +763,12 @@ html.osc .btn.sec:hover { background: var(--soft); }
 table { font-size: 14px; } th { font-size: 12.5px; font-weight: 650; text-transform: none; letter-spacing: 0; padding: 9px 11px; background: var(--field2); } td { padding: 10px 11px; vertical-align: middle; }
 .tw { border-radius: var(--r-card); background: var(--card); box-shadow: var(--sombra); } tbody tr:last-child td { border-bottom: 0; }
 
+/* campañas: una tarjeta por campaña y un renglón por video */
+.cams { display: grid; gap: 12px; } .cams .card h2 { margin: 0; } .cams .card > .nota { margin: 2px 0 10px; }
+.tcam { width: 100%; border-collapse: collapse; } .tcam th, .tcam td { text-align: left; padding: 10px 8px; } .tcam th { background: none; color: var(--mut); vertical-align: bottom; border-bottom: 1px solid var(--line); }
+.tcam td { border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .tcam .n { width: 24%; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: normal; } .tcam td.n { font-weight: 700; } .tcam th:first-child, .tcam td:first-child { padding-left: 0; } .tcam .n:last-child { padding-right: 0; }
+.tcam tfoot td { font-weight: 700; border-bottom: 0; }
+
 /* ---- ventanas ---- */
 .dlg h2 { font-size: 19px; } .dlg .x { display: grid; place-items: center; width: 38px; height: 38px; margin: -4px -6px 0 6px; color: var(--mut); } .dlg .x svg { width: 20px; height: 20px; }
 .dlg .x:hover { color: var(--ink); }
@@ -985,6 +991,7 @@ html.osc { color-scheme: dark; scrollbar-color: #3a3f58 #0e1017; }
     <section id="v-clientes" hidden></section>
     <section id="v-inventario" hidden></section>
     <section id="v-comisiones" hidden></section>
+    <section id="v-campanas" hidden></section>
     <section id="v-equipo" hidden></section>
   </div>
 </main>
@@ -1036,12 +1043,13 @@ var GOOGLE_CLIENT_ID = "";
   $("temaB").onclick = temaDlg;
   aplicarTema();
   var S = { s: null, d: null, cat: {}, minis: {}, tab: "", filtro: {}, oculta: {} };
-  var TABS = [["midia", "Mi día"], ["resumen", "Resumen"], ["pizarron", "Pizarrón"], ["agenda", "Agenda"], ["prospectos", "Prospectos"], ["busquedas", "Búsquedas"], ["clientes", "Clientes"], ["inventario", "Inventario"], ["comisiones", "Comisiones"], ["equipo", "Equipo"]];
+  var TABS = [["midia", "Mi día"], ["resumen", "Resumen"], ["pizarron", "Pizarrón"], ["agenda", "Agenda"], ["prospectos", "Prospectos"], ["busquedas", "Búsquedas"], ["clientes", "Clientes"], ["inventario", "Inventario"], ["comisiones", "Comisiones"], ["campanas", "Campañas"], ["equipo", "Equipo"]];
   // Iconos de las pestañas (trazos simples, sin librerías).
   var ICON = { midia: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', resumen: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', pizarron: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 9h3M8 13h6M12 18v3M8 21h8"/>',
     agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', prospectos: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>',
     busquedas: '<circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.8-4.8"/>', clientes: '<path d="M4 11.5 12 5l8 6.5V20H4z"/><path d="m9.5 15 2 2 3.5-4"/>',
     inventario: '<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9v11h14V9M10 20v-5h4v5"/>', comisiones: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',
+    campanas: '<path d="M4 10v4h3.5L17 19V5l-9.5 5z"/><path d="M8 14.4 9.5 20H12l-1.3-4.3M20 9.5c.9 1.5.9 3.5 0 5"/>',
     equipo: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.9-3.8 3.7-5.8 7-5.8s6.1 2 7 5.8"/>' };
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
   var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -1204,7 +1212,7 @@ var GOOGLE_CLIENT_ID = "";
   function salir(silencioso) {
     if (S.s && !silencioso) { api({ accion: "salir", s: S.s }, function () {}, function () {}); }
     if (!silencioso) { limpiarBorradores(); }
-    S.s = null; S.d = null; S.fic = null; SUB.de = ""; try { localStorage.removeItem("grgp_s"); localStorage.removeItem("grgp_d"); } catch (e) {}
+    S.s = null; S.d = null; S.fic = null; S.cam = null; SUB.de = ""; try { localStorage.removeItem("grgp_s"); localStorage.removeItem("grgp_d"); } catch (e) {}
     $("lgPaso2").hidden = true; $("lgPaso1").hidden = false; $("lgCod").value = ""; showErr("");
     verLogin();
   }
@@ -1377,7 +1385,7 @@ var GOOGLE_CLIENT_ID = "";
     if (actualizar.va || !S.s || !S.d) { return; }
     var a = document.activeElement, b = $("actB"), ses = S.s, t0 = Date.now();
     if (a && a.type === "search" && $("vistas").contains(a)) { a.blur(); }   // con el buscador activo la pantalla no se vuelve a pintar
-    actualizar.va = true; b.classList.add("va"); b.setAttribute("aria-busy", "true"); $("sync").hidden = true;
+    actualizar.va = true; S.camT = 0; b.classList.add("va"); b.setAttribute("aria-busy", "true"); $("sync").hidden = true;
     if ($("jal").hidden) { ponJal(0, 0); $("jal").hidden = false; void $("jal").offsetWidth; }
     pastilla("va", "Actualizando…"); ponJal(1, 0);
     function acaba(cls, txt) {
@@ -1459,6 +1467,7 @@ var GOOGLE_CLIENT_ID = "";
     var h = "";
     TABS.forEach(function (t) {
       if (t[0] === "comisiones" && d.yo.rol === "Empleado") { return; }
+      if (t[0] === "campanas" && d.yo.rol !== "Dirección") { return; }
       if (t[0] === "clientes" && !d.clientes) { return; }
       h += '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + (ICON[t[0]] ? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">' + ICON[t[0]] + "</svg>" : "") + "<span>" + t[1] + "</span></button>";
     });
@@ -1476,7 +1485,7 @@ var GOOGLE_CLIENT_ID = "";
     Array.prototype.forEach.call($("tabsin").getElementsByTagName("button"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-t") === t); });
     marcarBnav(t);
     TABS.forEach(function (x) { $("v-" + x[0]).hidden = x[0] !== t; });
-    ({ midia: vMiDia, resumen: vResumen, pizarron: vPizarron, agenda: vAgenda, prospectos: vProspectos, busquedas: vBusquedas, clientes: vClientes, inventario: vInventario, comisiones: vComisiones, equipo: vEquipo })[t]();
+    ({ midia: vMiDia, resumen: vResumen, pizarron: vPizarron, agenda: vAgenda, prospectos: vProspectos, busquedas: vBusquedas, clientes: vClientes, inventario: vInventario, comisiones: vComisiones, campanas: vCampanas, equipo: vEquipo })[t]();
     if (!sinScroll) { window.scrollTo(0, 0); }
   }
 
@@ -2105,6 +2114,44 @@ var GOOGLE_CLIENT_ID = "";
     };
     pushUI($("mdPush"));
     refrescarPush();
+  }
+
+  /* ---------- campañas: visitas por el enlace de cada una ---------- */
+  /* Salen solas: cada enlace con utm_campaign (campaña) y utm_source (video) que abre alguien aparece aquí con su primera visita. */
+  function camNombre(t) {
+    t = String(t || "").replace(/[-_]+/g, " ").replace(/\b(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]* ?(20\d\d)\b/, function (x, m, a) {
+      return MESES.filter(function (y) { return y.slice(0, 3) === m; })[0] + " " + a;
+    });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  function camDias(c) {
+    if (c.desde === c.hasta) { return c.hasta === S.d.hoy ? "Primera visita: hoy" : "Visitas del " + fechaCorta(c.desde); }
+    return "Visitas del " + fechaCorta(c.desde) + " al " + (c.hasta === S.d.hoy ? "día de hoy" : fechaCorta(c.hasta));
+  }
+  function camPide() {
+    if (S.camVa) { return; }
+    S.camVa = 1;
+    function fin(l, mal) { S.camVa = 0; S.camT = Date.now(); S.camMal = mal; if (l) { S.cam = l; } if (S.d && S.tab === "campanas") { vCampanas(); } }
+    api(conS({ accion: "campanas" }), function (r) {
+      if (r.salir) { S.camVa = 0; revisar(r); return; }
+      if (r.ok && Array.isArray(r.campanas)) { fin(r.campanas, ""); } else { fin(null, "No se pudieron cargar las campañas."); }
+    }, function () { fin(null, "No hubo conexión. Revisa tu internet."); });
+  }
+  function vCampanas() {
+    var l = S.cam, h = '<div class="hero"><div><h1>Campañas</h1><p class="sub">Cada campaña sale sola aquí en cuanto alguien entra al sitio por su enlace.</p></div></div>';
+    if (S.camMal) { h += '<div class="card"><p class="vacio">' + esc(S.camMal) + '</p><button type="button" class="btn sec sm" id="camR">Intentar de nuevo</button></div>'; }
+    else if (!l) { h += '<div class="card"><p class="vacio" role="status">Cargando las campañas…</p></div>'; }
+    else if (!l.length) { h += '<div class="card"><p class="vacio">Todavía nadie ha entrado por el enlace de una campaña.</p></div>'; }
+    if (l && l.length) {
+      h += '<div class="cams">' + l.map(function (c) {
+        return '<section class="card"><h2>' + esc(camNombre(c.campana)) + '</h2><p class="nota">' + esc(camDias(c)) + '</p><table class="tcam"><thead><tr><th scope="col">Video</th><th scope="col" class="n">Entraron</th><th scope="col" class="n">Agendaron o escribieron</th></tr></thead><tbody>' +
+          c.videos.map(function (v) { return "<tr><td>" + esc(camNombre(v.video)) + '</td><td class="n">' + v.entra + '</td><td class="n">' + v.contacta + "</td></tr>"; }).join("") + "</tbody>" +
+          (c.videos.length > 1 ? '<tfoot><tr><td>Total</td><td class="n">' + c.entra + '</td><td class="n">' + c.contacta + "</td></tr></tfoot>" : "") + "</table></section>";
+      }).join("") + '</div><p class="nota">Cada persona cuenta una vez por video. Si entra desde otro celular o navegador, cuenta de nuevo. «Agendaron o escribieron» cuenta a quien lo hizo en los 7 días después de entrar.</p>';
+    }
+    $("v-campanas").innerHTML = h;
+    if ($("camR")) { $("camR").onclick = function () { S.camMal = ""; vCampanas(); camPide(); }; }
+    if (!S.camMal && (!l || Date.now() - S.camT > 30000)) { camPide(); }
   }
 
   /* ---------- periodo de las gráficas del Resumen ---------- */

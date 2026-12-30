@@ -184,6 +184,7 @@ def page(g, cs, publicadas, k):
 </div>
 <p class="legal">Precios en pesos mexicanos, sujetos a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
 <p class="copy">Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.</p></div></footer>
+<script src="../campana.js?v=1" defer></script>
 </body></html>
 """
 

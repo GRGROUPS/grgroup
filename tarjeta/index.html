@@ -203,4 +203,5 @@ try{var x=new XMLHttpRequest();x.open("POST",API,true);x.timeout=20000;x.setRequ
 x.onload=function(){try{var r=JSON.parse(x.responseText);if(r&&r.ok){var v={foto:ok(r.foto)?r.foto:"",t:Date.now()};try{localStorage.setItem(K,JSON.stringify(v));}catch(e){}pon(v.foto);}}catch(e){}};
 x.send(JSON.stringify({accion:"asesor"}));}catch(e){}
 })();</script>
+<script src="../campana.js?v=1" defer></script>
 </body></html>

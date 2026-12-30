@@ -406,6 +406,7 @@ def page(h, todas, wa):
 <div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
 <script>window.GR_INV={js_(dict(code=code, nombre=h.get("corto") or name, r3d=(f"../../recorrido/{code}/" if tiene_recorrido(code) else ""), waAyuda=wa_url(wa, "Hola, estoy viendo casas en su página y me gustaría que me ayudaran a escoger. Busco: "), wa=wa_url(wa, f"Hola, estoy viendo la casa {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")))};</script>
 <script src="../../invita.js?v=5" defer></script>
+<script src="../../campana.js?v=1" defer></script>
 <script src="../../ver3d.js?v=2" defer></script>
 </body></html>
 """
@@ -541,6 +542,7 @@ def recorrido_page(h, wa):
 <script src="../tour.js?v={VER}"></script>
 <script>window.GR_INV={js_(dict(code=code, ms=120000, tour=True, arriba=True, titulo="¿Te gustó? Conócela en persona", texto="Elige día y hora, y te confirmamos al momento por WhatsApp. Visitas todos los días desde las 12 pm.", agenda=f"../../#visita-{code}", wa=wa_url(wa, f"Hola, vi el recorrido 3D de {la} {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")))};</script>
 <script src="../../invita.js?v=5" defer></script>
+<script src="../../campana.js?v=1" defer></script>
 </body>
 </html>
 """

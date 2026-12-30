@@ -422,6 +422,7 @@ def pagina(a, rel):
 </div>
 </main>
 <script>{JS_MIN(js)}</script>
+<script src="{rel}campana.js?v=1" defer></script>
 </body></html>
 """
 
