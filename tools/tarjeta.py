@@ -40,8 +40,8 @@ ASESORES = [
         "iniciales": "IG",
         "puesto": "Director Comercial",
         "area": "Bienes raíces · GR GROUP",
-        "tel": "524421035902",           # con 52, sin espacios
-        "tel_txt": "442 103 5902",
+        "tel": "524921121116",           # con 52, sin espacios
+        "tel_txt": "492 112 1116",
         "correo": "inaki.guerra@grgroups.mx",
         "dir": "Central Park, Querétaro",
         "antiguedad": "1 año en GR GROUP",
