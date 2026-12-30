@@ -158,6 +158,7 @@ a { color: inherit; }
 .count { font-size: 15px; color: var(--mut); margin: 4px 4px 12px; }
 
 /* comparar */
+.cmpn { margin: 14px 0 0; font-size: 15px; color: var(--mut); }
 .cmp { width: 100%; border-collapse: collapse; margin-top: 18px; table-layout: fixed; }
 .cmp th, .cmp td { padding: 12px 10px; border-top: 1px solid var(--line); vertical-align: top; text-align: left; font-size: 16px; }
 .cmp th { width: 130px; font-size: 13px; color: var(--mut); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
@@ -908,7 +909,7 @@ body.home #v-home { padding-top: 0 !important; }
 .rcard .tag { background: var(--naranja); color: var(--marino); }
 .ptab tr.me td { color: var(--nar-cl); }
 .cmp th { text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--mut); }
-.cmp .cph { border-radius: var(--r); }
+.cmp .cph { border-radius: var(--r); max-width: 500px; }
 .cmp .cn, .cmp .cpr { color: var(--marino); }
 .csec { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 700; color: var(--marino); }
 .req { color: var(--nar-tx); }
@@ -2916,6 +2917,7 @@ html.vbform .vbc { display: none !important; }
     <div class="field"><label for="c2">Casa 2</label><select id="c2"></select></div>
     <div class="field"><label for="c3">Casa 3</label><select id="c3"></select></div>
   </div>
+  <p class="cmpn" id="cmpN" role="status" hidden></p>
   <div class="cmpw" id="cmp"></div>
 </div></div>
 
@@ -3128,7 +3130,7 @@ function sliderSet(id, op, v) {
   if (v) { for (k = 0; k < p.length; k++) { if (p[k] >= v) { best = p[k]; break; } } }
   el.value = String(best); sliderPaint(id, op);
 }
-var st = { op: "Venta", rec: 0, max: 0, min: 0, cred: "", sort: "asc", q: "", soloNuevas: false, verTodas: false, favs: false, guia: "", guiaTxt: "" };
+var st = { op: "Venta", rec: 0, max: 0, min: 0, cred: "", sort: "", q: "", soloNuevas: false, verTodas: false, favs: false, guia: "", guiaTxt: "" };
 
 var ICP = {
   cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
@@ -3292,7 +3294,7 @@ function show(v, noHash) {
   if (!noHash) { try { location.hash = v === "home" ? "" : v; } catch (e) {} }
   if (v === "regs") { renderRegs(); }
   if (v === "casas") { render(); }
-  if (v === "comparar") { renderCmp(); }
+  if (v === "comparar") { cmpLlena(); }
   if (v === "calc") { initCalc(); calc(); }
   if (v === "registro") { updateFavNote(); }
   if (v === "cliente") { $("cliA2hs").style.display = "none"; cliAbrir(); }
@@ -3304,7 +3306,7 @@ function fromHash(e) {
   if (sm) {
     sp = sm[1].split(",");
     for (si = 0; si < sp.length; si++) { if (byCode(sp[si]) && byCode(sp[si]).status === "Disponible" && !inArr(sc, sp[si])) { sc.push(sp[si]); } }
-    if (sc.length) { st = { op: "Venta", rec: 0, max: 0, cred: "", sort: "asc", q: "", soloNuevas: false, verTodas: false, favs: false, sel: sc }; syncUI(); show("casas", true); capaVuelve(e, p); return; }
+    if (sc.length) { st = { op: "Venta", rec: 0, max: 0, cred: "", sort: "", q: "", soloNuevas: false, verTodas: false, favs: false, sel: sc }; syncUI(); show("casas", true); capaVuelve(e, p); return; }
   }
   if ((m && byCode(m[1])) || (v && byCode(v[1]))) {
     if (e && !p) {
@@ -3707,11 +3709,17 @@ function attachSug(inputId, getOp, onPick) {
   return { close: close };
 }
 
+/* orden de la lista: el que escogió el cliente en "Ordenar por" (st.sort); si no ha escogido, sale solo:
+   con presupuesto, de mayor a menor (primero las que más lo aprovechan); sin presupuesto, de menor a mayor */
+function porOrden(o) {
+  return function (a, b) { return o === "nuevas" ? b.orden - a.orden : (o === "desc" ? b.precio - a.precio : a.precio - b.precio); };
+}
 var QP = null;
 function filtered(sinPrecio) {
   var out = [], parcial = [], i, j, h, P = qParse(st.q), op = P.op || st.op, sc, pegan, w, ult = /\S$/.test(st.q || ""), maxP = st.max, cer;
   QP = P; P.parcial = false; P.cerca = false;
   if (P.max) { maxP = maxP ? Math.min(maxP, P.max) : P.max; }
+  P.auto = (maxP || P.min || st.min) ? "desc" : "asc"; P.orden = st.sort || P.auto;
   for (i = 0; i < DATA.length; i++) {
     h = qCasa(DATA[i]);
     if (st.sel) { if (!inArr(st.sel, h.code)) { continue; } } else if (st.favs) { if (!isFav(h.code)) { continue; } } else if (h.op !== op) { continue; }
@@ -3739,21 +3747,18 @@ function filtered(sinPrecio) {
   if (!out.length && !P.op && !st.favs && !st.sel && P.words.length) {
     for (i = 0; i < DATA.length; i++) { h = qCasa(DATA[i]); if (h.op === op || h.status !== "Disponible") { continue; } for (j = 0, pegan = 0; j < P.words.length; j++) { if (qPega(h, P.words[j], false)) { pegan++; } } if (pegan === P.words.length) { P.otro++; } }
   }
-  if (!out.length && parcial.length && P.words.length > 1) { P.parcial = true; out = parcial.sort(function (a, b) { return b._qsc - a._qsc || a.precio - b.precio; }).slice(0, 12); return out; }
+  if (!out.length && parcial.length && P.words.length > 1) { P.parcial = true; cer = porOrden(P.orden); out = parcial.sort(function (a, b) { return b._qsc - a._qsc || cer(a, b); }).slice(0, 12); return out; }
   /* nada con ese presupuesto: las 3 que más se acercan, con todo lo demás que pidieron */
   if (!out.length && !sinPrecio && !st.favs && !st.sel && (maxP || P.min || st.min)) {
     cer = filtered(true); QP = P;
     if (cer.length) {
       P.cerca = true; P.cMax = maxP; P.cMin = Math.max(P.min || 0, st.min || 0);
-      return cer.sort(function (a, b) { return lejos(a) - lejos(b); }).slice(0, 3).sort(function (a, b) { return a.precio - b.precio; });
+      /* si todas se pasan de lo que puede pagar, primero la más barata, que es la que menos se pasa */
+      if (maxP) { P.auto = "asc"; P.orden = st.sort || P.auto; }
+      return cer.sort(function (a, b) { return lejos(a) - lejos(b); }).slice(0, 3).sort(porOrden(P.orden));
     }
   }
-  out.sort(function (a, b) {
-    if (st.sort === "asc") { return a.precio - b.precio; }
-    if (st.sort === "nuevas") { return b.orden - a.orden; }
-    return b.precio - a.precio;
-  });
-  return out;
+  return out.sort(porOrden(P.orden));
 }
 /* qué tan lejos queda un precio del presupuesto que pidieron (QP.cMin a QP.cMax) */
 function lejos(h) { var mx = QP.cMax, mn = QP.cMin; return mx && h.precio > mx ? (h.precio - mx) / mx : (mn && h.precio < mn ? (mn - h.precio) / mn : 0); }
@@ -3761,7 +3766,7 @@ function syncUI() {
   $("opV").className = st.op === "Venta" ? "on" : "";
   $("opR").className = st.op === "Renta" ? "on" : "";
   fillMax("max", "maxL", st.op);
-  fillZonas("zsel", st.op); sliderSet("max", st.op, st.max); $("rec").value = String(st.rec); $("cred").value = st.cred; $("sort").value = st.sort; $("q").value = st.q;
+  fillZonas("zsel", st.op); sliderSet("max", st.op, st.max); $("rec").value = String(st.rec); $("cred").value = st.cred; $("sort").value = st.sort || "asc"; $("q").value = st.q;
   $("zsel").value = st.q; if ($("zsel").value !== st.q) { $("zsel").value = ""; }
   $("soloNuevas").checked = st.soloNuevas; $("solo3d").checked = !!st.solo3d; $("verTodasC").checked = st.verTodas;
   $("credF").style.display = st.op === "Renta" ? "none" : "";
@@ -3776,7 +3781,7 @@ function ayudaIr(id) {
 }
 function goCasas(p, noHash) {
   var k;
-  st = { op: "Venta", rec: 0, max: 0, min: 0, cred: "", sort: "asc", q: "", soloNuevas: false, verTodas: false, favs: false, sel: null, guia: "", guiaTxt: "" };
+  st = { op: "Venta", rec: 0, max: 0, min: 0, cred: "", sort: "", q: "", soloNuevas: false, verTodas: false, favs: false, sel: null, guia: "", guiaTxt: "" };
   if (p) { for (k in p) { if (p.hasOwnProperty(k)) { st[k] = p[k]; } } }
   syncUI();
   show("casas", noHash);
@@ -3870,6 +3875,7 @@ function render() {
   var shown, html = "", i, n = 0, gtxt;
   if (st.guia && st.guia !== guiaFirma(st)) { st.guia = ""; st.guiaTxt = ""; st.min = 0; }
   shown = filtered();
+  $("sort").value = QP.orden;
   gtxt = st.guia && !st.favs && !st.sel && !(QP && QP.cerca) && shown.length;
   for (i = 0; i < shown.length; i++) { html += pcard(shown[i], i < 2); }
   if (!shown.length && QP && QP.otro) { html = '<div class="vacio">No hay en ' + (st.op === "Renta" ? "renta" : "venta") + ', pero ' + (QP.otro === 1 ? "hay 1 casa en " : "hay " + QP.otro + " casas en ") + (st.op === "Renta" ? "venta" : "renta") + ' con eso.<br><button class="pill" type="button" onclick="$(\'' + (st.op === "Renta" ? "opV" : "opR") + '\').click()">Ver ' + (QP.otro === 1 ? "la" : "las") + ' de ' + (st.op === "Renta" ? "venta" : "renta") + '</button></div>'; }
@@ -3884,7 +3890,7 @@ function render() {
     (QP && QP.cerca ? '<span class="qint cerca"><b>Cerca de lo que buscas.</b> Ninguna entra en ' + (QP.cMax ? "tu presupuesto de " + money(QP.cMax) : "ese rango") + "; estas son las que más se acercan.</span>" :
     (QP && QP.txt.length && !st.sel ? '<span class="qint">' + (QP.parcial ? "Ninguna tiene todo eso; estas son las más parecidas a: " : "Buscando: ") + esc(QP.txt.join(" · ")) + "</span>" : ""));
   $("selShare").innerHTML = (st.favs && !st.sel && shown.length) ? '<button class="pill" type="button" onclick="enviarSeleccion()">Enviar mi selección por WhatsApp</button><span class="selh">Se manda un enlace con solo estas casas.</span>' : "";
-  if (st.cred) { n++; } if (st.q && $("zsel").value !== st.q) { n++; } if (st.sort !== "asc") { n++; } if (st.soloNuevas) { n++; } if (st.solo3d) { n++; } if (st.verTodas) { n++; } if (st.op === "Renta" && !st.favs) { n++; }
+  if (st.cred) { n++; } if (st.q && $("zsel").value !== st.q) { n++; } if (st.sort && st.sort !== QP.auto) { n++; } if (st.soloNuevas) { n++; } if (st.solo3d) { n++; } if (st.verTodas) { n++; } if (st.op === "Renta" && !st.favs) { n++; }
   if (window.matchMedia && window.matchMedia("(max-width: 759px)").matches) { if (st.max) { n++; } if (st.rec) { n++; } }
   $("fxp").classList.toggle("ab", $("fbody").className === "open");
   $("ftog").innerHTML = "Más filtros" + (n ? " (" + n + ")" : "") + ""; $("ftog").setAttribute("aria-expanded", $("fbody").className === "open" ? "true" : "false");
@@ -5259,7 +5265,7 @@ function guiaP(r) {
 /* cuántas casas quedan con esas respuestas (si no hay exactas, cuenta 0: no ofrecemos botones que lleven a nada) */
 function guiaCuenta(r) {
   var keep = st, keepQ = QP, out, n;
-  st = gx({ op: "Venta", rec: 0, max: 0, min: 0, cred: "", sort: "asc", q: "", soloNuevas: false, verTodas: false, favs: false, sel: null }, guiaP(r));
+  st = gx({ op: "Venta", rec: 0, max: 0, min: 0, cred: "", sort: "", q: "", soloNuevas: false, verTodas: false, favs: false, sel: null }, guiaP(r));
   try { out = filtered(); n = (QP && (QP.cerca || QP.parcial)) ? 0 : out.length; } catch (e) { n = 0; }
   st = keep; QP = keepQ;
   return n;
@@ -5490,18 +5496,51 @@ function renderCerradas() {
 }
 
 /* ---------- comparar ---------- */
-var cmpInit = false;
-function renderCmp() {
-  var opts = "", i, h, ids = ["c1", "c2", "c3"], sel = [], list = [], pre = ["GR-018", "GR-015", "GR-013"], html;
-  for (i = 0; i < DATA.length; i++) { if (DATA[i].status === "Disponible") { list.push(DATA[i]); } }
-  list.sort(function (a, b) { return b.precio - a.precio; });
-  if (!cmpInit) {
+/* Comparar se llena con las últimas casas que el cliente guardó (la más nueva primero). CMP dice de dónde salió cada lugar:
+   "fav" sus guardadas, "ej" casas de ejemplo (solo si no ha guardado ninguna), "man" la que escogió a mano, que no se le mueve */
+var CMP = { de: ["", "", ""], firma: null }, CMPID = ["c1", "c2", "c3"], CMPEJ = ["GR-018", "GR-015", "GR-013"];
+function cmpFavs() {
+  var o = [], i, h;
+  for (i = FAVS.length - 1; i >= 0; i--) { h = byCode(FAVS[i]); if (h && h.status === "Disponible" && !inArr(o, h.code)) { o.push(h.code); } }
+  return o;
+}
+function cmpLlena() {
+  var favs = cmpFavs(), firma = favs.join(","), i, h, c, opts = '<option value="">(ninguna)</option>', list = [], usadas = [], cola = [], mano = false, val = [];
+  if (CMP.firma === null) {
+    for (i = 0; i < DATA.length; i++) { if (DATA[i].status === "Disponible") { list.push(DATA[i]); } }
+    list.sort(function (a, b) { return b.precio - a.precio; });
     for (i = 0; i < list.length; i++) { opts += '<option value="' + list[i].code + '">' + esc((list[i].corto || list[i].name) + " · " + mxnT(list[i].precio)) + "</option>"; }
-    for (i = 0; i < 3; i++) { $(ids[i]).innerHTML = (i === 2 ? '<option value="">(ninguna)</option>' : "") + opts; $(ids[i]).onchange = renderCmp; }
-    for (i = 0; i < 3; i++) { $(ids[i]).value = byCode(pre[i]) ? pre[i] : list[i] ? list[i].code : ""; }
-    cmpInit = true;
+    for (i = 0; i < 3; i++) { $(CMPID[i]).innerHTML = opts; $(CMPID[i]).onchange = cmpMano; }
   }
-  for (i = 0; i < 3; i++) { h = byCode($(ids[i]).value); if (h) { sel.push(h); } }
+  /* solo se acomoda otra vez si cambiaron sus guardadas */
+  if (CMP.firma !== firma) {
+    CMP.firma = firma;
+    for (i = 0; i < 3; i++) { val[i] = $(CMPID[i]).value; if (CMP.de[i] === "man") { mano = true; if (val[i]) { usadas.push(val[i]); } } }
+    for (i = 0; i < favs.length; i++) { if (!inArr(usadas, favs[i])) { cola.push(favs[i]); } }
+    for (i = 0; i < 3; i++) {
+      if (CMP.de[i] === "man") { continue; }
+      if (cola.length) { c = cola.shift(); CMP.de[i] = "fav"; }
+      else if (mano) { c = CMP.de[i] === "ej" && !inArr(usadas, val[i]) ? val[i] : ""; if (!c) { CMP.de[i] = ""; } }   /* ya la estaba comparando con la que escogió: se queda */
+      else if (!favs.length) { h = byCode(CMPEJ[i]); c = h && h.status === "Disponible" ? h.code : ""; CMP.de[i] = "ej"; }
+      else { c = ""; CMP.de[i] = ""; }
+      $(CMPID[i]).value = c; if (c) { usadas.push(c); }
+    }
+  }
+  renderCmp();
+}
+function cmpMano() { CMP.de[+this.id.charAt(1) - 1] = "man"; renderCmp(); }
+function cmpNota(n) {
+  var i, f = 0, ej = 0;
+  for (i = 0; i < 3; i++) { if (CMP.de[i] === "fav") { f++; } if (CMP.de[i] === "ej") { ej++; } if (CMP.de[i] === "man") { return n === 1 ? "Elige otra casa arriba para compararlas." : ""; } }
+  if (ej) { return "Estas son de ejemplo. Toca el corazón en las casas que te gusten y aquí se comparan solas."; }
+  if (f === 1) { return "Esta es la casa que guardaste. Elige otra arriba para compararlas."; }
+  if (f) { return (CMP.firma.split(",").length > 3 ? "Estas son las últimas tres casas que guardaste." : "Estas son las casas que guardaste.") + " Puedes cambiarlas arriba."; }
+  return "";
+}
+function renderCmp() {
+  var i, h, sel = [], html;
+  for (i = 0; i < 3; i++) { h = byCode($(CMPID[i]).value); if (h) { sel.push(h); } }
+  h = cmpNota(sel.length); $("cmpN").innerHTML = h; $("cmpN").hidden = !h;
   if (!sel.length) { $("cmp").innerHTML = ""; return; }
   function row(label, fn) { var t = "<tr><th>" + label + "</th>", q; for (q = 0; q < sel.length; q++) { t += "<td>" + fn(sel[q]) + "</td>"; } return t + "</tr>"; }
   html = '<table class="cmp">';
