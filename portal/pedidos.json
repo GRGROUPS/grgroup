@@ -1,12 +1,1 @@
-{
- "GR-065": {
-  "estado": "listo",
-  "fecha": "2026-12-31T02:08:53Z",
-  "v": "R-0029",
-  "vec": {
-   "arcos": 1,
-   "punto": "oriente",
-   "t": "c"
-  }
- }
-}
+{}
