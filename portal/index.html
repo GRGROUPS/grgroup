@@ -1338,6 +1338,13 @@ var GOOGLE_CLIENT_ID = "";
     cargar();
   }
   window.addEventListener("hashchange", function () { if (leerAncla(location.hash)) { irAviso(location.hash); } });
+  /* App instalada: si ya hay una ventana abierta, el enlace (p. ej. del widget de escritorio) cambia de sección ahí, sin recargar. */
+  if (window.launchQueue) {
+    window.launchQueue.setConsumer(function (p) {
+      var h = p && p.targetURL ? new URL(p.targetURL).hash : "";
+      if (h) { irAviso(h); }
+    });
+  }
   /* El aviso tocado con el portal ya abierto llega por aquí (desde sw.js), sin abrir otra ventana. */
   if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
     navigator.serviceWorker.addEventListener("message", function (ev) { var d = ev.data || {}; if (d && typeof d.irA === "string") { irAviso(d.irA); } });
