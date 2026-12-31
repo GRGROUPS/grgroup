@@ -147,3 +147,13 @@ pase, edítalo en su Pass Manager y guarda: el enlace no cambia.
 
 - Los estilos del rediseño van juntos en `portal/index.html`, entre `/* >>> diseño 24 dic */` y `/* <<< diseño 24 dic */`. En computadora las secciones van en la columna izquierda (`body.conbnav`); en celular siguen la cabecera y la barra de abajo de antes.
 - Es solo diseño: no cambió nada del Apps Script ni de los datos. La versión anterior está en la rama `respaldo-antes-rediseno-portal`; para volver, basta con traer de ahí `portal/index.html`.
+
+# Lo que lee Google (31 dic 2026)
+
+Todo sale de `tools/build.py`; nada de esto cambia lo que se ve en pantalla.
+
+- Inicio: `tools/inicio.py` escribe en `index.html`, entre marcas `<!--INICIO-->`, lo mismo que pinta `renderHome` (título, frase, botones, casa de la portada y casas recién agregadas). Si cambias `renderHome` o `pcard`, cámbialo también ahí.
+- Ficha: el título y la descripción para Google salen de `titulo_google` y `desc_google`. El nombre que se ve en la página es el del catálogo, y la vista previa al compartir usa `og:title` y `og:description`.
+- Recorrido 3D: su página principal para Google es la ficha (`canonical`), y no va en el sitemap.
+- Casas retiradas: `casa/GR-xxx/` de una casa vendida, apartada o quitada manda sola a la casa disponible más parecida. `tools/retiradas.json` recuerda zona, tipo, operación y precio; se llena solo.
+- Páginas de zona y crédito (`tools/guias.py`): cada una con su título y su descripción, sin repetir la búsqueda de otra.

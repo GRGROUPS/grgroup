@@ -25,6 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True  # que no quede tools/__pycache__ en el repositorio
 import marca  # noqa: E402  (tools/marca.py: marca de agua de GR GROUP en las fotos)
 import guias  # noqa: E402  (tools/guias.py: páginas de búsqueda para Google)
+import inicio  # noqa: E402  (tools/inicio.py: el inicio escrito en el HTML para Google)
 import maqueta3d  # noqa: E402  (tools/maqueta3d.py: imagen de la maqueta en las tarjetas)
 PUBLICADAS = []  # guías que se publican; las llena main() antes de escribir las fichas
 BASE = "https://grgroups.mx/"
@@ -283,15 +284,54 @@ def limpia_dst(arr):
     return out
 
 
+def municipio_de(h):
+    return "Corregidora" if "Corregidora" in h["zona"] else ("El Marqués" if "Marqués" in h["zona"] else "Querétaro")
+
+
+def titulo_google(h):
+    """Título de la ficha para Google, corto y con lo que la gente busca al principio: "Casa en venta en La Pradera, Querétaro · $1,800,000".
+    No es el de la pantalla (ese es el <h1>, con el nombre tal cual) ni el de la vista previa al compartir (og:title)."""
+    op, n, mun = "renta" if h["op"] == "Renta" else "venta", h["name"], municipio_de(h)
+    if not re.search(r"\ben (pre)?(venta|renta)\b", n, re.I):
+        n, k = re.subn(r"^((?:Casa|Departamento|Oficina)(?: nueva| nuevo| remodelada| remodelado)?)(?= (?:en|cerca) )", rf"\1 en {op}", n, count=1, flags=re.I)
+        if not k:
+            n += f" en {op}"
+    precio = money(h["precio"]) + (" al mes" if h["op"] == "Renta" else "")
+    lugar = "" if mun.lower() in n.lower() else ", " + mun
+    opciones = [f"{n}{lugar} · {precio} | GR GROUP", f"{n}{lugar} · {precio}", f"{n}{lugar} | GR GROUP", f"{n}{lugar}", n]
+    return next((t for t in opciones if len(t) <= 65), n)
+
+
+def desc_google(h):
+    """Descripción de la ficha para Google: hasta 158 letras, lo más importante primero, para que no salga cortada."""
+    op = "renta" if h["op"] == "Renta" else "venta"
+    zona = re.sub(r"\bQro\b\.?", "Querétaro", re.sub(r"\s*\(.*?\)", "", h["zona"])).strip()
+    if "querétaro" not in zona.lower():
+        zona += ", Querétaro"
+    en = "" if re.match(r"por ", zona, re.I) else "en "
+    rec = str(h.get("rec") or "").split(" ")[0]
+    datos = [f"{rec} {'recámara' if rec == '1' else 'recámaras'}"] if rec else []
+    if h.get("banos") is not None:
+        datos.append(f"{num(h['banos'])} {'baño' if float(h['banos']) == 1 else 'baños'}")
+    if h.get("constr"):
+        datos.append(f"{num(h['constr'])} m²")
+    pt = price_txt(h)
+    t = f"{h.get('tipo') or 'Casa'} en {op} {en}{zona[0].lower() + zona[1:] if not en else zona}" + (": " + ", ".join(datos) if datos else "") + f". {pt[0].upper() + pt[1:]}."
+    cred = "" if h["op"] != "Venta" or re.search(r"confirmar|no aplica", h.get("credito") or "", re.I) else (h.get("credito") or "").rstrip(". ")
+    for extra in (cred and cred + ".", "Fotos y recorrido 3D." if tiene_recorrido(h["code"]) else "Mira las fotos.", "Agenda tu visita por WhatsApp."):
+        if extra and len(t) + 1 + len(extra) <= 158:
+            t += " " + extra
+    return t
+
+
 def page(h, todas, wa):
     code, name = h["code"], h["name"]
     url = BASE + "casa/" + code + "/"
     tipo = h.get("tipo") or "Casa"
     op = "renta" if h["op"] == "Renta" else "venta"
-    municipio = "Corregidora" if "Corregidora" in h["zona"] else ("El Marqués" if "Marqués" in h["zona"] else "Querétaro")
-    # Para Google: lo que la gente busca va primero ("Casa ... en venta"), luego el precio; la marca al final
+    municipio = municipio_de(h)
     _en_op = "" if re.search(r"\ben (pre)?(venta|renta)\b", name, re.I) else f" en {op}"
-    title = f"{name}{_en_op} · {money(h['precio'])}{' al mes' if h['op'] == 'Renta' else ''} | GR GROUP {municipio}"
+    title, desc_g = titulo_google(h), desc_google(h)
     bits = [f"{h['rec']} {'recámara' if str(h['rec']) == '1' else 'recámaras'}"] if h.get("rec") else []
     if h.get("banos") is not None:
         bits.append(f"{num(h['banos'])} {'baño' if float(h['banos']) == 1 else 'baños'}")
@@ -299,6 +339,7 @@ def page(h, todas, wa):
         bits.append(f"{num(h['constr'])} m² de construcción")
     _pt = price_txt(h)
     _cr = "" if re.search(r"confirmar|no aplica", h.get("credito") or "", re.I) or h["op"] != "Venta" else (h.get("credito") or "").rstrip(".") + ". "
+    # la descripción larga sale en la vista previa al compartir (og:description); la de Google es desc_g
     desc = (f"{tipo} en {op} en {h['zona']}: " + ", ".join(bits) + f". {_pt[0].upper() + _pt[1:]}. {_cr}"
             + ("Recorrido 3D, fotos y " if tiene_recorrido(code) else "Mira las fotos y ") + "agenda tu visita con GR GROUP.")
     fotos = list(h.get("fotos") or [])
@@ -336,7 +377,7 @@ def page(h, todas, wa):
         f'<b>{esc(_nom(o) + (" · " + o["code"] if _nom(o) in _rep else ""))}</b><span>{price_txt(o)}{" · " + esc(o["rec"]) + " rec." if o.get("rec") else ""}</span></a>' for o in otros)
     ld = {
         "@context": "https://schema.org", "@type": "RealEstateListing", "name": name, "url": url,
-        "description": desc, "image": [BASE + f for f in fotos[:6]],
+        "description": desc_g, "image": [BASE + f for f in fotos[:6]],
         "offers": {"@type": "Offer", "price": h["precio"], "priceCurrency": "MXN", "availability": "https://schema.org/InStock"},
         "provider": {"@type": "RealEstateAgent", "name": "GR GROUP", "telephone": "+" + wa, "email": "contacto@grgroups.mx", "address": {"@type": "PostalAddress", "streetAddress": "Central Park", "addressLocality": "Querétaro", "addressRegion": "Qro.", "addressCountry": "MX"}, "url": BASE},
     }
@@ -352,6 +393,8 @@ def page(h, todas, wa):
         _viv["floorSize"] = {"@type": "QuantitativeValue", "value": h["constr"], "unitCode": "MTK"}
     ld["about"] = _viv
     ld["inLanguage"] = "es-MX"
+    if h.get("agregada"):
+        ld["datePosted"] = h["agregada"]
     _g = guias.guia_de(h, PUBLICADAS)
     _migas = [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": BASE}]
     if _g:
@@ -362,7 +405,7 @@ def page(h, todas, wa):
     return f"""<!doctype html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
-<meta name="description" content="{esc(desc)}">
+<meta name="description" content="{esc(desc_g)}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="GR GROUP · Tu hogar ahora"><meta property="og:locale" content="es_MX">
 <meta property="og:title" content="{esc(h.get('corto') or name)} · {price_txt(h)} | GR GROUP">
@@ -425,7 +468,8 @@ def plan_ver(code):
 
 
 def recorrido_page(h, wa):
-    """Página del recorrido 3D. El plano vive en recorrido/<código>/plan.js; lo demás sale del catálogo."""
+    """Página del recorrido 3D. El plano vive en recorrido/<código>/plan.js; lo demás sale del catálogo.
+    Para Google la página principal de la casa es su ficha (canonical); así el recorrido no compite con ella."""
     code, name = h["code"], h["name"]
     corto = h.get("corto") or name
     url = BASE + "recorrido/" + code + "/"
@@ -454,7 +498,7 @@ def recorrido_page(h, wa):
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Recorrido 3D: {esc(name)} | GR GROUP</title>
 <meta name="description" content="{esc(desc)}">
-<link rel="canonical" href="{url}">
+<link rel="canonical" href="{BASE}casa/{code}/">
 <meta property="og:title" content="Recorrido 3D: {esc(corto)} · {precio} | GR GROUP">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:image" content="{BASE}casa/{code}/og.jpg?v={og_version(h)}">
@@ -581,6 +625,63 @@ def make_thumbs():
         print(hechas, "miniaturas nuevas")
 
 
+RETIRADAS = os.path.join(ROOT, "tools", "retiradas.json")
+
+
+def parecida(r, casas):
+    """La casa disponible que más se parece a una que ya no está: misma operación y, si se puede, tipo y zona; luego el precio."""
+    mismas = [h for h in casas if h["op"] == r["op"]]
+    if not mismas:
+        return None
+    zona = lambda x: inicio.norm(x["zona"])
+    colonia = lambda x: re.sub(r"^(fraccionamiento|fracc\.?|coto|colonia|col\.?|por|residencial)\s+", "", zona(x).split(",")[0].strip())
+
+    def lejos(h):
+        d = abs(h["precio"] - r["precio"]) / max(r["precio"], 1)
+        d += 0 if (h.get("tipo") or "Casa") == (r.get("tipo") or "Casa") else 1
+        if colonia(h) == colonia(r) or colonia(r) in zona(h):
+            d -= 0.6
+        elif municipio_de(h) == municipio_de(r) != "Querétaro":
+            d -= 0.4
+        return d, h["code"]
+    return min(mismas, key=lejos)
+
+
+def retiradas(todas, casas):
+    """Las casas vendidas, apartadas o quitadas conservan su dirección: casa/GR-xxx/ manda a una casa parecida en vez de dar error.
+    tools/retiradas.json guarda zona, tipo, operación y precio de cada casa que ha estado en el sitio, para saber a dónde mandar
+    cuando ya no esté en DATA. Regresa las que tienen página de aviso."""
+    try:
+        memoria = json.load(open(RETIRADAS, encoding="utf-8"))
+    except (OSError, ValueError):
+        memoria = {}
+    antes = json.dumps(memoria, sort_keys=True)
+    for h in todas:
+        memoria[h["code"]] = {k: h.get(k) for k in ("op", "tipo", "zona", "precio")}
+    if json.dumps(memoria, sort_keys=True) != antes:
+        txt = ",\n".join(f" {json.dumps(k)}: {json.dumps(memoria[k], ensure_ascii=False)}" for k in sorted(memoria))
+        open(RETIRADAS, "w", encoding="utf-8").write("{\n" + txt + "\n}\n")
+    vivos, hechas = {h["code"] for h in casas}, set()
+    for code, r in sorted(memoria.items()):
+        h = parecida(r, casas) if code not in vivos and r.get("zona") and r.get("precio") else None
+        if not h:
+            continue
+        d = os.path.join(ROOT, "casa", code)
+        shutil.rmtree(d, ignore_errors=True)
+        os.makedirs(d)
+        a, url = f"../{h['code']}/", f"{BASE}casa/{h['code']}/"
+        open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
+<html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(titulo_google(h))}</title>
+<link rel="canonical" href="{url}">
+<script>location.replace({js_(a)} + location.search);</script>
+<meta http-equiv="refresh" content="0; url={a}">
+</head><body><p>Esta casa ya no está disponible. <a href="{a}">Ver una parecida: {esc(h["name"])}</a></p></body></html>
+""")
+        hechas.add(code)
+    return hechas
+
+
 def fechas(rutas):
     """[(ruta, fecha)]: la fecha de la última vez que cambió el contenido de cada página."""
     fp = os.path.join(ROOT, "tools", "sitemap-fechas.json")
@@ -611,8 +712,10 @@ def main():
     vivos = {h["code"] for h in casas}
     cdir = os.path.join(ROOT, "casa")
     os.makedirs(cdir, exist_ok=True)
+    todas = json.loads(re.search(r"var DATA\s*=\s*(\[.*?\]);\n", open(os.path.join(ROOT, "index.html"), encoding="utf-8").read(), re.S).group(1))
+    avisos = retiradas(todas, casas)
     for d in os.listdir(cdir):
-        if d not in vivos:
+        if d not in vivos and d not in avisos:
             shutil.rmtree(os.path.join(cdir, d))
     for h in casas:
         make_og_fondo(h)
@@ -642,10 +745,13 @@ def main():
     busq = "".join(f'<li><a href="{g["slug"]}/">{esc(g["h1"])}</a></li>' for g, _ in PUBLICADAS)
     nuevo = re.sub(r"<!--CASAS-->.*?<!--/CASAS-->", lambda m: '<!--CASAS-->Casas en venta:<ul class="fcasas">' + links + "</ul>"
                    + ('Buscar por:<ul class="fcasas">' + busq + "</ul>" if busq else "") + "<!--/CASAS-->", nuevo, count=1, flags=re.S)
+    try:   # el inicio escrito en el HTML para Google; si algo cambió en index.html y no cuadra, el sitio se publica igual
+        nuevo = inicio.escribe(nuevo, todas, r3d, wa)
+    except Exception as e:
+        print(f"::warning::No se pudo escribir el inicio para Google: {e}")
     if nuevo != src:
         open(ip, "w", encoding="utf-8").write(nuevo)
     # catálogo público (todas las casas, también vendidas) para el portal del equipo
-    todas = json.loads(re.search(r"var DATA\s*=\s*(\[.*?\]);\n", nuevo, re.S).group(1))
     # también lleva los datos que se editan desde el portal (Inventario > Editar) para llenar el formulario
     web = ("tipo", "precioNota", "rec", "banos", "constr", "terr", "credito", "creditos", "destacados", "fotos", "orden")
     cat = [dict({"code": h["code"], "corto": h.get("corto") or h["name"], "name": h["name"], "op": h.get("op"), "precio": h.get("precio"),
@@ -654,9 +760,8 @@ def main():
     os.makedirs(os.path.join(ROOT, "portal"), exist_ok=True)
     open(os.path.join(ROOT, "portal", "catalogo.json"), "w", encoding="utf-8").write(json.dumps(cat, ensure_ascii=False, separators=(",", ":")) + "\n")
     # sitemap: lastmod cambia solo cuando la página cambia (Google le hace caso a esa fecha si es confiable);
-    # las huellas se guardan en tools/sitemap-fechas.json
+    # las huellas se guardan en tools/sitemap-fechas.json. Los recorridos 3D no van: su página principal es la ficha
     rutas = [""] + [f"casa/{h['code']}/" for h in casas] + [g["slug"] + "/" for g, _ in PUBLICADAS]
-    rutas += [f"recorrido/{h['code']}/" for h in casas if tiene_recorrido(h["code"])]
     if os.path.exists(os.path.join(ROOT, "tarjeta", "index.html")):  # tarjetas de presentación (tools/tarjeta.py)
         rutas.append("tarjeta/")
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

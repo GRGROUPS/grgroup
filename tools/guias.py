@@ -25,18 +25,23 @@ def _cred(h, c):
     return c in (h.get("creditos") or [])
 
 
-# slug, h1, título para Google, descripción, filtro, frase de la entrada
+# slug, h1 (el de la pantalla), título para Google, descripción (la de la vista previa al compartir), filtro, frase de la entrada.
+# google: descripción para Google, si es distinta de desc; tema: de qué trata la página, para los datos estructurados.
+# Cada página busca una sola cosa en Google: que dos no repitan el mismo título ni la misma descripción.
 GUIAS = [
     dict(slug="casas-con-infonavit-queretaro",
          h1="Casas en venta en Querétaro con crédito Infonavit",
-         title="Casas en venta en Querétaro con Infonavit · desde {min} | GR GROUP",
+         title="Casas Infonavit en venta en Querétaro, desde {min} | GR GROUP",
+         google="Venta de casas Infonavit en Querétaro: {n} casas y departamentos que aceptan tu crédito, desde {min}. Te asesoramos de la precalificación a la escritura.",
+         tema="Crédito Infonavit",
          desc="{n} casas y departamentos en venta en Querétaro que aceptan crédito Infonavit, desde {min}. Fotos, precios, recorridos 3D y asesoría en tu trámite.",
          filtro=lambda h: _venta(h) and _cred(h, "infonavit"),
          entrada="Todas aceptan crédito Infonavit. Te asesoramos con tu crédito desde la precalificación hasta la escritura.",
          corto="Con Infonavit"),
     dict(slug="casas-con-fovissste-queretaro",
          h1="Casas en venta en Querétaro con crédito Fovissste",
-         title="Casas en venta en Querétaro con Fovissste · desde {min} | GR GROUP",
+         title="Casas Fovissste en venta en Querétaro, desde {min} | GR GROUP",
+         tema="Crédito Fovissste",
          desc="{n} casas y departamentos en venta en Querétaro que aceptan crédito Fovissste, desde {min}. Mira fotos y precios y agenda tu visita.",
          filtro=lambda h: _venta(h) and _cred(h, "fovissste"),
          entrada="Todas aceptan crédito Fovissste.",
@@ -44,6 +49,8 @@ GUIAS = [
     dict(slug="casas-economicas-queretaro",
          h1="Casas en venta en Querétaro de hasta $1,500,000",
          title="Casas en venta en Querétaro de hasta 1.5 millones | GR GROUP",
+         google="{n} casas y departamentos económicos en venta en Querétaro, de {min} a $1,500,000 MXN, del más barato al más caro. Fotos, precios y visitas por WhatsApp.",
+         tema="Casas económicas de hasta 1.5 millones de pesos",
          desc="{n} casas y departamentos en venta en Querétaro de hasta $1,500,000 MXN, desde {min}. Muchas aceptan Infonavit. Fotos, precios y visitas por WhatsApp.",
          filtro=lambda h: _venta(h) and h["precio"] <= 1500000,
          entrada="Casas y departamentos de hasta $1,500,000 MXN, del más barato al más caro.",
@@ -124,6 +131,7 @@ def page(g, cs, publicadas, k):
     mn = money(min(h["precio"] for h in cs))
     title = g["title"].format(n=len(cs), min=mn)
     desc = g["desc"].format(n=len(cs), min=mn)
+    desc_g = g.get("google", g["desc"]).format(n=len(cs), min=mn)
     cards = ""
     for h in cs:
         f = cover(h)
@@ -145,7 +153,7 @@ def page(g, cs, publicadas, k):
                   + (f'<span>{esc(cred)}</span>' if cred else "") + "</a>")
     otras = [(o, ocs) for o, ocs in publicadas if o["slug"] != g["slug"]]
     ld = [
-        {"@context": "https://schema.org", "@type": "CollectionPage", "name": g["h1"], "url": url, "description": desc,
+        {"@context": "https://schema.org", "@type": "CollectionPage", "name": g["h1"], "url": url, "description": desc_g,
          "inLanguage": "es-MX", "isPartOf": {"@type": "WebSite", "name": "GR GROUP", "url": BASE},
          "mainEntity": {"@type": "ItemList", "numberOfItems": len(cs), "itemListElement": [
              {"@type": "ListItem", "position": i + 1, "url": BASE + "casa/" + h["code"] + "/", "name": h["name"]} for i, h in enumerate(cs)]}},
@@ -153,11 +161,13 @@ def page(g, cs, publicadas, k):
             {"@type": "ListItem", "position": 1, "name": "Inicio", "item": BASE},
             {"@type": "ListItem", "position": 2, "name": g["h1"], "item": url}]},
     ]
+    if g.get("tema"):
+        ld[0]["about"] = {"@type": "Thing", "name": g["tema"]}
     og = BASE + _thumb(cover(cs[0])) if cover(cs[0]) else BASE + "og.jpg"
     return f"""<!doctype html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
-<meta name="description" content="{esc(desc)}">
+<meta name="description" content="{esc(desc_g)}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="GR GROUP · Tu hogar ahora"><meta property="og:locale" content="es_MX">
 <meta property="og:title" content="{esc(g['h1'])} | GR GROUP">
