@@ -947,6 +947,21 @@ html.osc { color-scheme: dark; scrollbar-color: #3a3f58 #0e1017; }
 .per .acc { gap: 6px; }
 #cargando, #cargando .esq { width: 100%; justify-self: stretch; }
 .caA { margin: 4px 0 12px !important; } .caH { margin: 16px 0 6px; font-size: 15px; } .mc input:disabled { opacity: .5; }
+/* pizarrón: agenda por fecha, planes y pasos */
+.pzb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 22px 0 12px; } .pzb .mt { font-size: 13.5px; color: var(--mut); } .pzb .seg button { padding-left: 14px; padding-right: 14px; }
+.metas + .lnk { margin-top: 10px; }
+.agd { display: grid; gap: 14px; } .agd section { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: start; }
+.agd .agf { padding-top: 11px; font-size: 13px; color: var(--mut); line-height: 1.3; } .agd .agf b { display: block; font-size: 15px; color: var(--ink); } .agd .agf b:first-letter, .agd .agf span:first-letter { text-transform: uppercase; } .agd .agf span { display: inline-block; } .agd .agf.mal b { color: var(--bad); } .agd .agf.hoy b { color: var(--or2); } html.osc .agd .agf.hoy b { color: var(--or); }
+.tk .pie { position: static; background: none; border-top: 0; } .agl { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--sombra); overflow: hidden; }
+.agl li { display: flex; align-items: flex-start; gap: 11px; padding: 11px 14px; } .agl li + li { border-top: 1px solid var(--line); } .agl .chk { margin-top: 1px; } .agl .chk.ya { background: #0aac23; border-color: #0aac23; color: #fff; display: inline-grid; place-items: center; } .agl .chk.ya:after { content: none; } .agl .chk .ico { width: 14px; height: 14px; stroke-width: 3; } .agl .chk.met { border-style: dashed; cursor: default; }
+.agb { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; } .agb b { display: block; font-size: 15px; font-weight: 650; line-height: 1.3; } .agb:hover b { text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; } .agb .dt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--mut); font-size: 13.5px; margin-top: 2px; line-height: 1.4; } .agb .r1 { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .agl .hecha .agb b { color: var(--mut); text-decoration: line-through; text-decoration-color: var(--line2); }
+.planes { display: grid; gap: 10px; } .pln { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--sombra); } .pln > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 13px 14px; align-items: center; } .pln > summary::-webkit-details-marker { display: none; } .pln > summary b { font-size: 16px; } .pln > summary .mt { font-size: 13.5px; color: var(--mut); } .pln > summary .x { font-size: 13.5px; font-weight: 650; text-align: right; white-space: nowrap; } .pln > summary .t { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; margin-top: 7px; } .pln > summary .f { display: block; height: 100%; background: #0aac23; border-radius: 3px; } .pln[open] > summary { border-bottom: 1px solid var(--line); } .pln .agl { border: 0; box-shadow: none; background: none; border-radius: 0; }
+.pzv h3 { font-size: 14px; margin: 16px 0 6px; } .pzv p { margin: 8px 0 0; white-space: pre-line; } .pzv ol { margin: 0; padding: 0; list-style: none; counter-reset: p; display: grid; gap: 9px; } .pzv ol li { counter-increment: p; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; line-height: 1.45; } .pzv ol li:before { content: counter(p); width: 24px; height: 24px; border-radius: 50%; background: var(--soft); font-size: 12.5px; font-weight: 700; display: grid; place-items: center; } .pzv .r1 { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; } .pzv .lis { background: var(--okS); color: var(--okT); border-radius: var(--r-ctl); padding: 10px 12px; margin-top: 16px; font-size: 14px; } .pzv .lis b { font-weight: 700; } .pzv, .pzv p, .pzv li { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .agd { gap: 16px; } .agd section { grid-template-columns: minmax(0, 1fr); gap: 7px; } .agd .agf { padding: 0 2px; } .agd .agf b { display: inline; margin-right: 7px; } .agl li { padding: 12px 13px; } .agl .chk { width: 30px; height: 30px; margin-top: 0; }
+  .metas.rio { display: flex; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -16px; padding: 0 16px 6px; scroll-padding: 16px; scrollbar-width: none; } .metas.rio .meta { flex: 0 0 82%; scroll-snap-align: start; }
+  .pzb { margin-top: 18px; } .pzb .seg { width: 100%; } .pzb .seg button { flex: 1; min-height: 40px; } .pzb .mt { display: none; }
+}
 /* <<< diseño 24 dic */
 </style>
 </head>
@@ -2041,8 +2056,8 @@ var GOOGLE_CLIENT_ID = "";
     out.citas.sort(function (a, b) { return a.cita < b.cita ? -1 : 1; });
     out.pasos.sort(function (a, b) { return a.proximoFecha < b.proximoFecha ? -1 : 1; });
     out.libres.sort(function (a, b) { return (a.registro || "") < (b.registro || "") ? 1 : -1; });
-    out.tareas = ((piz() || {}).items || []).filter(function (x) { return x.tipo !== "Meta" && !x.seg && x.estado !== "Hecho" && esMia(x) && x.limite && x.limite <= hoy; })
-      .sort(function (a, b) { return a.limite < b.limite ? -1 : 1; });
+    out.tareas = ((piz() || {}).items || []).filter(function (x) { return x.tipo !== "Meta" && !x.seg && x.estado !== "Hecho" && esMia(x) && ((x.limite && x.limite <= hoy) || partesPiz(x).empieza === hoy); })
+      .sort(function (a, b) { return (a.limite || "9") < (b.limite || "9") ? -1 : 1; });
     out.bus = (d.busquedas || []).filter(function (b) { return abiertaBus(b) && b.asesor === me && casasListas(b).length; });
     return out;
   }
@@ -2393,6 +2408,7 @@ var GOOGLE_CLIENT_ID = "";
   /* ---------- pizarrón: metas, misiones con puntos y tablero de tareas ---------- */
   var COLS = ["Por hacer", "En curso", "Hecho"];
   function piz() { return S.d.pizarron || null; }
+  function CEL() { return window.innerWidth <= 760; }
   function yo() { return S.d.yo.correo; }
   function esDir() { return rol() === "Dirección"; }
   // Las tareas de seguimiento (it.seg) son el próximo paso de un prospecto: las mueve quien ve el prospecto y se editan desde él.
@@ -2437,6 +2453,28 @@ var GOOGLE_CLIENT_ID = "";
     var hoy = S.d.hoy, cls = it.limite < hoy ? "bad" : it.limite === hoy ? "warn" : "";
     return '<span class="tag ' + cls + '">' + (it.limite < hoy ? "Venció " : it.limite === hoy ? "Vence hoy" : "Vence ") + (it.limite === hoy ? "" : fechaCorta(it.limite).replace(/ \d{4}$/, "")) + "</span>";
   }
+  /* El detalle de una tarjeta puede traer, en texto, su plan, cuándo empieza, el porqué, los pasos y cómo saber que quedó:
+     "Plan: …", "Empieza: aaaa-mm-dd", texto libre, "Pasos:" con renglones "1. …" y "Listo cuando: …". Todo es opcional; sin eso es un detalle normal. */
+  function partesPiz(it) {
+    var o = { plan: "", empieza: "", resto: "", porque: "", pasos: [], listo: "" }, l = String((it && it.detalle) || "").replace(/\r/g, "").split("\n"), m, en = "", txt = [];
+    while (l.length) {
+      if (!o.plan && (m = /^Plan:\s*(\S.*)$/.exec(l[0]))) { o.plan = m[1].trim(); l.shift(); continue; }
+      if (!o.empieza && (m = /^Empieza:\s*(\d{4}-\d{2}-\d{2})\s*$/.exec(l[0]))) { o.empieza = m[1]; l.shift(); continue; }
+      break;
+    }
+    o.resto = l.join("\n").trim();
+    l.forEach(function (x) {
+      if (/^Pasos:\s*$/.test(x)) { en = "p"; return; }
+      if ((m = /^Listo cuando:\s*(.*)$/.exec(x))) { en = "l"; o.listo = m[1].trim(); return; }
+      if (en === "p" && x.trim()) { m = /^\s*(?:\d+[.)]|-)\s+(.*)$/.exec(x); if (m) { o.pasos.push(m[1].trim()); } else if (o.pasos.length) { o.pasos[o.pasos.length - 1] += " " + x.trim(); } else { o.pasos.push(x.trim()); } return; }
+      if (en === "l") { o.listo = (o.listo + " " + x.trim()).trim(); return; }
+      if (!en) { txt.push(x); }
+    });
+    o.porque = txt.join("\n").trim();
+    return o;
+  }
+  function armaDetalle(plan, empieza, resto) { return (plan ? "Plan: " + plan + "\n" : "") + (empieza ? "Empieza: " + empieza + "\n" : "") + resto; }
+  function sinAno(iso) { return fechaCorta(iso).replace(/ \d{4}$/, ""); }
   function tarjetaMeta(it) {
     var p = pctMeta(it), ok = p >= 100 || it.estado === "Hecho";
     return '<button type="button" class="meta" data-pz="' + esc(it.id) + '"><div class="mi">' + anillo(p, ok) + '<div><b>' + esc(it.titulo) + "</b>" +
@@ -2449,7 +2487,7 @@ var GOOGLE_CLIENT_ID = "";
     return '<article class="tk' + (it.tipo === "Misión" ? " mis" : "") + (it.estado === "Hecho" ? " hecho" : "") + '" data-id="' + esc(it.id) + '"' + (mov ? ' draggable="true"' : "") + ">" +
       '<button type="button" class="tkb" data-pz="' + esc(it.id) + '"' + (it.seg ? ' title="Abrir el prospecto"' : "") + '><span class="r1">' + (it.tipo === "Misión" ? '<span class="tag mis">Misión</span>' : "") + (it.seg ? '<span class="tag seg">Seguimiento</span>' : "") +
       (it.puntos ? '<span class="tag pts">' + it.puntos + " pts</span>" : "") + venceTag(it) + "</span>" +
-      "<b>" + esc(it.titulo) + "</b>" + (it.detalle ? '<span class="dt">' + esc(it.detalle) + "</span>" : "") + "</button>" +
+      "<b>" + esc(it.titulo) + "</b>" + (partesPiz(it).porque ? '<span class="dt">' + esc(partesPiz(it).porque) + "</span>" : "") + "</button>" +
       '<div class="pie">' + (it.estado === "Hecho" && it.hechoPor ? '<span class="mt">' + ic("ok") + hechoTxt(it) + (it.hechoEl ? " · " + fechaCorta(it.hechoEl).replace(/ \d{4}$/, "") : "") + "</span>" : quienPiz(it)) +
       (mov ? '<span class="mv">' + (i > 0 ? '<button type="button" class="ic" data-mv="' + esc(it.id) + '" data-a="' + COLS[i - 1] + '" aria-label="Mover a ' + COLS[i - 1] + '">' + ic("izq") + "</button>" : "") +
         (i < 2 ? '<button type="button" class="ic' + (i === 1 ? " fin" : "") + '" data-mv="' + esc(it.id) + '" data-a="' + COLS[i + 1] + '" aria-label="Mover a ' + COLS[i + 1] + '">' + ic(i === 1 ? "ok" : "der") + "</button>" : "") + "</span>" : "") +
@@ -2482,8 +2520,57 @@ var GOOGLE_CLIENT_ID = "";
     }).join("") + "</ul>" : '<p class="vacio">No tienes pendientes. Bien.</p>';
     return h;
   }
+  /* Un renglón de la agenda o de un plan: círculo para marcarla, título, porqué y etiquetas. Al tocarla abre sus pasos. */
+  function renglonPiz(it, enPlan) {
+    var x = partesPiz(it), hoy = S.d.hoy, meta = it.tipo === "Meta", hecha = it.estado === "Hecho", tg = "";
+    if (it.tipo !== "Tarea") { tg += '<span class="tag mis">' + it.tipo + "</span>"; }
+    if (it.seg) { tg += '<span class="tag seg">Seguimiento</span>'; }
+    if (!hecha && x.empieza && x.empieza > hoy) { tg += '<span class="tag">' + (it.limite && it.limite !== x.empieza ? "Del " + sinAno(x.empieza) + " al " + sinAno(it.limite) : "Empieza " + sinAno(x.empieza)) + "</span>"; }
+    else if (enPlan || it.limite < hoy || it.limite === hoy || (x.empieza && it.limite)) { tg += venceTag(it); }
+    if (meta) { tg += '<span class="tag">' + (it.oculto ? pctMeta(it) + "%" : valMeta(it.avance, it) + " de " + valMeta(it.objetivo, it)) + "</span>"; }
+    if (it.puntos) { tg += '<span class="tag pts">' + it.puntos + " pts</span>"; }
+    if (x.plan && !enPlan) { tg += '<span class="tag">' + esc(x.plan) + "</span>"; }
+    if (it.asignado !== yo()) { tg += quienPiz(it); }
+    var ch = hecha ? '<span class="chk ya" role="img" aria-label="Hecha">' + ic("ok") + "</span>" : puedeMoverPiz(it) && !meta ? '<button type="button" class="chk" data-mv="' + esc(it.id) + '" data-a="Hecho" aria-label="Marcar como hecha: ' + esc(it.titulo) + '"></button>' : '<span class="chk met" aria-hidden="true"></span>';
+    return '<li class="' + (hecha ? "hecha" : "") + '">' + ch + '<button type="button" class="agb" data-pz="' + esc(it.id) + '"><b>' + esc(it.titulo) + "</b>" + (x.porque && !hecha ? '<span class="dt">' + esc(x.porque) + "</span>" : "") + (tg ? '<span class="r1">' + tg + "</span>" : "") + "</button></li>";
+  }
+  function fechaPiz(it) { var e = partesPiz(it).empieza; return e && e > S.d.hoy ? e : it.limite || e || ""; }
+  function porFecha(a, b) { var x = fechaPiz(a) || "9", y = fechaPiz(b) || "9"; return x === y ? 0 : x < y ? -1 : 1; }
+  /* Agenda: lo atrasado, lo de hoy, lo que ya está en marcha y lo que sigue, día por día. */
+  function agendaPiz(tk) {
+    var hoy = S.d.hoy, tope = new Date(hoy + "T12:00:00"), g = { a: [], h: [], m: [], s: [] }, dias = {}, h = "", fuera = 0;
+    tope.setDate(tope.getDate() + 14); tope = ahoraDe(tope);
+    tk.filter(function (x) { return x.estado !== "Hecho"; }).sort(porFecha).forEach(function (it) {
+      var e = partesPiz(it).empieza, q = fechaPiz(it);
+      if (!q) { g.s.push(it); } else if (it.limite && it.limite < hoy) { g.a.push(it); } else if (q === hoy) { g.h.push(it); } else if (e && e <= hoy) { (e === hoy ? g.h : g.m).push(it); }
+      else if (q > tope && !S.filtro.pzAg) { fuera++; } else { (dias[q] = dias[q] || []).push(it); }
+    });
+    function grupo(cls, t, sub, l) { return l.length ? '<section class="' + cls + '"><div class="agf ' + cls + '"><b>' + t.charAt(0).toUpperCase() + t.slice(1) + "</b><span>" + sub + '</span></div><ul class="agl">' + l.map(function (x) { return renglonPiz(x); }).join("") + "</ul></section>" : ""; }
+    h += grupo("mal", "Atrasado", "", g.a) + grupo("hoy", "Hoy", fechaLarga(hoy), g.h) + grupo("", "En marcha", "", g.m);
+    Object.keys(dias).sort().forEach(function (q) { var fl = fechaLarga(q).split(" "); h += grupo("", q === manana(hoy) ? "Mañana" : fl[0], (q === manana(hoy) ? fl[0] + " " : "") + fl.slice(1).join(" "), dias[q]); });
+    h += S.filtro.pzAg || !fuera ? grupo("", "Sin fecha", "", g.s) : "";
+    if (!h && !fuera) { return '<div class="card vacio">Nada pendiente en la agenda.</div>'; }
+    return '<div class="agd">' + h + "</div>" + (fuera || S.filtro.pzAg ? '<p class="nota"><button type="button" class="lnk" id="pzAg">' + (S.filtro.pzAg ? "Ver solo las próximas dos semanas" : "Ver lo que sigue después (" + (fuera + g.s.length) + ")") + "</button></p>" : "");
+  }
+  /* Planes: cada plan con su avance, sus puntos y sus tarjetas en orden. */
+  function planesPiz(ver) {
+    var pl = {}, orden = [];
+    ver.forEach(function (it) { var n = partesPiz(it).plan; if (!n) { return; } if (!pl[n]) { pl[n] = []; orden.push(n); } pl[n].push(it); });
+    if (!orden.length) { return '<div class="card vacio">Aún no hay planes. Abre una tarjeta, toca Editar y escribe a qué plan pertenece: las que lleven el mismo nombre se juntan aquí.</div>'; }
+    function sig(n) { return pl[n].filter(function (x) { return x.estado !== "Hecho"; }).map(function (x) { return fechaPiz(x) || "9"; }).sort()[0] || "99"; }
+    orden.sort(function (a, b) { var x = sig(a), y = sig(b); return x === y ? 0 : x < y ? -1 : 1; });
+    S.filtro.pzAb = S.filtro.pzAb || {};
+    return '<div class="planes">' + orden.map(function (n, i) {
+      var l = pl[n].slice().sort(function (a, b) { return (a.tipo === "Meta" ? 0 : 1) - (b.tipo === "Meta" ? 0 : 1) || (a.estado === "Hecho" ? 1 : 0) - (b.estado === "Hecho" ? 1 : 0) || porFecha(a, b); });
+      var he = l.filter(function (x) { return x.estado === "Hecho"; }), pt = function (a) { return a.reduce(function (t, x) { return t + (x.puntos || 0); }, 0); }, s = sig(n), ab = S.filtro.pzAb[n] === undefined ? !i : S.filtro.pzAb[n];
+      return '<details class="pln" data-pl="' + esc(n) + '"' + (ab ? " open" : "") + "><summary><b>" + esc(n) + '</b><span class="x">' + he.length + " de " + l.length + (l.length === 1 ? " hecha" : " hechas") + '</span><span class="mt">' + (s < "9" ? (s < S.d.hoy ? "Atrasado desde el " : s === S.d.hoy ? "Sigue hoy, " : "Lo que sigue: ") + sinAno(s) : he.length === l.length ? "Terminado" : "Sin fecha") + '</span><span class="mt" style="text-align:right">' + (pt(l) ? pt(he) + " de " + pt(l) + " pts" : "") + '</span><span class="t"><span class="f" style="width:' + he.length / l.length * 100 + '%"></span></span></summary><ul class="agl">' +
+        l.map(function (x) { return renglonPiz(x, true); }).join("") + "</ul></details>";
+    }).join("") + "</div>";
+  }
   function vPizarron() {
-    var d = S.d, pz = piz(), h = "", f = S.filtro.pz || "";
+    var d = S.d, pz = piz(), h = "", f = S.filtro.pz || "", hayPlan = !!pz && pz.items.some(function (x) { return !!partesPiz(x).plan; }), vis = S.filtro.pzVis;
+    if (!vis) { try { vis = localStorage.getItem("grgp_pzvis"); } catch (e) { vis = ""; } }
+    if (["agenda", "planes", "tablero"].indexOf(vis) < 0) { vis = hayPlan ? "agenda" : "tablero"; }
     h += '<div class="hero"><div><h1>Pizarrón</h1><p class="sub">Metas del equipo, misiones que suman puntos y el tablero de pendientes.</p></div>';
     if (!pz) {
       $("v-pizarron").innerHTML = h + '</div><div class="card vacio">' + (esDir() ? "Para usar el pizarrón falta pegar la nueva versión del script del portal en Google (Implementar, Gestionar implementaciones, lápiz, Nueva versión)." : "El pizarrón estará listo muy pronto.") + "</div>";
@@ -2498,26 +2585,31 @@ var GOOGLE_CLIENT_ID = "";
     });
     if (esDir() || d.equipo.length) {
       h += '<div class="bar"><select id="pzF" aria-label="De quién">' + opts([["", "Todo el equipo"], ["_mias", "Solo lo mío"], ["_seg", "Seguimiento de prospectos"]].concat(d.equipo.map(function (e) { return [e.correo, e.nombre]; })), f) + "</select>" +
-        '<span class="mt">Arrastra las tarjetas entre columnas o usa las flechas.</span></div>';
+        "</div>";
     }
     var metas = ver.filter(function (x) { return x.tipo === "Meta"; });
-    h += '<h2 class="sec">Metas</h2>' + (metas.length ? '<div class="metas">' + metas.map(tarjetaMeta).join("") + "</div>" :
+    h += '<h2 class="sec">Metas</h2>' + (metas.length ? '<div class="metas' + (metas.length > 3 ? " rio" : "") + '">' + (S.filtro.pzMet || metas.length <= 6 || CEL() ? metas : metas.slice(0, 6)).map(tarjetaMeta).join("") + "</div>" + (metas.length > 6 && !S.filtro.pzMet && !CEL() ? '<button type="button" class="lnk" id="pzMet">Ver las ' + metas.length + " metas</button>" : "") :
       '<div class="card vacio">' + (esDir() ? 'Aún no hay metas. <button type="button" class="lnk" data-nuevo="Meta">Pon la primera</button>: por ejemplo 20 prospectos este mes, y se va llenando sola.' : "Dirección aún no pone metas.") + "</div>");
     var tk = ver.filter(function (x) { return x.tipo !== "Meta"; });
-    h += '<div class="grid pzg"><div><h2 class="sec">Tablero</h2><div class="kan">' + COLS.map(function (c) {
+    h += '<div class="pzb"><div class="seg" role="group" aria-label="Cómo ver el pizarrón">' + [["agenda", "Agenda"], ["planes", "Planes"], ["tablero", "Tablero"]].map(function (x) { return '<button type="button" data-vis="' + x[0] + '" aria-pressed="' + (vis === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div><span class="mt">' + (vis === "agenda" ? "Toca una tarjeta para ver sus pasos." : vis === "planes" ? "Cada plan, con su avance y sus fechas." : "Arrastra las tarjetas entre columnas o usa las flechas.") + "</span></div>";
+    h += '<div class="grid pzg"><div>' + (vis === "agenda" ? agendaPiz(tk) : vis === "planes" ? planesPiz(ver) : '<div class="kan">' + COLS.map(function (c) {
       var l = tk.filter(function (x) { return x.estado === c; });
       if (c === "Hecho") { l.sort(function (a, b) { return (a.hechoEl || "") < (b.hechoEl || "") ? 1 : -1; }); }
       else { l.sort(function (a, b) { return (a.tipo === "Misión" ? 0 : 1) - (b.tipo === "Misión" ? 0 : 1) || ((a.limite || "9") < (b.limite || "9") ? -1 : 1); }); }
-      var mas = c === "Hecho" && l.length > 8 && !S.filtro.pzTodo;
+      var tp = c === "Hecho" ? 8 : 12, tod = S.filtro[c === "Hecho" ? "pzTodo" : "pzT" + COLS.indexOf(c)], mas = l.length > tp && !tod;
       return '<section class="col" data-col="' + c + '"><header><span class="dot d' + COLS.indexOf(c) + '"></span>' + c + '<span class="cnt">' + l.length + "</span></header>" +
-        (l.length ? (mas ? l.slice(0, 8) : l).map(tarjetaTarea).join("") : '<p class="vacio">' + (c === "Por hacer" ? "Nada pendiente." : c === "En curso" ? "Arrastra aquí lo que ya empezaste." : "Aquí llega lo terminado.") + "</p>") +
-        (mas ? '<button type="button" class="lnk" id="pzMas">Ver las ' + l.length + "</button>" : "") + "</section>";
-    }).join("") + "</div></div>";
+        (l.length ? (mas ? l.slice(0, tp) : l).map(tarjetaTarea).join("") : '<p class="vacio">' + (c === "Por hacer" ? "Nada pendiente." : c === "En curso" ? "Arrastra aquí lo que ya empezaste." : "Aquí llega lo terminado.") + "</p>") +
+        (mas ? '<button type="button" class="lnk" data-pmas="' + (c === "Hecho" ? "pzTodo" : "pzT" + COLS.indexOf(c)) + '">Ver las ' + l.length + "</button>" : "") + "</section>";
+    }).join("") + "</div>") + "</div>";
     var mes = MESES[+d.hoy.slice(5, 7) - 1];
     h += '<aside><h2 class="sec">Puntos de ' + mes + '</h2><div class="card">' + tablaPuntos(pz) + '<p class="nota">Suman las misiones, metas y tareas con puntos que se terminan este mes. Si fue todo el equipo, cada quien suma los puntos.</p></div></aside></div>';
     $("v-pizarron").innerHTML = h;
     if ($("pzF")) { $("pzF").onchange = function () { S.filtro.pz = this.value; vPizarron(); }; }
-    if ($("pzMas")) { $("pzMas").onclick = function () { S.filtro.pzTodo = true; vPizarron(); }; }
+    Array.prototype.forEach.call($("v-pizarron").querySelectorAll("[data-pmas]"), function (b) { b.onclick = function () { S.filtro[b.getAttribute("data-pmas")] = true; vPizarron(); }; });
+    Array.prototype.forEach.call($("v-pizarron").querySelectorAll("[data-vis]"), function (b) { b.onclick = function () { S.filtro.pzVis = b.getAttribute("data-vis"); try { localStorage.setItem("grgp_pzvis", S.filtro.pzVis); } catch (e) { } vPizarron(); var q = $("v-pizarron").querySelector('[data-vis="' + S.filtro.pzVis + '"]'); if (q) { q.focus({ preventScroll: true }); } }; });
+    Array.prototype.forEach.call($("v-pizarron").querySelectorAll("details.pln"), function (x) { x.addEventListener("toggle", function () { S.filtro.pzAb[x.getAttribute("data-pl")] = x.open; }); });
+    if ($("pzAg")) { $("pzAg").onclick = function () { S.filtro.pzAg = !S.filtro.pzAg; vPizarron(); }; }
+    if ($("pzMet")) { $("pzMet").onclick = function () { S.filtro.pzMet = true; vPizarron(); }; }
     pizBotones($("v-pizarron"));
     // arrastrar y soltar (computadora)
     Array.prototype.forEach.call($("v-pizarron").querySelectorAll(".tk[draggable]"), function (el) {
@@ -2572,9 +2664,38 @@ var GOOGLE_CLIENT_ID = "";
     }, function () { aplica(antes.estado, antes.hechoPor, antes.hechoEl); repintarPiz(); red(); });
   }
   function repintarPiz() { if (S.tab === "pizarron") { vPizarron(); } else if (S.tab === "resumen") { vResumen(); } else if (S.tab === "midia") { vMiDia(); } }
-  function pizDlg(it, tipoNuevo) {
+  /* Ver una tarjeta que trae plan o pasos: qué es, por qué importa, cómo se hace y cuándo queda lista. */
+  function verPiz(it) {
+    var x = partesPiz(it), dlg = $("dlg"), mov = puedeMoverPiz(it) && (it.estado !== "Hecho" || puedeRegresar(it)), mano = it.tipo === "Meta" && !it.metrica && (esDir() || it.asignado === yo());
+    var h = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + esc(it.titulo) + '</h2><p class="sub">' + [it.tipo, x.plan].filter(Boolean).map(esc).join(" · ") + '</p><div class="pzv"><div class="r1">' +
+      (it.estado === "Hecho" ? '<span class="tag ok">' + ic("ok") + "Hecha" + (it.hechoEl ? " el " + sinAno(it.hechoEl) : "") + "</span>" : '<span class="tag">' + esc(it.estado) + "</span>") +
+      (x.empieza ? '<span class="tag">Empieza: ' + esc(fechaLarga(x.empieza)) + "</span>" : "") + (it.limite ? '<span class="tag' + (it.estado !== "Hecho" && it.limite < S.d.hoy ? " bad" : "") + '">Fecha límite: ' + esc(fechaLarga(it.limite)) + "</span>" : "") +
+      (it.puntos ? '<span class="tag pts">' + it.puntos + " pts</span>" : "") + quienPiz(it) + "</div>" +
+      (it.tipo === "Meta" ? "<p><b>" + (it.oculto ? pctMeta(it) + "% de la meta" : valMeta(it.avance, it) + " de " + valMeta(it.objetivo, it)) + "</b> · " + esc(metaTxt(it)) + "</p>" : "") +
+      (x.porque ? "<p>" + esc(x.porque) + "</p>" : "") +
+      (x.pasos.length ? "<h3>Pasos</h3><ol>" + x.pasos.map(function (p) { return "<li><span>" + esc(p) + "</span></li>"; }).join("") + "</ol>" : "") +
+      (x.listo ? '<p class="lis"><b>Listo cuando:</b> ' + esc(x.listo) + "</p>" : "") + "</div>" +
+      (mano ? '<div class="frm"><label for="vAv">Avance (meta: ' + esc(valMeta(it.objetivo, it)) + ')</label><div style="display:flex;gap:8px"><input id="vAv" inputmode="decimal" value="' + esc(it.avance || 0) + '"><button class="btn sec" id="vAvG">Guardar</button></div></div>' : "") +
+      '<div class="acc">' + (mov ? (it.estado === "Hecho" ? '<button class="btn sec" data-est="En curso">Regresar a en curso</button>' : '<button class="btn" data-est="Hecho">Marcar como hecha</button>' + (it.estado === "Por hacer" ? '<button class="btn sec" data-est="En curso">Empezar</button>' : "")) : "") +
+      (puedeEditarPiz(it) ? '<button class="btn sec" id="vE">Editar</button>' : "") + '<button class="btn sec" id="vX">Cerrar</button></div>';
+    $("dlgIn").innerHTML = h;
+    $("dX").onclick = $("vX").onclick = function () { dlg.close(); };
+    if ($("vE")) { $("vE").onclick = function () { pizDlg(it, null, true); }; }
+    Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-est]"), function (b) { b.onclick = function () { dlg.close(); moverPiz(it.id, b.getAttribute("data-est")); }; });
+    if ($("vAvG")) {
+      $("vAvG").onclick = function () {
+        var g = this, v = $("vAv").value; g.disabled = true;
+        api(conS({ accion: "pizarron", campos: { id: it.id, soloEstado: true, avance: v } }), function (r) { g.disabled = false; if (!revisar(r)) { return; } dlg.close(); toast("Avance guardado."); cargar(); }, function () { g.disabled = false; red(); });
+      };
+    }
+    if (!dlg.open) { if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); } }
+    dlg.scrollTop = 0;
+  }
+  function pizDlg(it, tipoNuevo, editar1) {
+    if (it && !editar1) { var px = partesPiz(it); if (px.plan || px.empieza || px.pasos.length || px.listo) { verPiz(it); return; } }
     var d = S.d, dlg = $("dlg"), nuevo = !it, di = esDir();
     it = it || { tipo: tipoNuevo || "Tarea", titulo: "", detalle: "", asignado: di ? (tipoNuevo === "Tarea" ? yo() : "Todos") : yo(), estado: "Por hacer", limite: "", metrica: tipoNuevo === "Meta" ? "registros" : "", periodo: "Mes", objetivo: "", avance: 0, puntos: tipoNuevo === "Misión" ? 20 : "" };
+    var pp = partesPiz(it), planes = ((piz() || {}).items || []).map(function (x) { return partesPiz(x).plan; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort();
     var edita = nuevo || puedeEditarPiz(it), meta = it.tipo === "Meta", manualMio = meta && !it.metrica && (di || it.asignado === yo());
     var titulo = nuevo ? (it.tipo === "Meta" ? "Nueva meta" : it.tipo === "Misión" ? "Nueva misión" : "Nueva tarea") : it.titulo;
     var h = '<button class="x" id="dX" aria-label="Cerrar">×</button><h2>' + esc(titulo) + "</h2>";
@@ -2582,7 +2703,8 @@ var GOOGLE_CLIENT_ID = "";
     h += '<div class="frm">';
     if (edita) {
       h += '<label for="zT">Título</label><input id="zT" maxlength="120" value="' + esc(it.titulo) + '" placeholder="' + (meta ? "Prospectos del mes" : it.tipo === "Misión" ? "Subir 3 casas con recorrido 3D" : "Llamar a los prospectos de ayer") + '">' +
-        '<label for="zD">Detalle (opcional)</label><textarea id="zD" maxlength="1000">' + esc(it.detalle) + "</textarea>";
+        '<label for="zD">Detalle y pasos (opcional)</label><textarea id="zD" maxlength="1000"' + (pp.pasos.length ? ' rows="10"' : "") + ' placeholder="Por qué importa.\nPasos:\n1. Lo primero\n2. Lo que sigue\nListo cuando: cómo saber que quedó">' + esc(pp.resto) + "</textarea>" +
+        '<div class="row"><div><label for="zPl">Plan (opcional)</label><input id="zPl" maxlength="60" list="zPls" value="' + esc(pp.plan) + '" placeholder="A qué plan pertenece"><datalist id="zPls">' + planes.map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + '</datalist></div><div><label for="zEm">Empieza (opcional)</label><input id="zEm" type="date" value="' + esc(pp.empieza) + '"></div></div>';
       if (meta) {
         h += '<div class="row"><div><label for="zM">Cómo se mide</label><select id="zM">' + opts(Object.keys(d.listas.metricas || {}).filter(Boolean).map(function (k) { return [k, d.listas.metricas[k] + " (sola)"]; }).concat([["", "Avance a mano"]]), it.metrica) + "</select></div>" +
           '<div><label for="zP">Periodo</label><select id="zP">' + opts([["Mes", "Este mes"], ["Semana", "Esta semana"], ["Año", "Este año"]], it.periodo) + "</select></div></div>" +
@@ -2620,10 +2742,12 @@ var GOOGLE_CLIENT_ID = "";
       $("zG").onclick = function () {
         var c = { id: nuevo ? "" : it.id };
         if (edita) {
-          c.tipo = it.tipo; c.titulo = $("zT").value; c.detalle = $("zD").value; c.asignado = $("zA") ? $("zA").value : (nuevo ? yo() : it.asignado);
+          c.tipo = it.tipo; c.titulo = $("zT").value; c.detalle = armaDetalle($("zPl").value.replace(/\s+/g, " ").trim(), $("zEm").value, $("zD").value); c.asignado = $("zA") ? $("zA").value : (nuevo ? yo() : it.asignado);
           c.limite = $("zL").value; c.puntos = $("zPt") ? numTxt($("zPt").value) : (it.puntos || "");
           if (meta) { c.metrica = $("zM").value; c.periodo = $("zP").value; c.objetivo = numTxt($("zO").value); if (!c.metrica && !nuevo) { c.avance = $("zAv").value; } }
           if (c.titulo.replace(/\s/g, "").length < 2) { falta("zT", "Escribe el título."); return; }
+          if (c.detalle.length > 1000) { falta("zD", "Quita " + (c.detalle.length - 1000) + " letras: con el plan y la fecha pasa del máximo."); return; }
+          if (c.limite && $("zEm").value > c.limite) { falta("zEm", "Empieza después de la fecha límite."); return; }
           if (meta && !(+c.objetivo > 0)) { falta("zO", "Pon la cifra de la meta."); return; }
         } else { c.soloEstado = true; if (manualMio) { c.avance = $("zAv").value; } }
         if ($("zE")) { c.estado = $("zE").value; }
@@ -2641,7 +2765,8 @@ var GOOGLE_CLIENT_ID = "";
         enviar();
       };
     }
-    if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); }
+    if (!dlg.open) { if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute("open", ""); } }
+    dlg.scrollTop = 0;
     if (nuevo && $("zT")) { $("zT").focus(); }
   }
 
