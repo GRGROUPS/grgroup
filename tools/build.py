@@ -444,7 +444,7 @@ def page(h, todas, wa):
 {f'<div><b>Buscar por</b>{guias.enlaces(PUBLICADAS, "../../")}</div>' if PUBLICADAS else ''}
 <div><b>Contacto</b><span>Iñaki Guerra</span><a href="tel:+524421035902">442 103 5902</a><a href="mailto:contacto@grgroups.mx">contacto@grgroups.mx</a><span>Oficinas en Central Park, Querétaro</span></div>
 </div>
-<p class="legal">Precio en pesos mexicanos, sujeto a cambio sin previo aviso. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores.</p>
+<p class="legal">Precio en pesos mexicanos. Puede cambiar mientras no lo acordemos contigo: te confirmamos precio y disponibilidad antes de apartar. No incluye gastos de escrituración, impuestos ni avalúo. El crédito está sujeto a aprobación y, en operaciones con crédito, el precio total se determinará en función de los montos variables de los conceptos de crédito y de los gastos notariales. Las fotos y la información son de referencia. Los muebles no están incluidos, salvo que se indique. La ubicación exacta se da al agendar la visita. Algunas casas se comercializan en colaboración con otros asesores y desarrolladores. <a href="../../privacidad/">Aviso de privacidad</a> · <a href="../../terminos/">Términos y condiciones</a></p>
 <p class="copy">Copyright © 2026 GR GROUP<br>Tu hogar ahora. Todos los derechos reservados.</p></div></footer>
 <div class="bar"><a class="btn vis" href="../../#visita-{code}">Agendar visita</a><a class="btn wa" href="{esc(wa_link)}">WhatsApp</a></div>
 <script>window.GR_INV={js_(dict(code=code, nombre=h.get("corto") or name, r3d=(f"../../recorrido/{code}/" if tiene_recorrido(code) else ""), waAyuda=wa_url(wa, "Hola, estoy viendo casas en su página y me gustaría que me ayudaran a escoger. Busco: "), wa=wa_url(wa, f"Hola, estoy viendo la casa {code}, {name} ({money(h['precio'])}) y me gustaría agendar una visita. ¿Qué días tienen disponibles?")))};</script>
@@ -764,6 +764,7 @@ def main():
     rutas = [""] + [f"casa/{h['code']}/" for h in casas] + [g["slug"] + "/" for g, _ in PUBLICADAS]
     if os.path.exists(os.path.join(ROOT, "tarjeta", "index.html")):  # tarjetas de presentación (tools/tarjeta.py)
         rutas.append("tarjeta/")
+    rutas += [r for r in ("privacidad/", "terminos/") if os.path.exists(os.path.join(ROOT, r, "index.html"))]  # tools/legal.py
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f"  <url><loc>{BASE}{r}</loc><lastmod>{f}</lastmod></url>" for r, f in fechas(rutas)]
     sm.append("</urlset>")
