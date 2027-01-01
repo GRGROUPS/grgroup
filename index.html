@@ -2979,7 +2979,7 @@ html.vbform .vbc { display: none !important; }
           <p><a class="lk2" id="verInf" href="#">Ver las casas que aceptan Infonavit (<span id="nInf">0</span>)</a></p>
         </div>
       </div>
-      <p class="hint opt" id="finNota">Tu presupuesto y tus datos de crédito son opcionales. Si los escribes, al agendar nos autorizas a usarlos para buscarte casa y orientarte con tu crédito.</p>
+      <div class="opt" id="finNota" style="margin:12px 0 16px"><label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;cursor:pointer"><input type="checkbox" id="r_fin" style="width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#15172b"><span>Autorizo que GR GROUP use mi presupuesto y mis datos de crédito para buscarme casa y orientarme. Solo hace falta si los escribes.</span></label></div>
     </div>
 
     <hr>
@@ -5742,6 +5742,7 @@ function resetForm() {
   var ids = ["r_nombre", "r_tel", "r_mail", "r_pres", "r_rec", "r_cuando", "r_casa", "r_monto", "r_zona", "r_com"], i;
   VISITA = false; PERDIDA = null;
   for (i = 0; i < ids.length; i++) { $(ids[i]).value = ""; }
+  $("r_fin").checked = false;
   buildDias();
   setRadio("busco", "Comprar"); setRadio("credito", "Aún no lo sé"); setRadio("precal", "No sé");
   $("rform").className = "form"; sinError(); $("rok").style.display = "none"; $("rform").style.display = "block";
@@ -5822,7 +5823,7 @@ function cuentaPaso(p) {
   try { navigator.sendBeacon(PORTAL_API, new Blob([JSON.stringify({ accion: "paso", paso: p })], { type: "text/plain" })); } catch (e2) {}
 }
 function sinError() {
-  var f = ["r_nombre", "r_tel"], i;
+  var f = ["r_nombre", "r_tel", "r_fin"], i;
   for (i = 0; i < f.length; i++) { $(f[i]).classList.remove("mal"); $(f[i]).removeAttribute("aria-invalid"); }
   $("rerr").innerHTML = ""; $("rerr").style.display = "none";
 }
@@ -5856,12 +5857,20 @@ function faltaHora() {
   $("v_ocup").scrollIntoView({ block: "center" });
   var b = $("v_quick").querySelector(".qs"); if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} }
 }
+/* ¿escribió presupuesto o datos de crédito? */
+function daFinanzas(busco, cred) {
+  if (busco === "Vender o rentar mi casa") { return false; }
+  if ($("r_pres").value.trim()) { return true; }
+  return busco === "Comprar" && cred === "Infonavit" && (!!$("r_monto").value.trim() || getRadio("precal") !== "No sé");
+}
 function sendReg(fresca) {
   fresca = fresca === true;
   var dv, hv, b, lab, nombre = $("r_nombre").value.replace(/^\s+|\s+$/g, ""), tel = digits($("r_tel").value), busco = getRadio("busco"), err = "", h, r, arr, cred = getRadio("credito"), code, saved, vt = "", comUsr = $("r_com").value.replace(/^\s+|\s+$/g, ""), wtxt, wu;
   if (tel.length === 12 && tel.indexOf("52") === 0) { tel = tel.substring(2); }
   if (nombre.length < 3) { campoMal("r_nombre", "Nos falta tu nombre para apartar la visita."); return; }
   if (tel.length !== 10) { campoMal("r_tel", tel.length ? "Revisa tu WhatsApp, son 10 dígitos." : "Nos falta tu WhatsApp para confirmarte la visita."); return; }
+  /* datos financieros o patrimoniales: consentimiento expreso (LFPDPPP, art. 7) */
+  if (!ASESOR && daFinanzas(busco, cred) && !$("r_fin").checked) { formFull(); campoMal("r_fin", "Marca la casilla para usar tu presupuesto y tus datos de crédito, o deja esos campos en blanco."); $("finNota").scrollIntoView({ block: "center" }); return; }
   sinError();
   if (busco !== "Vender o rentar mi casa") {
     dv = getRadio("vdia"); hv = getRadio("vhor");
@@ -5889,6 +5898,7 @@ function sendReg(fresca) {
     if (vt) { r.coment = "Visita: " + vt + (r.coment ? " | " + r.coment : ""); }
   }
   if (favsTxt()) { r.coment = (r.coment ? r.coment + " | " : "") + "Casas guardadas: " + favsTxt(); }
+  if (!ASESOR && $("r_fin").checked && daFinanzas(busco, cred)) { r.coment = (r.coment ? r.coment + " | " : "") + "Autorizó usar sus datos de crédito"; }
   if (ORIGEN) { r.coment = (r.coment ? r.coment + " | " : "") + "Origen: " + ORIGEN; }
   arr = loadRegs(); arr.push(r); if (!PRUEBA) { saved = saveRegs(arr); enviarSheet(r); if (vt && !ASESOR) { senalIp(tel); } }
   cuentaPaso("termina");

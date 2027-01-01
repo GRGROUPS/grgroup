@@ -80,7 +80,7 @@ PRIVACIDAD = dict(
             f"Para decir que no a los avisos, escríbenos “No quiero avisos” por [WhatsApp]({WA}) o correo, desde el primer contacto o cuando quieras. Eso no afecta tu visita ni tu trámite.",
         ]),
         ("Tu consentimiento", [
-            "Al enviar un formulario después de tener este aviso a la vista, aceptas que usemos tus datos para lo que se explica aquí. Para tus datos financieros o patrimoniales la ley pide tu consentimiento expreso: nos lo das cuando decides escribirlos y enviarlos con esa autorización a la vista.",
+            "Al enviar un formulario después de tener este aviso a la vista, aceptas que usemos tus datos para lo que se explica aquí. Para tus datos financieros o patrimoniales la ley pide tu consentimiento expreso: nos lo das al marcar la casilla de autorización del formulario.",
             "Puedes retirar tu consentimiento en cualquier momento por los medios de la sección “Tus derechos”. Conservaremos solo lo que la ley nos obligue a guardar.",
         ]),
         ("Con quién los compartimos", [
