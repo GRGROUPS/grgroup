@@ -957,6 +957,7 @@ html.osc { color-scheme: dark; scrollbar-color: #3a3f58 #0e1017; }
 .agb { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; } .agb b { display: block; font-size: 15px; font-weight: 650; line-height: 1.3; } .agb:hover b { text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; } .agb .dt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--mut); font-size: 13.5px; margin-top: 2px; line-height: 1.4; } .agb .r1 { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .agl .hecha .agb b { color: var(--mut); text-decoration: line-through; text-decoration-color: var(--line2); }
 .planes { display: grid; gap: 10px; } .pln { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--sombra); } .pln > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 13px 14px; align-items: center; } .pln > summary::-webkit-details-marker { display: none; } .pln > summary b { font-size: 16px; } .pln > summary .mt { font-size: 13.5px; color: var(--mut); } .pln > summary .x { font-size: 13.5px; font-weight: 650; text-align: right; white-space: nowrap; } .pln > summary .t { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; margin-top: 7px; } .pln > summary .f { display: block; height: 100%; background: #0aac23; border-radius: 3px; } .pln[open] > summary { border-bottom: 1px solid var(--line); } .pln .agl { border: 0; box-shadow: none; background: none; border-radius: 0; }
 .pzv h3 { font-size: 14px; margin: 16px 0 6px; } .pzv p { margin: 8px 0 0; white-space: pre-line; } .pzv ol { margin: 0; padding: 0; list-style: none; counter-reset: p; display: grid; gap: 9px; } .pzv ol li { counter-increment: p; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; line-height: 1.45; } .pzv ol li:before { content: counter(p); width: 24px; height: 24px; border-radius: 50%; background: var(--soft); font-size: 12.5px; font-weight: 700; display: grid; place-items: center; } .pzv .r1 { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; } .pzv .lis { background: var(--okS); color: var(--okT); border-radius: var(--r-ctl); padding: 10px 12px; margin-top: 16px; font-size: 14px; } .pzv .lis b { font-weight: 700; } .pzv, .pzv p, .pzv li { overflow-wrap: anywhere; }
+.pzr { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .pzr .ico { width: 15px; height: 15px; } .pzv .pzt { background: var(--soft); border-radius: var(--r-ctl); padding: 10px 12px; margin: 0; font-size: 14px; line-height: 1.45; }
 @media (max-width: 760px) {
   .agd { gap: 16px; } .agd section { grid-template-columns: minmax(0, 1fr); gap: 7px; } .agd .agf { padding: 0 2px; } .agd .agf b { display: inline; margin-right: 7px; } .agl li { padding: 12px 13px; } .agl .chk { width: 30px; height: 30px; margin-top: 0; }
   .metas.rio { display: flex; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -16px; padding: 0 16px 6px; scroll-padding: 16px; scrollbar-width: none; } .metas.rio .meta { flex: 0 0 82%; scroll-snap-align: start; }
@@ -1542,7 +1543,7 @@ var GOOGLE_CLIENT_ID = "";
     return '<svg class="spk" viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline points="' + pts.join(" ") + '" fill="none" stroke="' + c + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   }
   /** Iconos chicos dibujados (en vez de letras como ▲ o ✓). */
-  var IC = { sube: "M12 19V5M6 11l6-6 6 6", baja: "M12 5v14M6 13l6 6 6-6", abajo: "m6 9 6 6 6-6", izq: "m15 6-6 6 6 6", der: "m9 6 6 6-6 6", ok: "m5 12.5 4.5 4.5L19 7.5", x: "M6 6l12 12M18 6 6 18", listo: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.2l2.4 2.4 4.6-5" };
+  var IC = { sube: "M12 19V5M6 11l6-6 6 6", baja: "M12 5v14M6 13l6 6 6-6", abajo: "m6 9 6 6 6-6", izq: "m15 6-6 6 6 6", der: "m9 6 6 6-6 6", fuera: "M7 17 17 7M9 7h8v8", ok: "m5 12.5 4.5 4.5L19 7.5", x: "M6 6l12 12M18 6 6 18", listo: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.2l2.4 2.4 4.6-5" };
   function ic(n) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[n] + '"/></svg>'; }
   /** Estado vacío: dice qué falta y qué se puede hacer desde ahí. */
   function vacioHtml(t, sub, acc) { return '<div class="nada">' + ic("listo") + "<b>" + t + "</b>" + (sub ? "<p>" + sub + "</p>" : "") + (acc || "") + "</div>"; }
@@ -2454,9 +2455,15 @@ var GOOGLE_CLIENT_ID = "";
     return '<span class="tag ' + cls + '">' + (it.limite < hoy ? "Venció " : it.limite === hoy ? "Vence hoy" : "Vence ") + (it.limite === hoy ? "" : fechaCorta(it.limite).replace(/ \d{4}$/, "")) + "</span>";
   }
   /* El detalle de una tarjeta puede traer, en texto, su plan, cuándo empieza, el porqué, los pasos y cómo saber que quedó:
-     "Plan: …", "Empieza: aaaa-mm-dd", texto libre, "Pasos:" con renglones "1. …" y "Listo cuando: …". Todo es opcional; sin eso es un detalle normal. */
+     "Plan: …", "Empieza: aaaa-mm-dd", texto libre, "Pasos:" con renglones "1. …" y "Listo cuando: …". Todo es opcional; sin eso es un detalle normal.
+     También puede traer accesos directos: "Abrir: nombre | https://…" o "Abrir: nombre | #seccion" (una sección del portal),
+     y al final "Copiar: nombre" seguido del texto que se copia con un botón. */
+  function destinoPiz(u) {
+    if (/^https:\/\/[^\s"'<>]+$/i.test(u)) { return true; }
+    return u.charAt(0) === "#" && TABS.some(function (t) { return "#" + t[0] === u; });
+  }
   function partesPiz(it) {
-    var o = { plan: "", empieza: "", resto: "", porque: "", pasos: [], listo: "" }, l = String((it && it.detalle) || "").replace(/\r/g, "").split("\n"), m, en = "", txt = [];
+    var o = { plan: "", empieza: "", resto: "", porque: "", pasos: [], listo: "", abrir: [], copiar: "", texto: "" }, l = String((it && it.detalle) || "").replace(/\r/g, "").split("\n"), m, en = "", txt = [], cop = [];
     while (l.length) {
       if (!o.plan && (m = /^Plan:\s*(\S.*)$/.exec(l[0]))) { o.plan = m[1].trim(); l.shift(); continue; }
       if (!o.empieza && (m = /^Empieza:\s*(\d{4}-\d{2}-\d{2})\s*$/.exec(l[0]))) { o.empieza = m[1]; l.shift(); continue; }
@@ -2464,13 +2471,16 @@ var GOOGLE_CLIENT_ID = "";
     }
     o.resto = l.join("\n").trim();
     l.forEach(function (x) {
+      if (en === "c") { cop.push(x); return; }
+      if ((m = /^Abrir:\s*([^|]*[^|\s])\s*\|\s*(\S+)\s*$/.exec(x)) && destinoPiz(m[2])) { o.abrir.push({ n: m[1], u: m[2] }); return; }
+      if ((m = /^Copiar:\s*(\S.*)$/.exec(x))) { en = "c"; o.copiar = m[1].trim(); return; }
       if (/^Pasos:\s*$/.test(x)) { en = "p"; return; }
       if ((m = /^Listo cuando:\s*(.*)$/.exec(x))) { en = "l"; o.listo = m[1].trim(); return; }
       if (en === "p" && x.trim()) { m = /^\s*(?:\d+[.)]|-)\s+(.*)$/.exec(x); if (m) { o.pasos.push(m[1].trim()); } else if (o.pasos.length) { o.pasos[o.pasos.length - 1] += " " + x.trim(); } else { o.pasos.push(x.trim()); } return; }
       if (en === "l") { o.listo = (o.listo + " " + x.trim()).trim(); return; }
       if (!en) { txt.push(x); }
     });
-    o.porque = txt.join("\n").trim();
+    o.porque = txt.join("\n").trim(); o.texto = cop.join("\n").trim();
     return o;
   }
   function armaDetalle(plan, empieza, resto) { return (plan ? "Plan: " + plan + "\n" : "") + (empieza ? "Empieza: " + empieza + "\n" : "") + resto; }
@@ -2665,6 +2675,14 @@ var GOOGLE_CLIENT_ID = "";
     }, function () { aplica(antes.estado, antes.hechoPor, antes.hechoEl); repintarPiz(); red(); });
   }
   function repintarPiz() { if (S.tab === "pizarron") { vPizarron(); } else if (S.tab === "resumen") { vResumen(); } else if (S.tab === "midia") { vMiDia(); } }
+  /* Botones de acceso directo: lo de afuera abre en otra pestaña y las secciones del portal, aquí mismo (solo las que esa persona ve). */
+  function accesosPiz(x) {
+    var h = (x.texto ? '<button type="button" class="btn sec sm" id="vCop">Copiar ' + esc(x.copiar.charAt(0).toLowerCase() + x.copiar.slice(1)) + "</button>" : "") + x.abrir.map(function (a) {
+      if (a.u.charAt(0) !== "#") { return '<a class="btn sec sm" href="' + esc(a.u) + '" target="_blank" rel="noopener noreferrer">' + esc(a.n) + ic("fuera") + "</a>"; }
+      return $("tabsin").querySelector('[data-t="' + a.u.slice(1) + '"]') ? '<button type="button" class="btn sec sm" data-ir="' + esc(a.u.slice(1)) + '">' + esc(a.n) + ic("der") + "</button>" : "";
+    }).join("");
+    return h ? '<div class="pzr">' + h + "</div>" : "";
+  }
   /* Ver una tarjeta que trae plan o pasos: qué es, por qué importa, cómo se hace y cuándo queda lista. */
   function verPiz(it) {
     var x = partesPiz(it), dlg = $("dlg"), mov = puedeMoverPiz(it) && (it.estado !== "Hecho" || puedeRegresar(it)), mano = it.tipo === "Meta" && !it.metrica && (esDir() || it.asignado === yo());
@@ -2673,14 +2691,19 @@ var GOOGLE_CLIENT_ID = "";
       (x.empieza ? '<span class="tag">Empieza: ' + esc(fechaLarga(x.empieza)) + "</span>" : "") + (it.limite ? '<span class="tag' + (it.estado !== "Hecho" && it.limite < S.d.hoy ? " bad" : "") + '">Fecha límite: ' + esc(fechaLarga(it.limite)) + "</span>" : "") +
       (it.puntos ? '<span class="tag pts">' + it.puntos + " pts</span>" : "") + quienPiz(it) + "</div>" +
       (it.tipo === "Meta" ? "<p><b>" + (it.oculto ? pctMeta(it) + "% de la meta" : valMeta(it.avance, it) + " de " + valMeta(it.objetivo, it)) + "</b> · " + esc(metaTxt(it)) + "</p>" : "") +
-      (x.porque ? "<p>" + esc(x.porque) + "</p>" : "") +
+      (x.porque ? "<p>" + esc(x.porque) + "</p>" : "") + accesosPiz(x) +
       (x.pasos.length ? "<h3>Pasos</h3><ol>" + x.pasos.map(function (p) { return "<li><span>" + esc(p) + "</span></li>"; }).join("") + "</ol>" : "") +
+      (x.texto ? "<h3>" + esc(x.copiar) + '</h3><p class="pzt">' + esc(x.texto) + "</p>" : "") +
       (x.listo ? '<p class="lis"><b>Listo cuando:</b> ' + esc(x.listo) + "</p>" : "") + "</div>" +
       (mano ? '<div class="frm"><label for="vAv">Avance (meta: ' + esc(valMeta(it.objetivo, it)) + ')</label><div style="display:flex;gap:8px"><input id="vAv" inputmode="decimal" value="' + esc(it.avance || 0) + '"><button class="btn sec" id="vAvG">Guardar</button></div></div>' : "") +
       '<div class="acc">' + (mov ? (it.estado === "Hecho" ? '<button class="btn sec" data-est="En curso">Regresar a en curso</button>' : '<button class="btn" data-est="Hecho">Marcar como hecha</button>' + (it.estado === "Por hacer" ? '<button class="btn sec" data-est="En curso">Empezar</button>' : "")) : "") +
       (puedeEditarPiz(it) ? '<button class="btn sec" id="vE">Editar</button>' : "") + '<button class="btn sec" id="vX">Cerrar</button></div>';
     $("dlgIn").innerHTML = h;
     $("dX").onclick = $("vX").onclick = function () { dlg.close(); };
+    Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-ir]"), function (b) { b.onclick = function () { dlg.close(); ir(b.getAttribute("data-ir")); }; });
+    if ($("vCop")) { $("vCop").onclick = function () { var b = this, t = b.innerHTML;
+        if (!navigator.clipboard || !navigator.clipboard.writeText) { copiar(x.texto); return; }
+        navigator.clipboard.writeText(x.texto).then(function () { b.innerHTML = ic("ok") + "Copiado"; b.disabled = true; setTimeout(function () { b.innerHTML = t; b.disabled = false; }, 2000); }, function () { prompt("Copia el texto:", x.texto); }); }; }
     if ($("vE")) { $("vE").onclick = function () { pizDlg(it, null, true); }; }
     Array.prototype.forEach.call($("dlgIn").querySelectorAll("[data-est]"), function (b) { b.onclick = function () { dlg.close(); moverPiz(it.id, b.getAttribute("data-est")); }; });
     if ($("vAvG")) {
@@ -2693,7 +2716,7 @@ var GOOGLE_CLIENT_ID = "";
     dlg.scrollTop = 0;
   }
   function pizDlg(it, tipoNuevo, editar1) {
-    if (it && !editar1) { var px = partesPiz(it); if (px.plan || px.empieza || px.pasos.length || px.listo) { verPiz(it); return; } }
+    if (it && !editar1) { var px = partesPiz(it); if (px.plan || px.empieza || px.pasos.length || px.listo || px.abrir.length || px.texto) { verPiz(it); return; } }
     var d = S.d, dlg = $("dlg"), nuevo = !it, di = esDir();
     it = it || { tipo: tipoNuevo || "Tarea", titulo: "", detalle: "", asignado: di ? (tipoNuevo === "Tarea" ? yo() : "Todos") : yo(), estado: "Por hacer", limite: "", metrica: tipoNuevo === "Meta" ? "registros" : "", periodo: "Mes", objetivo: "", avance: 0, puntos: tipoNuevo === "Misión" ? 20 : "" };
     var pp = partesPiz(it), planes = ((piz() || {}).items || []).map(function (x) { return partesPiz(x).plan; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort();
@@ -2704,7 +2727,7 @@ var GOOGLE_CLIENT_ID = "";
     h += '<div class="frm">';
     if (edita) {
       h += '<label for="zT">Título</label><input id="zT" maxlength="120" value="' + esc(it.titulo) + '" placeholder="' + (meta ? "Prospectos del mes" : it.tipo === "Misión" ? "Subir 3 casas con recorrido 3D" : "Llamar a los prospectos de ayer") + '">' +
-        '<label for="zD">Detalle y pasos (opcional)</label><textarea id="zD" maxlength="1000"' + (pp.pasos.length ? ' rows="10"' : "") + ' placeholder="Por qué importa.\nPasos:\n1. Lo primero\n2. Lo que sigue\nListo cuando: cómo saber que quedó">' + esc(pp.resto) + "</textarea>" +
+        '<label for="zD">Detalle y pasos (opcional)</label><textarea id="zD" maxlength="1000"' + (pp.pasos.length ? ' rows="10"' : "") + ' placeholder="Por qué importa.\nPasos:\n1. Lo primero\n2. Lo que sigue\nAbrir: Nombre del botón | https://…\nListo cuando: cómo saber que quedó">' + esc(pp.resto) + "</textarea>" +
         '<div class="row"><div><label for="zPl">Plan (opcional)</label><input id="zPl" maxlength="60" list="zPls" value="' + esc(pp.plan) + '" placeholder="A qué plan pertenece"><datalist id="zPls">' + planes.map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + '</datalist></div><div><label for="zEm">Empieza (opcional)</label><input id="zEm" type="date" value="' + esc(pp.empieza) + '"></div></div>';
       if (meta) {
         h += '<div class="row"><div><label for="zM">Cómo se mide</label><select id="zM">' + opts(Object.keys(d.listas.metricas || {}).filter(Boolean).map(function (k) { return [k, d.listas.metricas[k] + " (sola)"]; }).concat([["", "Avance a mano"]]), it.metrica) + "</select></div>" +
