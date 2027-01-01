@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://grgroups.mx/"
 
 DATOS = dict(
-    responsable="Carlos Guerra",
+    responsable="Carlos Guerra Medina",
     comercial="GR Groups",
     marca="GR GROUP",
     oficinas="Central Park, Querétaro, Querétaro, México",
