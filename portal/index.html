@@ -1677,7 +1677,7 @@ var GOOGLE_CLIENT_ID = "";
   function nombreTab(t) { return (TABS.filter(function (x) { return x[0] === t; })[0] || ["", ""])[1]; }
   function iconoTab(t, w) { return '<svg viewBox="0 0 24 24" width="' + (w || 22) + '" height="' + (w || 22) + '" aria-hidden="true">' + (ICON[t] || "") + "</svg>"; }
   function principales() {
-    var v = tabsVisibles(), base = esDir() ? ["resumen", "agenda", "prospectos", "inventario"] : ["midia", "agenda", "prospectos", "inventario"];
+    var v = tabsVisibles(), base = esDir() ? ["resumen", "agenda", "prospectos", "pizarron"] : ["midia", "agenda", "prospectos", "pizarron"];
     return base.filter(function (t) { return v.indexOf(t) >= 0; });
   }
   function pintarBnav() {
