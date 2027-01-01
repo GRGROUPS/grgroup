@@ -2525,6 +2525,7 @@ var GOOGLE_CLIENT_ID = "";
     var x = partesPiz(it), hoy = S.d.hoy, meta = it.tipo === "Meta", hecha = it.estado === "Hecho", tg = "";
     if (it.tipo !== "Tarea") { tg += '<span class="tag mis">' + it.tipo + "</span>"; }
     if (it.seg) { tg += '<span class="tag seg">Seguimiento</span>'; }
+    if (it.estado === "En curso" && !meta) { tg += '<span class="tag seg">En curso</span>'; }
     if (!hecha && x.empieza && x.empieza > hoy) { tg += '<span class="tag">' + (it.limite && it.limite !== x.empieza ? "Del " + sinAno(x.empieza) + " al " + sinAno(it.limite) : "Empieza " + sinAno(x.empieza)) + "</span>"; }
     else if (enPlan || it.limite < hoy || it.limite === hoy || (x.empieza && it.limite)) { tg += venceTag(it); }
     if (meta) { tg += '<span class="tag">' + (it.oculto ? pctMeta(it) + "%" : valMeta(it.avance, it) + " de " + valMeta(it.objetivo, it)) + "</span>"; }
